@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <LangVersion>9</LangVersion>
+    <AssemblyName>TitanWorlds.ValidationTests</AssemblyName>
+    <RootNamespace>TitanWorlds.ValidationTests</RootNamespace>
+    <TitanWorldsCandidateDll Condition="'$(TitanWorldsCandidateDll)' == ''">..\..\dist\TitanWorlds\TitanWorlds.dll</TitanWorldsCandidateDll>
+    <BepInExCore Condition="'$(BepInExCore)' == '' and '$(GameCopy)' != ''">$(GameCopy)\BepInEx\core</BepInExCore>
+  </PropertyGroup>
+  <Target Name="ValidateTestInputs" BeforeTargets="ResolveReferences">
+    <Error Condition="'$(GameCopy)' == ''" Text="Pass -p:GameCopy=&lt;path-to-dsp-copy&gt; pointing to a Dyson Sphere Program installation or copy." />
+    <Error Condition="!Exists('$(GameCopy)\DSPGAME_Data\Managed\Assembly-CSharp.dll')" Text="Could not find Assembly-CSharp.dll under '$(GameCopy)\DSPGAME_Data\Managed'." />
+    <Error Condition="!Exists('$(TitanWorldsCandidateDll)')" Text="Build TitanWorlds.dll first or pass -p:TitanWorldsCandidateDll=&lt;path&gt;." />
+  </Target>
+  <ItemGroup>
+    <Compile Include="..\Integration\P4PairingAssertions.cs" />
+    <Compile Include="..\Integration\P4RuntimeProbe.AnchorAssertions.cs" />
+    <Compile Include="..\Integration\P4RuntimeProbe.LandingWindow.cs" />
+    <Compile Include="..\Integration\P4NativeTickAudit.cs" />
+    <Compile Include="..\Integration\SizeAcceptanceObserver.CollectorSlots.cs" />
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(GameCopy)\DSPGAME_Data\Managed\Assembly-CSharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(GameCopy)\DSPGAME_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="TitanWorlds">
+      <HintPath>$(TitanWorldsCandidateDll)</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="TitanWorlds.Validation.ManagedDirectory" Value="$([MSBuild]::NormalizePath('$(GameCopy)', 'DSPGAME_Data', 'Managed'))" />
+    <RuntimeHostConfigurationOption Include="TitanWorlds.Validation.BepInExCore" Value="$([MSBuild]::NormalizePath('$(BepInExCore)'))" />
+    <ReleaseCompatSource Include="CheatEnablerCompatTests.cs;CompatInstructionStream.cs;..\Integration\ReleasePluginCompatibility.cs;..\Integration\UxAssistStationTipQuitChecks.cs" />
+    <ReleaseCompatReference Include="$(GameCopy)\DSPGAME_Data\Managed\mscorlib.dll;$(GameCopy)\DSPGAME_Data\Managed\netstandard.dll;$(GameCopy)\DSPGAME_Data\Managed\System.dll;$(GameCopy)\DSPGAME_Data\Managed\System.Core.dll" />
+    <ReleaseCompatReference Include="$(GameCopy)\DSPGAME_Data\Managed\Assembly-CSharp.dll;$(GameCopy)\DSPGAME_Data\Managed\UnityEngine.CoreModule.dll;$(BepInExCore)\0Harmony.dll;$(TitanWorldsCandidateDll)" />
+  </ItemGroup>
+  <!-- Keep the friend assembly name and use DSP's framework references for the separate CLR process. -->
+  <Target Name="BuildReleaseCompatHost" AfterTargets="Build"
+          Condition="Exists('$(GameCopy)/DSPGAME_Data/Managed/mscorlib.dll') and Exists('$(BepInExCore)/0Harmony.dll')"
+          Inputs="$(MSBuildProjectFullPath);$(TargetDir)$(TargetName).runtimeconfig.json;@(ReleaseCompatSource);@(ReleaseCompatReference)"
+          Outputs="$(TargetDir)ReleaseCompat/TitanWorlds.ValidationTests.exe">
+    <MakeDir Directories="$(TargetDir)ReleaseCompat" />
+    <Csc Sources="@(ReleaseCompatSource)" References="@(ReleaseCompatReference)"
+         OutputAssembly="$(TargetDir)ReleaseCompat/TitanWorlds.ValidationTests.exe"
+         TargetType="Exe" NoStandardLib="true" NoConfig="true" LangVersion="9"
+         Optimize="true" Deterministic="true" DefineConstants="RELEASE_COMPAT_HOST" />
+  </Target>
+</Project>

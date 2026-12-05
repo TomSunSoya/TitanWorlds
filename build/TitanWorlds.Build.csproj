@@ -1,0 +1,71 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <OutputType>Library</OutputType>
+    <AssemblyName>TitanWorlds</AssemblyName>
+    <RootNamespace>TitanWorlds</RootNamespace>
+    <LangVersion>9</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <DebugType>none</DebugType>
+    <Optimize>true</Optimize>
+    <Deterministic>true</Deterministic>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <BepInExCore Condition="'$(BepInExCore)' == '' and '$(GameCopy)' != ''">$(GameCopy)\BepInEx\core</BepInExCore>
+    <OutputPath>$(MSBuildThisFileDirectory)..\dist\TitanWorlds\</OutputPath>
+  </PropertyGroup>
+  <Target Name="ValidateBuildInputs" BeforeTargets="ResolveReferences">
+    <Error Condition="'$(GameCopy)' == ''" Text="Pass -p:GameCopy=&lt;path-to-dsp-copy&gt; pointing to a Dyson Sphere Program installation or isolated copy." />
+    <Error Condition="!Exists('$(GameCopy)\DSPGAME_Data\Managed\Assembly-CSharp.dll')" Text="Could not find Assembly-CSharp.dll under '$(GameCopy)\DSPGAME_Data\Managed'." />
+    <Error Condition="'$(BepInExCore)' == '' or !Exists('$(BepInExCore)\BepInEx.dll')" Text="Could not find BepInEx.dll under '$(BepInExCore)'. Pass -p:BepInExCore=&lt;path-to-bepinex-5.4.17-core&gt;." />
+  </Target>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)..\src\**\*.cs" />
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(GameCopy)\DSPGAME_Data\Managed\Assembly-CSharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine">
+      <HintPath>$(GameCopy)\DSPGAME_Data\Managed\UnityEngine.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(GameCopy)\DSPGAME_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.PhysicsModule">
+      <HintPath>$(GameCopy)\DSPGAME_Data\Managed\UnityEngine.PhysicsModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UI">
+      <HintPath>$(GameCopy)\DSPGAME_Data\Managed\UnityEngine.UI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UIModule">
+      <HintPath>$(GameCopy)\DSPGAME_Data\Managed\UnityEngine.UIModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.TextRenderingModule">
+      <HintPath>$(GameCopy)\DSPGAME_Data\Managed\UnityEngine.TextRenderingModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.IMGUIModule">
+      <HintPath>$(GameCopy)\DSPGAME_Data\Managed\UnityEngine.IMGUIModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.InputLegacyModule">
+      <HintPath>$(GameCopy)\DSPGAME_Data\Managed\UnityEngine.InputLegacyModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="BepInEx">
+      <HintPath>$(BepInExCore)\BepInEx.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>$(BepInExCore)\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

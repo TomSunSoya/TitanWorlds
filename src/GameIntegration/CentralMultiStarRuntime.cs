@@ -1,0 +1,354 @@
+using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using System.Threading;
+using TitanWorlds.Generation;
+using TitanWorlds.Models;
+using TitanWorlds.Validation;
+
+namespace TitanWorlds.GameIntegration
+{
+    internal sealed class CentralMultiStarSystem
+    {
+        internal StarData Host { get; }
+        internal StarData[] VisualMembers { get; }
+        internal CentralMultiStarContract Contract { get; }
+        internal CentralStarKinematics Kinematics { get; }
+        internal GalacticSystemContract Draw { get; }
+
+        internal float VisualLuminosity(bool showMembers) =>
+            showMembers ? VisualMembers[0].luminosity : Contract.TotalLuminosity;
+
+        internal CentralMultiStarSystem(StarData host, StarData[] visualMembers, CentralMultiStarContract contract,
+            GalacticSystemContract draw = null)
+        {
+            Host = host;
+            VisualMembers = visualMembers;
+            Contract = contract;
+            Draw = draw;
+            Kinematics = new CentralStarKinematics(this);
+        }
+    }
+
+    internal static class CentralMultiStarRuntime
+    {
+        private sealed class SimulationHosts
+        {
+            internal readonly GalaxyData Galaxy;
+            internal readonly CentralMultiStarSystem[] Hosts;
+
+            internal readonly bool UseMemberPhotovoltaics;
+
+            internal SimulationHosts(GalaxyData galaxy, Dictionary<int, CentralMultiStarSystem> systems,
+                bool useMemberPhotovoltaics)
+            {
+                Galaxy = galaxy;
+                UseMemberPhotovoltaics = useMemberPhotovoltaics;
+                Hosts = new CentralMultiStarSystem[galaxy.starCount];
+                foreach (var pair in systems) Hosts[pair.Key - 1] = pair.Value;
+            }
+        }
+
+        private const int CompanionSeedStream = unchecked((int)0xBB67AE85);
+        private const int MaximumSeedAttempts = 128;
+        private static readonly ConditionalWeakTable<GalaxyData, Dictionary<int, CentralMultiStarSystem>> Systems =
+            new ConditionalWeakTable<GalaxyData, Dictionary<int, CentralMultiStarSystem>>();
+        private static SimulationHosts _simulationHosts;
+        internal static GalaxyData GenerationGalaxy;
+
+        internal static void PublishSimulationHosts(GalaxyData galaxy, P2Contract world)
+        {
+            SimulationHosts publication = null;
+            if (galaxy != null && Systems.TryGetValue(galaxy, out var hosts) && hosts.Count != 0)
+                publication = new SimulationHosts(galaxy, hosts, world?.UsesAstrophysicalRules == true);
+            Volatile.Write(ref _simulationHosts, publication);
+        }
+
+        // Unity Mono's ConditionalWeakTable.TryGetValue takes a monitor. The
+        // factory workers read this published, immutable snapshot instead.
+        internal static CentralMultiStarSystem PhotovoltaicSystem(StarData star)
+        {
+            SimulationHosts publication = Volatile.Read(ref _simulationHosts);
+            if (publication?.UseMemberPhotovoltaics != true || star == null ||
+                !ReferenceEquals(star.galaxy, publication.Galaxy)) return null;
+            int index = star.id - 1;
+            if ((uint)index >= (uint)publication.Hosts.Length) return null;
+            CentralMultiStarSystem system = publication.Hosts[index];
+            return system != null && ReferenceEquals(system.Host, star) ? system : null;
+        }
+
+        internal static CentralMultiStarSystem[] SimulationSystems(GalaxyData galaxy)
+        {
+            SimulationHosts publication = Volatile.Read(ref _simulationHosts);
+            return publication != null && ReferenceEquals(galaxy, publication.Galaxy) ? publication.Hosts : null;
+        }
+
+        internal static bool TryGet(GalaxyData galaxy, int hostId, out CentralMultiStarSystem system)
+        {
+            system = null;
+            return galaxy != null && Systems.TryGetValue(galaxy, out var hosts) && hosts.TryGetValue(hostId, out system);
+        }
+
+        internal static bool TryGet(StarData star, out CentralMultiStarSystem system)
+        {
+            if (star != null && TryGet(star.galaxy, star.id, out system) && ReferenceEquals(system.Host, star))
+                return true;
+            system = null;
+            return false;
+        }
+
+        internal static IEnumerable<CentralMultiStarSystem> Enumerate(GalaxyData galaxy) =>
+            galaxy != null && Systems.TryGetValue(galaxy, out var hosts)
+                ? (IEnumerable<CentralMultiStarSystem>)hosts.Values : Array.Empty<CentralMultiStarSystem>();
+
+        /// <summary>Current-tick member poses when the star is a registered central host.</summary>
+        internal static bool TryGetMembers(StarData star, out CentralStarKinematics members)
+        {
+            members = null;
+            if (!TryGet(star, out CentralMultiStarSystem system)) return false;
+            members = system.Kinematics;
+            members.Update(GameMain.gameTick);
+            return true;
+        }
+
+        private static void Detach(GalaxyData __instance)
+        {
+            if (__instance == null) return;
+            SimulationHosts publication = Volatile.Read(ref _simulationHosts);
+            if (publication != null && ReferenceEquals(publication.Galaxy, __instance))
+                Interlocked.CompareExchange(ref _simulationHosts, null, publication);
+            Systems.Remove(__instance);
+        }
+
+        internal static void Unregister(GalaxyData galaxy) => Detach(galaxy);
+        internal static void Clear()
+        {
+            GenerationGalaxy = null;
+            Volatile.Write(ref _simulationHosts, null);
+            Systems.Clear();
+        }
+
+        internal static bool MatchesContract(GalaxyData galaxy, P2Contract world)
+        {
+            if (galaxy == null) return false;
+            Systems.TryGetValue(galaxy, out var hosts);
+            int expected = 0;
+            if (world.HasGalacticMultiplicity)
+            {
+                foreach (GalacticSystemContract row in world.Galactic.Systems)
+                {
+                    if (row.Central == null) continue;
+                    expected++;
+                    if (!TryGet(galaxy, row.HostId, out CentralMultiStarSystem system) ||
+                        !ReferenceEquals(system.Contract, row.Central)) return false;
+                }
+            }
+            else if (world.HasCentralMultiStar)
+            {
+                expected = 1;
+                if (!TryGet(galaxy, 1, out CentralMultiStarSystem system) ||
+                    !ReferenceEquals(system.Contract, world.Central)) return false;
+            }
+            return (hosts?.Count ?? 0) == expected;
+        }
+
+        internal static void ValidateGalaxy(GalaxyData galaxy, P2Contract world)
+        {
+            if (!world.HasGalacticMultiplicity) return;
+            P2Contract.Require(galaxy.starCount == world.Input.RequestedStarCount && MatchesContract(galaxy, world),
+                "galactic.systems", "The generated logical count or registered groups differ from the world contract.");
+
+            const double nativeReachAu = 45;
+            double gapAu = SizeOrbitPlanner.SurfaceGap / SizeOrbitPlanner.UnitsPerAu;
+            var occupied = new double[galaxy.starCount];
+            for (int i = 0; i < occupied.Length; i++)
+            {
+                StarData host = galaxy.stars[i];
+                GalacticSystemContract row = world.Galactic.Systems[i];
+                double reachAu = row.Central?.StellarEdgeAu ?? host.physicsRadius / SizeOrbitPlanner.UnitsPerAu;
+                BodyContract[] bodies = world.Stars[i].Bodies;
+                foreach (BodyContract body in bodies)
+                {
+                    double parent = body.IsMoon ? bodies[body.ParentIndex].OrbitRadiusAu : 0;
+                    reachAu = Math.Max(reachAu, parent + body.OrbitRadiusAu + body.ActualRadius / SizeOrbitPlanner.UnitsPerAu);
+                }
+                occupied[i] = reachAu;
+                if (row.Count > 1)
+                    P2Contract.Require(reachAu + gapAu < nativeReachAu, row.Path, FormattableString.Invariant(
+                        $"The stellar and planetary envelope needs {reachAu + gapAu:F3} AU; native local flight supports {nativeReachAu:F3} AU. Reduce the orbital separation or planet sizes."));
+            }
+            for (int i = 0; i < occupied.Length; i++)
+                for (int j = i + 1; j < occupied.Length; j++)
+                {
+                    if (world.Galactic.Systems[i].Count == 1 && world.Galactic.Systems[j].Count == 1) continue;
+                    double available = (galaxy.stars[i].uPosition - galaxy.stars[j].uPosition).magnitude /
+                        SizeOrbitPlanner.UnitsPerAu;
+                    double needed = occupied[i] + occupied[j] + gapAu;
+                    P2Contract.Require(available > needed, world.Galactic.Systems[i].Path, FormattableString.Invariant(
+                        $"Host {i + 1} and host {j + 1} need {needed:F3} AU including their planets; only {available:F3} AU is available. Reduce the system envelope by at least {needed - available:F3} AU."));
+                }
+        }
+
+        internal const string LegacyPeaceRequired = "This older central multi-star contract requires Peace mode. Turn off Dark Fog to continue.";
+        internal static string StartBlockReason(bool isPeaceMode, bool combatLayout = false) =>
+            isPeaceMode || combatLayout ? null : LegacyPeaceRequired;
+
+        internal static void RequireAvailable(bool isPeaceMode, bool combatLayout = false)
+        {
+            string reason = StartBlockReason(isPeaceMode, combatLayout);
+            if (reason != null) throw new TitanWorldsGenerationException("Central multi-star", "master.central", reason);
+        }
+
+        internal static CentralMultiStarSystem Prepare(GalaxyData galaxy, StarData host, GameDesc desc, P2Contract world,
+            bool restoring = false)
+        {
+            if (world.HasGalacticMultiplicity) return PrepareGalactic(galaxy, host, desc, world, restoring);
+            if (!world.HasCentralMultiStar || host.index != 0) return null;
+            MasterDesign design = world.Master;
+            var visualMembers = new StarData[design.Stars.Length];
+            visualMembers[0] = CopyVisualPrimary(host);
+            for (int i = 1; i < visualMembers.Length; i++)
+                visualMembers[i] = GenerateMember(galaxy, host, desc, design.Stars[i], world.Input.Seed);
+            var contract = new CentralMultiStarContract(design, world.Input.Seed,
+                Array.ConvertAll(visualMembers, star => new CentralStarMember(star)));
+            // Native ABN_StarValue checks the host as one star. Keep A's own
+            // luminosity there and expose the group's sum through the contract.
+            host.mass = contract.TotalMass;
+            ApplyHostGeometry(host, contract);
+            return new CentralMultiStarSystem(host, visualMembers, contract);
+        }
+
+        private static CentralMultiStarSystem PrepareGalactic(GalaxyData galaxy, StarData host, GameDesc desc,
+            P2Contract world, bool restoring)
+        {
+            if (!restoring && world.Galactic == null)
+                world.Galactic = new GalacticCentralContract(world.Master.Stars.Length, galaxy.starCount,
+                    world.UsesAstrophysicalRules);
+            GalacticSystemContract draw = GalacticSystemContract.Sample(host, world);
+            if (restoring)
+            {
+                GalacticSystemContract storedDraw = world.Galactic.ForHost(host.id);
+                draw.PairingAttempt = storedDraw.PairingAttempt;
+                P2Contract.Require(draw.HasSameDraw(storedDraw), draw.Path,
+                    "The regenerated primary or initial draw differs from the frozen system.");
+            }
+            if (draw.Count == 1)
+            {
+                if (!restoring) world.Galactic.Add(draw);
+                return null;
+            }
+
+            int firstAttempt = draw.PairingAttempt;
+            int maxAttempts = draw.MayRefitPairing && !restoring ? GalacticSystemContract.MaximumPairingAttempts : firstAttempt + 1;
+            TitanWorldsGenerationException failure = null;
+            for (int attempt = firstAttempt; attempt < maxAttempts; attempt++)
+            {
+                draw.PairingAttempt = attempt;
+                try
+                {
+                    MasterDesign design = draw.CreateDesign(world);
+                    var stars = new StarData[draw.Count];
+                    stars[0] = CentralStarFactory.CopyPrimary(host);
+                    for (int i = 1; i < stars.Length; i++)
+                        stars[i] = CentralStarFactory.GenerateCompanion(galaxy, host, desc, design.Stars[i], draw.StellarSeed(i));
+                    var contract = new CentralMultiStarContract(design, draw.PhaseSeed,
+                        Array.ConvertAll(stars, star => new CentralStarMember(star)), draw.AutoFit(world), draw.Path,
+                        externalHost: !draw.IsBirth);
+                    // The new coeval distribution can draw stars whose luminosity
+                    // would overflow a native Dyson frame at its minimum usable
+                    // radius. Retry only automatic pairings; keep the member count.
+                    ApplyHostGeometry(host, contract);
+                    return new CentralMultiStarSystem(host, stars, contract, draw);
+                }
+                catch (TitanWorldsGenerationException error) { failure = error; }
+            }
+            string count = draw.IsBirth ? "selected" : "drew";
+            throw new TitanWorldsGenerationException(failure.Stage, failure.DataPath,
+                $"Host {host.id} ({host.displayName}) {count} {draw.Count} stars. {failure.Reason}", failure);
+        }
+
+        private static void ApplyHostGeometry(StarData host, CentralMultiStarContract contract)
+        {
+            host.lightBalanceRadius = contract.LightBalanceRadius;
+            host.habitableRadius = contract.HabitableRadius;
+            host.orbitScaler = contract.OrbitScaler;
+        }
+
+        internal static void Finish(GalaxyData galaxy, CentralMultiStarSystem system, StarContract planets,
+            P2Contract world, bool restoring)
+        {
+            if (system == null) return;
+            system.Contract.SetPlanetLimits(planets);
+            if (restoring)
+            {
+                CentralMultiStarContract saved = system.Draw == null ? world.Central :
+                    world.Galactic.ForHost(system.Host.id).Central;
+                P2Contract.Require(saved != null && saved.ToJson().ToJson() == system.Contract.ToJson().ToJson(),
+                    system.Draw?.Path ?? "central", "The native members or settled boundaries differ from the frozen central system.");
+                // Runtime identity is the restored contract. The new native visual records
+                // have already been verified against it.
+                system = new CentralMultiStarSystem(system.Host, system.VisualMembers, saved, system.Draw);
+            }
+            else if (system.Draw == null) world.Central = system.Contract;
+            else
+            {
+                system.Draw.Central = system.Contract;
+                world.Galactic.Add(system.Draw);
+            }
+
+            system.Host.dysonRadius = system.Contract.DefaultDysonRadius;
+            Systems.GetOrCreateValue(galaxy).Add(system.Host.id, system);
+        }
+
+        private static StarData CopyVisualPrimary(StarData star) => new StarData
+        {
+            seed = star.seed, type = star.type, spectr = star.spectr, mass = star.mass,
+            radius = star.radius, luminosity = star.luminosity, temperature = star.temperature,
+            color = star.color, age = star.age, level = star.level, classFactor = star.classFactor,
+            lifetime = star.lifetime, acdiskRadius = star.acdiskRadius, lightBalanceRadius = star.lightBalanceRadius,
+            habitableRadius = star.habitableRadius, orbitScaler = star.orbitScaler, dysonRadius = star.dysonRadius,
+            name = star.displayName + " A"
+        };
+
+        private static StarData GenerateMember(GalaxyData galaxy, StarData host, GameDesc desc, MasterStar spec, int seed)
+        {
+            bool dwarf = spec.StellarType == MasterStellarType.WhiteDwarf;
+            ESpectrType spectrum = RequestedSpectrum(spec.Spectrum);
+            // Native CreateStar explicitly forces M and O only. Choose a deterministic
+            // generation level and try native seeds for a requested K, G or F result.
+            double level = spectrum == ESpectrType.K ? 0.10 : spectrum == ESpectrType.G ? 0.27 : 0.47;
+            int samplingId = 1 + (int)Math.Round((galaxy.starCount - 1) * level);
+            for (int attempt = 0; attempt < MaximumSeedAttempts; attempt++)
+            {
+                int memberSeed = ContractFactory.MixSeed(seed, spec.Id, unchecked(CompanionSeedStream + attempt));
+                StarData member = StarGen.CreateStar(galaxy, host.position, desc, samplingId, memberSeed,
+                    dwarf ? EStarType.WhiteDwarf : EStarType.MainSeqStar,
+                    spectrum == ESpectrType.M ? ESpectrType.M : ESpectrType.X);
+                bool matches = dwarf ? member.type == EStarType.WhiteDwarf : member.type == EStarType.MainSeqStar &&
+                    member.spectr >= ESpectrType.M && member.spectr <= ESpectrType.F &&
+                    (spectrum == ESpectrType.X || member.spectr == spectrum);
+                if (!matches) continue;
+
+                member.name = host.displayName + " " + (char)('A' + spec.Id - 1);
+                member.galaxy = null;
+                member.index = -1;
+                member.id = 0;
+                return member;
+            }
+            throw new TitanWorldsGenerationException("Central multi-star", "master.stars[" + (spec.Id - 1) + "]",
+                "The native generator could not find the requested companion spectrum. Choose another seed or spectrum.");
+        }
+
+        private static ESpectrType RequestedSpectrum(MasterSpectrum value)
+        {
+            switch (value)
+            {
+                case MasterSpectrum.M: return ESpectrType.M;
+                case MasterSpectrum.K: return ESpectrType.K;
+                case MasterSpectrum.G: return ESpectrType.G;
+                case MasterSpectrum.F: return ESpectrType.F;
+                default: return ESpectrType.X;
+            }
+        }
+    }
+}

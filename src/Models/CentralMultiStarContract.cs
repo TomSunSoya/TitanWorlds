@@ -1,0 +1,352 @@
+using System;
+using System.Globalization;
+using TitanWorlds.Diagnostics;
+using TitanWorlds.Generation;
+
+namespace TitanWorlds.Models
+{
+    internal readonly struct CentralStarMember
+    {
+        internal readonly int Seed;
+        internal readonly EStarType Type;
+        internal readonly ESpectrType Spectr;
+        internal readonly float Mass, Radius, Luminosity, Temperature, Color, Age, Level, DiskRadius;
+        internal readonly float LightBalanceRadius, HabitableRadius, OrbitScaler, DysonRadius, DysonLumino;
+        internal readonly float ClassFactor, Lifetime, ResourceCoef;
+
+        internal CentralStarMember(StarData star) : this(star.seed, star.type, star.spectr, star.mass, star.radius,
+            star.luminosity, star.temperature, star.color, star.age, star.level, star.acdiskRadius,
+            star.lightBalanceRadius, star.habitableRadius, star.orbitScaler, star.dysonRadius, star.dysonLumino,
+            star.classFactor, star.lifetime, star.resourceCoef) { }
+
+        private CentralStarMember(int seed, EStarType type, ESpectrType spectr, float mass, float radius,
+            float luminosity, float temperature, float color, float age, float level, float diskRadius,
+            float lightBalanceRadius, float habitableRadius, float orbitScaler, float dysonRadius, float dysonLumino,
+            float classFactor, float lifetime, float resourceCoef)
+        {
+            Seed = seed; Type = type; Spectr = spectr;
+            Mass = mass; Radius = radius; Luminosity = luminosity; Temperature = temperature;
+            Color = color; Age = age; Level = level; DiskRadius = diskRadius;
+            LightBalanceRadius = lightBalanceRadius; HabitableRadius = habitableRadius;
+            OrbitScaler = orbitScaler; DysonRadius = dysonRadius; DysonLumino = dysonLumino;
+            ClassFactor = classFactor; Lifetime = lifetime; ResourceCoef = resourceCoef;
+        }
+
+        internal double PhysicalRadiusAu => Radius * 1200f / SizeOrbitPlanner.UnitsPerAu;
+        internal double OccupiedRadiusAu => Math.Max(Radius * 1200f, DiskRadius * 800f) / SizeOrbitPlanner.UnitsPerAu;
+        internal double VisualRadiusAu => Type switch
+        {
+            EStarType.BlackHole => Radius * 800f * 10f / SizeOrbitPlanner.UnitsPerAu,
+            EStarType.NeutronStar => Math.Max(OccupiedRadiusAu, 2000.0 / SizeOrbitPlanner.UnitsPerAu),
+            _ => OccupiedRadiusAu
+        };
+
+        internal JsonValue ToJson(bool extended = false)
+        {
+            JsonValue result = JsonValue.Object(null)
+                .Add("seed", JsonValue.Number(Seed)).Add("type", JsonValue.Number((int)Type)).Add("spectr", JsonValue.Number((int)Spectr))
+                .Add("mass", JsonValue.Number(Mass)).Add("radius", JsonValue.Number(Radius)).Add("luminosity", JsonValue.Number(Luminosity))
+                .Add("temperature", JsonValue.Number(Temperature)).Add("color", JsonValue.Number(Color)).Add("age", JsonValue.Number(Age))
+                .Add("level", JsonValue.Number(Level)).Add("diskRadius", JsonValue.Number(DiskRadius))
+                .Add("lightBalanceRadius", JsonValue.Number(LightBalanceRadius)).Add("habitableRadius", JsonValue.Number(HabitableRadius))
+                .Add("orbitScaler", JsonValue.Number(OrbitScaler)).Add("dysonRadius", JsonValue.Number(DysonRadius))
+                .Add("dysonLumino", JsonValue.Number(DysonLumino));
+            if (extended)
+                result.Add("classFactor", JsonValue.Number(ClassFactor)).Add("lifetime", JsonValue.Number(Lifetime))
+                    .Add("resourceCoef", JsonValue.Number(ResourceCoef));
+            return result;
+        }
+
+        internal static CentralStarMember FromJson(JsonValue member, bool extended = false) => new CentralStarMember(
+            member.Get("seed").AsInt(), (EStarType)member.Get("type").AsInt(), (ESpectrType)member.Get("spectr").AsInt(),
+            Float(member, "mass"), Float(member, "radius"), Float(member, "luminosity"), Float(member, "temperature"),
+            Float(member, "color"), Float(member, "age"), Float(member, "level"), Float(member, "diskRadius"),
+            Float(member, "lightBalanceRadius"), Float(member, "habitableRadius"), Float(member, "orbitScaler"),
+            Float(member, "dysonRadius"), Float(member, "dysonLumino"),
+            extended ? Float(member, "classFactor") : 0, extended ? Float(member, "lifetime") : 0,
+            extended ? Float(member, "resourceCoef") : 0);
+
+        internal bool Matches(MasterStar design)
+        {
+            if (Type != RequestedType(design.StellarType)) return false;
+            if (design.StellarType == MasterStellarType.RedGiant) return Spectr <= ESpectrType.K;
+            if (design.StellarType == MasterStellarType.BlueGiant) return Spectr is ESpectrType.B or ESpectrType.O;
+            if (Type == EStarType.GiantStar) return true;
+            if (Type != EStarType.MainSeqStar) return Spectr == ESpectrType.X;
+            return design.Spectrum == MasterSpectrum.Vanilla
+                ? Spectr <= ESpectrType.F : (int)design.Spectrum - 1 == (int)Spectr;
+        }
+
+        internal static EStarType RequestedType(MasterStellarType type) => type switch
+        {
+            MasterStellarType.RedGiant or MasterStellarType.Giant or MasterStellarType.BlueGiant => EStarType.GiantStar,
+            MasterStellarType.WhiteDwarf => EStarType.WhiteDwarf,
+            MasterStellarType.NeutronStar => EStarType.NeutronStar,
+            MasterStellarType.BlackHole => EStarType.BlackHole,
+            _ => EStarType.MainSeqStar
+        };
+
+        private static float Float(JsonValue source, string field)
+        {
+            double exact = source.Get(field).AsDouble();
+            float value = (float)exact;
+            P2Contract.Require(float.IsFinite(value) && exact == value, "central.members." + field, "The stellar field is not a native float.");
+            return value;
+        }
+    }
+
+    internal sealed class CentralMultiStarContract
+    {
+        internal const string Version = "titanworlds-central-1";
+        internal const string GalacticVersion = "titanworlds-central-2";
+        private const double PlanetAvoidanceAu = 2200.0 / SizeOrbitPlanner.UnitsPerAu;
+        private const double RequiredDysonIntervalAu = 1000.0 / SizeOrbitPlanner.UnitsPerAu;
+        private readonly MasterDesign.OrbitEvaluator _positions;
+        private readonly string _hostLabel;
+        private readonly double _energyRadiusAu;
+
+        internal bool UsesGalacticGeometry { get; }
+        internal CentralStarMember[] Members { get; }
+        internal MasterOrbit[] Orbits { get; }
+        internal float TotalMass { get; }
+        internal float TotalLuminosity { get; }
+        internal float LightBalanceRadius { get; }
+        internal float HabitableRadius { get; }
+        internal float OrbitScaler { get; }
+        internal float NominalDysonRadius { get; }
+        internal double DysonLumino { get; }
+        internal double CriticalRadiusAu { get; }
+        internal double StellarEdgeAu { get; }
+        internal double PhysicalEdgeAu { get; }
+        internal double VisualEdgeAu { get; }
+        internal double InnermostOrbitAu { get; private set; }
+        internal double InnermostEdgeAu { get; private set; }
+        internal double MinimumDysonAu { get; }
+        internal double MaximumDysonAu { get; private set; }
+        internal double PlanetaryBoundaryAu => Math.Max(Math.Max(CriticalRadiusAu, StellarEdgeAu),
+            UsesGalacticGeometry ? MinimumDysonAu + RequiredDysonIntervalAu + PlanetAvoidanceAu : 0);
+        internal float DefaultDysonRadius => (float)Math.Min(MaximumDysonAu, Math.Max(MinimumDysonAu, NominalDysonRadius));
+
+        internal CentralMultiStarContract(MasterDesign design, int seed, CentralStarMember[] members,
+            bool adaptOrbits = false, string hostLabel = null, bool externalHost = false)
+        {
+            P2Contract.Require(design?.IsCentral == true && members != null && members.Length == design.Stars.Length,
+                "central.members", "Provide one frozen stellar record per central member.");
+            Members = (CentralStarMember[])members.Clone();
+            UsesGalacticGeometry = design.UsesGalaxyMultiplicity;
+            _hostLabel = hostLabel ?? (externalHost ? "outer system" : "birth system");
+            var masses = new double[members.Length];
+            var radii = new double[members.Length];
+            double totalMass = 0, totalLuminosity = 0, lightSquared = 0, habitableSquared = 0;
+            int dysonMilli = 0;
+            for (int i = 0; i < members.Length; i++)
+            {
+                CentralStarMember member = members[i];
+                if (UsesGalacticGeometry) ValidateNativeMember(design.Stars[i], member, i, externalHost);
+                else ValidateMember(design.Stars[i], member, i);
+                masses[i] = member.Mass;
+                radii[i] = member.OccupiedRadiusAu;
+                totalMass += member.Mass;
+                totalLuminosity += member.Luminosity;
+                lightSquared += (double)member.LightBalanceRadius * member.LightBalanceRadius;
+                habitableSquared += (double)member.HabitableRadius * member.HabitableRadius;
+                dysonMilli = checked(dysonMilli + CentralDysonEnergy.ToLuminosityMilli(member.DysonLumino));
+            }
+            _positions = design.ResolveCentralOrbits(seed, masses, radii, out MasterOrbit[] orbits,
+                out double criticalRadius, out double stellarEdge, adaptOrbits, _hostLabel);
+            Orbits = orbits;
+            CriticalRadiusAu = criticalRadius;
+            StellarEdgeAu = stellarEdge;
+            PhysicalEdgeAu = UsesGalacticGeometry ? _positions.MeasureReach(Array.ConvertAll(Members, m => m.PhysicalRadiusAu)) : stellarEdge;
+            VisualEdgeAu = UsesGalacticGeometry ? _positions.MeasureReach(Array.ConvertAll(Members, m => m.VisualRadiusAu)) : stellarEdge;
+            TotalMass = (float)totalMass;
+            TotalLuminosity = (float)totalLuminosity;
+            DysonLumino = dysonMilli / 1000.0;
+            CentralStarMember primary = members[0];
+            double factor = Math.Sqrt(totalLuminosity / primary.Luminosity);
+            bool compact = UsesGalacticGeometry && primary.Type >= EStarType.WhiteDwarf;
+            LightBalanceRadius = (float)(compact ? Math.Sqrt(lightSquared) : primary.LightBalanceRadius * factor);
+            HabitableRadius = (float)(compact ? Math.Sqrt(habitableSquared) : primary.HabitableRadius * factor);
+            double orbitScaler = primary.OrbitScaler * factor;
+            OrbitScaler = (float)(UsesGalacticGeometry ? Math.Min(6, orbitScaler) : orbitScaler);
+            float nativeDysonMinimum = primary.Radius * 1200f * 1.5f;
+            if (UsesGalacticGeometry && primary.Type == EStarType.GiantStar) nativeDysonMinimum *= 0.6f;
+            MinimumDysonAu = Math.Max(Math.Max(4000f, nativeDysonMinimum) / SizeOrbitPlanner.UnitsPerAu,
+                StellarEdgeAu + MasterDesign.CentralMemberClearanceAu);
+            _energyRadiusAu = UsesGalacticGeometry ? NativeEnergyRadiusLimitAu(dysonMilli) : double.PositiveInfinity;
+            double minimumOuter = MinimumDysonAu + RequiredDysonIntervalAu;
+            if (!(minimumOuter <= _energyRadiusAu))
+                P2Contract.Require(false, _hostLabel + " central.dyson", string.Format(CultureInfo.InvariantCulture,
+                    "The stellar envelope needs a shell outer edge at {0:F4} AU; native energy allows {1:F4} AU. " +
+                    "Use a closer hierarchy or a less luminous companion.",
+                    minimumOuter, _energyRadiusAu));
+            double nominal = primary.DysonRadius * factor;
+            NominalDysonRadius = (float)(UsesGalacticGeometry
+                ? Math.Min(_energyRadiusAu, Math.Max(nominal, minimumOuter)) : nominal);
+            P2Contract.Require(float.IsFinite(TotalMass) && float.IsFinite(TotalLuminosity) && float.IsFinite(OrbitScaler) &&
+                float.IsFinite(NominalDysonRadius) && float.IsFinite(LightBalanceRadius) && float.IsFinite(HabitableRadius),
+                "central.system", "The combined stellar quantities exceed native precision.");
+        }
+
+        // Native node and frame units are both 1600 before luminosity scaling.
+        // Use the stock 238 incident-frame bound and the 0.518-chord limit.
+        internal static double NativeEnergyRadiusLimitAu(int milli)
+        {
+            const int nodeStructurePoints = 30;
+            const int maxIncidentFrames = 238;
+            const double maxFrameAngle = 0.525;
+            int unit = CentralDysonEnergy.ScaleUnit(1600, milli);
+            long frameBudget = ((long)int.MaxValue / unit - nodeStructurePoints) / maxIncidentFrames;
+            double radius = (frameBudget / 10 * 600.0 - 300.0) / maxFrameAngle;
+            // The margin covers single-precision orbit, frame and angle rounding.
+            // The static 8 AU cap bounds shell CP and total native Int64 generation.
+            return Math.Min(8, radius * 0.99 / SizeOrbitPlanner.UnitsPerAu);
+        }
+
+        private void ValidateNativeMember(MasterStar spec, CentralStarMember member, int index, bool externalHost)
+        {
+            string path = _hostLabel + " central.members[" + index + "]";
+            bool compact = member.Type >= EStarType.WhiteDwarf;
+            bool typeMatches = index == 0
+                ? externalHost || member.Type == EStarType.MainSeqStar : member.Matches(spec);
+            P2Contract.Require(member.Seed != int.MinValue && Enum.IsDefined(typeof(EStarType), member.Type) &&
+                Enum.IsDefined(typeof(ESpectrType), member.Spectr) && typeMatches &&
+                (compact ? member.Spectr == ESpectrType.X : member.Spectr != ESpectrType.X),
+                path + ".type", "The native type or spectrum differs from this stellar design.");
+            float requiredDisk = member.Type switch
+            {
+                EStarType.BlackHole => member.Radius * 5f,
+                EStarType.NeutronStar => member.Radius * 9f,
+                _ => 0
+            };
+            float nativeDyson = (float)Math.Round((float)Math.Pow(member.Luminosity, 0.33000001311302185) * 1000f,
+                MidpointRounding.ToEven) / 1000f;
+            P2Contract.Require(InRange(member.Mass, 0, 160) && InRange(member.Radius, 0, 64) &&
+                InRange(member.Luminosity, 0, 32) && Positive(member.DysonLumino) && member.DysonLumino == nativeDyson &&
+                (member.Type == EStarType.BlackHole ? member.Temperature == 0 : InRange(member.Temperature, 0, 100000000)) &&
+                member.DiskRadius == requiredDisk && Positive(member.LightBalanceRadius) && Positive(member.OrbitScaler) &&
+                Positive(member.DysonRadius) && float.IsFinite(member.HabitableRadius) && member.HabitableRadius >= 0 &&
+                (member.Type is not (EStarType.NeutronStar or EStarType.BlackHole) || member.HabitableRadius == 0) &&
+                InRange(member.Age, 0, 1.4f) && (compact ? member.Age >= 1 : member.Age < 1) &&
+                member.Color >= 0 && member.Color <= 1 && member.Level >= 0 && member.Level <= 1 &&
+                float.IsFinite(member.ClassFactor) && Positive(member.Lifetime) && Positive(member.ResourceCoef),
+                path, "The evolved stellar record has invalid native fields.");
+        }
+
+        private static bool InRange(float value, float exclusiveMinimum, float inclusiveMaximum) =>
+            value > exclusiveMinimum && value <= inclusiveMaximum;
+
+        private static void ValidateMember(MasterStar design, CentralStarMember member, int index)
+        {
+            bool whiteDwarf = design.StellarType == MasterStellarType.WhiteDwarf;
+            bool mainSequence = member.Spectr >= ESpectrType.M && member.Spectr <= ESpectrType.F;
+            bool exactSpectrum = design.Spectrum == MasterSpectrum.Vanilla || design.Spectrum.ToString() == member.Spectr.ToString();
+            P2Contract.Require(member.Seed != int.MinValue && Enum.IsDefined(typeof(ESpectrType), member.Spectr) &&
+                (whiteDwarf ? member.Type == EStarType.WhiteDwarf :
+                    member.Type == EStarType.MainSeqStar && (index == 0 || mainSequence) && exactSpectrum),
+                "central.members[" + index + "].type", "The generated type or spectrum differs from the supported design.");
+            P2Contract.Require(Positive(member.Mass) && Positive(member.Radius) && Positive(member.Luminosity) &&
+                Positive(member.DysonLumino) && Positive(member.Temperature) && Positive(member.LightBalanceRadius) &&
+                Positive(member.OrbitScaler) && Positive(member.DysonRadius) && float.IsFinite(member.HabitableRadius) &&
+                member.HabitableRadius >= 0 && float.IsFinite(member.DiskRadius) && member.DiskRadius == 0 &&
+                float.IsFinite(member.Age) && float.IsFinite(member.Color) && float.IsFinite(member.Level),
+                "central.members[" + index + "]", "Invalid native stellar quantities or an unsupported disk.");
+        }
+
+        private static bool Positive(float value) => value > 0 && float.IsFinite(value);
+
+        internal void SetPlanetLimits(double orbitAu, double innerEdgeAu)
+        {
+            P2Contract.Require(double.IsFinite(orbitAu) && double.IsFinite(innerEdgeAu) && orbitAu >= innerEdgeAu &&
+                orbitAu >= CriticalRadiusAu && innerEdgeAu > StellarEdgeAu,
+                "central.innermostOrbitAu", "The first planet does not clear the central stars and the critical orbit.");
+            InnermostOrbitAu = orbitAu;
+            InnermostEdgeAu = innerEdgeAu;
+            MaximumDysonAu = Math.Min(_energyRadiusAu, Math.Min(NominalDysonRadius * 2.0,
+                Math.Min(innerEdgeAu, orbitAu - PlanetAvoidanceAu)));
+            P2Contract.Require(MaximumDysonAu - MinimumDysonAu >= RequiredDysonIntervalAu,
+                UsesGalacticGeometry ? _hostLabel + " central.dyson" : "central.dyson",
+                "No usable Dyson interval. Decrease the stellar separation or move the inside planet outward.");
+        }
+
+        internal void WritePositions(long tick, Span<MasterVector> destination) => _positions.WritePositions(tick / 60.0, destination);
+
+        internal MasterVector[] PositionsAt(long tick)
+        {
+            var positions = new MasterVector[Members.Length];
+            WritePositions(tick, positions);
+            return positions;
+        }
+
+        internal void SetPlanetLimits(StarContract birth)
+        {
+            ReadPlanetLimits(birth, out double orbit, out double edge);
+            SetPlanetLimits(orbit, edge);
+        }
+
+        internal void ValidatePlanetLimits(StarContract birth)
+        {
+            ReadPlanetLimits(birth, out double orbit, out double edge);
+            P2Contract.Require(orbit == InnermostOrbitAu && edge == InnermostEdgeAu,
+                "central.innermostOrbitAu", "The Dyson boundary does not match the first frozen planetary orbit.");
+        }
+
+        private static void ReadPlanetLimits(StarContract birth, out double orbit, out double edge)
+        {
+            orbit = 0;
+            double extent = 0;
+            foreach (BodyContract body in birth.Bodies)
+            {
+                if (!body.IsMoon)
+                {
+                    if (orbit != 0) break;
+                    orbit = body.OrbitRadiusAu;
+                    extent = body.ActualRadius / SizeOrbitPlanner.UnitsPerAu;
+                }
+                else if (body.ParentIndex == 0)
+                    extent = Math.Max(extent, body.OrbitRadiusAu + body.ActualRadius / SizeOrbitPlanner.UnitsPerAu);
+            }
+            edge = orbit - extent;
+        }
+
+        internal JsonValue ToJson()
+        {
+            var members = JsonValue.Array(null);
+            foreach (CentralStarMember member in Members) members.Items.Add(member.ToJson(UsesGalacticGeometry));
+            var periods = JsonValue.Array(null);
+            foreach (MasterOrbit orbit in Orbits) periods.Items.Add(JsonValue.Number(orbit.PeriodSeconds));
+            JsonValue result = JsonValue.Object(null).Add("version", JsonValue.String(UsesGalacticGeometry ? GalacticVersion : Version))
+                .Add("members", members).Add("periods", periods)
+                .Add("totalMass", JsonValue.Number(TotalMass)).Add("totalLuminosity", JsonValue.Number(TotalLuminosity))
+                .Add("lightBalanceRadius", JsonValue.Number(LightBalanceRadius)).Add("habitableRadius", JsonValue.Number(HabitableRadius))
+                .Add("orbitScaler", JsonValue.Number(OrbitScaler)).Add("nominalDysonRadius", JsonValue.Number(NominalDysonRadius))
+                .Add("dysonLumino", JsonValue.Number(DysonLumino)).Add("criticalRadiusAu", JsonValue.Number(CriticalRadiusAu))
+                .Add("stellarEdgeAu", JsonValue.Number(StellarEdgeAu)).Add("innermostOrbitAu", JsonValue.Number(InnermostOrbitAu))
+                .Add("innermostEdgeAu", JsonValue.Number(InnermostEdgeAu))
+                .Add("minimumDysonAu", JsonValue.Number(MinimumDysonAu)).Add("maximumDysonAu", JsonValue.Number(MaximumDysonAu));
+            if (UsesGalacticGeometry)
+            {
+                var separations = JsonValue.Array(null);
+                foreach (MasterOrbit orbit in Orbits) separations.Items.Add(JsonValue.Number(orbit.SeparationAu));
+                result.Add("separations", separations).Add("physicalEdgeAu", JsonValue.Number(PhysicalEdgeAu))
+                    .Add("visualEdgeAu", JsonValue.Number(VisualEdgeAu));
+            }
+            return result;
+        }
+
+        internal static CentralMultiStarContract FromJson(JsonValue doc, MasterDesign design, int seed,
+            bool adaptOrbits = false, string hostLabel = null, bool externalHost = false)
+        {
+            string version = design.UsesGalaxyMultiplicity ? GalacticVersion : Version;
+            P2Contract.Require(doc.Get("version").AsString() == version, "central.version", "Unsupported central system revision.");
+            var items = doc.Get("members").AsArray();
+            P2Contract.Require(items.Count == design.Stars.Length, "central.members", "The member count differs from the design.");
+            var members = new CentralStarMember[items.Count];
+            for (int i = 0; i < items.Count; i++) members[i] = CentralStarMember.FromJson(items[i], design.UsesGalaxyMultiplicity);
+            var result = new CentralMultiStarContract(design, seed, members, adaptOrbits, hostLabel, externalHost);
+            result.SetPlanetLimits(doc.Get("innermostOrbitAu").AsDouble(), doc.Get("innermostEdgeAu").AsDouble());
+            P2Contract.Require(result.ToJson().ToJson() == doc.ToJson(), "central", "The frozen central quantities differ from the validated model.");
+            return result;
+        }
+    }
+}

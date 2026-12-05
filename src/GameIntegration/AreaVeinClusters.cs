@@ -1,0 +1,333 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using TitanWorlds.Plugin;
+using UnityEngine;
+
+namespace TitanWorlds.GameIntegration
+{
+    internal static class AreaVeinClusters
+    {
+        internal const int CenterCapacity = 512;
+        private const float NativeSolidCenterSpacing = 2.1f * 14f;
+        private const int PlacementAttempts = 96;
+        private const int CandidateChoices = 6;
+
+        internal sealed class Plan
+        {
+            internal readonly int NativeSolid;
+            internal readonly int ReferenceSolid;
+            internal readonly int TargetSolid;
+            internal string Limit;
+            internal readonly List<VeinData> Deposits = new List<VeinData>();
+            internal int AddedClusters;
+
+            internal Plan(int nativeSolid, int referenceSolid, int targetSolid, string limit)
+            {
+                NativeSolid = nativeSolid;
+                ReferenceSolid = referenceSolid;
+                TargetSolid = targetSolid;
+                Limit = limit;
+            }
+        }
+
+        internal readonly struct ReferenceCounts
+        {
+            internal readonly int Solid;
+            internal readonly int Types;
+
+            internal ReferenceCounts(int solid, int types)
+            {
+                Solid = solid;
+                Types = types;
+            }
+        }
+
+        private sealed class ClusterTemplate
+        {
+            internal readonly List<int> Slots;
+            internal readonly EVeinType Type;
+            internal readonly Vector2[] Offsets;
+            internal readonly float Extent;
+
+            internal ClusterTemplate(List<int> slots, VeinData[] native, Vector3 center, float scale, float radius)
+            {
+                Slots = slots;
+                Type = native[slots[0]].type;
+                Offsets = new Vector2[slots.Count];
+                Tangents(center, out Vector3 tangent, out Vector3 bitangent);
+                for (int i = 0; i < slots.Count; i++)
+                {
+                    Vector3 direction = native[slots[i]].pos.normalized;
+                    float projection = Vector3.Dot(direction, center);
+                    Offsets[i] = new Vector2(Vector3.Dot(direction, tangent), Vector3.Dot(direction, bitangent)) /
+                        (scale * projection);
+                    Extent = Math.Max(Extent, Offsets[i].magnitude * radius);
+                }
+            }
+        }
+
+        private readonly struct OccupiedSite
+        {
+            internal readonly Vector3 Direction;
+            internal readonly float Extent;
+
+            internal OccupiedSite(Vector3 direction, float extent)
+            {
+                Direction = direction;
+                Extent = extent;
+            }
+        }
+
+        internal static void AfterNative(PlanetData planet, Vector3[] centers, EVeinType[] types, int count)
+        {
+            if (!ScaledVeinClusters.UsesAreaVeins(planet))
+            {
+                CompanionRareVeinEnricher.Append(planet, centers, count);
+                return;
+            }
+            var timer = Stopwatch.StartNew();
+            PlanetRawData data = planet.data;
+            int nativeCursor = data.veinCursor;
+            var native = new VeinData[nativeCursor];
+            Array.Copy(data.veinPool, native, nativeCursor);
+            bool expandMag = !ScaledTerrainReliefPatches.TryGet(planet, out _);
+
+            // The other implementations query base heights for their original
+            // solid placement. Algorithm 7 tests Bamboo against world units and
+            // can admit different centers at scale, even on the same raw terrain.
+            ReferenceCounts? reference = planet.algoId == 7 && Array.IndexOf(types, EVeinType.Bamboo, 0, count) >= 0
+                ? ReplaySolidReference(planet, expandMag) : null;
+
+            ScaledVeinClusters.CompactNativePool(planet);
+            int combinedCenters = CompanionRareVeinEnricher.Append(planet, centers, count);
+            Func<Vector3, float> queryNativeHeight = planet.algoId == 7 ? data.QueryHeight :
+                direction => GeometryCompatibilityPatches.QueryBaseVeinHeight(data, direction);
+            Plan plan = Build(planet, native, data.veinPool, centers, combinedCenters, queryNativeHeight, reference, expandMag);
+            foreach (VeinData vein in plan.Deposits)
+            {
+                data.AddVeinData(vein);
+                data.EraseVegetableAtPoint(vein.pos);
+            }
+            TitanWorldsPlugin.SafeLogInfo(FormattableString.Invariant(
+                $"TW_AREA_VEINS planet={planet.id} seed={planet.seed} theme={planet.theme} scale={planet.scale} nativeSolid={plan.NativeSolid} referenceSolid={plan.ReferenceSolid} targetSolid={plan.TargetSolid} actualSolid={plan.NativeSolid + plan.AddedClusters} nativeCenterSlots={count} reservedCenters={combinedCenters} cap={CenterCapacity} addedNodes={plan.Deposits.Count} limit={plan.Limit} appendMs={timer.Elapsed.TotalMilliseconds:F2}"));
+        }
+
+        private static ReferenceCounts ReplaySolidReference(PlanetData planet, bool expandMag)
+        {
+            PlanetData reference = PlanetData.GetUnloadedCopy(planet);
+            try
+            {
+                reference.scale = 1f;
+                // QueryHeight reads these immutable terrain buffers. The scratch
+                // generation owns its grid, vegetation, and vein pool.
+                PlanetRawData source = planet.data;
+                reference.data = new PlanetRawData(source.precision)
+                {
+                    heightData = source.heightData,
+                    vertices = source.vertices,
+                    indexMap = source.indexMap
+                };
+                reference.aux = new PlanetAuxData(reference);
+                PlanetModelingManager.Algorithm(reference).GenerateVeins();
+                PlanetRawData result = reference.data;
+                return CountGroups(result.veinPool, SolidGroupIndices(result.veinPool, result.veinCursor), expandMag);
+            }
+            finally
+            {
+                PlanetData.ReleaseCopy(reference);
+            }
+        }
+
+        internal static Plan Build(PlanetData planet, VeinData[] native, VeinData[] compacted,
+            Vector3[] centers, int reservedCenters, Func<Vector3, float> queryNativeHeight, ReferenceCounts? reference = null,
+            bool expandMag = true)
+        {
+            float radius = planet.realRadius;
+            var groups = SolidGroupIndices(native, native.Length);
+            ReferenceCounts grown = CountGroups(native, groups, expandMag);
+            ReferenceCounts baseline = reference ?? grown;
+            int nativeSolid = grown.Solid;
+            int referenceSolid = baseline.Solid;
+            int targetSolid = (int)Math.Round(referenceSolid * (double)planet.scale * planet.scale,
+                MidpointRounding.AwayFromZero);
+            int requested = Math.Max(0, targetSolid - nativeSolid);
+            int capacity = CenterCapacity - reservedCenters;
+            if (requested == 0 || capacity <= 0)
+                return new Plan(nativeSolid, referenceSolid, targetSolid, requested > 0 ? "center-capacity" : "none");
+
+            var templates = new List<ClusterTemplate>(nativeSolid);
+            var sites = new List<OccupiedSite>(CenterCapacity);
+            for (int id = 1; id <= reservedCenters; id++)
+            {
+                Vector3 center = centers[id - 1].normalized;
+                List<int> slots = groups[id];
+                float extent = 0f;
+                if (slots != null)
+                {
+                    foreach (int slot in slots)
+                        extent = Math.Max(extent, (compacted[slot].pos.normalized - center).magnitude * radius);
+                    EVeinType type = native[slots[0]].type;
+                    if ((expandMag || type != EVeinType.Mag) && (baseline.Types & (1 << (int)type)) != 0)
+                        templates.Add(new ClusterTemplate(slots, native, center, planet.scale, radius));
+                }
+                sites.Add(new OccupiedSite(center, extent));
+            }
+            // Oil is snapped after native center selection. Include the final
+            // point in the spacing test as well as its reserved original center.
+            for (int i = 1; i < native.Length; i++)
+                if (native[i].id == i && native[i].type == EVeinType.Oil)
+                    sites.Add(new OccupiedSite(native[i].pos.normalized, 0f));
+
+            if (templates.Count == 0)
+                return new Plan(nativeSolid, referenceSolid, targetSolid, "no-reference-templates");
+
+            int seed = unchecked(planet.seed * 397 ^ planet.id * 7919 ^ 0x27D4EB2D) & int.MaxValue;
+            var random = new DotNet35Random(seed);
+            for (int i = templates.Count - 1; i > 0; i--)
+            {
+                int j = random.Next(i + 1);
+                (templates[i], templates[j]) = (templates[j], templates[i]);
+            }
+            var deposits = new Plan(nativeSolid, referenceSolid, targetSolid, "none");
+            int goal = Math.Min(requested, capacity);
+            int misses = 0;
+            int next = 0;
+            while (deposits.AddedClusters < goal && misses < templates.Count)
+            {
+                ClusterTemplate template = templates[next++ % templates.Count];
+                if (!TryPlace(planet, template, sites, random, queryNativeHeight, out Vector3 center, out Vector3[] positions))
+                {
+                    misses++;
+                    continue;
+                }
+
+                misses = 0;
+                short id = (short)(reservedCenters + ++deposits.AddedClusters);
+                for (int i = 0; i < positions.Length; i++)
+                {
+                    VeinData vein = native[template.Slots[i]];
+                    vein.id = 0;
+                    vein.groupIndex = id;
+                    vein.pos = positions[i];
+                    deposits.Deposits.Add(vein);
+                }
+                sites.Add(new OccupiedSite(center, template.Extent));
+            }
+
+            if (deposits.AddedClusters < goal)
+                deposits.Limit = goal < requested ? "center-capacity+legal-terrain-or-spacing" : "legal-terrain-or-spacing";
+            else if (goal < requested) deposits.Limit = "center-capacity";
+            return deposits;
+        }
+
+        private static bool TryPlace(PlanetData planet, ClusterTemplate template, List<OccupiedSite> sites,
+            DotNet35Random random, Func<Vector3, float> queryNativeHeight, out Vector3 center, out Vector3[] positions)
+        {
+            center = Vector3.zero;
+            positions = null;
+            float bestSpacing = 0f;
+            int valid = 0;
+            float radius = planet.realRadius;
+            bool usesBaseHeights = planet.algoId != 7;
+            float heightScale = usesBaseHeights ? planet.scale : 1f;
+            var sample = new Vector3[template.Slots.Count];
+            for (int attempt = 0; attempt < PlacementAttempts && valid < CandidateChoices; attempt++)
+            {
+                double z = random.NextDouble() * 2d - 1d;
+                double longitude = random.NextDouble() * 2d * Math.PI;
+                double ring = Math.Sqrt(1d - z * z);
+                var direction = new Vector3((float)(ring * Math.Cos(longitude)), (float)z,
+                    (float)(ring * Math.Sin(longitude)));
+                if (!LegalCenter(planet.algoId, template.Type, queryNativeHeight(direction), planet.radius, planet.scale)) continue;
+
+                float minSpacing = float.PositiveInfinity;
+                foreach (OccupiedSite site in sites)
+                {
+                    float distance = (direction - site.Direction).sqrMagnitude;
+                    float limit = Math.Max(NativeSolidCenterSpacing, template.Extent + site.Extent + 2.1f) / radius;
+                    if (distance < limit * limit)
+                    {
+                        minSpacing = 0f;
+                        break;
+                    }
+                    minSpacing = Math.Min(minSpacing, distance);
+                }
+                if (minSpacing == 0f) continue;
+
+                Tangents(direction, out Vector3 tangent, out Vector3 bitangent);
+                double angle = random.NextDouble() * 2 * Math.PI;
+                float cos = (float)Math.Cos(angle), sin = (float)Math.Sin(angle);
+                Vector3 first = tangent * cos + bitangent * sin;
+                Vector3 second = bitangent * cos - tangent * sin;
+                int i = 0;
+                for (; i < sample.Length; i++)
+                {
+                    Vector2 offset = template.Offsets[i];
+                    Vector3 deposit = (direction + first * offset.x + second * offset.y).normalized;
+                    float height = queryNativeHeight(deposit);
+                    if (!ValidHeight(height) || (usesBaseHeights && planet.waterItemId != 0 && height < planet.radius)) break;
+                    sample[i] = deposit * (height * heightScale);
+                }
+                if (i != sample.Length) continue;
+
+                valid++;
+                if (minSpacing <= bestSpacing) continue;
+                bestSpacing = minSpacing;
+                center = direction;
+                positions ??= new Vector3[sample.Length];
+                Array.Copy(sample, positions, sample.Length);
+            }
+            return positions != null;
+        }
+
+        internal static bool LegalCenter(int algorithm, EVeinType type, float height, float rawRadius, float scale)
+        {
+            if (!ValidHeight(height) || type == EVeinType.Oil) return false;
+            if (algorithm == 7) return type != EVeinType.Bamboo || height <= rawRadius * scale - 4f;
+            if (height < rawRadius) return false;
+            bool low = type == EVeinType.Iron || type == EVeinType.Copper;
+            bool high = type == EVeinType.Silicium || type == EVeinType.Titanium;
+            if (algorithm == 11 && ((low && height > rawRadius + 0.7f) || (high && height <= rawRadius + 0.7f))) return false;
+            if (algorithm == 12 && type == EVeinType.Fireice && height < rawRadius + 1.2f) return false;
+            return algorithm != 13 || !(low || high) || height <= rawRadius + 0.7f;
+        }
+
+        private static bool ValidHeight(float height) => height > 0f && !float.IsInfinity(height);
+
+        private static void Tangents(Vector3 direction, out Vector3 tangent, out Vector3 bitangent)
+        {
+            Vector3 axis = Math.Abs(direction.y) < 0.9f ? Vector3.up : Vector3.right;
+            tangent = Vector3.Cross(axis, direction).normalized;
+            bitangent = Vector3.Cross(direction, tangent);
+        }
+
+        private static List<int>[] SolidGroupIndices(VeinData[] pool, int cursor)
+        {
+            var groups = new List<int>[CenterCapacity + 1];
+            for (int i = 1; i < cursor; i++)
+            {
+                VeinData vein = pool[i];
+                if (vein.id != i || vein.type <= EVeinType.None || vein.type >= EVeinType.Max ||
+                    vein.type == EVeinType.Oil || vein.groupIndex <= 0 || vein.groupIndex > CenterCapacity) continue;
+                (groups[vein.groupIndex] ??= new List<int>()).Add(i);
+            }
+            return groups;
+        }
+
+        private static ReferenceCounts CountGroups(VeinData[] pool, List<int>[] groups, bool expandMag)
+        {
+            int count = 0;
+            int types = 0;
+            foreach (List<int> slots in groups)
+            {
+                if (slots == null) continue;
+                EVeinType type = pool[slots[0]].type;
+                if (!expandMag && type == EVeinType.Mag) continue;
+                count++;
+                types |= 1 << (int)type;
+            }
+            return new ReferenceCounts(count, types);
+        }
+    }
+}

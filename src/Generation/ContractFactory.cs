@@ -1,0 +1,113 @@
+using System;
+using TitanWorlds.Models;
+using TitanWorlds.Validation;
+
+namespace TitanWorlds.Generation
+{
+    /// <summary>
+    /// Pure construction of the immutable per-star contract from a profile and the
+    /// actual star seed produced by the vanilla star generator. Seeds are derived with
+    /// a documented integer mixer (not the game RNG), so the same star seed reproduces
+    /// the same body seeds across processes without depending on Unity types.
+    /// </summary>
+    public static class ContractFactory
+    {
+        public const int InfoSeedStream = 0;
+        public const int GenSeedStream = 1;
+
+        public static StarContract CreateStar(int starIndex, int starSeed, P2Profile profile) =>
+            CreateStar(starIndex, starSeed, profile, 0);
+
+        public static StarContract CreateStar(int starIndex, int starSeed, P2Profile profile, int galaxySeed)
+        {
+            BodySpec[] plan = LayoutPlanner.PlanStar(starIndex, starSeed, profile, galaxySeed);
+            bool natural = profile.PlanetaryLayout != null;
+            int bodySeed = natural ? MixSeed(MixSeed(galaxySeed, starIndex, 913), starSeed, 914) : starSeed;
+            var bodies = new BodyContract[plan.Length];
+            for (int i = 0; i < plan.Length; i++)
+            {
+                BodySpec spec = plan[i];
+                var body = new BodyContract
+                {
+                    Index = spec.Index,
+                    IsMoon = spec.IsMoon,
+                    Gas = spec.Gas,
+                    Birth = spec.Birth,
+                    PrimaryOrdinal = spec.PrimaryOrdinal,
+                    MoonSlot = spec.MoonSlot,
+                    OrbitIndex = spec.OrbitIndex,
+                    ParentOrdinal = spec.ParentOrdinal,
+                    ParentIndex = spec.ParentIndex,
+                    Radius = spec.Gas ? 80 : natural ? (int)SizeChoices.EffectiveRadius(PlanetSizeCategory.Rocky, spec.SizeSteps) : spec.TerrestrialRadius,
+                    GasScale = natural && spec.Gas ? spec.SizeSteps * 5 : spec.GasScale,
+                    InfoSeed = MixSeed(bodySeed, i, InfoSeedStream),
+                    GenSeed = MixSeed(bodySeed, i, GenSeedStream)
+                };
+                if (profile.UsesSizeMultipliers && !body.Gas)
+                    ResolveSize(body, profile, PlanetSizeCategory.Rocky);
+                bodies[i] = body;
+            }
+            return new StarContract { Index = starIndex, Seed = starSeed, Bodies = bodies };
+        }
+
+        /// <summary>Resolve final size only after native category selection; no theme or RNG is changed.</summary>
+        public static void ResolveSize(BodyContract body, P2Profile profile, PlanetSizeCategory category)
+        {
+            if (body == null || profile == null || !profile.UsesSizeMultipliers)
+                throw new TitanWorldsGenerationException("Size", "body", "the multiplier body/profile is missing.");
+            bool giant = category == PlanetSizeCategory.GasGiant || category == PlanetSizeCategory.IceGiant;
+            if (category == PlanetSizeCategory.Unknown || giant != body.Gas || (giant && (body.IsMoon || body.Birth)))
+                throw new TitanWorldsGenerationException("Size", "body.sizeCategory", "the final native category differs from the body role.");
+            int steps = giant ? profile.GiantSizeSteps : body.Birth || body.IsMoon ? 2 : profile.TerrestrialSizeSteps;
+            if (profile.PlanetaryLayout != null && !body.Birth && (!body.IsMoon || profile.PlanetaryLayout.RandomizeAllSizes))
+            {
+                double planned = giant ? body.GasScale * 80.0 : body.Radius;
+                WeightedCount choices = giant ? profile.PlanetaryLayout.GiantSizes : profile.PlanetaryLayout.RockySizes;
+                if (!SizeChoices.TryGetHalfSteps(category, planned, out steps) || !choices.Allows(steps))
+                    throw new TitanWorldsGenerationException("Size", "body.radius", "The planned radius is outside the configured distribution.");
+            }
+            else if (profile.UsesVariedSurface && !giant && !body.Birth && !body.IsMoon)
+            {
+                if (!SizeChoices.TryGetHalfSteps(category, body.Radius, out int plannedSteps) || plannedSteps > steps)
+                    throw new TitanWorldsGenerationException("Size", "body.radius", "The planned rocky radius is outside the selected size range.");
+                steps = plannedSteps;
+            }
+            body.SizeCategory = category;
+            body.ActualRadius = SizeChoices.EffectiveRadius(category, steps);
+            body.Radius = giant ? 80 : (int)body.ActualRadius;
+            body.GasScale = giant ? (int)(body.ActualRadius / 80.0) : 0;
+        }
+
+        /// <summary>
+        /// Deterministic 32-bit integer mixer. It never returns int.MinValue and never
+        /// returns zero, so it is always a usable vanilla random seed.
+        /// </summary>
+        public static int MixSeed(int starSeed, int index, int stream)
+        {
+            unchecked
+            {
+                uint h = (uint)starSeed * 0x9E3779B1u;
+                h += (uint)index * 0x85EBCA77u;
+                h += (uint)stream * 0xC2B2AE3Du;
+                h ^= h >> 15;
+                h *= 0x2C1B3C6Du;
+                h ^= h >> 12;
+                h *= 0x297A2D39u;
+                h ^= h >> 15;
+                int seed = (int)(h & 0x7FFFFFFFu);
+                if (seed == 0) seed = 1;
+                return seed;
+            }
+        }
+
+        /// <summary>Expected planet id of the birth world for a layout contract.</summary>
+        public static int BirthPlanetId(StarContract birthStar)
+        {
+            int index = P2Contract.BirthBodyIndex(birthStar);
+            if (index < 0) throw new TitanWorldsGenerationException("Contract", "birth",
+                "the birth star layout has no birth body.");
+            return 101 + index;
+        }    }
+}
+
+

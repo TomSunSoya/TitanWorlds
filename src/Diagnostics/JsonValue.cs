@@ -1,0 +1,376 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+
+namespace TitanWorlds.Diagnostics
+{
+    /// <summary>
+    /// Minimal strict JSON reader/writer used for the versioned P2 profile and save
+    /// contract. It is deliberately independent of Unity JSON helpers so the same
+    /// parser is exercised by the pure unit tests. Only the JSON subset needed by
+    /// the documented schemas is accepted; unknown or duplicate members are
+    /// preserved for strict schema checks by the callers.
+    /// </summary>
+    public sealed class JsonValue
+    {
+        public enum Kind { Null, Bool, Number, String, Array, Object }
+
+        public Kind Type { get; private set; }
+        public bool BoolValue { get; private set; }
+        public double NumberValue { get; private set; }
+        public string StringValue { get; private set; }
+        public List<JsonValue> Items { get; private set; }
+        public List<KeyValuePair<string, JsonValue>> Members { get; private set; }
+
+        public static JsonValue Null() { return new JsonValue { Type = Kind.Null }; }
+        public static JsonValue Bool(bool value) { return new JsonValue { Type = Kind.Bool, BoolValue = value }; }
+        public static JsonValue Number(double value) { return new JsonValue { Type = Kind.Number, NumberValue = value }; }
+        public static JsonValue String(string value) { return new JsonValue { Type = Kind.String, StringValue = value ?? "" }; }
+        public static JsonValue Array(List<JsonValue> items) { return new JsonValue { Type = Kind.Array, Items = items ?? new List<JsonValue>() }; }
+        public static JsonValue Object(List<KeyValuePair<string, JsonValue>> members)
+        {
+            return new JsonValue { Type = Kind.Object, Members = members ?? new List<KeyValuePair<string, JsonValue>>() };
+        }
+
+        public JsonValue Add(string name, JsonValue value)
+        {
+            if (Type != Kind.Object) throw new InvalidOperationException("not a JSON object");
+            Members.Add(new KeyValuePair<string, JsonValue>(name, value));
+            return this;
+        }
+
+        public bool Has(string name)
+        {
+            return TryGet(name, out _);
+        }
+
+        public bool TryGet(string name, out JsonValue value)
+        {
+            value = null;
+            if (Type != Kind.Object) return false;
+            foreach (var pair in Members)
+            {
+                if (pair.Key == name)
+                {
+                    value = pair.Value;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public JsonValue Get(string name)
+        {
+            JsonValue value;
+            if (!TryGet(name, out value)) throw new FormatException("missing JSON member: " + name);
+            return value;
+        }
+
+        public int AsInt()
+        {
+            if (Type != Kind.Number) throw new FormatException("JSON number expected");
+            double value = NumberValue;
+            if (value != Math.Floor(value) || value < int.MinValue || value > int.MaxValue)
+                throw new FormatException("JSON integer expected");
+            return (int)value;
+        }
+
+        public long AsLong()
+        {
+            if (Type != Kind.Number) throw new FormatException("JSON number expected");
+            double value = NumberValue;
+            if (value != Math.Floor(value) || value < long.MinValue || value > long.MaxValue)
+                throw new FormatException("JSON integer expected");
+            return (long)value;
+        }
+
+        public double AsDouble()
+        {
+            if (Type != Kind.Number) throw new FormatException("JSON number expected");
+            return NumberValue;
+        }
+
+        public bool AsBool()
+        {
+            if (Type != Kind.Bool) throw new FormatException("JSON boolean expected");
+            return BoolValue;
+        }
+
+        public string AsString()
+        {
+            if (Type != Kind.String) throw new FormatException("JSON string expected");
+            return StringValue;
+        }
+
+        public List<JsonValue> AsArray()
+        {
+            if (Type != Kind.Array) throw new FormatException("JSON array expected");
+            return Items;
+        }
+
+        public int[] AsIntArrayOrNull()
+        {
+            if (Type == Kind.Null) return null;
+            List<JsonValue> items = AsArray();
+            var result = new int[items.Count];
+            for (int i = 0; i < items.Count; i++) result[i] = items[i].AsInt();
+            return result;
+        }
+
+        public static JsonValue Parse(string text)
+        {
+            return Parse(text, 64);
+        }
+
+        public static JsonValue Parse(string text, int maximumDepth)
+        {
+            if (text == null) throw new FormatException("JSON document is missing");
+            int index = 0;
+            JsonValue value = ParseValue(text, ref index, maximumDepth);
+            SkipWhitespace(text, ref index);
+            if (index != text.Length) throw new FormatException("trailing JSON data at offset " + index);
+            return value;
+        }
+
+        private static JsonValue ParseValue(string text, ref int index, int remainingDepth)
+        {
+            SkipWhitespace(text, ref index);
+            if (index >= text.Length) throw new FormatException("unexpected end of JSON");
+            char c = text[index];
+            switch (c)
+            {
+                case '{':
+                case '[':
+                    if (remainingDepth <= 0) throw new FormatException("JSON nesting is too deep.");
+                    return c == '{'
+                        ? ParseObject(text, ref index, remainingDepth - 1)
+                        : ParseArray(text, ref index, remainingDepth - 1);
+                case '"': return JsonValue.String(ParseString(text, ref index));
+                case 't': Expect(text, ref index, "true"); return JsonValue.Bool(true);
+                case 'f': Expect(text, ref index, "false"); return JsonValue.Bool(false);
+                case 'n': Expect(text, ref index, "null"); return JsonValue.Null();
+                default:
+                    if (c == '-' || (c >= '0' && c <= '9')) return JsonValue.Number(ParseNumber(text, ref index));
+                    throw new FormatException("unexpected JSON character '" + c + "' at offset " + index);
+            }
+        }
+
+        private static JsonValue ParseObject(string text, ref int index, int remainingDepth)
+        {
+            var members = new List<KeyValuePair<string, JsonValue>>();
+            index++; // {
+            SkipWhitespace(text, ref index);
+            if (index < text.Length && text[index] == '}') { index++; return JsonValue.Object(members); }
+            while (true)
+            {
+                SkipWhitespace(text, ref index);
+                if (index >= text.Length || text[index] != '"') throw new FormatException("JSON object key expected at offset " + index);
+                string key = ParseString(text, ref index);
+                SkipWhitespace(text, ref index);
+                if (index >= text.Length || text[index] != ':') throw new FormatException("JSON ':' expected at offset " + index);
+                index++;
+                JsonValue value = ParseValue(text, ref index, remainingDepth);
+                foreach (var existing in members)
+                {
+                    if (existing.Key == key) throw new FormatException("duplicate JSON member: " + key);
+                }
+                members.Add(new KeyValuePair<string, JsonValue>(key, value));
+                SkipWhitespace(text, ref index);
+                if (index >= text.Length) throw new FormatException("unterminated JSON object");
+                if (text[index] == ',') { index++; continue; }
+                if (text[index] == '}') { index++; return JsonValue.Object(members); }
+                throw new FormatException("JSON ',' or '}' expected at offset " + index);
+            }
+        }
+
+        private static JsonValue ParseArray(string text, ref int index, int remainingDepth)
+        {
+            var items = new List<JsonValue>();
+            index++; // [
+            SkipWhitespace(text, ref index);
+            if (index < text.Length && text[index] == ']') { index++; return JsonValue.Array(items); }
+            while (true)
+            {
+                items.Add(ParseValue(text, ref index, remainingDepth));
+                SkipWhitespace(text, ref index);
+                if (index >= text.Length) throw new FormatException("unterminated JSON array");
+                if (text[index] == ',') { index++; continue; }
+                if (text[index] == ']') { index++; return JsonValue.Array(items); }
+                throw new FormatException("JSON ',' or ']' expected at offset " + index);
+            }
+        }
+
+        private static string ParseString(string text, ref int index)
+        {
+            int start = ++index; // skip opening quote
+            StringBuilder sb = null;
+            while (index < text.Length)
+            {
+                char c = text[index++];
+                if (c == '"')
+                {
+                    int end = index - 1;
+                    if (sb == null) return text.Substring(start, end - start);
+                    return sb.ToString();
+                }
+                if (c < 0x20) throw new FormatException("unescaped JSON control character at offset " + (index - 1));
+                if (c != '\\')
+                {
+                    sb?.Append(c);
+                    continue;
+                }
+                if (sb == null)
+                {
+                    sb = new StringBuilder();
+                    int prefix = index - 1 - start;
+                    if (prefix > 0) sb.Append(text, start, prefix);
+                }
+                if (index >= text.Length) throw new FormatException("unterminated JSON escape");
+                char escape = text[index++];
+                switch (escape)
+                {
+                    case '"': sb.Append('"'); break;
+                    case '\\': sb.Append('\\'); break;
+                    case '/': sb.Append('/'); break;
+                    case 'b': sb.Append('\b'); break;
+                    case 'f': sb.Append('\f'); break;
+                    case 'n': sb.Append('\n'); break;
+                    case 'r': sb.Append('\r'); break;
+                    case 't': sb.Append('\t'); break;
+                    case 'u':
+                        if (index + 4 > text.Length) throw new FormatException("truncated JSON unicode escape");
+                        sb.Append((char)ushort.Parse(text.Substring(index, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture));
+                        index += 4;
+                        break;
+                    default: throw new FormatException("invalid JSON escape '\\" + escape + "'");
+                }
+            }
+            throw new FormatException("unterminated JSON string");
+        }
+
+        private static double ParseNumber(string text, ref int index)
+        {
+            int start = index;
+            if (text[index] == '-') index++;
+            if (index < text.Length && text[index] == '0') index++;
+            else ReadDigits(text, ref index);
+            if (index < text.Length && text[index] == '.')
+            {
+                index++;
+                ReadDigits(text, ref index);
+            }
+            if (index < text.Length && (text[index] == 'e' || text[index] == 'E'))
+            {
+                index++;
+                if (index < text.Length && (text[index] == '+' || text[index] == '-')) index++;
+                ReadDigits(text, ref index);
+            }
+            string slice = text.Substring(start, index - start);
+            double value;
+            if (!double.TryParse(slice, NumberStyles.Float, CultureInfo.InvariantCulture, out value))
+                throw new FormatException("invalid JSON number: " + slice);
+            if (double.IsNaN(value) || double.IsInfinity(value)) throw new FormatException("JSON numbers must be finite");
+            return value;
+        }
+
+        private static void ReadDigits(string text, ref int index)
+        {
+            int start = index;
+            while (index < text.Length && text[index] >= '0' && text[index] <= '9') index++;
+            if (start == index) throw new FormatException("JSON digit expected at offset " + index);
+        }
+
+        private static void Expect(string text, ref int index, string literal)
+        {
+            if (index + literal.Length > text.Length || string.CompareOrdinal(text, index, literal, 0, literal.Length) != 0)
+                throw new FormatException("invalid JSON literal at offset " + index);
+            index += literal.Length;
+        }
+
+        private static void SkipWhitespace(string text, ref int index)
+        {
+            while (index < text.Length && (text[index] == ' ' || text[index] == '\t' || text[index] == '\r' || text[index] == '\n')) index++;
+        }
+
+        public string ToJson(bool indented = false)
+        {
+            var sb = new StringBuilder();
+            Write(sb, indented, 0);
+            return sb.ToString();
+        }
+
+        private void Write(StringBuilder sb, bool indented, int depth)
+        {
+            switch (Type)
+            {
+                case Kind.Null: sb.Append("null"); return;
+                case Kind.Bool: sb.Append(BoolValue ? "true" : "false"); return;
+                case Kind.String: WriteString(sb, StringValue); return;
+                case Kind.Number: sb.Append(FormatNumber(NumberValue)); return;
+                case Kind.Array:
+                    sb.Append('[');
+                    for (int i = 0; i < Items.Count; i++)
+                    {
+                        if (i > 0) sb.Append(',');
+                        NewLine(sb, indented, depth + 1);
+                        Items[i].Write(sb, indented, depth + 1);
+                    }
+                    if (Items.Count > 0) NewLine(sb, indented, depth);
+                    sb.Append(']');
+                    return;
+                default:
+                    sb.Append('{');
+                    for (int i = 0; i < Members.Count; i++)
+                    {
+                        if (i > 0) sb.Append(',');
+                        NewLine(sb, indented, depth + 1);
+                        WriteString(sb, Members[i].Key);
+                        sb.Append(':');
+                        if (indented) sb.Append(' ');
+                        Members[i].Value.Write(sb, indented, depth + 1);
+                    }
+                    if (Members.Count > 0) NewLine(sb, indented, depth);
+                    sb.Append('}');
+                    return;
+            }
+        }
+
+        private static void NewLine(StringBuilder sb, bool indented, int depth)
+        {
+            if (!indented) return;
+            sb.Append('\n');
+            sb.Append(' ', depth * 2);
+        }
+
+        private static string FormatNumber(double value)
+        {
+            if (value != Math.Floor(value) || value < -1e15 || value > 1e15)
+                return value.ToString("R", CultureInfo.InvariantCulture);
+            return ((long)value).ToString(CultureInfo.InvariantCulture);
+        }
+
+        private static void WriteString(StringBuilder sb, string value)
+        {
+            sb.Append('"');
+            foreach (char c in value)
+            {
+                switch (c)
+                {
+                    case '"': sb.Append("\\\""); break;
+                    case '\\': sb.Append("\\\\"); break;
+                    case '\b': sb.Append("\\b"); break;
+                    case '\f': sb.Append("\\f"); break;
+                    case '\n': sb.Append("\\n"); break;
+                    case '\r': sb.Append("\\r"); break;
+                    case '\t': sb.Append("\\t"); break;
+                    default:
+                        if (c < 0x20) sb.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
+                        else sb.Append(c);
+                        break;
+                }
+            }
+            sb.Append('"');
+        }
+    }
+}
