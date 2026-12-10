@@ -27,6 +27,8 @@ namespace TitanWorlds.Models
         public const string NaturalAstrophysicalGeneratorVersion = "titanworlds-layout-1-astro";
         public const string RandomSizeGeneratorVersion = "titanworlds-layout-2";
         public const string RandomSizeAstrophysicalGeneratorVersion = "titanworlds-layout-2-astro";
+        public const string OrderedSizeGeneratorVersion = "titanworlds-layout-3";
+        public const string OrderedSizeAstrophysicalGeneratorVersion = "titanworlds-layout-3-astro";
         public const string ScaledGeneratorVersion = "titanworlds-gen-3";
         public const string LegacyGeneratorVersion = "titanworlds-gen-1";
 
@@ -88,11 +90,14 @@ namespace TitanWorlds.Models
             value == NaturalGeneratorVersion || value == NaturalAstrophysicalGeneratorVersion || IsRandomSizeGenerator(value);
 
         internal static bool IsRandomSizeGenerator(string value) =>
-            value == RandomSizeGeneratorVersion || value == RandomSizeAstrophysicalGeneratorVersion;
+            value == RandomSizeGeneratorVersion || value == RandomSizeAstrophysicalGeneratorVersion || IsOrderedSizeGenerator(value);
+
+        internal static bool IsOrderedSizeGenerator(string value) =>
+            value == OrderedSizeGeneratorVersion || value == OrderedSizeAstrophysicalGeneratorVersion;
 
         internal static bool IsAstrophysicalGenerator(string value) =>
             value == AstrophysicalGeneratorVersion || value == NaturalAstrophysicalGeneratorVersion ||
-            value == RandomSizeAstrophysicalGeneratorVersion;
+            value == RandomSizeAstrophysicalGeneratorVersion || value == OrderedSizeAstrophysicalGeneratorVersion;
 
         public bool IsSupportedTerrestrialRadius() { return Contains(SupportedTerrestrialRadii, TerrestrialRadius); }
 
@@ -110,7 +115,7 @@ namespace TitanWorlds.Models
             {
                 Require(p.UsesNaturalLayout || p.GeneratorVersionStamp == GeneratorVersion, "profile.generatorVersion",
                     "the planetary layout requires the matching generator.");
-                Require(!p.UsesNaturalLayout || IsRandomSizeGenerator(p.GeneratorVersionStamp) == p.PlanetaryLayout.RandomizeAllSizes,
+                Require(!p.UsesNaturalLayout || p.GeneratorVersionStamp == p.PlanetaryLayout.GeneratorVersion(p.UsesAstrophysicalRules),
                     "profile.planetaryLayout.version", "The frozen layout and generator must use the same size rules.");
                 p.PlanetaryLayout.Validate(birth: false);
                 return;

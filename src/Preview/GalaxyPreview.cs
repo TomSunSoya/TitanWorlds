@@ -24,6 +24,7 @@ namespace TitanWorlds.Preview
         public IReadOnlyList<RadiusCount> Sizes { get; private set; }
         public IReadOnlyList<CategoryRadiusCount> CategorySizes { get; private set; }
         public IReadOnlyList<SystemPreview> Systems { get; private set; }
+        public PreviewHighlights Highlights { get; private set; }
         public MasterDesign CopyMaster() => _master?.Clone();
         internal string MasterStartBlockReason { get; private set; }
         internal CentralMultiStarContract Central { get; private set; }
@@ -87,6 +88,7 @@ namespace TitanWorlds.Preview
                     category.Key.Radius, category.Value));
             preview.CategorySizes = classified.AsReadOnly();
             preview.Systems = Array.AsReadOnly(systems);
+            preview.Highlights = new PreviewHighlights(preview.Systems, snapshot.BirthStarId);
             return preview;
         }
     }
@@ -156,10 +158,13 @@ namespace TitanWorlds.Preview
             ParentId = body.ParentPlanetId;
             IsGas = string.Equals(body.Type, "Gas", StringComparison.Ordinal);
             IsMoon = body.OrbitAround > 0;
-            IsBirth = body.Id == birthPlanetId;
+            IsBirth = birthPlanetId > 0 && body.Id == birthPlanetId;
             Radius = body.RealRadius;
-            SizeCategory = SizeChoices.Classify(body.Type, body.GasItems);
-            SizeMultiplier = Math.Round(Radius / SizeChoices.EffectiveRadius(SizeCategory, 2), 3);
+            // A preview without native gas resources cannot distinguish gas from ice giants.
+            SizeCategory = IsGas && (body.GasItems == null || body.GasItems.Length == 0)
+                ? PlanetSizeCategory.Unknown : SizeChoices.Classify(body.Type, body.GasItems);
+            if (HasValidRadius(Radius) && SizeCategory != PlanetSizeCategory.Unknown)
+                SizeMultiplier = Math.Round(Radius / SizeChoices.EffectiveRadius(SizeCategory, 2), 3);
             OrbitRadius = body.OrbitRadius;
             Inclination = body.OrbitInclination;
             WindStrength = body.WindStrength;
@@ -177,5 +182,8 @@ namespace TitanWorlds.Preview
         public double OrbitRadius { get; }
         public double Inclination { get; }
         public double WindStrength { get; }
+
+        internal static bool HasValidRadius(double radius) =>
+            radius > 0 && !double.IsNaN(radius) && !double.IsInfinity(radius);
     }
 }

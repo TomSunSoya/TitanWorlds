@@ -14,6 +14,12 @@ namespace TitanWorlds.Configuration
 
     public static class GenerationPresets
     {
+        private static readonly GenerationPreset[] MatchOrder =
+        {
+            GenerationPreset.Vanilla, GenerationPreset.MorePlanets, GenerationPreset.LargeWorlds,
+            GenerationPreset.MoonRich, GenerationPreset.Mixed
+        };
+
         /// <summary>Replace the layout while keeping the editor mode, seed and star count.</summary>
         public static void Apply(NewGameSettings settings, GenerationPreset preset)
         {
@@ -43,16 +49,73 @@ namespace TitanWorlds.Configuration
                     throw new ArgumentOutOfRangeException(nameof(preset));
             }
 
-            if (settings.Layout?.PlanetaryLayout != null)
-                layout.PlanetaryLayout = NaturalPreset(preset, settings.Layout.PlanetaryLayout.RandomizeAllSizes);
+            if (settings.Layout?.PlanetaryLayout is PlanetaryLayout planetary)
+                layout.PlanetaryLayout = NaturalPreset(preset, planetary);
 
             settings.Expanded = preset != GenerationPreset.Vanilla;
             settings.Layout = layout;
         }
 
-        private static PlanetaryLayout NaturalPreset(GenerationPreset preset, bool randomSizes)
+        /// <summary>Identify an unchanged preset layout without modifying the editable settings.</summary>
+        public static GenerationPreset? Match(NewGameSettings settings)
         {
-            PlanetaryLayout layout = PlanetaryLayout.CreatePeripheral(randomSizes);
+            if (settings == null || settings.VirtualAnchor || settings.Mode == GenerationMode.Master ||
+                settings.Layout == null) return null;
+
+            var candidate = NewGameSettings.CreateNewGeneration();
+            candidate.Layout.PlanetaryLayout = settings.Layout.PlanetaryLayout;
+
+            // Apply always replaces the layout and retains only the same layout family and size rules.
+            // Keep its canonical generator stamp so old or custom generator semantics do not match.
+            foreach (GenerationPreset preset in MatchOrder)
+            {
+                Apply(candidate, preset);
+                if (settings.Expanded == candidate.Expanded && SameProfile(settings.Layout, candidate.Layout))
+                    return preset;
+            }
+            return null;
+        }
+
+        private static bool SameProfile(P2Profile a, P2Profile b) =>
+            a.BodiesPerSystem == b.BodiesPerSystem && a.GasGiantsPerSystem == b.GasGiantsPerSystem &&
+            a.GasGiantScale == b.GasGiantScale && a.MoonsPerSystem == b.MoonsPerSystem &&
+            a.MaxMoonsPerParent == b.MaxMoonsPerParent && a.TerrestrialRadius == b.TerrestrialRadius &&
+            a.MoonRadius == b.MoonRadius && a.BirthPlanetRadius == b.BirthPlanetRadius &&
+            a.GeneratorVersionStamp == b.GeneratorVersionStamp &&
+            a.TerrestrialSizeSteps == b.TerrestrialSizeSteps && a.GiantSizeSteps == b.GiantSizeSteps &&
+            SamePlanetaryLayout(a.PlanetaryLayout, b.PlanetaryLayout);
+
+        private static bool SamePlanetaryLayout(PlanetaryLayout a, PlanetaryLayout b)
+        {
+            if (a == null || b == null) return a == b;
+            return a.VersionStamp == b.VersionStamp &&
+                SameWeights(a.Primaries, b.Primaries) && SameWeights(a.Giants, b.Giants) &&
+                SameWeights(a.Moons, b.Moons) && SameWeights(a.RockySizes, b.RockySizes) &&
+                SameWeights(a.GiantSizes, b.GiantSizes) && SameMoonPreference(a.RockyMoons, b.RockyMoons) &&
+                SameMoonPreference(a.GiantMoons, b.GiantMoons);
+        }
+
+        private static bool SameWeights(WeightedCount a, WeightedCount b)
+        {
+            if (a == null || b == null) return a == b;
+            if (a.Minimum != b.Minimum || a.Maximum != b.Maximum) return false;
+            int length = b.Maximum - b.Minimum + 1;
+            if ((a.Weights != null && a.Weights.Length != length) ||
+                (b.Weights != null && b.Weights.Length != length)) return false;
+            for (int i = a.Minimum; i <= a.Maximum; i++)
+                if (a.Weight(i) != b.Weight(i)) return false;
+            return true;
+        }
+
+        private static bool SameMoonPreference(MoonPreference a, MoonPreference b)
+        {
+            if (a == null || b == null) return a == b;
+            return a.Capacity == b.Capacity && a.Affinity == b.Affinity;
+        }
+
+        private static PlanetaryLayout NaturalPreset(GenerationPreset preset, PlanetaryLayout source)
+        {
+            PlanetaryLayout layout = PlanetaryLayout.CreatePeripheral(source.RandomizeAllSizes, source.OrderParentSizes);
             switch (preset)
             {
                 case GenerationPreset.MorePlanets:

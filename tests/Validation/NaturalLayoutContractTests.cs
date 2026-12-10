@@ -16,7 +16,11 @@ namespace TitanWorlds.ValidationTests
             NaturalLayoutPlannerTests.Register(Run);
             NaturalLayoutEditorTests.Register(Run);
             Run("layout profile v10 preserves exact birth and weighted outside controls", NaturalUserProfile);
-            Run("v11 profiles round-trip independent random sizes in the birth and outer systems", RandomSizeUserProfile);
+            Run("v11 and v12 Master profiles retain their exact size policies and reject mixed revisions", RandomSizeUserProfile);
+            Run("layout-1 and layout-2 replay byte-identical profiles and whole-galaxy contracts",
+                P5DysonUiTests.WithReferences(LegacyNaturalReplay));
+            Run("layout-3 astrophysical contracts round-trip and reject oversized rocky moons",
+                P5DysonUiTests.WithReferences(OrderedNaturalContract));
             Run("layout contract freezes per-host counts and validates the selected size distribution", NaturalSaveContract);
             Run("layout orbit compaction preserves moon envelopes and rejects insufficient space", NaturalOrbitCompact);
         }
@@ -58,6 +62,23 @@ namespace TitanWorlds.ValidationTests
             profile.PlanetaryLayout.Moons = new WeightedCount(0, 0);
             profile.PlanetaryLayout.RockySizes = new WeightedCount(10, 10);
             var world = P2Runtime.PrepareNewSurfaceContract(profile, null, false);
+            PopulateNaturalContract(world);
+            string json = P2ContractJson.ToCanonicalJson(world);
+            P2Contract reload = P2ContractJson.FromJson(JsonValue.Parse(json));
+            Equal(json, P2ContractJson.ToCanonicalJson(reload), "Expected the exact frozen layout value.");
+            Equal(world.ContractSha256, P2ContractJson.ComputeContractSha256(reload), "Expected the exact frozen layout value.");
+            Equal(15, reload.Stars[0].Bodies.Length, "Expected the exact frozen layout value.");
+            Equal(1, reload.Stars[19].Bodies.Length, "Expected the exact frozen layout value.");
+            Equal(1000d, reload.Stars[19].Bodies[0].ActualRadius, "Expected the exact frozen layout value.");
+            Equal(103, reload.BirthPlanetId, "Expected the exact frozen layout value.");
+            var wrong = reload.Stars[19].Bodies[0];
+            wrong.Radius = 800;
+            wrong.ActualRadius = 800;
+            Throws<TitanWorldsGenerationException>(reload.ValidateStructure);
+        }
+
+        private static void PopulateNaturalContract(P2Contract world)
+        {
             world.Input = new GenerationInput
             {
                 Seed = 12, RequestedStarCount = 20, IsPeaceMode = true,
@@ -75,43 +96,114 @@ namespace TitanWorlds.ValidationTests
                 body.ThemeId = body.Birth ? 1 : body.Gas ? 2 : 11;
                 body.OrbitRadiusAu = body.IsMoon ? (float)(0.2 * body.MoonSlot) : body.OrbitIndex;
                 body.OrbitalPeriodSeconds = 1200 + body.Index;
+                if (world.UsesAstrophysicalRules)
+                    body.Surface = !body.Gas && body.ActualRadius > 200
+                        ? new AstrophysicalSurface(1, 1.5f, 1.5f, .5f, .5f)
+                        : new AstrophysicalSurface(1, 1, 1, 1, 1);
             }
             world.BirthPlanetId = ContractFactory.BirthPlanetId(world.Stars[0]);
             world.ValidateStructure();
             world.InputFingerprint = P2ContractJson.ComputeInputFingerprint(world);
             world.ContractSha256 = P2ContractJson.ComputeContractSha256(world);
-            string json = P2ContractJson.ToCanonicalJson(world);
-            P2Contract reload = P2ContractJson.FromJson(JsonValue.Parse(json));
-            Equal(json, P2ContractJson.ToCanonicalJson(reload), "Expected the exact frozen layout value.");
-            Equal(world.ContractSha256, P2ContractJson.ComputeContractSha256(reload), "Expected the exact frozen layout value.");
-            Equal(15, reload.Stars[0].Bodies.Length, "Expected the exact frozen layout value.");
-            Equal(1, reload.Stars[19].Bodies.Length, "Expected the exact frozen layout value.");
-            Equal(1000d, reload.Stars[19].Bodies[0].ActualRadius, "Expected the exact frozen layout value.");
-            Equal(103, reload.BirthPlanetId, "Expected the exact frozen layout value.");
-            var wrong = reload.Stars[19].Bodies[0];
-            wrong.Radius = 800;
-            wrong.ActualRadius = 800;
-            Throws<TitanWorldsGenerationException>(reload.ValidateStructure);
         }
 
         private static void RandomSizeUserProfile()
         {
+            foreach (bool ordered in new[] { false, true })
+                CheckMasterProfile(ordered);
+        }
+
+        private static void CheckMasterProfile(bool ordered)
+        {
             var settings = NewGameSettings.CreateNaturalGeneration();
             settings.Mode = GenerationMode.Master;
             settings.Master = MasterDesign.CreateVariedSurfaceTemplate(4);
-            settings.Master.Stars[0].Layout.PlanetaryLayout = PlanetaryLayout.CreateBirth();
+            settings.Layout.PlanetaryLayout = PlanetaryLayout.CreatePeripheral(true, ordered);
+            settings.Master.Stars[0].Layout.PlanetaryLayout = PlanetaryLayout.CreateBirth(true, ordered);
             settings.Master.Stars[0].Layout.PlanetaryLayout.RockySizes = new WeightedCount(9, 10);
             settings.Layout.PlanetaryLayout.RockySizes = new WeightedCount(3, 4);
             string json = UserProfileJson.Serialize(settings);
             var restored = UserProfileJson.Parse(json);
-            Equal(UserProfileJson.RandomSizeSchemaVersion, JsonValue.Parse(json).Get("schemaVersion").AsInt(), "v11");
+            int schema = ordered ? 12 : 11;
+            Equal(schema, JsonValue.Parse(json).Get("schemaVersion").AsInt(), "Master profile schema");
+            foreach (int other in new[] { 10, 11, 12 }.Where(n => n != schema))
+                Throws<UserProfileFormatException>(() => UserProfileJson.Parse(json.Replace(
+                    $"\"schemaVersion\": {schema}", $"\"schemaVersion\": {other}")));
             Equal(json, UserProfileJson.Serialize(restored), "random size profile round-trip");
             var world = P2Runtime.PrepareNewSurfaceContract(restored.Layout, restored.Master, true);
-            Equal(P2Profile.RandomSizeAstrophysicalGeneratorVersion, world.GeneratorVersion, "new generator");
+            Equal(ordered ? "titanworlds-layout-3-astro" : "titanworlds-layout-2-astro", world.GeneratorVersion,
+                "exact generator version");
             True(world.LayoutFor(0).PlanetaryLayout.RockySizes.Allows(10) && !world.LayoutFor(1).PlanetaryLayout.RockySizes.Allows(10),
                 "birth and outside sizes retained");
-            settings.Master.Stars[0].Layout.PlanetaryLayout = PlanetaryLayout.CreateBirth(randomizeAllSizes: false);
+            settings.Master.Stars[0].Layout.PlanetaryLayout = PlanetaryLayout.CreateBirth(true, !ordered);
             Throws<TitanWorldsGenerationException>(settings.Validate);
+        }
+
+        private static void LegacyNaturalReplay()
+        {
+            // UTF-8 SHA-256 of the profile and complete 20-system fixture from the pre-layout-3 product DLL.
+            foreach (var fixture in new[]
+            {
+                (RandomSizes: false, Profile: "cc436e14f139c9a6be6c262ff149b9953b01b4cde1bb77f32e8355d1ff78b61b",
+                    Contract: "a8d22c4512efa11c6127540b5132ff1852520ba3f7e50ab116c327b6848388cc"),
+                (RandomSizes: true, Profile: "4f08419c202c81a89ae481d33eaa83dd3c365568ebd3cda258dd3b946e5276a1",
+                    Contract: "31262c7c82b3c8b0a092e107cbdcdb8de2461dd2ee8e993a0510037309623c20")
+            })
+            {
+                var settings = NewGameSettings.CreateNaturalGeneration();
+                settings.Seed = 12;
+                settings.StarCount = 20;
+                settings.Layout.PlanetaryLayout = PlanetaryLayout.CreatePeripheral(fixture.RandomSizes, false);
+                GenerationPresets.Apply(settings, GenerationPreset.Mixed);
+                Equal((GenerationPreset?)GenerationPreset.Mixed, GenerationPresets.Match(settings), "legacy preset match");
+                string profile = UserProfileJson.Serialize(settings);
+                Equal(fixture.Profile, P2ContractJson.Sha256(profile), "legacy profile bytes");
+                var restored = UserProfileJson.Parse(profile);
+                Equal(profile, UserProfileJson.Serialize(restored), "legacy profile round-trip");
+                var world = P2Runtime.PrepareNewSurfaceContract(restored.Layout, null, true);
+                PopulateNaturalContract(world);
+                string contract = P2ContractJson.ToCanonicalJson(world);
+                Equal(fixture.Contract, P2ContractJson.Sha256(contract), "legacy generated contract bytes");
+                var reload = P2ContractJson.FromJson(JsonValue.Parse(contract));
+                reload.ValidateStructure();
+                Equal(contract, P2ContractJson.ToCanonicalJson(reload), "legacy contract round-trip");
+            }
+        }
+
+        private static void OrderedNaturalContract()
+        {
+            var settings = NewGameSettings.CreateNaturalGeneration();
+            GenerationPresets.Apply(settings, GenerationPreset.LargeWorlds);
+            Equal((GenerationPreset?)GenerationPreset.LargeWorlds, GenerationPresets.Match(settings), "ordered preset");
+            var world = P2Runtime.PrepareNewSurfaceContract(settings.Layout, null, true);
+            Equal("titanworlds-layout-3-astro", world.GeneratorVersion, "ordered generator");
+            Equal("titanworlds-planetary-layout-3", world.LayoutFor(0).PlanetaryLayout.VersionStamp, "birth revision");
+            PopulateNaturalContract(world);
+            string contract = P2ContractJson.ToCanonicalJson(world);
+            var reload = P2ContractJson.FromJson(JsonValue.Parse(contract));
+            reload.ValidateStructure();
+            Equal(contract, P2ContractJson.ToCanonicalJson(reload), "ordered contract round-trip");
+
+            // Both radii are allowed, and both bodies keep valid enlarged-rock surface fields.
+            var pair = (from star in reload.Stars
+                        from moon in star.Bodies
+                        where moon.IsMoon && moon.ActualRadius > 200
+                        let parent = star.Bodies[moon.ParentIndex]
+                        where !parent.Gas
+                        select (moon, parent)).First();
+            pair.parent.ActualRadius = pair.parent.Radius = 300;
+            pair.moon.ActualRadius = pair.moon.Radius = 1000;
+            try
+            {
+                reload.ValidateStructure();
+            }
+            catch (TitanWorldsGenerationException error)
+            {
+                True(error.DataPath.EndsWith(".actualRadius", StringComparison.Ordinal) &&
+                    error.Reason.Contains("rocky parent"), "Expected the rocky-parent size check: " + error.Message);
+                return;
+            }
+            throw new InvalidOperationException("Accepted a 1000 m moon around a 300 m rocky primary.");
         }
 
         private static void NaturalOrbitCompact()

@@ -4,7 +4,6 @@ using System.Text;
 using TitanWorlds.Models;
 using TitanWorlds.Preview;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace TitanWorlds.UI
 {
@@ -31,25 +30,22 @@ namespace TitanWorlds.UI
         private void RenderSizeChoices(Transform content, string title, int selected,
             PlanetSizeCategory category, Action<int> set, Action redraw)
         {
-            string selectedRadius = _draft.Mode == GenerationMode.Simple ? "" :
-                "  ·  " + L("radius ", "半径 ") + RadiusText(category, selected);
+            string selectedRadius = "  ·  " + L("radius ", "半径 ") + RadiusText(category, selected) + " m";
             Heading(content, title + "  ·  " + SizeMultiplierLabel(selected) + selectedRadius);
-            // Three columns keep all nine choices usable on the existing narrow
-            // panel. This deliberately does not alter the shared input controls.
             RectTransform row = null;
             int[] choices = SizeChoices.SupportedHalfSteps;
             for (int index = 0; index < choices.Length; index++)
             {
-                if (index % 3 == 0) row = SetupControls.Row(content);
+                if (index == 0 || index == 5) row = SetupControls.Row(content);
                 int step = choices[index];
                 string label = SizeMultiplierLabel(step);
-                Button choice = _controls.Button(row, label, () =>
+                _controls.StyledButton(row, label, () =>
                 {
+                    if (selected == step) return;
                     set(step);
                     SchedulePreview();
                     redraw();
-                });
-                SetupControls.Choice(choice, selected == step);
+                }, active: selected == step);
             }
         }
 
@@ -70,19 +66,43 @@ namespace TitanWorlds.UI
 
         private void RenderCategorySizes(Transform content, GalaxyPreview preview)
         {
-            Heading(content, L("Sizes by actual generated category", "按实际生成类别统计尺寸"));
+            var card = _controls.Card(content, "Galaxy size distribution card", L("Actual sizes by category", "实际天体尺寸分布"));
+            PlanetSizeCategory? category = null;
+            bool isMoon = false;
+            RectTransform row = null;
+            int count = 0;
             foreach (CategoryRadiusCount size in preview.CategorySizes)
             {
-                string amount = SizeChoices.TryGetHalfSteps(size.Category, size.Radius, out int step)
-                    ? SizeMultiplierLabel(step)
-                    : L("radius ", "半径 ") + size.Radius.ToString("0.##", CultureInfo.InvariantCulture);
-                Paragraph(content, BodySizeLabel(size.Category, size.IsMoon) + " " + amount + "  ·  " +
-                    size.Count + L(" bodies", " 颗"));
+                if (size.Category != category || size.IsMoon != isMoon)
+                {
+                    category = size.Category;
+                    isMoon = size.IsMoon;
+                    count = 0;
+                    _controls.Label(card, BodySizeLabel(size.Category, size.IsMoon), 14, DspTheme.Muted);
+                }
+                if (count++ % 4 == 0)
+                {
+                    row = SetupControls.Row(card);
+                    SetupControls.Size(row, 22);
+                }
+                bool known = OrbitPreview.HasValidRadius(size.Radius);
+                double? multiplier = known && size.Category != PlanetSizeCategory.Unknown
+                    ? size.Radius / SizeChoices.EffectiveRadius(size.Category, SizeChoices.MinimumHalfSteps)
+                    : (double?)null;
+                string amount = multiplier.HasValue ? PreviewHighlights.FormatMultiplier(multiplier, size.Radius)
+                    : known ? L("R ", "半径 ") + size.Radius.ToString("0.##", CultureInfo.InvariantCulture)
+                    : L("Unknown", "尺寸未知");
+                DspTheme.SizeBadgeColors(multiplier, out Color fill, out Color border, out Color ink);
+                _controls.Badge(row, amount + " · " + size.Count, fill, border, ink);
             }
+            if (category == null) Paragraph(card, L("No bodies in this preview.", "此预览没有天体。"));
         }
 
-        private void RenderRockySizeDistribution(Transform content, SystemPreview system) =>
-            Paragraph(content, FormatRockySizeDistribution(system, _zh));
+        private void RenderRockySizeDistribution(Transform content, SystemPreview system)
+        {
+            var card = _controls.Card(content, "System rocky size distribution card", paddingV: 7);
+            Paragraph(card, FormatRockySizeDistribution(system, _zh), DspTheme.Muted);
+        }
 
         internal static string FormatRockySizeDistribution(SystemPreview system, bool zh)
         {
@@ -106,19 +126,31 @@ namespace TitanWorlds.UI
         private void RenderStellarEvolution(Transform content, SystemPreview system)
         {
             StarContract star = system.Astrophysical;
+            if (star == null) return;
             StellarEvolution flags = star.Evolution;
-            if ((flags & StellarEvolution.Remnant) != 0)
-                Paragraph(content, L("Black hole or neutron star · stripped worlds and unipolar magnets",
-                    "黑洞或中子星 · 环境剥离与单极磁石"));
-            else if ((flags & StellarEvolution.Exposed) != 0)
-                Paragraph(content, L("White dwarf or giant star · fewer ecological water worlds",
-                    "白矮星或巨星 · 生态水世界减少"));
-            if ((flags & StellarEvolution.GiantCompanion) != 0)
-                Paragraph(content, L("Giant companion · chance of spiniform, silicon or titanium clusters",
-                    "巨星伴星 · 可能富集刺笋结晶、硅或钛矿簇"));
-
-            foreach (BodyContract body in star.Bodies)
+            RectTransform card = null;
+            void Tag(string label, string detail, Color tint)
             {
+                card ??= _controls.Card(content, "Stellar evolution card", L("Stellar evolution & reserves", "恒星演化与保底稀矿"));
+                var row = SetupControls.Row(card);
+                SetupControls.Size(row, 22);
+                _controls.Badge(row, label, DspTheme.CardSelectedFill, tint, tint);
+                Paragraph(card, detail);
+            }
+            if ((flags & StellarEvolution.Remnant) != 0)
+                Tag(L("Stellar remnant", "恒星遗骸"), L("Black hole or neutron star · stripped worlds and unipolar magnets",
+                    "黑洞或中子星 · 环境剥离与单极磁石"), DspTheme.Amber);
+            else if ((flags & StellarEvolution.Exposed) != 0)
+                Tag(L("Exposed worlds", "环境剥离"), L("White dwarf or giant star · fewer ecological water worlds",
+                    "白矮星或巨星 · 生态水世界减少"), DspTheme.Cyan);
+            if ((flags & StellarEvolution.GiantCompanion) != 0)
+                Tag(L("Giant companion", "巨星伴星"), L("Chance of spiniform, silicon or titanium clusters",
+                    "可能富集刺笋结晶、硅或钛矿簇"), DspTheme.Cyan);
+
+            for (int i = 0; star.Bodies != null && i < star.Bodies.Length; i++)
+            {
+                BodyContract body = star.Bodies[i];
+                if (body == null || body.Index < 0 || body.Index >= system.Bodies.Count) continue;
                 if (body.EvolutionVeins == null) continue;
                 var names = new System.Collections.Generic.List<string>();
                 foreach (EvolutionVeinGoal goal in body.EvolutionVeins)
@@ -134,12 +166,12 @@ namespace TitanWorlds.UI
                     });
                 }
                 if (names.Count > 0)
-                    Paragraph(content, L("Reserve on #", "保底矿星 #") + system.Bodies[body.Index].Id +
-                        "  ·  " + string.Join(L(", ", "、"), names));
+                    Tag(L("Rare reserve · ", "保底稀矿 · ") + PreviewLocation(system.StarId, system.Bodies[body.Index].Id),
+                        string.Join(L(", ", "、"), names), DspTheme.Cyan);
             }
             if (star.UnavailableReserves != StellarEvolution.None)
-                Paragraph(content, L("No eligible dry reserve site in this system.", "本系无合适陆地可分配保底矿。"),
-                    SetupControls.Warning);
+                Tag(L("No reserve site", "无保底矿地"), L("No eligible dry reserve site in this system.",
+                    "本系无合适陆地可分配保底矿。"), DspTheme.Amber);
         }
 
         private void RefuseLegacyDesign(NewGameSettings settings)

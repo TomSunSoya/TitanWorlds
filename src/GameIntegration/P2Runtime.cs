@@ -235,6 +235,7 @@ namespace TitanWorlds.GameIntegration
                 // restore the exact stamped grid and resource policy instead.
                 bool natural = layout.PlanetaryLayout != null;
                 bool randomSizes = layout.PlanetaryLayout?.RandomizeAllSizes == true;
+                bool orderedSizes = layout.PlanetaryLayout?.OrderParentSizes == true;
                 layout.GeneratorVersionStamp = natural ? layout.PlanetaryLayout.GeneratorVersion(astrophysical) :
                     astrophysical ? P2Profile.AstrophysicalGeneratorVersion :
                     master?.UsesVariedSurface == true ? P2Profile.MasterVariedSurfaceGeneratorVersion : P2Profile.SurfaceGeneratorVersion;
@@ -242,7 +243,7 @@ namespace TitanWorlds.GameIntegration
                 {
                     naturalBirth = P2Profile.CreateNewGeneration();
                     naturalBirth.GeneratorVersionStamp = layout.GeneratorVersionStamp;
-                    naturalBirth.PlanetaryLayout = PlanetaryLayout.CreateBirth(randomSizes);
+                    naturalBirth.PlanetaryLayout = PlanetaryLayout.CreateBirth(randomSizes, orderedSizes);
                     if (randomSizes)
                     {
                         naturalBirth.PlanetaryLayout.RockySizes = layout.PlanetaryLayout.RockySizes.Clone();
@@ -255,7 +256,8 @@ namespace TitanWorlds.GameIntegration
                     foreach (MasterStar host in master.Stars)
                     {
                         if (natural && host.Layout.PlanetaryLayout == null)
-                            host.Layout.PlanetaryLayout = master.Stars[0].Layout.PlanetaryLayout?.Clone() ?? PlanetaryLayout.CreateBirth(randomSizes);
+                            host.Layout.PlanetaryLayout = master.Stars[0].Layout.PlanetaryLayout?.Clone() ??
+                                PlanetaryLayout.CreateBirth(randomSizes, orderedSizes);
                         host.Layout.GeneratorVersionStamp = layout.GeneratorVersionStamp;
                     }
                 }

@@ -39,7 +39,6 @@ namespace TitanWorlds.UI
             ("did not produce the requested M-class star", "原版生成器未生成所选的 M 型恒星。请更换种子或选择原版光谱。")
         };
 
-        private enum Tab { Settings, Preview, Profiles }
         internal enum Number { Seed, Stars, Bodies, Moons, GasGiants, ParentLimit }
 
         private float _lastOverlayWidth = -1f;
@@ -59,19 +58,32 @@ namespace TitanWorlds.UI
         private readonly RectTransform _launcher;
         private readonly RectTransform _overlay;
         private readonly RectTransform _window;
-        private readonly ScrollRect _scroll;
-        private readonly Button[] _tabs = new Button[3];
+        private readonly RectTransform _header;
+        private readonly RectTransform _splitPanes;
+        private readonly RectTransform _profilePanes;
+        private readonly ScrollRect _leftScroll;
+        private readonly ScrollRect _rightScroll;
+        private readonly CanvasGroup _previewContentState;
+        private bool _hasRenderedPreview;
+        private readonly RectTransform _rightHighlights;
+        private readonly RectTransform _rightBar;
+        private readonly ScrollRect _profileListScroll;
+        private readonly ScrollRect _profileEditorScroll;
         private readonly Button _startButton;
+        private readonly Button _retryButton;
         private readonly Text _status;
+        private readonly RectTransform _noticeStrip;
         private readonly Text _notice;
         private readonly RectTransform _confirm;
         private readonly Text _confirmPrompt;
         private readonly Button _confirmButton;
 
         private NewGameSettings _draft;
-        private Tab _tab;
-        private int _systemIndex;
+        private bool _showProfiles;
         private string _selectedProfile;
+        private NewGameSettings _browsedSettings;
+        private string _browsedProfile;
+        private GenerationPreset? _browsedPreset;
         private string _profileName = "";
         private string _previewFailure;
         private Action _confirmedAction;
@@ -106,43 +118,64 @@ namespace TitanWorlds.UI
                 canvas.sortingLayerID = sourceCanvas.sortingLayerID;
                 canvas.sortingOrder = 30000;
                 _overlay.gameObject.AddComponent<GraphicRaycaster>();
-                SetupControls.Background(_overlay, new Color(0.009f, 0.022f, 0.034f, 0.83f));
+                SetupControls.Background(_overlay, DspTheme.ModalScrim);
 
                 _window = SetupControls.Column(_overlay, "Titan Worlds");
-                SetupControls.Background(_window, SetupControls.Panel);
-                _window.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(20, 20, 16, 14);
+                _window.anchorMin = _window.anchorMax = new Vector2(0.5f, 0.5f);
+                _window.anchoredPosition = Vector2.zero;
+                _controls.Frame(_window, DspTheme.WindowFill, DspTheme.WindowBorder, chamfered: true);
+                _window.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(16, 16, 12, 12);
 
-                RectTransform titleRow = SetupControls.Row(_window);
-                Text title = _controls.Label(titleRow, "Titan Worlds  ·  " + L("New galaxy", "新星系"), 20);
-                title.verticalOverflow = VerticalWrapMode.Overflow;
-                SetupControls.Size(title.rectTransform, 34);
-                _controls.Button(titleRow, L("Back", "返回"), Close, 90);
+                _header = SetupControls.Row(_window);
+                _header.name = "Setup header";
+                SetupControls.Size(_header, 40);
 
-                RectTransform tabs = SetupControls.Row(_window);
-                _tabs[0] = _controls.Button(tabs, L("Settings", "生成设置"), () => SwitchTab(Tab.Settings));
-                _tabs[1] = _controls.Button(tabs, L("Preview", "预览"), () => SwitchTab(Tab.Preview));
-                _tabs[2] = _controls.Button(tabs, L("Profiles", "用户配置"), () => SwitchTab(Tab.Profiles));
+                _splitPanes = BuildSplit("Settings and live preview");
+                _leftScroll = SetupControls.Scroll(BuildPane(_splitPanes, "Generation settings", 0.44f));
+                RectTransform right = BuildPane(_splitPanes, "Live preview", 0.56f);
+                _rightHighlights = SetupControls.Column(right, "Pinned seed highlights", 0);
+                _rightBar = SetupControls.Column(right, "Preview navigation", 10);
+                _rightScroll = SetupControls.Scroll(right);
+                _previewContentState = _rightScroll.content.gameObject.AddComponent<CanvasGroup>();
 
-                _scroll = SetupControls.Scroll(_window);
+                _profilePanes = BuildSplit("User profiles");
+                _profileListScroll = SetupControls.Scroll(BuildPane(_profilePanes, "Saved profiles", 0.42f));
+                _profileEditorScroll = SetupControls.Scroll(BuildPane(_profilePanes, "Profile editor", 0.58f));
+                _profilePanes.gameObject.SetActive(false);
 
-                _notice = _controls.Label(_window, "", 16, SetupControls.Accent);
-                _notice.gameObject.SetActive(false);
-                _confirm = SetupControls.Column(_window, "Confirm profile operation", 5);
-                _confirmPrompt = _controls.Label(_confirm, "", 16, SetupControls.Warning);
-                RectTransform confirmationActions = SetupControls.Row(_confirm);
-                _confirmButton = _controls.Button(confirmationActions, L("Confirm", "确认"), Confirm);
-                _controls.Button(confirmationActions, L("Cancel", "取消"), CancelConfirmation);
+                RectTransform notice = _controls.Card(_window, "Inline notice", accentColor: DspTheme.ActiveBorder, paddingV: 6);
+                _noticeStrip = (RectTransform)notice.parent;
+                _notice = _controls.Label(notice, "", 16);
+                _noticeStrip.gameObject.SetActive(false);
+
+                RectTransform confirm = _controls.Card(_window, "Confirm profile operation", accentColor: DspTheme.AmberBorder,
+                    paddingV: 5, spacing: 4);
+                _confirm = (RectTransform)confirm.parent;
+                RectTransform confirmationActions = SetupControls.Row(confirm);
+                LayoutElement confirmationHeight = confirmationActions.GetComponent<LayoutElement>();
+                confirmationHeight.preferredHeight = -1;
+                confirmationActions.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
+                _confirmPrompt = _controls.Label(confirmationActions, "", 16, DspTheme.Amber);
+                _confirmPrompt.verticalOverflow = VerticalWrapMode.Overflow;
+                _confirmPrompt.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+                _confirmButton = _controls.StyledButton(confirmationActions, L("Confirm", "确认"), Confirm, 104,
+                    active: true, accentOverride: DspTheme.Amber);
+                _controls.StyledButton(confirmationActions, L("Cancel", "取消"), CancelConfirmation, 84);
                 _confirm.gameObject.SetActive(false);
 
                 RectTransform footer = SetupControls.Row(_window);
-                SetupControls.Size(footer, 51);
-                _status = _controls.Label(footer, "", 16, SetupControls.Muted);
-                SetupControls.Size(_status.rectTransform, 51);
-                _startButton = _controls.Button(footer, L("Start new game", "开始新游戏"), Start, 142);
-                SetupControls.Emphasize(_startButton);
+                SetupControls.Size(footer, 44);
+                _status = _controls.Label(footer, "", 16, DspTheme.Muted);
+                SetupControls.Size(_status.rectTransform, 44);
+                _retryButton = _controls.StyledButton(footer, L("Retry", "重试"), SchedulePreview, 88, height: 36,
+                    accentOverride: DspTheme.Amber, active: true);
+                _retryButton.gameObject.SetActive(false);
+                _startButton = _controls.StyledButton(footer, L("Start new game ▶", "开始新游戏 ▶"), Start, 192,
+                    height: 44, primary: true, accentOverride: DspTheme.Cyan);
 
                 RectTransform back = owner.backBtnRect;
-                _launcher = (RectTransform)_controls.Button(back.parent, "Titan Worlds", Open).transform;
+                _launcher = (RectTransform)_controls.StyledButton(back.parent, "Titan Worlds", Open, 160,
+                    height: 35, active: true, accentOverride: DspTheme.Cyan).transform;
                 _launcher.anchorMin = back.anchorMin;
                 _launcher.anchorMax = _launcher.anchorMin;
                 _launcher.pivot = new Vector2(0.5f, 0);
@@ -154,8 +187,31 @@ namespace TitanWorlds.UI
             {
                 Destroy(_launcher);
                 Destroy(_overlay);
+                _controls.Dispose();
                 throw;
             }
+        }
+
+        private RectTransform BuildSplit(string name)
+        {
+            RectTransform split = SetupControls.Row(_window);
+            split.name = name;
+            split.GetComponent<HorizontalLayoutGroup>().spacing = 12;
+            LayoutElement height = split.GetComponent<LayoutElement>();
+            height.minHeight = height.preferredHeight = 72;
+            height.flexibleHeight = 1;
+            return split;
+        }
+
+        private RectTransform BuildPane(Transform parent, string name, float widthShare)
+        {
+            RectTransform pane = SetupControls.Column(parent, name, 6);
+            pane.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(6, 6, 6, 6);
+            _controls.Frame(pane, DspTheme.CardFill, DspTheme.CardBorder, chamfered: true);
+            var width = pane.gameObject.AddComponent<LayoutElement>();
+            width.minWidth = width.preferredWidth = 0;
+            width.flexibleWidth = widthShare;
+            return pane;
         }
 
         internal bool IsOpen => _overlay != null && _overlay.gameObject.activeSelf;
@@ -182,6 +238,7 @@ namespace TitanWorlds.UI
                     (selected != null && selected.transform.IsChildOf(_overlay) && selected.GetComponent<InputField>() != null))
                     return true; // The native field restores the pre-edit text and deselects itself on Escape.
                 if (_confirmedAction != null) CancelConfirmation();
+                else if (_showProfiles) ShowProfiles(false);
                 else Close();
                 return true;
             }
@@ -200,6 +257,7 @@ namespace TitanWorlds.UI
                 _requestForNextFrame = request;
                 if (_previewScheduledAt.HasValue) _previewDequeuedAt = Stopwatch.GetTimestamp();
                 RenderStatus();
+                RebuildPreview();
             }
             return true;
         }
@@ -212,6 +270,11 @@ namespace TitanWorlds.UI
             _requestForNextFrame = null;
             _previewScheduledAt = null;
             _previews.Cancel();
+            _nav.ClearTarget();
+            ClearChildren(_rightHighlights);
+            ClearChildren(_rightBar);
+            ClearChildren(_rightScroll.content);
+            _hasRenderedPreview = false;
             _overlay.gameObject.SetActive(false);
         }
 
@@ -223,6 +286,7 @@ namespace TitanWorlds.UI
                 LogPreviewTimings(null);
                 Destroy(_launcher);
                 Destroy(_overlay);
+                _controls.Dispose();
             }
         }
 
@@ -238,10 +302,15 @@ namespace TitanWorlds.UI
                     _hasCustomStellarSettings = _draft.Master != null;
                 }
                 _overlay.gameObject.SetActive(true);
+                _showProfiles = false;
+                _splitPanes.gameObject.SetActive(true);
+                _profilePanes.gameObject.SetActive(false);
+                _nav.Reset();
                 UpdateWindowSize();
                 SetNotice(null);
                 SchedulePreview();
-                SwitchTab(Tab.Settings);
+                RenderTab();
+                RestoreScroll(_leftScroll, 0);
             }
             catch (Exception error)
             {
@@ -258,10 +327,13 @@ namespace TitanWorlds.UI
             if (size.x == _lastOverlayWidth && size.y == _lastOverlayHeight) return;
             _lastOverlayWidth = size.x;
             _lastOverlayHeight = size.y;
-            float scale = Mathf.Clamp(Mathf.Min((size.x - 16f) / 610f, (size.y - 16f) / 460f), 0.45f, 1f);
+            float width = Mathf.Max(1f, size.x - 24f);
+            float height = Mathf.Max(1f, size.y - 24f);
+            int previousColumns = WeightColumns;
+            float scale = Mathf.Clamp(Mathf.Min(width / 1180f, height / 760f), 0.52f, 1f);
             _window.localScale = new Vector3(scale, scale, 1f);
-            _window.sizeDelta = new Vector2(Mathf.Min(940f, (size.x - 16f) / scale),
-                Mathf.Min(770f, (size.y - 16f) / scale));
+            _window.sizeDelta = new Vector2(Mathf.Min(1480f, width / scale), Mathf.Min(920f, height / scale));
+            if (previousColumns != WeightColumns && _inlineErrors.Count > 0 && !_showProfiles) RenderTab();
         }
 
         private void PositionLauncher(RectTransform back)
@@ -273,255 +345,153 @@ namespace TitanWorlds.UI
                 _launcher.localPosition = target;
         }
 
-        private void SwitchTab(Tab tab)
+        private void ShowProfiles(bool shown)
         {
+            if (_showProfiles == shown) return;
             ClearSelection(_overlay);
             ClearConfirmation();
             SetNotice(null);
-            _tab = tab;
+            _showProfiles = shown;
+            ClearProfilePreview();
+            _splitPanes.gameObject.SetActive(!shown);
+            _profilePanes.gameObject.SetActive(shown);
             RenderTab();
+            if (!shown) RebuildPreview();
             RenderStatus();
         }
 
         private void RenderTab()
         {
-            for (int i = 0; i < _tabs.Length; i++) SetupControls.Choice(_tabs[i], i == (int)_tab);
-            foreach (Transform child in _scroll.content) Destroy(child);
-            switch (_tab)
+            RenderHeader();
+            if (_showProfiles)
             {
-                case Tab.Settings: RenderSettings(_scroll.content); break;
-                case Tab.Preview: RenderPreview(_scroll.content); break;
-                case Tab.Profiles: RenderProfiles(_scroll.content); break;
+                float listOffset = _profileListScroll.content.anchoredPosition.y;
+                float editorOffset = _profileEditorScroll.content.anchoredPosition.y;
+                ClearChildren(_profileListScroll.content);
+                ClearChildren(_profileEditorScroll.content);
+                RenderSavedProfileList(_profileListScroll.content);
+                RenderProfiles(_profileEditorScroll.content);
+                RestoreScroll(_profileListScroll, listOffset);
+                RestoreScroll(_profileEditorScroll, editorOffset);
             }
-            _scroll.StopMovement();
-            _scroll.verticalNormalizedPosition = 1;
-        }
-
-        private void RenderSettings(Transform content)
-        {
-            RenderLegacyPrompt(content);
-            RenderModeSelector(content);
-
-            if (_draft.Mode == GenerationMode.Simple) RenderVirtualAnchorSettings(content);
-            if (_draft.Mode == GenerationMode.Master)
+            else
             {
-                RenderMasterSettings(content);
-                return;
+                float offset = _leftScroll.content.anchoredPosition.y;
+                _inlineErrors.Clear();
+                ClearChildren(_leftScroll.content);
+                RenderSettings(_leftScroll.content);
+                RestoreScroll(_leftScroll, offset);
             }
-            if (!_draft.VirtualAnchor) RenderPresets(content);
-
-            RenderSeedAndStarFields(content, _draft.VirtualAnchor
-                ? L("Systems including the rogue start", "系统数（含流浪出生系统）")
-                : L("Stars in galaxy", "星系恒星数"));
-
-            if (_draft.VirtualAnchor) return;
-            if (!_draft.Expanded)
-            {
-                Paragraph(content, L("Vanilla generates the body counts, sizes and orbits. Select an expanded preset to edit these values.",
-                    "天体数量、尺寸和轨道由原版生成。选择扩展预设即可调整这些参数。"));
-                return;
-            }
-            RenderAstrophysicalRules(content);
-            RenderExpandedSettings(content);
         }
 
-        private void RenderAstrophysicalRules(Transform content)
+        private static void RestoreScroll(ScrollRect scroll, float offset)
         {
-            bool enabled = _draft.AstrophysicalRules == true;
-            Button toggle = _controls.Button(content, AstrophysicalRulesLabel(enabled), () =>
-            {
-                ToggleAstrophysicalRulesInputs(_draft, _masterNumberText, _masterNumberErrors);
-                SchedulePreview();
-                RenderTab();
-            });
-            SetupControls.Choice(toggle, enabled);
-            toggle.interactable = _draft.Layout.UsesSizeMultipliers;
+            Canvas.ForceUpdateCanvases();
+            scroll.StopMovement();
+            float max = Mathf.Max(0, scroll.content.rect.height - scroll.viewport.rect.height);
+            scroll.content.anchoredPosition = new Vector2(0, Mathf.Clamp(offset, 0, max));
         }
 
-        private string AstrophysicalRulesLabel(bool enabled) =>
-            L("Astrophysical rules", "天体物理规则") + " · " + (enabled ? L("On", "开启") : L("Off", "关闭"));
-
-        private void RenderLegacyPrompt(Transform content)
+        private void RenderHeader()
         {
-            LegacyGlobalProfileSelection legacy = LegacyGlobalProfileSelectionPatch.ForSelector(_owner);
-            if (legacy?.NeedsChoice != true) return;
-            Paragraph(content, legacy.Message(_zh), SetupControls.Warning);
-            _controls.Button(content, L("Ignore old selection for this game", "仅本局忽略旧选择"), () =>
-            {
-                legacy.Ignore();
-                TitanWorldsPlugin.SafeLogInfo("TW_LEGACY_PROFILE_IGNORED name=" + legacy.Name);
-                RenderTab();
-                SetNotice(L("Legacy selection ignored for this game. The profile file was kept.",
-                    "本局已忽略旧选择，配置文件已保留。"));
-                RenderStatus();
-            });
-        }
-
-        private void RenderModeSelector(Transform content)
-        {
-            RectTransform modes = SetupControls.Row(content);
+            ClearChildren(_header);
+            Text title = _controls.Label(_header, _showProfiles ? L("TITAN WORLDS · Profiles", "TITAN WORLDS · 用户配置") :
+                L("TITAN WORLDS · New Galaxy", "TITAN WORLDS · 新星系配置"), 20);
+            FlexibleHeaderSlot(title.rectTransform);
+            RectTransform modes = SetupControls.Row(_header);
+            SetupControls.Size(modes, 40, _draft.VirtualAnchor ? 364 : 260);
             foreach (GenerationMode mode in Modes)
+                _controls.StyledButton(modes, ModeLabel(mode), () => ChangeMode(mode), 80,
+                    active: mode == _draft.Mode).interactable = !_draft.VirtualAnchor || mode == GenerationMode.Simple;
+            if (_draft.VirtualAnchor)
             {
-                string label = mode == GenerationMode.Master ? L("Master", "大师") :
-                    mode == GenerationMode.Simple ? L("Simple", "简单") : L("Expert", "专家");
-                Button button = _controls.Button(modes, label, () =>
-                {
-                    if (mode == GenerationMode.Master && _draft.Master == null)
-                    {
-                        _draft.Master = MasterDesign.CreateGalacticTemplate(MasterDesign.MinStars);
-                        if (_draft.Layout.PlanetaryLayout != null)
-                            _draft.Master.Stars[0].Layout.PlanetaryLayout = PlanetaryLayout.CreateBirth(_draft.Layout.PlanetaryLayout.RandomizeAllSizes);
-                    }
-                    SwitchVariedOutsideLayout(mode == GenerationMode.Master && _draft.Master?.UsesVariedSurface == true);
-                    if (_draft.Mode != mode)
-                    {
-                        ClearPlanetaryInputs(PlanetaryOutsideKey);
-                        ClearPlanetaryInputs(PlanetaryBirthKey);
-                    }
-                    _draft.Mode = mode;
-                    _systemIndex = 0;
-                    SchedulePreview();
-                    RenderTab();
-                });
-                SetupControls.Choice(button, _draft.Mode == mode);
-                button.interactable = !_draft.VirtualAnchor || mode == GenerationMode.Simple;
+                Text hint = _controls.Label(modes, L("Rogue start\nSimple only", "流浪开局\n仅限简单模式"), 13, DspTheme.Amber);
+                SetupControls.Size(hint.rectTransform, 36, 100);
             }
+            RectTransform actions = SetupControls.Row(_header);
+            modes.gameObject.SetActive(!_showProfiles);
+            FlexibleHeaderSlot(actions);
+            actions.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleRight;
+            if (_selectedProfile != null)
+                _controls.Badge(actions, CompactProfileName(_selectedProfile), DspTheme.CardSelectedFill, DspTheme.CardBorder,
+                    DspTheme.Cyan, height: 24, minWidth: 126);
+            _controls.StyledButton(actions, _showProfiles ? L("← Back to editor", "← 返回编辑") : L("Profiles", "用户配置"),
+                () => ShowProfiles(!_showProfiles), _showProfiles ? 150 : 104);
+            _controls.StyledButton(actions, L("Close", "关闭面板"), Close, 98);
         }
 
-        private void RenderPresets(Transform content)
+        private static string CompactProfileName(string name)
         {
-            Heading(content, L("Presets", "内置预设"));
-            RectTransform presets = SetupControls.Row(content);
-            Preset(presets, GenerationPreset.Vanilla, L("Vanilla equivalent", "原版等价"));
-            Preset(presets, GenerationPreset.MorePlanets, L("More planets", "更多行星"));
-            Preset(presets, GenerationPreset.LargeWorlds, L("Large worlds", "大型世界"));
-            Preset(presets, GenerationPreset.MoonRich, L("Moon-rich", "卫星丰富"));
-            Preset(presets, GenerationPreset.Mixed, L("Mixed", "混合配置"));
-        }
-
-        private void RenderSeedAndStarFields(Transform content, string starCountLabel)
-        {
-            NumberField(content, Number.Seed, L("Galaxy seed", "星系种子"), 0, NewGameSettings.MaxSeed,
-                _draft.Seed, value => _draft.Seed = value, L("Random", "随机"), ChangeSeed);
-            NumberField(content, Number.Stars, starCountLabel,
-                NewGameSettings.MinStarCount, NewGameSettings.MaxStarCount, _draft.StarCount,
-                value => _draft.StarCount = value);
-        }
-
-        private void RenderExpandedSettings(Transform content)
-        {
-            P2Profile layout = _draft.Layout;
-            if (layout.PlanetaryLayout != null)
+            const int budget = 15;
+            int end = 0;
+            int units = 0;
+            TextElementEnumerator elements = StringInfo.GetTextElementEnumerator(name);
+            while (elements.MoveNext())
             {
-                if (layout.PlanetaryLayout.RandomizeAllSizes)
-                {
-                    Heading(content, L("Planet counts and sizes", "行星数量与尺寸"));
-                    Paragraph(content, L("Counts and moon placement apply outside the starting system. Use Master to set them for the starting system.",
-                        "数量和卫星分配仅作用于出生系以外的星系。大师模式可单独设置出生系。"));
-                    Paragraph(content, L("Rocky and giant size weights apply galaxy-wide. The starting moon stays at 1×.",
-                        "岩质天体和巨行星的尺寸权重适用于全银河。出生卫星固定为 1×。"));
-                }
-                else
-                {
-                    Heading(content, L("Planets outside the starting system", "出生系以外的行星"));
-                    Paragraph(content, L("Use Master to edit the starting system.", "大师模式可编辑出生系。"));
-                }
-                if (_draft.Mode == GenerationMode.Simple) RenderSimplePlanetarySummary(content, layout.PlanetaryLayout);
-                else RenderPlanetaryLayout(content, layout.PlanetaryLayout, birth: false);
+                string element = elements.GetTextElement();
+                units += element.Length == 1 && element[0] <= 0x7f ? 1 : 2;
+                if (units > budget) return name.Substring(0, end) + "…";
+                end += element.Length;
+            }
+            return name;
+        }
+
+        private static void FlexibleHeaderSlot(RectTransform rect)
+        {
+            SetupControls.Size(rect, 40);
+            LayoutElement layout = rect.GetComponent<LayoutElement>();
+            layout.minWidth = layout.preferredWidth = 0;
+            layout.flexibleWidth = 1;
+        }
+
+        private string ModeLabel(GenerationMode mode) => mode switch
+        {
+            GenerationMode.Master => L("Master", "大师"),
+            GenerationMode.Expert => L("Expert", "专家"),
+            _ => L("Simple", "简单")
+        };
+
+        private void ChangeMode(GenerationMode mode)
+        {
+            if (_draft.VirtualAnchor && mode != GenerationMode.Simple) return;
+            if (_draft.Mode == mode)
+            {
+                ShowProfiles(false);
                 return;
             }
-            NumberField(content, Number.Bodies, L("Total bodies per system", "每系总天体数"),
-                P2Profile.MinimumBodies, P2Profile.MaximumBodies, layout.BodiesPerSystem,
-                value => layout.BodiesPerSystem = value);
-            Paragraph(content, L("Total includes rocky primaries, gas giants, ice giants and moons. Counts are fixed per system.",
-                "总数包含岩质主行星、气态巨星、冰巨星和卫星。每个恒星系统使用固定数量。"));
-            RenderLayoutSizeChoices(content, layout, RenderTab, _draft.AstrophysicalRules == true);
-            NumberField(content, Number.Moons, L("Moons per system", "每系卫星数"), 1,
-                P2Profile.MaximumBodies - P2Profile.MinimumGasGiants - 1, layout.MoonsPerSystem,
-                value => layout.MoonsPerSystem = value);
-            if (_draft.Mode == GenerationMode.Simple)
+            ClearSelection(_overlay);
+            ClearConfirmation();
+            SetNotice(null);
+            if (mode == GenerationMode.Master && _draft.Master == null)
             {
-                Paragraph(content, L("Gas / ice giants per system", "每系气态／冰巨星数") + "  " + layout.GasGiantsPerSystem +
-                    "   ·   " + L("Giant size", "巨星尺寸") + "  " + SizeMultiplierLabel(layout.GiantSizeSteps) +
-                    "   ·   " + L("Moons per parent limit", "单个父体卫星上限") + "  " + layout.MaxMoonsPerParent);
-                return;
+                _draft.Master = MasterDesign.CreateGalacticTemplate(MasterDesign.MinStars);
+                if (_draft.Layout.PlanetaryLayout is PlanetaryLayout planetary)
+                    _draft.Master.Stars[0].Layout.PlanetaryLayout =
+                        PlanetaryLayout.CreateBirth(planetary.RandomizeAllSizes, planetary.OrderParentSizes);
             }
-
-            NumberField(content, Number.GasGiants, L("Gas / ice giants per system", "每系气态／冰巨星数"),
-                P2Profile.MinimumGasGiants, P2Profile.MaximumGasGiants, layout.GasGiantsPerSystem,
-                value => layout.GasGiantsPerSystem = value);
-            NumberField(content, Number.ParentLimit, L("Moons per parent limit", "单个父体卫星上限"),
-                1, P2Profile.MaximumMoonsPerParent, layout.MaxMoonsPerParent,
-                value => layout.MaxMoonsPerParent = value);
-        }
-
-        private void Preset(Transform row, GenerationPreset preset, string label)
-        {
-            _controls.Button(row, label, () =>
-            {
-                ApplyPresetInputs(_draft, preset, _numberText, _numberErrors, _masterNumberText, _masterNumberErrors);
-                _expandedPlanetaryWeights.Clear();
-                _legacyDesignDetails = null;
-                _selectedProfile = null;
-                _profileName = "";
-                SchedulePreview();
-                RenderTab();
-            });
-        }
-
-        private void ChangeSeed()
-        {
-            _draft.Seed = _random.Next(NewGameSettings.MaxSeed + 1);
-            _numberText.Remove(Number.Seed);
-            _numberErrors.Remove(Number.Seed);
+            SwitchVariedOutsideLayout(mode == GenerationMode.Master && _draft.Master?.UsesVariedSurface == true);
+            ClearPlanetaryInputs(PlanetaryOutsideKey);
+            ClearPlanetaryInputs(PlanetaryBirthKey);
+            _draft.Mode = mode;
+            _nav.Reset();
+            ResetPreviewScroll();
             SchedulePreview();
-            RenderTab();
-        }
-
-        private void NumberField(Transform parent, Number number, string label, int min, int max,
-            int value, Action<int> set, string sideAction = null, Action action = null)
-        {
-            string range = min + "–" + max;
-            if (!_numberText.TryGetValue(number, out string shown)) shown = value.ToString(CultureInfo.InvariantCulture);
-            RectTransform row = BuildNumberRow(parent, label, range, shown, 12, 122, text =>
-            {
-                _numberText[number] = text;
-                if (int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int parsed) &&
-                    parsed >= min && parsed <= max)
-                {
-                    CommitLayoutNumberEdit(number, parsed, set, _ordinaryLayoutBeforeVaried == null,
-                        _numberErrors, _masterNumberText, _masterNumberErrors);
-                }
-                else
-                {
-                    _numberErrors[number] = _zh ? label + "：请输入 " + range + " 的整数。" :
-                        label + " requires a whole number from " + min + " to " + max + ".";
-                }
-                SchedulePreview();
-            });
-            if (action != null) _controls.Button(row, sideAction, action, 86);
-        }
-
-        private RectTransform BuildNumberRow(Transform parent, string label, string range, string shown,
-            int characterLimit, float inputWidth, Action<string> onChange)
-        {
-            RectTransform row = SetupControls.Row(parent);
-            Text caption = _controls.Label(row, label + "  (" + range + ")");
-            SetupControls.Size(caption.rectTransform, 34);
-            InputField input = _controls.Input(row, shown, range, characterLimit, onChange);
-            TrackInputCancellation(input);
-            SetupControls.Size((RectTransform)input.transform, 34, inputWidth);
-            return row;
+            if (_showProfiles) ShowProfiles(false);
+            else RenderTab();
+            RestoreScroll(_leftScroll, 0);
         }
 
         private void SchedulePreview()
         {
+            _nav.OnPresetOrSeedChanged();
             _requestForNextFrame = null;
             _previewFailure = null;
             _previewScheduledAt = TitanWorldsPlugin.PreviewTimingEnabled ? (long?)Stopwatch.GetTimestamp() : null;
             _previews.Cancel();
             if (ActiveInputError() == null) _previews.Schedule(_draft, Time.unscaledTimeAsDouble);
+            RefreshPresetSelection();
             RenderStatus();
+            RebuildPreview();
         }
 
         internal void RefreshAfterDarkFogChange()
@@ -562,7 +532,7 @@ namespace TitanWorlds.UI
             bool refreshed = false;
             try
             {
-                if (_tab == Tab.Preview) RenderTab();
+                RebuildPreview();
                 RenderStatus();
                 refreshed = true;
             }
@@ -593,7 +563,7 @@ namespace TitanWorlds.UI
                 work.TopologyTicks, work.ValidationTicks, displayTicks, finishedAt - controlsStarted,
                 finishedAt, Stopwatch.Frequency);
             _previewFrame = Time.frameCount;
-            _timingContext = FormattableString.Invariant($"frame={_previewFrame} status={(succeeded ? "success" : "failed")} seed={request.Settings.Seed} stars={request.Settings.StarCount} actualStars={_previews.Result?.StarCount ?? 0} expanded={request.Settings.Expanded} tab={_tab}");
+            _timingContext = FormattableString.Invariant($"frame={_previewFrame} status={(succeeded ? "success" : "failed")} seed={request.Settings.Seed} stars={request.Settings.StarCount} actualStars={_previews.Result?.StarCount ?? 0} expanded={request.Settings.Expanded} tab={(_showProfiles ? "Profiles" : _nav.SubView.ToString())}");
         }
 
         private void LogPreviewTimings(double? frameMilliseconds)
@@ -607,7 +577,8 @@ namespace TitanWorlds.UI
 
         private void Start()
         {
-            if (_starting || _confirmedAction != null || !_previews.TryGetStart(out FrozenNewGameSettings frozen)) return;
+            if (_starting || _confirmedAction != null || _showProfiles ||
+                !_previews.TryGetStart(out FrozenNewGameSettings frozen)) return;
             LegacyGlobalProfileSelection legacy = LegacyGlobalProfileSelectionPatch.ForSelector(_owner);
             if (legacy != null && !legacy.AllowsPanelStart(frozen)) return;
             _starting = true;
@@ -625,7 +596,10 @@ namespace TitanWorlds.UI
             catch (Exception error)
             {
                 TitanWorldsPlugin.SafeLogWarning("TW_SETUP_START_FAILED " + error);
+                _previews.Cancel();
+                _nav.ClearTarget();
                 _previewFailure = L("Could not start. Check the settings or try again.", "无法开始新游戏。请检查设置或重试。");
+                RebuildPreview();
             }
             finally
             {
@@ -641,131 +615,57 @@ namespace TitanWorlds.UI
             LegacyGlobalProfileSelection legacy = canStart ? LegacyGlobalProfileSelectionPatch.ForSelector(_owner) : null;
             bool needsLegacyChoice = legacy != null && !legacy.AllowsPanelStart(frozen);
             _startButton.interactable = !_starting && _confirmedAction == null && canStart && !needsLegacyChoice;
-            _status.color = SetupControls.Muted;
             string inputError = ActiveInputError();
+            _status.color = DspTheme.Muted;
+            _retryButton.gameObject.SetActive(inputError == null &&
+                (_previewFailure != null || _previews.Status == PreviewStatus.Failed));
+            if (_showProfiles)
+            {
+                _startButton.interactable = false;
+                _retryButton.gameObject.SetActive(false);
+                _status.text = L("Return to the editor to preview your draft and start.", "返回编辑即可预览当前草稿并开局。");
+                return;
+            }
             if (inputError != null)
             {
-                _status.text = inputError;
+                bool shownAtField = _inlineErrors.Exists(field => field.Label != null &&
+                    field.Label.gameObject.activeInHierarchy && field.Label.text == inputError);
+                _status.text = shownAtField ? L("Preview paused · check the marked field.", "预览已暂停 · 请检查标注的输入项。") : inputError;
                 if (_draft.Mode == GenerationMode.Master && !_showMasterDetails &&
                     !_numberErrors.ContainsKey(Number.Seed) && !_numberErrors.ContainsKey(Number.Stars))
                     _status.text += L(" Open Detailed settings.", " 请打开详细设置。");
-                _status.color = SetupControls.Warning;
+                _status.color = DspTheme.Amber;
                 return;
             }
             if (_previewFailure != null)
             {
                 _status.text = _previewFailure;
-                _status.color = SetupControls.Warning;
+                _status.color = DspTheme.Amber;
                 return;
             }
             if (needsLegacyChoice)
             {
                 _status.text = L("Choose a multiplier preset or ignore the old selection in Settings.",
                     "请在设置里选择倍率预设，或仅本局忽略旧选择。");
-                _status.color = SetupControls.Warning;
+                _status.color = DspTheme.Amber;
                 return;
             }
             switch (_previews.Status)
             {
-                case PreviewStatus.Pending: _status.text = L("Waiting for edits…", "等待输入结束…"); break;
+                case PreviewStatus.Pending: _status.text = L("Preview pending · waiting for edits…", "预览等待中 · 等待输入结束…"); break;
                 case PreviewStatus.Computing: _status.text = L("Computing preview…", "正在计算预览…"); break;
                 case PreviewStatus.Succeeded:
                     _status.text = !canStart ? MasterStartMessage(_previews.Result) :
-                        _tab == Tab.Preview ? "" : L($"{_previews.Result.StarCount} systems · {_previews.Result.TotalBodies} bodies",
-                            $"{_previews.Result.StarCount} 个星系 · {_previews.Result.TotalBodies} 个天体");
-                    _status.color = canStart ? SetupControls.Accent : SetupControls.Warning;
+                        L($"● Preview ready · {_previews.Result.StarCount} systems · {_previews.Result.TotalBodies} bodies",
+                            $"● 预览就绪 · {_previews.Result.StarCount} 个星系 · {_previews.Result.TotalBodies} 个天体");
+                    _status.color = canStart ? DspTheme.Success : DspTheme.Amber;
                     break;
                 case PreviewStatus.Failed:
-                    _status.text = FriendlyValidation(_previews.Error);
-                    _status.color = SetupControls.Warning;
+                    _status.text = L("Preview failed · ", "预览失败 · ") + FriendlyValidation(_previews.Error);
+                    _status.color = DspTheme.Amber;
                     break;
-                default: _status.text = ""; break;
+                default: _status.text = L("No current preview", "尚无当前预览"); break;
             }
-        }
-
-        private void RenderPreview(Transform content)
-        {
-            GalaxyPreview result = _previews.Result;
-            if (result == null)
-            {
-                Paragraph(content, L("A preview will appear here when the settings pass validation.", "设置通过校验后，预览会显示在这里。"));
-                _controls.Button(content, L("Refresh preview", "重新计算预览"), () =>
-                {
-                    SchedulePreview();
-                    RenderTab();
-                });
-                return;
-            }
-
-            Heading(content, Summary(result));
-            if (result.VirtualAnchor) RenderVirtualAnchorPreview(content);
-            if (result.Expanded) Paragraph(content, AstrophysicalRulesLabel(result.UsesAstrophysicalRules));
-            RenderCategorySizes(content, result);
-            MasterDesign master = result.CopyMaster();
-            if (master != null && result.Galactic == null) RenderMasterPreview(content, result);
-            if (result.Systems.Count == 0) return;
-            SystemPreview system = RenderSystemPager(content, result, master != null);
-            if (result.Galactic != null) RenderGalacticSystemPreview(content, result, system.StarId);
-            if (result.UsesAstrophysicalRules || result.UsesNaturalLayout || master?.UsesVariedSurface == true)
-                RenderRockySizeDistribution(content, system);
-            if (system.Astrophysical != null) RenderStellarEvolution(content, system);
-            RenderSystemBodies(content, result, system);
-        }
-
-        private SystemPreview RenderSystemPager(Transform content, GalaxyPreview result, bool hasMaster)
-        {
-            _systemIndex = Mathf.Clamp(_systemIndex, 0, result.Systems.Count - 1);
-            SystemPreview system = result.Systems[_systemIndex];
-            RectTransform pager = SetupControls.Row(content);
-            _controls.Button(pager, L("Previous system", "上一恒星系"), () => ShowSystem(_systemIndex - 1), 136)
-                .interactable = _systemIndex > 0;
-            string systemType = hasMaster ? L("Host star", "宿主恒星") : L("System", "恒星系");
-            Text systemLabel = _controls.Label(pager, result.VirtualAnchor && system.StarId == 1
-                ? L("Rogue system · virtual anchor", "流浪系统 · 虚拟锚点")
-                : systemType + " " + system.StarId + " / " + result.Systems.Count);
-            SetupControls.Size(systemLabel.rectTransform, 34);
-            systemLabel.alignment = TextAnchor.MiddleCenter;
-            _controls.Button(pager, L("Next system", "下一恒星系"), () => ShowSystem(_systemIndex + 1), 136)
-                .interactable = _systemIndex < result.Systems.Count - 1;
-            return system;
-        }
-
-        private void RenderSystemBodies(Transform content, GalaxyPreview result, SystemPreview system)
-        {
-            Heading(content, L($"Generated layout · {system.Bodies.Count} bodies", $"实际布局 · {system.Bodies.Count} 个天体"));
-            Paragraph(content, L($"{system.RockyPrimaries} rocky primaries · {system.Giants} gas / ice giants · {system.Moons} moons",
-                $"{system.RockyPrimaries} 颗岩质主行星 · {system.Giants} 颗气态／冰巨星 · {system.Moons} 颗卫星"));
-            Paragraph(content, result.VirtualAnchor && system.StarId == 1
-                ? L("Moon distances are relative to their parent. Other orbits retain a stationary virtual anchor for ownership and navigation.",
-                    "卫星距离相对于父天体。其他轨道保留静止虚拟锚点，用于归属和导航。")
-                : result.Galactic != null && result.Galactic.ForHost(system.StarId).Count > 1
-                    ? L("Primary orbits are measured from the system's barycenter. Moon orbits are measured from their parent.",
-                        "主行星轨道以星系重心为起点，卫星轨道以父天体为起点。")
-                    : L("Moon orbit distances are relative to their parent. Primary orbit distances are relative to their star.",
-                        "卫星轨道距离相对于父天体。主行星轨道距离相对于恒星。"));
-            foreach (OrbitPreview body in system.Bodies)
-            {
-                string bodyType = BodySizeLabel(body.SizeCategory, body.IsMoon);
-                int childMoons = system.MoonsOf(body.Id);
-                string moons = body.IsMoon ? "  ·  " + L("Parent #", "父天体 #") + body.ParentId +
-                    "  ·  " + L("Inclination ", "倾角 ") + body.Inclination.ToString("0.##", CultureInfo.InvariantCulture) + "°" :
-                    childMoons > 0 ? "  ·  " + L($"Moons {childMoons}", $"卫星 {childMoons}") : "";
-                string birth = body.IsBirth ? "  ·  " + L("Starting world", "出生天体") : "";
-                string wind = result.UsesAstrophysicalRules && !body.IsGas
-                    ? "  ·  " + L("Wind", "风能") + " " + body.WindStrength.ToString("0.##%", CultureInfo.InvariantCulture)
-                    : "";
-                Paragraph(content, "#" + body.Id + "  " + bodyType + "  ·  " + L("Radius", "半径") + " " +
-                    body.Radius.ToString("0.##", CultureInfo.InvariantCulture) +
-                    (body.SizeMultiplier.HasValue ? " (" + body.SizeMultiplier.Value.ToString("0.#", CultureInfo.InvariantCulture) + "×)" : "") +
-                    "  ·  " + L("Orbit", "轨道") + " " + body.OrbitIndex +
-                    "  (" + body.OrbitRadius.ToString("0.###", CultureInfo.InvariantCulture) + ")" + moons + birth + wind);
-            }
-        }
-
-        private void ShowSystem(int index)
-        {
-            _systemIndex = index;
-            RenderTab();
         }
 
         private string Summary(GalaxyPreview result)
@@ -791,38 +691,103 @@ namespace TitanWorlds.UI
 
         private void RenderProfiles(Transform content)
         {
-            Heading(content, L("Saved new-game configurations", "已保存的新游戏配置"));
-            if (_legacyDesignDetails != null) Paragraph(content, _legacyDesignDetails, SetupControls.Warning);
-            Paragraph(content, L("Presets are read-only. Use Save as to keep an edited preset or imported configuration.",
-                "内置预设为只读。编辑预设或导入配置后，可使用另存为。"));
-            if (_draft.VirtualAnchor) Paragraph(content, VirtualAnchorProfileNotice(), SetupControls.Warning);
+            if (_browsedSettings != null)
+            {
+                string title = _browsedPreset.HasValue ? PresetName(_browsedPreset.Value) : _browsedProfile;
+                RectTransform detail = _controls.Card(content, "Profile details", title);
+                if (_browsedPreset.HasValue) Paragraph(detail, PresetDescription(_browsedPreset.Value));
+                RenderProfileSummary(detail, _browsedSettings);
+                _controls.StyledButton(detail, L("Load into current draft", "载入当前草稿"), () => Ask(
+                    L("Replace the entire current draft with ", "将当前整份草稿替换为") + Quote(title) + "?", () =>
+                {
+                    // Read saved files again so an external edit or deletion cannot apply a stale copy.
+                    LoadDraft(_browsedProfile == null ? _browsedSettings : _profiles.Load(_browsedProfile), _browsedProfile);
+                    ProfileDone(L("Loaded ", "已加载 ") + Quote(title));
+                }), primary: true);
+                return;
+            }
+            RectTransform summary = _controls.Card(content, "Current draft", L("Current draft", "当前草稿"));
+            RenderProfileSummary(summary, _draft);
+            if (_legacyDesignDetails != null)
+            {
+                RectTransform legacy = _controls.Card(content, "Legacy radius profile",
+                    L("Legacy radius profile", "旧版半径配置"), DspTheme.AmberBorder);
+                Paragraph(legacy, _legacyDesignDetails, DspTheme.Amber);
+            }
+            if (_draft.VirtualAnchor)
+            {
+                RectTransform restriction = _controls.Card(content, "Rogue start storage",
+                    L("Rogue start storage", "流浪开局保存限制"), DspTheme.AmberBorder);
+                Paragraph(restriction, VirtualAnchorProfileNotice(), DspTheme.Amber);
+            }
+
+            RectTransform editing = _controls.Card(content, "Profile actions", L("Name and actions", "名称与操作"));
             string selected = _selectedProfile;
-            if (selected != null) Paragraph(content, L("Selected", "已选择") + "  ·  " + selected, SetupControls.Accent);
-            InputField profileName = _controls.Input(content, _profileName, L("Profile name", "配置名称"), 64, text =>
+            if (selected != null) Paragraph(editing, L("Selected", "已选择") + "  ·  " + selected, DspTheme.Cyan);
+            InputField profileName = _controls.Input(editing, _profileName, L("Profile name", "配置名称"), 64, text =>
             {
                 CancelConfirmation();
                 _profileName = text;
             });
             TrackInputCancellation(profileName);
-            RenderProfileActions(content, selected);
-            RenderSavedProfileList(content);
+            RenderProfileActions(editing, selected);
+        }
+
+        private void RenderProfileSummary(Transform content, NewGameSettings settings)
+        {
+            Paragraph(content, ModeLabel(settings.Mode) + "  ·  " + L($"Seed {settings.Seed}  ·  {settings.StarCount} systems",
+                $"种子 {settings.Seed}  ·  {settings.StarCount} 个星系"), DspTheme.Ink);
+            if (settings.VirtualAnchor)
+            {
+                Paragraph(content, L("Rogue start · vanilla body layout", "流浪开局 · 原版天体布局"));
+                return;
+            }
+
+            if (settings.Mode == GenerationMode.Master)
+            {
+                int members = settings.Master?.Stars?.Length ?? 0;
+                Paragraph(content, L($"Starting system: {members} stellar members", $"出生系：{members} 个恒星成员"));
+                PlanetaryLayout birth = settings.Master?.Stars[0].Layout.PlanetaryLayout;
+                if (birth != null) RenderSimplePlanetarySummary(content, birth);
+            }
+            if (!settings.Expanded && settings.Mode != GenerationMode.Master)
+                Paragraph(content, L("Vanilla-equivalent body layout", "原版等价天体布局"));
+            else if (settings.Expanded || ShowsOutsideLayoutFor(settings))
+            {
+                Paragraph(content, L("Outside the starting system", "其余星系"), DspTheme.Cyan);
+                if (settings.Layout.PlanetaryLayout is PlanetaryLayout layout) RenderSimplePlanetarySummary(content, layout);
+                else
+                {
+                    P2Profile outside = settings.Layout;
+                    Paragraph(content, L($"{outside.BodiesPerSystem} bodies · {outside.GasGiantsPerSystem} giants · {outside.MoonsPerSystem} moons per system",
+                        $"每系 {outside.BodiesPerSystem} 个天体 · {outside.GasGiantsPerSystem} 个巨星 · {outside.MoonsPerSystem} 颗卫星"));
+                }
+            }
+            Paragraph(content, AstrophysicalRulesLabel((settings.Expanded || settings.Mode == GenerationMode.Master) &&
+                settings.AstrophysicalRules == true));
         }
 
         private void RenderProfileActions(Transform content, string selected)
         {
             RectTransform write = SetupControls.Row(content);
-            _controls.Button(write, L("Save as", "另存为"), () => RunProfileAction(SaveAs)).interactable = !_draft.VirtualAnchor;
-            _controls.Button(write, L("Save changes", "保存修改"), () => RunProfileAction(() => AskOverwrite(selected)))
+            _controls.StyledButton(write, L("Save as", "另存为"), () => RunProfileAction(SaveAs)).interactable = !_draft.VirtualAnchor;
+            _controls.StyledButton(write, L("Save changes", "保存修改"), () => RunProfileAction(() => AskOverwrite(selected)))
                 .interactable = selected != null && !_draft.VirtualAnchor;
-            _controls.Button(write, L("Rename", "重命名"), () => RunProfileAction(() =>
+            _controls.StyledButton(write, L("Rename", "重命名"), () => RunProfileAction(() =>
             {
                 string newName = _profileName.Trim();
-                _profiles.Rename(selected, newName);
-                _selectedProfile = newName;
-                _profileName = newName;
-                ProfileDone(L("Profile renamed.", "配置已重命名。"));
+                if (string.Equals(selected, newName, StringComparison.Ordinal)) return;
+                UserProfileRevision revision = _profiles.GetRevision(selected);
+                Ask(L("Rename ", "重命名配置 ") + Quote(selected) + L(" to ", " 为 ") + Quote(newName) + "?", () =>
+                {
+                    if (!revision.Matches(_profiles.GetRevision(selected))) throw new UserProfileChangedException();
+                    _profiles.Rename(selected, newName);
+                    _selectedProfile = newName;
+                    _profileName = newName;
+                    ProfileDone(L("Profile renamed.", "配置已重命名。"));
+                });
             })).interactable = selected != null;
-            _controls.Button(write, L("Delete", "删除"), () => RunProfileAction(() =>
+            _controls.StyledButton(write, L("Delete", "删除"), () => RunProfileAction(() =>
             {
                 UserProfileRevision revision = _profiles.GetRevision(selected);
                 Ask(L("Delete profile ", "删除配置 ") + Quote(selected) + "?", () =>
@@ -832,16 +797,20 @@ namespace TitanWorlds.UI
                     _profileName = "";
                     ProfileDone(L("Profile deleted. Your current draft is still open.", "配置已删除，当前草稿仍保留。"));
                 });
-            })).interactable = selected != null;
+            }), accentOverride: DspTheme.Amber).interactable = selected != null;
 
             RectTransform transfer = SetupControls.Row(content);
-            _controls.Button(transfer, L("Import JSON from clipboard", "从剪贴板导入 JSON"), () => RunProfileAction(() =>
+            _controls.StyledButton(transfer, L("Import JSON from clipboard", "从剪贴板导入 JSON"), () => RunProfileAction(() =>
             {
                 NewGameSettings imported = UserProfileJson.Parse(GUIUtility.systemCopyBuffer);
-                LoadDraft(imported, null);
-                ProfileDone(L("Imported into the current draft. Use Save as to keep it.", "已导入当前草稿。使用另存为即可保留。"));
+                RefuseLegacyDesign(imported);
+                Ask(L("Replace the entire current draft with the imported profile?", "用导入的配置替换当前整份草稿？"), () =>
+                {
+                    LoadDraft(imported, null);
+                    ProfileDone(L("Imported into the current draft. Use Save as to keep it.", "已导入当前草稿。使用另存为即可保留。"));
+                });
             }));
-            _controls.Button(transfer, L("Copy JSON to clipboard", "复制 JSON 到剪贴板"), () => RunProfileAction(() =>
+            _controls.StyledButton(transfer, L("Copy JSON to clipboard", "复制 JSON 到剪贴板"), () => RunProfileAction(() =>
             {
                 GUIUtility.systemCopyBuffer = UserProfileJson.Serialize(CheckedDraft());
                 SetNotice(L("Configuration JSON copied to the clipboard.", "配置 JSON 已复制到剪贴板。"));
@@ -850,18 +819,33 @@ namespace TitanWorlds.UI
 
         private void RenderSavedProfileList(Transform content)
         {
-            Heading(content, L("Open a saved configuration", "打开已保存的配置"));
+            _controls.StyledButton(content, L("Current draft", "当前草稿"),
+                () => BrowseProfile(null), active: _browsedSettings == null);
+            RectTransform builtIn = _controls.Card(content, "Built-in preset list", L("Built-in presets", "内置预设"));
+            foreach (GenerationPreset preset in GameplayPresets)
+            {
+                _controls.StyledButton(builtIn, PresetName(preset), () =>
+                {
+                    var settings = _draft.Clone();
+                    settings.Mode = settings.Mode == GenerationMode.Expert ? GenerationMode.Expert : GenerationMode.Simple;
+                    settings.VirtualAnchor = false;
+                    GenerationPresets.Apply(settings, preset);
+                    BrowseProfile(settings, preset: preset);
+                }, active: _browsedPreset == preset);
+            }
+            content = _controls.Card(content, "Saved profile list", L("Saved user profiles", "已保存的用户配置"));
             try
             {
                 IReadOnlyList<string> names = _profiles.List();
                 if (names.Count == 0) Paragraph(content, L("No saved user profiles yet.", "还没有已保存的用户配置。"));
                 foreach (string name in names)
                 {
-                    _controls.Button(content, name, () => RunProfileAction(() =>
+                    _controls.StyledButton(content, name, () => RunProfileAction(() =>
                     {
-                        LoadDraft(_profiles.Load(name), name);
-                        ProfileDone(L("Loaded ", "已加载 ") + Quote(name));
-                    }));
+                        NewGameSettings settings = _profiles.Load(name);
+                        RefuseLegacyDesign(settings);
+                        BrowseProfile(settings, name);
+                    }), active: string.Equals(name, _browsedProfile, StringComparison.OrdinalIgnoreCase));
                 }
             }
             catch (Exception error)
@@ -870,6 +854,26 @@ namespace TitanWorlds.UI
                 Paragraph(content, L("Could not list profiles. Check that the profile folder is accessible.",
                     "无法读取配置列表。请检查配置目录的访问权限。"), SetupControls.Warning);
             }
+        }
+
+        private void BrowseProfile(NewGameSettings settings, string profile = null, GenerationPreset? preset = null)
+        {
+            ClearConfirmation();
+            SetNotice(null);
+            _legacyDesignDetails = null;
+            _browsedSettings = settings;
+            _browsedProfile = profile;
+            _browsedPreset = preset;
+            RenderTab();
+            RestoreScroll(_profileEditorScroll, 0);
+            RenderStatus();
+        }
+
+        private void ClearProfilePreview()
+        {
+            _browsedSettings = null;
+            _browsedProfile = null;
+            _browsedPreset = null;
         }
 
         private void SaveAs()
@@ -929,14 +933,16 @@ namespace TitanWorlds.UI
             ResetMasterEditor();
             _selectedProfile = selected;
             _profileName = selected ?? "";
-            _systemIndex = 0;
+            _nav.Reset();
             SchedulePreview();
         }
 
         private void ProfileDone(string notice)
         {
             _legacyDesignDetails = null;
+            ClearProfilePreview();
             RenderTab();
+            RenderStatus();
             SetNotice(notice);
         }
 
@@ -948,8 +954,10 @@ namespace TitanWorlds.UI
             {
                 if (error is LegacyDesignException legacy)
                 {
+                    ClearProfilePreview();
                     _legacyDesignDetails = legacy.Details;
                     RenderTab();
+                    RenderStatus();
                 }
                 TitanWorldsPlugin.SafeLogWarning("TW_SETUP_PROFILE_FAILED " + error);
                 SetNotice(ProfileError(error), true);
@@ -1027,8 +1035,11 @@ namespace TitanWorlds.UI
         private void SetNotice(string text, bool error = false)
         {
             _notice.text = text ?? "";
-            _notice.color = error ? SetupControls.Warning : SetupControls.Accent;
-            _notice.gameObject.SetActive(!string.IsNullOrEmpty(text));
+            _notice.color = error ? DspTheme.Amber : DspTheme.Cyan;
+            if (!string.IsNullOrEmpty(text))
+                _controls.Frame(_noticeStrip, DspTheme.CardFill, error ? DspTheme.AmberBorder : DspTheme.ActiveBorder,
+                    chamfered: true);
+            _noticeStrip.gameObject.SetActive(!string.IsNullOrEmpty(text));
         }
 
         private void TrackInputCancellation(InputField input)
@@ -1059,6 +1070,17 @@ namespace TitanWorlds.UI
             EventSystem system = EventSystem.current;
             GameObject selected = system != null ? system.currentSelectedGameObject : null;
             if (selected != null && selected.transform.IsChildOf(root)) system.SetSelectedGameObject(null);
+        }
+
+        private static void ClearChildren(Transform root)
+        {
+            ClearSelection(root);
+            for (int i = root.childCount - 1; i >= 0; i--)
+            {
+                Transform child = root.GetChild(i);
+                Destroy(child);
+                child.SetParent(null, false);
+            }
         }
 
         private static void Destroy(Component component)

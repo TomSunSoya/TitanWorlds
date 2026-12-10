@@ -108,6 +108,7 @@ namespace TitanWorlds.Models
         public const int MaximumMoonsPerParent = 8;
         private const string LegacyVersion = "titanworlds-planetary-layout-1";
         private const string RandomSizeVersion = "titanworlds-planetary-layout-2";
+        private const string OrderedSizeVersion = "titanworlds-planetary-layout-3";
         private const string Path = "planetaryLayout";
 
         public WeightedCount Primaries;
@@ -118,17 +119,21 @@ namespace TitanWorlds.Models
         public MoonPreference RockyMoons;
         public MoonPreference GiantMoons;
         internal bool RandomizeAllSizes { get; private set; }
+        internal bool OrderParentSizes { get; private set; }
+        internal string VersionStamp => OrderParentSizes ? OrderedSizeVersion : RandomizeAllSizes ? RandomSizeVersion : LegacyVersion;
 
         internal string GeneratorVersion(bool astrophysical)
         {
+            if (OrderParentSizes)
+                return astrophysical ? P2Profile.OrderedSizeAstrophysicalGeneratorVersion : P2Profile.OrderedSizeGeneratorVersion;
             if (RandomizeAllSizes)
                 return astrophysical ? P2Profile.RandomSizeAstrophysicalGeneratorVersion : P2Profile.RandomSizeGeneratorVersion;
             return astrophysical ? P2Profile.NaturalAstrophysicalGeneratorVersion : P2Profile.NaturalGeneratorVersion;
         }
 
-        public static PlanetaryLayout CreateBirth(bool randomizeAllSizes = true)
+        public static PlanetaryLayout CreateBirth(bool randomizeAllSizes = true, bool? orderParentSizes = null)
         {
-            PlanetaryLayout layout = CreatePeripheral(randomizeAllSizes);
+            PlanetaryLayout layout = CreatePeripheral(randomizeAllSizes, orderParentSizes);
             layout.Primaries = new WeightedCount(9, 9);
             layout.Giants = new WeightedCount(1, 1);
             layout.Moons = new WeightedCount(6, 6);
@@ -140,9 +145,10 @@ namespace TitanWorlds.Models
             return layout;
         }
 
-        public static PlanetaryLayout CreatePeripheral(bool randomizeAllSizes = true) => new PlanetaryLayout
+        public static PlanetaryLayout CreatePeripheral(bool randomizeAllSizes = true, bool? orderParentSizes = null) => new PlanetaryLayout
         {
             RandomizeAllSizes = randomizeAllSizes,
+            OrderParentSizes = orderParentSizes ?? randomizeAllSizes,
             Primaries = new WeightedCount(2, 12, new[] { 2, 4, 7, 10, 12, 12, 10, 7, 4, 2, 1 }),
             Giants = new WeightedCount(0, 4, new[] { 14, 28, 14, 4, 1 }),
             Moons = new WeightedCount(0, 12, new[] { 4, 6, 9, 11, 13, 12, 10, 8, 6, 4, 3, 2, 1 }),
@@ -155,6 +161,7 @@ namespace TitanWorlds.Models
         public PlanetaryLayout Clone() => new PlanetaryLayout
         {
             RandomizeAllSizes = RandomizeAllSizes,
+            OrderParentSizes = OrderParentSizes,
             Primaries = Primaries?.Clone(), Giants = Giants?.Clone(), Moons = Moons?.Clone(),
             RockySizes = RockySizes?.Clone(), GiantSizes = GiantSizes?.Clone(),
             RockyMoons = RockyMoons?.Clone(), GiantMoons = GiantMoons?.Clone()
@@ -205,6 +212,8 @@ namespace TitanWorlds.Models
 
         private void ValidateDimensions()
         {
+            P2Profile.Require(!OrderParentSizes || RandomizeAllSizes, Path + ".version",
+                "Parent size ordering requires independently drawn rocky sizes.");
             P2Profile.Require(Primaries != null && Giants != null && Moons != null && RockySizes != null &&
                 GiantSizes != null && RockyMoons != null && GiantMoons != null, Path, "The planetary layout is incomplete.");
             Primaries.Validate(1, MaximumPrimaries, Path + ".primaries");
@@ -215,7 +224,7 @@ namespace TitanWorlds.Models
             if (RandomizeAllSizes)
             {
                 P2Profile.Require(RockySizes.HasMultipleValues(), Path + ".rockySizes", "Enable at least two rocky sizes.");
-                P2Profile.Require(GiantSizes.HasMultipleValues(), Path + ".giantSizes", "Enable at least two giant sizes.");
+                P2Profile.Require(OrderParentSizes || GiantSizes.HasMultipleValues(), Path + ".giantSizes", "Enable at least two giant sizes.");
             }
             RockyMoons.Validate(Path + ".rockyMoons");
             GiantMoons.Validate(Path + ".giantMoons");
@@ -224,7 +233,7 @@ namespace TitanWorlds.Models
         public JsonValue ToJson()
         {
             ValidateDimensions();
-            return JsonValue.Object(null).Add("version", JsonValue.String(RandomizeAllSizes ? RandomSizeVersion : LegacyVersion))
+            return JsonValue.Object(null).Add("version", JsonValue.String(VersionStamp))
                 .Add("primaries", Primaries.ToJson()).Add("giants", Giants.ToJson()).Add("moons", Moons.ToJson())
                 .Add("rockySizes", RockySizes.ToJson()).Add("giantSizes", GiantSizes.ToJson())
                 .Add("rockyMoons", RockyMoons.ToJson()).Add("giantMoons", GiantMoons.ToJson());
@@ -235,10 +244,12 @@ namespace TitanWorlds.Models
             RequireFields(doc, Path, "version", "primaries", "giants", "moons", "rockySizes", "giantSizes",
                 "rockyMoons", "giantMoons");
             string version = doc.Get("version").AsString();
-            P2Profile.Require(version == LegacyVersion || version == RandomSizeVersion, Path + ".version", "Unknown planetary layout version.");
+            P2Profile.Require(version == LegacyVersion || version == RandomSizeVersion || version == OrderedSizeVersion,
+                Path + ".version", "Unknown planetary layout version.");
             var layout = new PlanetaryLayout
             {
-                RandomizeAllSizes = version == RandomSizeVersion,
+                RandomizeAllSizes = version != LegacyVersion,
+                OrderParentSizes = version == OrderedSizeVersion,
                 Primaries = WeightedCount.FromJson(doc.Get("primaries"), Path + ".primaries"),
                 Giants = WeightedCount.FromJson(doc.Get("giants"), Path + ".giants"),
                 Moons = WeightedCount.FromJson(doc.Get("moons"), Path + ".moons"),
