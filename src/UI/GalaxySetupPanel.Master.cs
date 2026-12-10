@@ -166,15 +166,17 @@ namespace TitanWorlds.UI
         private void RenderMasterSettings(Transform content)
         {
             MasterDesign design = _draft.Master;
-            Heading(content, L("Starting system design", "出生星系设计"));
-            RectTransform templates = SetupControls.Row(content);
+            RectTransform templateCard = _controls.Card(content, "Starting system template card",
+                L("Starting system template", "出生星系模板"));
+            RectTransform templates = null;
             string[] labels = { L("Single star", "单星"), L("Central binary", "中心双星"),
-                L("Central triple", "中心三星"), L("Central quadruple (2+2)", "中心四星（双双星）") };
+                L("Central triple", "中心三星"), L("Central quadruple (2+2)", "中心四星（2+2）") };
             for (int i = 0; i < labels.Length; i++)
             {
+                if (i % 2 == 0) templates = SetupControls.Row(templateCard);
                 int count = i + 1;
                 string label = labels[i];
-                Button button = _controls.Button(templates, label, () =>
+                _controls.StyledButton(templates, label, () =>
                 {
                     if (design.Stars.Length == count) return;
                     if (!_hasCustomStellarSettings && _masterNumberErrors.Count == 0)
@@ -182,58 +184,56 @@ namespace TitanWorlds.UI
                     else
                         Ask(L("Replace the current starting system with ", "将当前出生星系替换为") +
                             Quote(label) + "?", () => ReplaceMasterTemplate(count));
-                });
-                if (design.Stars.Length == count) SetupControls.Emphasize(button);
+                }, active: design.Stars.Length == count);
             }
             if (design.UsesGalaxyMultiplicity)
             {
                 int maximum = design.Stars.Length;
-                Paragraph(content, maximum == 1 ? L("Every system has one star.", "全银河均为单星系。") :
+                Paragraph(templateCard, maximum == 1 ? L("Every system has one star.", "全银河均为单星系。") :
                     _zh
                         ? $"出生系有 {maximum} 颗恒星，其他星系有 1–{maximum} 颗。"
                         : $"{maximum} stars in the starting system, 1–{maximum} in other systems.");
             }
             else
             {
-                Paragraph(content, L("This older design applies only to the starting system.",
+                Paragraph(templateCard, L("This older design applies only to the starting system.",
                     "这份旧版设计只作用于出生系。"));
                 if (_draft.Layout.UsesSizeMultipliers)
-                    _controls.Button(content, L("Convert draft for Save as", "转换草稿后另存为"), UpgradeCentralDraft);
+                    _controls.StyledButton(templateCard, L("Convert draft for Save as", "转换草稿后另存为"), UpgradeCentralDraft);
             }
 
-            RenderSeedAndStarFields(content, L("Number of systems", "星系数量"));
-            _controls.Button(content, _showMasterDetails ? L("Hide details", "收起详细设置") : L("Detailed settings", "详细设置"), () =>
+            RectTransform seeds = _controls.Card(content, "Master seed and scale card", L("Seed & scale", "种子与星系数量"));
+            RenderSeedAndStarFields(seeds, L("Number of systems", "星系数量"));
+            RectTransform details = _controls.Card(content, "Master advanced card");
+            _controls.StyledButton(details, _showMasterDetails ? L("▾ Detailed settings", "▾ 详细设置") : L("▸ Detailed settings", "▸ 详细设置"), () =>
             {
                 _showMasterDetails = !_showMasterDetails;
-                RenderTab();
-                RenderStatus();
-            });
+                RedrawMasterSettings();
+            }, active: _showMasterDetails);
             if (!_showMasterDetails) return;
 
-            RenderAstrophysicalRules(content);
             bool planetary = _draft.Layout.PlanetaryLayout != null;
             if (ShowsOutsideLayout && !planetary)
-                Paragraph(content, L("Rocky primary maximum · starting system ", "岩质主行星最大尺寸 · 出生系 ") +
+                Paragraph(details, L("Rocky primary maximum · starting system ", "岩质主行星最大尺寸 · 出生系 ") +
                     SizeMultiplierLabel(design.Stars[0].Layout.TerrestrialSizeSteps) +
                     L(" · all other systems ", " · 其余所有星系 ") + SizeMultiplierLabel(_draft.Layout.TerrestrialSizeSteps));
-            else if (!planetary) Paragraph(content, L("Stars in starting system", "出生星系恒星数") + "  " + design.Stars.Length + "   ·   " +
+            else if (!planetary) Paragraph(details, L("Stars in starting system", "出生星系恒星数") + "  " + design.Stars.Length + "   ·   " +
                 L("Outside layout", "其余恒星布局") + "  " + _draft.Layout.BodiesPerSystem +
                 L(" bodies per system", " 天体／星系"));
 
-            if (design.IsCentral)
-            {
-                RenderCentralMembers(content, design);
-                RenderMasterOrbits(content, design);
-            }
+            if (design.IsCentral || design.Stars.Length == 1) RenderCentralMembers(content, design);
+            if (design.IsCentral) RenderMasterOrbits(content, design);
 
-            Heading(content, L("Starting system's planets", "出生星系行星"));
-            if (planetary) RenderPlanetaryLayout(content, design.Stars[0].Layout.PlanetaryLayout, birth: true);
-            else RenderMasterLayout(content, "star.1.", design.Stars[0].Layout, ShowsOutsideLayout);
+            RectTransform birth = _controls.Card(content, "Starting system planets card", L("Starting system's planets", "出生星系行星"),
+                paddingH: 7);
+            if (planetary) RenderPlanetaryLayout(birth, design.Stars[0].Layout.PlanetaryLayout, birth: true);
+            else RenderMasterLayout(birth, "star.1.", design.Stars[0].Layout, ShowsOutsideLayout);
             if (ShowsOutsideLayout)
             {
-                Heading(content, L("Planets in all other systems", "其余所有星系的行星"));
-                if (planetary) RenderPlanetaryLayout(content, _draft.Layout.PlanetaryLayout, birth: false);
-                else RenderMasterLayout(content, "outside.", _draft.Layout, true);
+                RectTransform outside = _controls.Card(content, "Other system planets card", L("Planets in all other systems", "其余星系行星"),
+                    paddingH: 7);
+                if (planetary) RenderPlanetaryLayout(outside, _draft.Layout.PlanetaryLayout, birth: false);
+                else RenderMasterLayout(outside, "outside.", _draft.Layout, true);
             }
         }
 
@@ -245,8 +245,8 @@ namespace TitanWorlds.UI
             if (previous?.Stars[0].Layout is P2Profile birth && birth.UsesSizeMultipliers)
             {
                 birth = birth.Clone();
-                if (_draft.Layout.PlanetaryLayout != null)
-                    birth.PlanetaryLayout ??= PlanetaryLayout.CreateBirth(_draft.Layout.PlanetaryLayout.RandomizeAllSizes);
+                if (_draft.Layout.PlanetaryLayout is PlanetaryLayout planetary)
+                    birth.PlanetaryLayout ??= PlanetaryLayout.CreateBirth(planetary.RandomizeAllSizes, planetary.OrderParentSizes);
                 else if (replacement.UsesVariedSurface && !previous.UsesVariedSurface && !_birthCountsCustomized &&
                     HasOrdinaryBodyDefaults(birth))
                     MasterDesign.ApplyVariedSurfaceDefaults(birth);
@@ -267,7 +267,6 @@ namespace TitanWorlds.UI
             _legacyDesignDetails = null;
             _selectedProfile = null;
             _profileName = "";
-            _systemIndex = 0;
             SchedulePreview();
             RenderTab();
         }
@@ -314,25 +313,24 @@ namespace TitanWorlds.UI
 
         private void RenderMasterOrbits(Transform content, MasterDesign design)
         {
-            Heading(content, L("Stellar hierarchy", "恒星层级"));
+            content = _controls.Card(content, "Stellar hierarchy editor card", L("Stellar hierarchy orbits", "恒星层级轨道"));
             if (design.UsesGalaxyMultiplicity)
             {
                 var fitting = SetupControls.Row(content);
                 MasterChoice(fitting, L("Fit minimum spacing", "自动调整最小间距"), design.AutoFitCentralOrbits,
-                    () => design.AutoFitCentralOrbits = true, 175);
+                    () => design.AutoFitCentralOrbits = true);
                 MasterChoice(fitting, L("Use exact spacing", "使用指定间距"), !design.AutoFitCentralOrbits,
-                    () => design.AutoFitCentralOrbits = false, 175);
+                    () => design.AutoFitCentralOrbits = false);
             }
             var row = SetupControls.Row(content);
             for (int i = 0; i < design.Orbits.Length; i++)
             {
                 int index = i;
-                Button button = _controls.Button(row, NodeName(design.Orbits[index].Id), () =>
+                _controls.StyledButton(row, NodeName(design.Orbits[index].Id), () =>
                 {
                     _masterOrbitIndex = index;
                     RedrawMasterSettings();
-                });
-                SetupControls.Choice(button, index == _masterOrbitIndex);
+                }, active: index == _masterOrbitIndex);
             }
 
             MasterOrbit orbit = design.Orbits[_masterOrbitIndex];
@@ -341,10 +339,10 @@ namespace TitanWorlds.UI
             MasterNumberField(content, key + "separation", OrbitField(orbit, L("Separation (AU)", "间距（AU）")),
                 MasterDesign.CentralMinSeparationAu, design.UsesGalaxyMultiplicity ? MasterDesign.GalacticMaxSeparationAu :
                     MasterDesign.CentralMaxSeparationAu, orbit.SeparationAu,
-                value => orbit.SeparationAu = value);
+                value => orbit.SeparationAu = value, step: 0.01);
             MasterNumberField(content, key + "period", OrbitField(orbit, L("Orbital period multiplier", "公转周期倍率")),
                 MasterDesign.CentralMinPeriodMultiplier, MasterDesign.CentralMaxPeriodMultiplier, orbit.PeriodMultiplier,
-                value => orbit.PeriodMultiplier = value);
+                value => orbit.PeriodMultiplier = value, step: 0.1);
             MasterNumberField(content, key + "inclination", OrbitField(orbit, L("Inclination (°)", "倾角（°）")),
                 -MasterDesign.MaxInclinationDegrees, MasterDesign.MaxInclinationDegrees, orbit.InclinationDegrees,
                 value => orbit.InclinationDegrees = value);
@@ -354,19 +352,18 @@ namespace TitanWorlds.UI
 
         private void RenderCentralMembers(Transform content, MasterDesign design)
         {
-            Heading(content, L("Central stars", "中心恒星"));
+            content = _controls.Card(content, "Central stellar members editor card", L("Central stars", "中心恒星成员"));
             var hosts = SetupControls.Row(content);
             for (int i = 0; i < design.Stars.Length; i++)
             {
                 int index = i;
                 int id = design.Stars[index].Id;
-                string text = NodeName(id) + (id == 1 ? L(" · Birth star", " · 出生星") : "");
-                Button button = _controls.Button(hosts, text, () =>
+                string text = ((char)('A' + id - 1)).ToString() + (id == 1 ? L(" · Birth star", " · 出生星") : "");
+                _controls.StyledButton(hosts, text, () =>
                 {
                     _masterHostIndex = index;
                     RedrawMasterSettings();
-                });
-                SetupControls.Choice(button, index == _masterHostIndex);
+                }, id == 1 ? 122 : 0, active: index == _masterHostIndex);
             }
 
             MasterStar star = design.Stars[_masterHostIndex];
@@ -382,13 +379,14 @@ namespace TitanWorlds.UI
                 MasterChoice(choices, spectrum == MasterSpectrum.Vanilla ? L("Random main sequence", "随机主序") : spectrum.ToString(),
                     star.StellarType == MasterStellarType.Vanilla && star.Spectrum == spectrum,
                     () => { star.StellarType = MasterStellarType.Vanilla; star.Spectrum = spectrum; },
-                    spectrum == MasterSpectrum.Vanilla ? 137 : 48);
+                    spectrum == MasterSpectrum.Vanilla ? 152 : 0, SpectrumColor(spectrum));
             }
             if (design.UsesGalaxyMultiplicity)
             {
+                choices = SetupControls.Row(content);
                 foreach (MasterSpectrum spectrum in GalacticSpectra)
                     MasterChoice(choices, spectrum.ToString(), star.StellarType == MasterStellarType.Vanilla && star.Spectrum == spectrum,
-                        () => { star.StellarType = MasterStellarType.Vanilla; star.Spectrum = spectrum; }, 48);
+                        () => { star.StellarType = MasterStellarType.Vanilla; star.Spectrum = spectrum; }, accent: SpectrumColor(spectrum));
             }
             RectTransform special = SetupControls.Row(content);
             MemberTypeChoice(special, star, MasterStellarType.WhiteDwarf, L("White dwarf", "白矮星"));
@@ -396,6 +394,7 @@ namespace TitanWorlds.UI
             {
                 MemberTypeChoice(special, star, MasterStellarType.BlueGiant, L("Blue giant", "蓝巨星"));
                 MemberTypeChoice(special, star, MasterStellarType.RedGiant, L("Red giant", "红巨星"));
+                special = SetupControls.Row(content);
                 MemberTypeChoice(special, star, MasterStellarType.NeutronStar, L("Neutron star", "中子星"));
                 MemberTypeChoice(special, star, MasterStellarType.BlackHole, L("Black hole", "黑洞"));
             }
@@ -403,7 +402,27 @@ namespace TitanWorlds.UI
 
         private void MemberTypeChoice(Transform row, MasterStar star, MasterStellarType type, string label) =>
             MasterChoice(row, label, star.StellarType == type,
-                () => { star.StellarType = type; star.Spectrum = MasterSpectrum.Vanilla; }, 106);
+                () => { star.StellarType = type; star.Spectrum = MasterSpectrum.Vanilla; },
+                accent: type switch
+                {
+                    MasterStellarType.WhiteDwarf => new Color32(215, 232, 255, 255),
+                    MasterStellarType.BlueGiant => SpectrumColor(MasterSpectrum.B),
+                    MasterStellarType.RedGiant => SpectrumColor(MasterSpectrum.M),
+                    MasterStellarType.NeutronStar => new Color32(224, 194, 251, 255),
+                    _ => new Color32(182, 169, 217, 255)
+                });
+
+        private static Color SpectrumColor(MasterSpectrum spectrum) => spectrum switch
+        {
+            MasterSpectrum.M => new Color32(254, 146, 128, 255),
+            MasterSpectrum.K => new Color32(251, 179, 125, 255),
+            MasterSpectrum.G => new Color32(247, 219, 143, 255),
+            MasterSpectrum.F => new Color32(251, 237, 198, 255),
+            MasterSpectrum.A => new Color32(214, 229, 255, 255),
+            MasterSpectrum.B => new Color32(161, 201, 255, 255),
+            MasterSpectrum.O => new Color32(160, 171, 255, 255),
+            _ => DspTheme.Muted
+        };
 
         private void RenderMasterLayout(Transform content, string key, P2Profile layout, bool varied)
         {
@@ -423,35 +442,41 @@ namespace TitanWorlds.UI
             RenderLayoutSizeChoices(content, layout, RedrawMasterSettings, varied);
         }
 
-        private void MasterChoice(Transform row, string label, bool selected, Action edit, float width)
+        private void MasterChoice(Transform row, string label, bool selected, Action edit, float width = 0, Color? accent = null)
         {
-            Button button = _controls.Button(row, label, () =>
+            Button button = _controls.StyledButton(row, selected && accent.HasValue ? "✓ " + label : label, () =>
             {
                 if (selected) return;
                 _hasCustomStellarSettings = true;
                 edit();
                 SchedulePreview();
                 RedrawMasterSettings();
-            }, width);
-            SetupControls.Choice(button, selected);
+            }, width, active: selected, accentOverride: accent);
+            if (!selected && accent.HasValue)
+                button.GetComponentInChildren<Text>().color = accent.Value;
         }
 
         private void MasterNumberField(Transform content, string key, string label, double min, double max,
-            double value, Action<double> set, bool whole = false, bool upperExclusive = false)
+            double value, Action<double> set, bool whole = false, bool upperExclusive = false, double step = 1)
         {
             string range = upperExclusive ? Format(min) + " ≤ x < " + Format(max) : Format(min) + "–" + Format(max);
             if (!_masterNumberText.TryGetValue(key, out string shown)) shown = Format(value);
-            BuildNumberRow(content, label, range, shown, 20, 138, text =>
+            double committed = value;
+            DraftStepper(content, label, range, shown, 20, whole ? 84 : 112, text =>
             {
+                string previousError = ActiveInputError();
+                bool changed = false;
                 _masterNumberText[key] = text;
                 const NumberStyles style = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint;
                 if (double.TryParse(text, style, CultureInfo.InvariantCulture, out double parsed) &&
                     parsed >= min && (upperExclusive ? parsed < max : parsed <= max) && (!whole || parsed == Math.Truncate(parsed)))
                 {
-                    if (parsed != value && key.StartsWith("orbit.", StringComparison.Ordinal))
+                    changed = parsed != committed;
+                    if (changed && key.StartsWith("orbit.", StringComparison.Ordinal))
                         _hasCustomStellarSettings = true;
                     CommitMasterNumberEdit(key, parsed, set, _ordinaryLayoutBeforeVaried == null,
                         _masterNumberErrors, _numberText, _numberErrors);
+                    committed = parsed;
                 }
                 else
                 {
@@ -459,17 +484,71 @@ namespace TitanWorlds.UI
                         L(" requires a value in ", " 请输入范围内的数值 ");
                     _masterNumberErrors[key] = label + requirement + range + ".";
                 }
-                SchedulePreview();
+                RefreshNumericPreview(previousError, changed);
+            }, direction =>
+            {
+                double next = Math.Round(committed + direction * step, 12);
+                if (upperExclusive && next >= max) return Format(committed);
+                return Format(Math.Max(min, Math.Min(max, next)));
             });
+            MasterFieldError(content, key);
         }
 
-        private void RedrawMasterSettings()
+        private void DraftStepper(Transform content, string label, string range, string shown, int charLimit,
+            float inputWidth, Action<string> edit, Func<int, string> stepText, Action<string> commit = null)
         {
-            float position = _scroll.verticalNormalizedPosition;
-            RenderTab();
-            Canvas.ForceUpdateCanvases();
-            _scroll.verticalNormalizedPosition = position;
+            SetupInputField input = null;
+            _controls.StepperRow(content, label, range, shown, charLimit, inputWidth, edit, commit,
+                () => Step(-1), () => Step(1), true, true, out input);
+            TrackInputCancellation(input);
+
+            void Step(int direction)
+            {
+                string next = stepText(direction);
+                if (next != input.text) input.SetTextWithoutNotify(next);
+                else if (commit == null) return;
+                (commit ?? edit)(next);
+            }
         }
+
+        private void RefreshNumericPreview(string previousError, bool changed)
+        {
+            RefreshInlineErrors();
+            if (changed || !string.Equals(previousError, ActiveInputError(), StringComparison.Ordinal)) SchedulePreview();
+        }
+
+        private readonly List<(Text Label, Func<string> Error)> _inlineErrors = new List<(Text, Func<string>)>();
+
+        private void MasterFieldError(Transform content, string key) =>
+            InlineError(content, () => _masterNumberErrors.TryGetValue(key, out string error) ? error : null);
+
+        private void InlineError(Transform parent, Func<string> error)
+        {
+            Text label = _controls.Label(parent, "", 14, DspTheme.Amber);
+            label.verticalOverflow = VerticalWrapMode.Overflow;
+            _inlineErrors.Add((label, error));
+            ShowInlineError(label, error());
+        }
+
+        private static void ShowInlineError(Text label, string message)
+        {
+            bool visible = !string.IsNullOrEmpty(message);
+            if (visible) label.text = message;
+            if (label.gameObject.activeSelf != visible) label.gameObject.SetActive(visible);
+        }
+
+        private void RefreshInlineErrors()
+        {
+            for (int i = _inlineErrors.Count - 1; i >= 0; --i)
+            {
+                var field = _inlineErrors[i];
+                if (field.Label == null || !field.Label.transform.IsChildOf(_leftScroll.content))
+                    _inlineErrors.RemoveAt(i);
+                else ShowInlineError(field.Label, field.Error());
+            }
+        }
+
+        private void RedrawMasterSettings() => RenderTab();
 
         private string OrbitField(MasterOrbit orbit, string text) => NodeName(orbit.Id) + " · " + text;
         private string NodeName(int id) => id <= MasterDesign.MaxStars
@@ -512,42 +591,43 @@ namespace TitanWorlds.UI
         private void RenderMasterPreview(Transform content, GalaxyPreview result)
         {
             CentralMultiStarContract central = result.Central;
-            if (central == null)
-            {
-                Heading(content, L("Starting system · Single star", "出生星系 · 单星"));
-                return;
-            }
-
-            Heading(content, CentralSummary(central));
-            Paragraph(content, _zh
-                ? $"{result.Systems[0].Bodies.Count} 个天体绕公共重心运行"
-                : $"{result.Systems[0].Bodies.Count} bodies orbit the common center");
-            RenderResolvedHierarchy(content, central);
+            if (central == null) return;
+            RenderCentralMembersPreview(content, L("Starting system members", "出生系成员"), central);
         }
 
         private void RenderGalacticSystemPreview(Transform content, GalaxyPreview result, int hostId)
         {
             GalacticSystemContract row = result.Galactic.ForHost(hostId);
-            CentralMultiStarContract central = row.Central;
-            double dyson = central?.DysonLumino ?? row.PrimaryDysonLumino;
-            Heading(content, row.IsBirth ? L("Starting system members", "出生系成员") : L("System members", "本系成员"));
-            Paragraph(content, L("Dyson luminosity ", "戴森光度 ") + dyson.ToString("0.000", CultureInfo.InvariantCulture));
-            if (central == null)
+            if (row?.Central != null)
             {
-                Paragraph(content, "A  ·  " + StellarLabel(row.PrimaryType, row.PrimarySpectrum));
-                return;
+                RenderCentralMembersPreview(content, row.IsBirth ? L("Starting system members", "出生系成员")
+                    : L("System members", "本系成员"), row.Central);
             }
+        }
+
+        private void RenderCentralMembersPreview(Transform content, string title, CentralMultiStarContract central)
+        {
+            var card = _controls.Card(content, "Preview stellar members card", title);
+            Paragraph(card, L("Shared Dyson luminosity ", "共享戴森光度 ") +
+                central.DysonLumino.ToString("0.000", CultureInfo.InvariantCulture), DspTheme.Cyan);
             for (int i = 0; i < central.Members.Length; i++)
             {
                 CentralStarMember member = central.Members[i];
-                Paragraph(content, (char)('A' + i) + "  ·  " + CentralMemberType(member) + "  ·  " +
-                    L("Dyson luminosity ", "戴森光度 ") + member.DysonLumino.ToString("0.000", CultureInfo.InvariantCulture));
+                var line = SetupControls.Row(card);
+                SetupControls.Size(line, 24);
+                Color tint = OrbitChart.ColorFor(i);
+                _controls.Badge(line, ((char)('A' + i)).ToString(), DspTheme.CardSelectedFill, tint, tint);
+                _controls.Label(line, CentralMemberType(member), 14, DspTheme.Ink);
+                _controls.Badge(line, L("Dyson ", "戴森 ") + member.DysonLumino.ToString("0.000", CultureInfo.InvariantCulture),
+                    DspTheme.CardFill, DspTheme.CardBorder, DspTheme.Muted, 22);
             }
             RenderResolvedHierarchy(content, central);
         }
 
         private void RenderResolvedHierarchy(Transform content, CentralMultiStarContract central)
         {
+            content = _controls.Card(content, "Resolved stellar hierarchy card", L("Resolved hierarchy & orbits", "实际恒星层级与轨道"));
+            RenderOrbitChart(content, central);
             foreach (MasterOrbit orbit in central.Orbits)
             {
                 Paragraph(content, NodeName(orbit.Id) + "  →  " + NodeName(orbit.LeftId) + " + " + NodeName(orbit.RightId) +
@@ -556,16 +636,14 @@ namespace TitanWorlds.UI
                     L("Phase", "相位") + " " + Format(orbit.PhaseDegrees) + "°");
             }
 
-            RenderOrbitChart(content, central);
         }
 
         private void RenderOrbitChart(Transform content, CentralMultiStarContract central)
         {
-            Paragraph(content, L("X–Z projection on a common AU scale. The cross marks the barycenter; bright dots mark the starting phase.",
-                "X–Z 平面按同一 AU 尺度绘制。十字为重心，亮点为开局相位。"));
+            var scopes = SetupControls.Row(content);
             RectTransform chart = SetupControls.Node(content, "Stellar orbital layout");
-            SetupControls.Size(chart, 235);
-            SetupControls.Background(chart, ChartBackground).raycastTarget = false;
+            SetupControls.Size(chart, 220);
+            _controls.Frame(chart, ChartBackground, DspTheme.CardBorder).raycastTarget = false;
             RectTransform plot = SetupControls.Node(chart, "Orbit trajectories");
             SetupControls.Fill(plot, 14, 10, 14, 10);
             OrbitChart graphic = plot.gameObject.AddComponent<OrbitChart>();
@@ -591,18 +669,41 @@ namespace TitanWorlds.UI
                 for (int star = 0; star < memberCount; star++)
                     points[star][s] = new Vector2((float)positions[star].X, (float)positions[star].Z);
             }
-            graphic.SetPoints(points, (float)central.CriticalRadiusAu, (float)central.InnermostOrbitAu,
-                (float)central.MinimumDysonAu, (float)central.MaximumDysonAu);
+            Text axis = _controls.Label(content, "", 14, DspTheme.Muted);
+            var pairs = new List<string>();
+            foreach (MasterOrbit orbit in central.Orbits)
+                if (orbit.LeftId <= memberCount && orbit.RightId <= memberCount)
+                    pairs.Add($"{(char)('A' + orbit.LeftId - 1)}–{(char)('A' + orbit.RightId - 1)}");
+            Button stars = null, system = null;
+            stars = _controls.StyledButton(scopes, L("Stellar orbits", "恒星轨道"), () => View(false));
+            system = _controls.StyledButton(scopes, L("Full system", "全局范围"), () => View(true));
+            View(false);
 
-            var labels = SetupControls.Row(content);
-            for (int i = 0; i < central.Members.Length; i++)
-                _controls.Label(labels, (char)('A' + i) + " · " + CentralMemberType(central.Members[i]), 15, OrbitChart.ColorFor(i));
+            void View(bool full)
+            {
+                graphic.SetPoints(points, (float)central.CriticalRadiusAu, (float)central.InnermostOrbitAu,
+                    (float)central.MinimumDysonAu, (float)central.MaximumDysonAu, full);
+                stars.interactable = full;
+                system.interactable = !full;
+                axis.text = "X–Z · ±" + Au(graphic.Extent) +
+                    (pairs.Count > 0 ? "   ·   " + string.Join(" / ", pairs.ToArray()) : "") +
+                    L("   ·   ◇ Starting phase", "   ·   ◇ 开局相位");
+            }
+
             var boundaries = SetupControls.Row(content);
-            _controls.Label(boundaries, L("Critical orbit ", "临界轨道 ") + Au(central.CriticalRadiusAu), 15, OrbitChart.CriticalColor);
-            _controls.Label(boundaries, L("Innermost planet ", "最内行星轨道 ") + Au(central.InnermostOrbitAu), 15, OrbitChart.PlanetColor);
-            Paragraph(content, L("Legal Dyson radius ", "戴森合法半径 ") + Au(central.MinimumDysonAu) + "–" + Au(central.MaximumDysonAu),
+            SetupControls.Size(boundaries, 22);
+            OrbitLegend(boundaries, L("Critical orbit ", "临界轨道 ") + Au(central.CriticalRadiusAu), OrbitChart.CriticalColor);
+            OrbitLegend(boundaries, L("Innermost planet ", "最内行星轨道 ") + Au(central.InnermostOrbitAu), OrbitChart.PlanetColor);
+            var dysonLegend = SetupControls.Row(content);
+            SetupControls.Size(dysonLegend, 22);
+            OrbitLegend(dysonLegend, central.MaximumDysonAu > 0 && central.MaximumDysonAu >= central.MinimumDysonAu
+                ? L("Dyson range ", "戴森半径 ") + Au(central.MinimumDysonAu) + "–" + Au(central.MaximumDysonAu)
+                : L("No usable Dyson radius", "没有可用戴森半径"),
                 OrbitChart.DysonColor);
         }
+
+        private void OrbitLegend(Transform row, string label, Color color) =>
+            _controls.Badge(row, label, DspTheme.WindowFill, color, color);
 
         private static string Au(double value) => Format(Math.Round(value, 4)) + " AU";
     }

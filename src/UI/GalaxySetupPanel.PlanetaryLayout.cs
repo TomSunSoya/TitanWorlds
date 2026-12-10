@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using TitanWorlds.Models;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace TitanWorlds.UI
 {
@@ -16,30 +15,33 @@ namespace TitanWorlds.UI
         private void RenderPlanetaryLayout(Transform content, PlanetaryLayout layout, bool birth)
         {
             string key = birth ? PlanetaryBirthKey : PlanetaryOutsideKey;
+            RectTransform counts = _controls.Card(content, "Body counts card", L("Body counts", "天体数量"));
             if (birth)
-                Paragraph(content, L("The 1× birth moon occupies one slot on the giant in orbit 2 and counts toward the moon total.",
+                Paragraph(counts, L("The 1× birth moon occupies one slot on the giant in orbit 2 and counts toward the moon total.",
                     "1× 出生卫星占用第 2 轨道巨星的一个位置，并计入卫星总数。"));
             else
-                Paragraph(content, L("Each system draws a feasible combination with up to 32 bodies.",
-                    "每个星系抽取一组可行数量，最多 32 个天体。"));
-            RenderCountChoice(content, key + "primaries.", L("Primary planets (includes giants)", "主行星数（含巨星）"),
+                Paragraph(counts, L("Each outer system draws a feasible combination with up to 32 bodies.",
+                    "每个外围星系抽取一组可行数量，最多 32 个天体。"));
+            RenderCountChoice(counts, key + "primaries.", L("Primary planets (includes giants)", "主行星数（含巨星）"),
                 layout.Primaries, birth ? 2 : 1, PlanetaryLayout.MaximumPrimaries, birth);
-            RenderCountChoice(content, key + "giants.", L("Gas / ice giants", "气态／冰巨星数"),
+            RenderCountChoice(counts, key + "giants.", L("Gas / ice giants", "气态／冰巨星数"),
                 layout.Giants, birth ? 1 : 0, PlanetaryLayout.MaximumPrimaries, birth);
-            RenderCountChoice(content, key + "moons.", L("Moons", "卫星数"),
+            RenderCountChoice(counts, key + "moons.", L("Moons", "卫星数"),
                 layout.Moons, birth ? 1 : 0, PlanetaryLayout.MaximumBodies - 1, birth);
 
-            RenderPlanetarySize(content, key + "rockySize.", layout.RandomizeAllSizes
+            RectTransform sizes = _controls.Card(content, "Size weights card", L("Sizes & weights · 1×–5×", "尺寸权重 · 1×–5×"));
+            RenderPlanetarySize(sizes, key + "rockySize.", layout.RandomizeAllSizes
                 ? L("Rocky planet and moon sizes", "岩质行星与卫星尺寸") : L("Rocky primary size", "岩质主行星尺寸"),
                 layout.RockySizes, PlanetSizeCategory.Rocky, birth, layout.RandomizeAllSizes);
-            RenderPlanetarySize(content, key + "giantSize.", L("Gas / ice giant size", "气态／冰巨星尺寸"),
-                layout.GiantSizes, PlanetSizeCategory.GasGiant, birth, layout.RandomizeAllSizes);
+            RenderPlanetarySize(sizes, key + "giantSize.", L("Gas / ice giant size", "气态／冰巨星尺寸"),
+                layout.GiantSizes, PlanetSizeCategory.GasGiant, birth, layout.RandomizeAllSizes,
+                minimumEnabled: layout.OrderParentSizes ? 1 : 2);
 
-            Heading(content, L("Moon placement", "卫星分配"));
-            Paragraph(content, L("Parent weights are relative. Capacity sets the maximum moons on one parent.",
+            RectTransform parents = _controls.Card(content, "Moon placement card", L("Moon placement", "卫星分配"));
+            Paragraph(parents, L("Parent weights are relative. Capacity sets the maximum moons on one parent.",
                 "父体权重控制相对分配频率。上限是单颗父体可容纳的卫星数。"));
-            RenderMoonParent(content, key + "rockyMoon.", L("Rocky parent", "岩质父体"), layout.RockyMoons);
-            RenderMoonParent(content, key + "giantMoon.", L("Giant parent", "巨星父体"), layout.GiantMoons, birth ? 1 : 0);
+            RenderMoonParent(parents, key + "rockyMoon.", L("Rocky parent", "岩质父体"), layout.RockyMoons);
+            RenderMoonParent(parents, key + "giantMoon.", L("Giant parent", "巨星父体"), layout.GiantMoons, birth ? 1 : 0);
         }
 
         private void RenderCountChoice(Transform content, string key, string title, WeightedCount counts,
@@ -54,12 +56,13 @@ namespace TitanWorlds.UI
             if (exact || exactOnly)
             {
                 PlanetaryNumber(content, key + "exact", L("Count", "数量"), minimum, maximum, counts.Minimum,
-                    value => { SetExact(counts, value); return true; });
+                    () => counts.Minimum, value => SetExact(counts, value), title);
                 return;
             }
 
-            RectTransform weights = _expandedPlanetaryWeights.Contains(key) ? SetupControls.Column(content, "Weights") : null;
-            string rangeError = L("Enter a range where the minimum is below the maximum and at least one weight is positive.",
+            RectTransform weights = null;
+            string rangeError = title + " (" + minimum + "–" + maximum + ") · " +
+                L("Enter a range where the minimum is below the maximum and at least one weight is positive.",
                 "范围下限须小于上限，且至少有一个正权重。");
             void BoundField(string suffix, string label, int lower, int upper, int current, bool editingMinimum)
             {
@@ -69,42 +72,56 @@ namespace TitanWorlds.UI
                     shown = current.ToString(CultureInfo.InvariantCulture);
                 void HandleEdit(string text, bool commit)
                 {
-                    if (ApplyPlanetaryBoundsEdit(key, editingMinimum, text, commit, minimum, maximum, counts,
-                        _masterNumberText, _masterNumberErrors, label, rangeError, _zh, out bool changed) &&
-                        changed && weights != null)
+                    string previousError = ActiveInputError();
+                    string fieldLabel = title + " · " + label;
+                    bool valid = ApplyPlanetaryBoundsEdit(key, editingMinimum, text, commit, minimum, maximum, counts,
+                        _masterNumberText, _masterNumberErrors, fieldLabel, rangeError, _zh, out bool changed);
+                    if (!commit && _masterNumberErrors.TryGetValue(fieldKey, out string pendingError) &&
+                        pendingError == PendingRangeMessage(_zh))
+                        _masterNumberErrors[fieldKey] = fieldLabel + " (" + limits + ") · " + PendingRangeMessage(_zh);
+                    if (valid && changed)
                     {
                         ClearPlanetaryInputs(key + "weight.");
-                        foreach (Transform child in weights) Destroy(child);
-                        RenderCountWeights(weights, key, counts, counts.Minimum, counts.Maximum,
-                            value => value.ToString(CultureInfo.InvariantCulture));
+                        if (weights != null)
+                        {
+                            ClearChildren(weights);
+                            RenderCountWeights(weights, key, title, counts, counts.Minimum, counts.Maximum);
+                        }
                     }
-                    SchedulePreview();
+                    RefreshNumericPreview(previousError, changed);
                 }
-                RectTransform row = BuildNumberRow(content, label, limits, shown, 12, 122, text => HandleEdit(text, false));
-                row.GetComponentInChildren<InputField>().onEndEdit.AddListener(text => HandleEdit(text, true));
+                DraftStepper(content, label, limits, shown, 12, 84, text => HandleEdit(text, false),
+                    direction =>
+                    {
+                        int min = editingMinimum ? lower : counts.Minimum + 1;
+                        int max = editingMinimum ? counts.Maximum - 1 : upper;
+                        int basis = editingMinimum ? counts.Minimum : counts.Maximum;
+                        if (_masterNumberText.TryGetValue(fieldKey, out string raw) &&
+                            int.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out int parsed) &&
+                            parsed >= min && parsed <= max) basis = parsed;
+                        return Format(Math.Max(min, Math.Min(max, basis + direction)));
+                    },
+                    text => HandleEdit(text, true));
+                MasterFieldError(content, fieldKey);
             }
             BoundField("minimum", L("Minimum", "下限"), minimum, maximum - 1, counts.Minimum, editingMinimum: true);
             BoundField("maximum", L("Maximum", "上限"), minimum + 1, maximum, counts.Maximum, editingMinimum: false);
             RenderWeightToggle(content, key);
-            if (weights != null)
+            if (_expandedPlanetaryWeights.Contains(key))
             {
-                weights.SetAsLastSibling();
-                RenderCountWeights(weights, key, counts, counts.Minimum, counts.Maximum, value => value.ToString(CultureInfo.InvariantCulture));
+                weights = SetupControls.Column(content, "Weights");
+                RenderCountWeights(weights, key, title, counts, counts.Minimum, counts.Maximum);
             }
         }
 
         private void RenderPlanetarySize(Transform content, string key, string title, WeightedCount sizes,
-            PlanetSizeCategory category, bool exactOnly, bool randomOnly)
+            PlanetSizeCategory category, bool exactOnly, bool randomOnly, int minimumEnabled = 2)
         {
             content = SetupControls.Column(content, key);
             if (randomOnly)
             {
                 Heading(content, title);
-                RenderWeightToggle(content, key);
-                if (_expandedPlanetaryWeights.Contains(key))
-                    RenderCountWeights(content, key, sizes, SizeChoices.MinimumHalfSteps, SizeChoices.MaximumHalfSteps,
-                        SizeMultiplierLabel, minimumEnabled: 2);
-                else Paragraph(content, SizeDescription(sizes));
+                RenderSizeWeights(content, key, title, sizes, minimumEnabled);
                 return;
             }
             if (exactOnly)
@@ -137,46 +154,84 @@ namespace TitanWorlds.UI
                 return;
             }
 
-            RenderWeightToggle(content, key);
-            if (_expandedPlanetaryWeights.Contains(key))
-                RenderCountWeights(content, key, sizes, SizeChoices.MinimumHalfSteps, SizeChoices.MaximumHalfSteps,
-                    SizeMultiplierLabel);
-            else Paragraph(content, SizeDescription(sizes));
+            RenderSizeWeights(content, key, title, sizes);
         }
 
         private void RenderWeightToggle(Transform content, string key)
         {
             bool visible = _expandedPlanetaryWeights.Contains(key);
-            _controls.Button(content, visible ? L("Hide weights", "收起权重") : L("Edit relative weights", "编辑相对权重"), () =>
+            _controls.StyledButton(content, visible ? L("▾ Relative weights", "▾ 相对权重") : L("▸ Relative weights", "▸ 相对权重"), () =>
             {
                 if (!_expandedPlanetaryWeights.Remove(key)) _expandedPlanetaryWeights.Add(key);
-                ClearPlanetaryInputs(key + "weight.");
-                SchedulePreview();
                 RedrawMasterSettings();
+            }, active: visible);
+        }
+
+        private void RenderCountWeights(Transform content, string key, string title, WeightedCount counts, int minimum, int maximum)
+        {
+            Paragraph(content, L("Higher weights make a value more likely. Zero excludes it.", "权重越高越常见，0 表示不抽取该值。"));
+            _controls.WeightBarGrid(content, minimum, item => Format(item), counts.Weight,
+                item => WeightText(key, counts, item),
+                (item, text) => EditWeight(key, counts, minimum, maximum, item, text, title + " · " + Format(item), 1),
+                null, out SetupInputField[] inputs, maximum - minimum + 1, WeightColumns);
+            foreach (SetupInputField input in inputs) TrackInputCancellation(input);
+            WeightGroupError(content, key);
+        }
+
+        private void RenderSizeWeights(Transform content, string key, string title, WeightedCount sizes, int minimumEnabled = 1)
+        {
+            Paragraph(content, minimumEnabled == 2
+                ? L("Keep at least two positive weights. Zero excludes a size.", "至少启用两档尺寸，0 表示不抽取该尺寸。")
+                : L("Higher weights make a size more likely. Zero excludes it.", "权重越高越常见，0 表示不抽取该尺寸。"));
+            _controls.WeightBarGrid(content, SizeChoices.MinimumHalfSteps, SizeMultiplierLabel, sizes.Weight,
+                choice => WeightText(key, sizes, choice),
+                (choice, text) => EditWeight(key, sizes, SizeChoices.MinimumHalfSteps, SizeChoices.MaximumHalfSteps,
+                    choice, text, title + " · " + SizeMultiplierLabel(choice), minimumEnabled),
+                null, out SetupInputField[] inputs, SizeChoices.MaximumHalfSteps - SizeChoices.MinimumHalfSteps + 1, WeightColumns);
+            foreach (SetupInputField input in inputs) TrackInputCancellation(input);
+            WeightGroupError(content, key);
+        }
+
+        private void WeightGroupError(Transform parent, string key)
+        {
+            string prefix = key + "weight.";
+            InlineError(parent, () =>
+            {
+                foreach (var entry in _masterNumberErrors)
+                    if (entry.Key.StartsWith(prefix, StringComparison.Ordinal)) return entry.Value;
+                return null;
             });
         }
 
-        private void RenderCountWeights(Transform content, string key, WeightedCount counts,
-            int minimum, int maximum, Func<int, string> label, int minimumEnabled = 1)
+        private int WeightColumns => _window.sizeDelta.x >= 1420 ? 9 : 5;
+
+        private string WeightText(string key, WeightedCount counts, int item) =>
+            _masterNumberText.TryGetValue(key + "weight." + item, out string raw) ? raw : Format(counts.Weight(item));
+
+        private void EditWeight(string key, WeightedCount counts, int minimum, int maximum, int item, string text,
+            string label, int minimumEnabled)
         {
-            Paragraph(content, L("Higher weights make a value more likely. Zero excludes it.", "权重越高越常见，0 表示不抽取该值。"));
-            string zeroWeightError = minimumEnabled == 2 ? L("Enable at least two sizes.", "至少启用两档尺寸。") :
-                L("Keep at least one positive weight.", "至少保留一个正权重。");
-            string limits = "0–" + WeightedCount.MaximumWeight;
-            for (int value = minimum; value <= maximum; value++)
-            {
-                int item = value;
-                string fieldKey = key + "weight." + item;
-                string itemLabel = label(item);
-                if (!_masterNumberText.TryGetValue(fieldKey, out string shown))
-                    shown = counts.Weight(item).ToString(CultureInfo.InvariantCulture);
-                BuildNumberRow(content, itemLabel, limits, shown, 12, 122, text =>
-                {
-                    ApplyPlanetaryWeightEdit(key, minimum, maximum, item, text, counts,
-                        _masterNumberText, _masterNumberErrors, itemLabel, zeroWeightError, _zh, minimumEnabled);
-                    SchedulePreview();
-                });
-            }
+            string previousError = ActiveInputError();
+            int oldMinimum = counts.Minimum;
+            int oldMaximum = counts.Maximum;
+            int[] oldWeights = counts.Weights;
+            string allowed = " (0–" + WeightedCount.MaximumWeight + ")";
+            string zeroWeightError = label + allowed + (minimumEnabled == 2
+                ? L(" · Enable at least two sizes.", " · 至少启用两档尺寸。")
+                : L(" · Keep at least one positive weight.", " · 至少保留一个正权重。"));
+            bool valid = ApplyPlanetaryWeightEdit(key, minimum, maximum, item, text, counts,
+                _masterNumberText, _masterNumberErrors, label, zeroWeightError, _zh, minimumEnabled);
+            RefreshNumericPreview(previousError, valid && (oldMinimum != counts.Minimum || oldMaximum != counts.Maximum ||
+                !EqualWeights(oldWeights, counts.Weights)));
+        }
+
+        private static bool EqualWeights(int[] left, int[] right)
+        {
+            if (ReferenceEquals(left, right)) return true;
+            if (left == null || right == null || left.Length != right.Length) return false;
+            for (int i = 0; i < left.Length; i++)
+                if (left[i] != right[i]) return false;
+            return true;
         }
 
         private void RenderPlanetaryChoice(Transform content, string key, bool exact, string exactLabel,
@@ -185,39 +240,47 @@ namespace TitanWorlds.UI
             RectTransform row = SetupControls.Row(content);
             void Select(bool makeExact)
             {
+                if (makeExact == exact) return;
                 change(makeExact);
                 ClearPlanetaryInputs(key);
                 SchedulePreview();
                 RedrawMasterSettings();
             }
-            SetupControls.Choice(_controls.Button(row, exactLabel, () => Select(true)), exact);
-            SetupControls.Choice(_controls.Button(row, rangeLabel, () => Select(false)), !exact);
+            _controls.StyledButton(row, exactLabel, () => Select(true), active: exact);
+            _controls.StyledButton(row, rangeLabel, () => Select(false), active: !exact);
         }
 
         private void RenderMoonParent(Transform content, string key, string parent, MoonPreference preference, int minimum = 0)
         {
             content = SetupControls.Column(content, key);
             PlanetaryNumber(content, key + "capacity", parent + L(" capacity", "卫星上限"), minimum,
-                PlanetaryLayout.MaximumMoonsPerParent, preference.Capacity,
-                value => { preference.Capacity = value; return true; });
+                PlanetaryLayout.MaximumMoonsPerParent, preference.Capacity, () => preference.Capacity,
+                value => preference.Capacity = value);
             PlanetaryNumber(content, key + "affinity", parent + L(" weight", "权重"), 0, WeightedCount.MaximumWeight,
-                preference.Affinity, value => { preference.Affinity = value; return true; });
+                preference.Affinity, () => preference.Affinity, value => preference.Affinity = value);
         }
 
         private void PlanetaryNumber(Transform content, string key, string label, int min, int max,
-            int value, Func<int, bool> change, string domainError = null)
+            int value, Func<int> get, Action<int> change, string fieldLabel = null)
         {
             string limits = min + "–" + max;
             if (!_masterNumberText.TryGetValue(key, out string shown)) shown = value.ToString(CultureInfo.InvariantCulture);
-            BuildNumberRow(content, label, limits, shown, 12, 122, text =>
+            DraftStepper(content, label, limits, shown, 12, 84, text =>
             {
+                string previousError = ActiveInputError();
+                bool changed = false;
                 _masterNumberText[key] = text;
                 if (!int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int number) || number < min || number > max)
-                    _masterNumberErrors[key] = SyntaxError(label, min, max, _zh);
-                else if (!change(number)) _masterNumberErrors[key] = domainError;
-                else _masterNumberErrors.Remove(key);
-                SchedulePreview();
-            });
+                    _masterNumberErrors[key] = SyntaxError(fieldLabel ?? label, min, max, _zh);
+                else
+                {
+                    changed = number != get();
+                    change(number);
+                    _masterNumberErrors.Remove(key);
+                }
+                RefreshNumericPreview(previousError, changed);
+            }, direction => Format(Math.Max(min, Math.Min(max, get() + direction))));
+            MasterFieldError(content, key);
         }
 
         private static string SyntaxError(string label, int min, int max, bool zh)
@@ -394,12 +457,25 @@ namespace TitanWorlds.UI
         private static string CountDescription(WeightedCount counts) => counts.Minimum == counts.Maximum
             ? counts.Minimum.ToString(CultureInfo.InvariantCulture) : counts.Minimum + "–" + counts.Maximum;
 
-        private static string SizeDescription(WeightedCount sizes)
+        private string SizeDescription(WeightedCount sizes)
         {
             var enabled = new List<string>();
+            var favorites = new List<string>();
+            int peak = 0;
             for (int value = sizes.Minimum; value <= sizes.Maximum; value++)
-                if (sizes.Allows(value)) enabled.Add(SizeMultiplierLabel(value));
-            return string.Join(" / ", enabled);
+            {
+                int weight = sizes.Weight(value);
+                if (weight <= 0) continue;
+                string size = SizeMultiplierLabel(value);
+                enabled.Add(size);
+                if (weight > peak) { peak = weight; favorites.Clear(); }
+                if (weight == peak) favorites.Add(size);
+            }
+            if (enabled.Count <= 1) return string.Join("", enabled);
+            string range = enabled[0] + "–" + enabled[enabled.Count - 1];
+            return range + L($" · {enabled.Count} enabled", $" · 共 {enabled.Count} 档") +
+                (favorites.Count == enabled.Count ? L(" · equal weights", " · 等权") :
+                    L(" · most likely ", " · 最常见 ") + string.Join(L(", ", "、"), favorites));
         }
 
         private void RenderSimplePlanetarySummary(Transform content, PlanetaryLayout layout)

@@ -7,9 +7,9 @@ namespace TitanWorlds.UI
     /// <summary>A setup field whose focus is visible before its value changes.</summary>
     internal sealed class SetupInputField : InputField
     {
-        internal static readonly Color IdleFill = new Color(0.105f, 0.185f, 0.235f);
-        private static readonly Color EditingFill = new Color(0.13f, 0.29f, 0.36f);
-        private Image _focusEdge;
+        internal static readonly Color IdleFill = new Color(0.069f, 0.130f, 0.173f);
+        private static readonly Color EditingFill = new Color(0.089f, 0.212f, 0.281f);
+        private SetupInputRim _focusEdge;
 
         internal void Prepare(RectTransform rect)
         {
@@ -17,15 +17,12 @@ namespace TitanWorlds.UI
             // generator needs geometry info before the first pointer hit test.
             if (textComponent.useMeshGenerator) textComponent.meshGenerator.EnableGeometryInfo();
             customCaretColor = true;
-            caretColor = SetupControls.Accent;
+            caretColor = DspTheme.Cyan;
             caretWidth = 2;
 
-            RectTransform edge = SetupControls.Node(rect, "Editing indicator");
-            edge.anchorMin = Vector2.zero;
-            edge.anchorMax = Vector2.right;
-            edge.offsetMin = new Vector2(2, 0);
-            edge.offsetMax = new Vector2(-2, 3);
-            _focusEdge = SetupControls.Background(edge, SetupControls.Accent);
+            RectTransform edge = SetupControls.Node(rect, "Input rim");
+            SetupControls.Fill(edge);
+            _focusEdge = edge.gameObject.AddComponent<SetupInputRim>();
             _focusEdge.raycastTarget = false;
             onEndEdit.AddListener(_ => ShowFocus(false));
             ShowFocus(false);
@@ -61,7 +58,37 @@ namespace TitanWorlds.UI
         private void ShowFocus(bool focused)
         {
             if (targetGraphic != null) targetGraphic.color = focused ? EditingFill : IdleFill;
-            if (_focusEdge != null) _focusEdge.enabled = focused;
+            if (_focusEdge != null) _focusEdge.color = focused ? DspTheme.ActiveBorder : DspTheme.CardBorder;
+        }
+    }
+
+    /// <summary>A sprite-free one-unit rim, including on legacy fields that do not need a skin.</summary>
+    internal sealed class SetupInputRim : MaskableGraphic
+    {
+        protected override void OnPopulateMesh(VertexHelper mesh)
+        {
+            mesh.Clear();
+            Rect rect = GetPixelAdjustedRect();
+            float thickness = Mathf.Min(1f, 0.5f * Mathf.Min(rect.width, rect.height));
+            if (thickness <= 0) return;
+
+            Color32 tint = color;
+            Strip(rect.xMin, rect.yMin, rect.xMax, rect.yMin + thickness);
+            Strip(rect.xMin, rect.yMax - thickness, rect.xMax, rect.yMax);
+            Strip(rect.xMin, rect.yMin + thickness, rect.xMin + thickness, rect.yMax - thickness);
+            Strip(rect.xMax - thickness, rect.yMin + thickness, rect.xMax, rect.yMax - thickness);
+
+            void Strip(float left, float bottom, float right, float top)
+            {
+                if (left >= right || bottom >= top) return;
+                int first = mesh.currentVertCount;
+                mesh.AddVert(new Vector2(left, bottom), tint, Vector2.zero);
+                mesh.AddVert(new Vector2(left, top), tint, Vector2.zero);
+                mesh.AddVert(new Vector2(right, top), tint, Vector2.zero);
+                mesh.AddVert(new Vector2(right, bottom), tint, Vector2.zero);
+                mesh.AddTriangle(first, first + 1, first + 2);
+                mesh.AddTriangle(first, first + 2, first + 3);
+            }
         }
     }
 }

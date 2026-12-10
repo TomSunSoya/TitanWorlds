@@ -1,17 +1,18 @@
 # Titan Worlds
 
-面向《戴森球计划》（Dyson Sphere Program）的独立游戏内星系生成器与尺寸扩展模组。
+在《戴森球计划》的新游戏星图中设计星系。1.0.1 的分栏面板支持从种子亮点一键定位天体、通过权重条调整尺寸分布，以及切换恒星与全星系轨道视图。游戏内的行星详情显示尺寸倍率，悬停可查看实际半径。新自然布局将每组岩质母星及其卫星中的最大尺寸分给母星，旧存档和配置沿用原规则。
 
-An independent in-game galaxy designer and planetary scale expansion mod for Dyson Sphere Program.
+Design galaxies on the Dyson Sphere Program new-game star map. In 1.0.1, the split-pane designer adds one-click seed highlights, visual size weights, and stellar and full-system orbit views. In-game planet details show the size multiplier and effective radius on hover. New natural layouts give each rocky primary the largest size in its family. Earlier saves and profiles retain their original rules.
 
 ---
 
 ## 核心特性 / Features
 
-- **图形化星图设计器（Simple / Expert / Master）**
+- **图形化星图设计器（Simple / Expert / Master / Profiles）**
   - **Simple**：一键预设（Vanilla-like、More planets、Giant worlds 等）与随机种子控制。
   - **Expert**：自定义每系行星数、巨行星数、卫星容量与亲和度、岩质/巨行星 1×–5× 尺寸分布及权重。
   - **Master**：分别配置出生系与外围星系；支持 **1–4 颗中心多星**（二星、`2+1` 三星、`2+2` 四星层级），支持主序星、蓝巨星、红巨星、白矮星、中子星、黑洞伴星及按成员瞬时方向与通量计算的光伏发电。
+  - **Profiles**：可浏览已保存的配置，确认加载后才会替换当前编辑内容。
 - **1×–5× 天体尺寸扩展**
   - 岩质行星与卫星按 0.5× 步进独立抽样（1× 半径 200 → 5× 半径 1,000，出生天体保持 1×）；巨行星支持 1×–5×（800 → 4,000）。
   - 同步适配放大岩质星球的建造网格（最高 500 段）、地形压平、面积矿区、全球地基露矿高度、传送带建造面与 Gizmo 预览、物流配送器储能与充电上限、行星内物流机泊位渲染、采矿机范围、电磁弹射器遮挡及地面/太空黑雾战斗逻辑。

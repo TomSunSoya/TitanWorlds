@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1 (2026-12-10)
+
+### Highlights
+
+- **Redesigned Galaxy Setup (Simple / Expert / Master / Profiles).** A DSP-style holographic split pane keeps setup controls alongside the preview. In Simple, click a seed highlight to locate a world or choose among tied worlds. Expert has nine-tier visual weight bars, and Master offers stellar and full-system orbit scales. Invalid fields show inline feedback while the last valid preview stays visible. Browsing profiles preserves current edits, and replacing an edited preset or loading a profile prompts for confirmation. System details group moons by parent, preview tabs sit above the filters, and buttons display their final tint as soon as the panel opens or refreshes.
+- **In-game planet size badge.** Planet details (`UIPlanetDetail`) show a 1×–5× multiplier pill, with a blue-violet tier for 4×–5×. Hover to see the effective radius and, when the name field is constrained, the full planet name. The pill hides during renaming so `overrideName` contains only the player's text.
+- **Parent–moon size ordering (`layout-3` / profile v12).** New natural layouts keep every rocky size draw and give each rocky primary the largest size in its family. When a moon outgrows a 1× giant, it swaps sizes with an eligible moon of a larger giant or with a rocky primary, if available. The birth moon stays at 1×. Saves and profiles from 1.0.0 (`layout-2`) and earlier replay their original size rules.
+
 ## 1.0.0 (2026-12-05)
 
 Initial public open-source release under the MIT License.

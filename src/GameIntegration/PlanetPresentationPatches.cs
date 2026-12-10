@@ -37,6 +37,7 @@ namespace TitanWorlds.GameIntegration
 
         internal static void UpdateMoonParent(UIPlanetDetail __instance)
         {
+            PlanetSizeBadge.UpdateFor(__instance);
             var label = __instance.orbitRadiusValueTextEx;
             if (label == null || label.transform.parent == null) return;
             var row = label.transform.parent.GetComponent<UnityEngine.UI.Text>();
@@ -54,6 +55,7 @@ namespace TitanWorlds.GameIntegration
 
         internal static void RefreshMoonParent(UIPlanetDetail __instance, int astroId)
         {
+            if (__instance.planet?.astroId == astroId) PlanetSizeBadge.UpdateFor(__instance);
             if (__instance.planet?.orbitAroundPlanet?.astroId == astroId) UpdateMoonParent(__instance);
         }
     }

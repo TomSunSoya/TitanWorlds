@@ -1,6 +1,8 @@
 using System;
 using System.Linq;
+using TitanWorlds.Configuration;
 using TitanWorlds.Diagnostics;
+using TitanWorlds.GameIntegration;
 using TitanWorlds.Generation;
 using TitanWorlds.Models;
 using TitanWorlds.Validation;
@@ -16,6 +18,10 @@ namespace TitanWorlds.ValidationTests
             run("natural layout reserves the giant birth moon and defers inner moons", PreservesBirth);
             run("natural layout samples the configured size distribution without forcing the maximum", WeightedSizes);
             run("random-size layouts vary primary, giant and satellite radii and protect only the birth moon", RandomSizeWorlds);
+            run("ordered layouts preserve every draw and order rocky families across 256 seeds per preset", OrderedSizeWorlds);
+            run("ordered layouts prefer the largest eligible larger-giant moon with stable ties", GiantMoonSwap);
+            run("ordered layouts can grow a rocky primary without shrinking it below its moons", RockyPrimarySwap);
+            run("ordered layouts keep oversized giant moons when no configured draw fits", NoSwapPartner);
             run("natural layout subdocuments are strict and their drafts clone independently", ProfileRoundTrip);
         }
 
@@ -53,7 +59,7 @@ namespace TitanWorlds.ValidationTests
 
         private static void RandomSizeWorlds()
         {
-            PlanetaryLayout birth = PlanetaryLayout.CreateBirth();
+            PlanetaryLayout birth = PlanetaryLayout.CreateBirth(true, false);
             birth.Giants = new WeightedCount(3, 3);
             birth.RockySizes = new WeightedCount(2, 10, new[] { 0, 0, 0, 0, 0, 0, 1, 0, 1 });
             birth.GiantSizes = new WeightedCount(3, 8);
@@ -87,6 +93,103 @@ namespace TitanWorlds.ValidationTests
                 giantSizes.Count == 6, "all requested sizes occur, including different moons on one parent");
             birth.RockySizes = new WeightedCount(8, 10, new[] { 0, 0, 1 });
             Reject(() => birth.Validate(true, requireExact: true), "planetaryLayout.rockySizes");
+        }
+
+        private static void OrderedSizeWorlds()
+        {
+            foreach (GenerationPreset? preset in new GenerationPreset?[]
+                { GenerationPreset.LargeWorlds, GenerationPreset.MoonRich, GenerationPreset.MorePlanets, GenerationPreset.Mixed, null })
+            {
+                P2Contract legacy = LayoutForPreset(false);
+                P2Contract ordered = LayoutForPreset(true);
+                for (int seed = 0; seed < 256; seed++)
+                for (int star = 0; star < 2; star++)
+                {
+                    int starSeed = ContractFactory.MixSeed(seed, star, 0);
+                    BodySpec[] before = NaturalLayoutPlanner.PlanStar(seed, star, starSeed, legacy.LayoutFor(star).PlanetaryLayout);
+                    BodySpec[] after = NaturalLayoutPlanner.PlanStar(seed, star, starSeed, ordered.LayoutFor(star).PlanetaryLayout);
+                    string sample = $"preset={preset?.ToString() ?? "custom"}, seed={seed}, star={star}";
+                    Check(before.Select(Topology).SequenceEqual(after.Select(Topology)), "topology changed: " + sample);
+                    Check(before.Where(b => b.Gas).Select(b => (b.SizeSteps, b.GasScale))
+                        .SequenceEqual(after.Where(b => b.Gas).Select(b => (b.SizeSteps, b.GasScale))), "giant changed: " + sample);
+                    Check(RockyDraws(before).SequenceEqual(RockyDraws(after)), "rocky draw multiset changed: " + sample);
+                    Check(after.Count(b => b.Birth) == (star == 0 ? 1 : 0), "birth count: " + sample);
+                    foreach (BodySpec body in after.Where(b => !b.Gas))
+                    {
+                        Check(body.TerrestrialRadius == SizeChoices.EffectiveRadius(PlanetSizeCategory.Rocky, body.SizeSteps),
+                            "radius and size steps disagree: " + sample);
+                        if (body.Birth)
+                            Check(body.SizeSteps == 2 && body.TerrestrialRadius == 200, "birth size: " + sample);
+                        if (body.IsMoon && !after[body.ParentIndex].Gas)
+                            Check(body.TerrestrialRadius <= after[body.ParentIndex].TerrestrialRadius, "oversized rocky moon: " + sample);
+                    }
+                }
+
+                P2Contract LayoutForPreset(bool order)
+                {
+                    var settings = NewGameSettings.CreateNaturalGeneration();
+                    settings.Layout.PlanetaryLayout = PlanetaryLayout.CreatePeripheral(true, order);
+                    if (preset.HasValue) GenerationPresets.Apply(settings, preset.Value);
+                    else settings.Layout.PlanetaryLayout.RockySizes = new WeightedCount(9, 10);
+                    return P2Runtime.PrepareNewSurfaceContract(settings.Layout, null, false);
+                }
+            }
+
+            static (int, bool, bool, bool, int, int, int, int, int) Topology(BodySpec b) =>
+                (b.Index, b.IsMoon, b.Gas, b.Birth, b.PrimaryOrdinal, b.OrbitIndex, b.MoonSlot, b.ParentIndex, b.ParentOrdinal);
+            static IOrderedEnumerable<int> RockyDraws(BodySpec[] plan) =>
+                plan.Where(b => !b.Gas && !b.Birth).Select(b => b.SizeSteps).OrderBy(s => s);
+        }
+
+        private static BodySpec Rocky(int steps, int parent = -1, bool birth = false) => new BodySpec
+        {
+            SizeSteps = steps, TerrestrialRadius = steps * 100,
+            IsMoon = parent >= 0, ParentIndex = parent, Birth = birth
+        };
+
+        private static BodySpec Giant(int steps) => new BodySpec { Gas = true, SizeSteps = steps, GasScale = steps * 5 };
+
+        private static void GiantMoonSwap()
+        {
+            BodySpec[] plan =
+            {
+                Giant(2), Rocky(10, 0), Giant(4), Rocky(2, 2, birth: true), Rocky(3, 2),
+                Rocky(7, 2), Rocky(7, 2), Rocky(8)
+            };
+            NaturalLayoutPlanner.OrderParentAndMoonSizes(plan);
+            Check(plan.Select(b => b.SizeSteps).SequenceEqual(new[] { 2, 7, 4, 2, 3, 10, 7, 8 }),
+                "use the first largest eligible giant moon, even with a larger eligible rocky primary");
+            Check(plan[1].TerrestrialRadius == 700 && plan[5].TerrestrialRadius == 1000 && plan[3].TerrestrialRadius == 200,
+                "the swapped radii stay with the drawn sizes and exclude the starting moon");
+        }
+
+        private static void RockyPrimarySwap()
+        {
+            BodySpec[] plan =
+            {
+                Giant(2), Rocky(10, 0), Giant(4), Rocky(2, 2, birth: true),
+                Rocky(3), Rocky(6), Rocky(8, 5), Rocky(8, 5), Rocky(8), Rocky(8, 8)
+            };
+            NaturalLayoutPlanner.OrderParentAndMoonSizes(plan);
+            Check(plan.Select(b => b.SizeSteps).SequenceEqual(new[] { 2, 8, 4, 2, 3, 10, 6, 8, 8, 8 }),
+                "the first tied moon promotes its size, then the first largest eligible primary grows");
+            Check(plan[1].TerrestrialRadius == 800 && plan[5].TerrestrialRadius == 1000 && plan[6].TerrestrialRadius == 600,
+                "both passes swap radius along with the size tier");
+        }
+
+        private static void NoSwapPartner()
+        {
+            PlanetaryLayout layout = PlanetaryLayout.CreateBirth();
+            layout.RockySizes = new WeightedCount(9, 10);
+            layout.GiantSizes = new WeightedCount(2, 2);
+            layout.RockyMoons = new MoonPreference(0, 0);
+            BodySpec[] plan = NaturalLayoutPlanner.PlanStar(1, 0, 157, layout);
+            Check(plan.Count(b => b.IsMoon && !b.Birth) == 5 && plan.Single(b => b.Birth).TerrestrialRadius == 200,
+                "the configured giant keeps its birth moon and five other moons");
+            Check(plan.Where(b => !b.Gas && !b.Birth).All(b => b.SizeSteps >= 9 && b.SizeSteps <= 10 &&
+                b.TerrestrialRadius == 100 * b.SizeSteps), "no out-of-distribution size is substituted");
+            Check(plan.Where(b => b.IsMoon && !b.Birth).All(b => plan[b.ParentIndex].GasScale == 10 &&
+                b.TerrestrialRadius > 800), "unavoidable large moons keep their original sizes");
         }
 
         private static void ExpandedLimits()

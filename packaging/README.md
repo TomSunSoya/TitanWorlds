@@ -1,6 +1,8 @@
 # Titan Worlds
 
-在《戴森球计划》（Dyson Sphere Program）的新游戏星图中直接设计星系。Simple 提供预设，Expert 可调整行星、卫星和尺寸分布，Master 可分别设计出生系与外围星系。自然布局支持每系最多 16 条主轨道、32 个天体、单母体最多 8 颗卫星。新建扩展布局中，出生天体固定 1×，其余行星和卫星按各自的权重从 1×–5× 抽取。Master 可为伴星选择原版蓝巨星或红巨星。黑雾沿用新游戏难度设置。
+在《戴森球计划》的新游戏星图中设计星系。1.0.1 的分栏面板可从 Simple 的种子亮点一键定位天体，在 Expert 调整九档尺寸权重，在 Master 切换恒星与全星系轨道视图，也可浏览配置并保留当前编辑。Master 可分别设计出生系和外围星系，并选择蓝巨星或红巨星伴星。黑雾沿用新游戏难度设置。
+
+自然布局每系最多 16 条主轨道、32 个天体，每颗母星最多 8 颗卫星。新布局保留所有岩质尺寸抽样，将每个岩质行星家族的最大尺寸分给母星，出生卫星固定为 1×。旧存档和配置沿用原规则。游戏内的行星详情显示 1×–5× 尺寸徽标，悬停可查看实际半径。
 
 ## 安装与开局
 
@@ -35,7 +37,9 @@ DSPModSave 1.2.2 把子目录槽 `group/slot` 的伴随文件写为根目录中�
 
 ## English
 
-Titan Worlds adds an in-game galaxy designer to the new-game star map. Choose a preset in Simple, configure distributions in Expert, or design your starting system separately in Master. Natural layouts support up to 16 primary orbits, 32 bodies per system, and 8 moons per parent, with independent 1×–5× size rolls (birth body stays 1×).
+Design galaxies on the new-game star map. In 1.0.1, use the split-pane designer to jump to seed highlights in Simple, adjust nine size weights in Expert, switch between stellar and full-system orbit views in Master, or browse profiles while keeping your edits. Master supports separate designs for the starting and outer systems, including blue and red giant companions. Dark Fog follows your new-game difficulty settings.
+
+Natural layouts support up to 16 primary orbits, 32 bodies per system, and 8 moons per parent. New layouts keep every rocky size roll and give each rocky primary the largest size in its family. The birth moon stays at 1×. Earlier saves and profiles retain their original rules. In-game planet details show a 1×–5× size badge. Hover over it for the effective radius.
 
 ### Installation & Compatibility
 

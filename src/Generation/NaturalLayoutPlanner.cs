@@ -139,6 +139,7 @@ namespace TitanWorlds.Generation
                 if (!birth || orbit != 1) AddMoons(orbit, parent);
                 if (birth && orbit == LayoutPlanner.BirthGiantOrdinal) AddMoons(1, 0);
             }
+            if (layout.OrderParentSizes) OrderParentAndMoonSizes(result);
             return result;
 
             void AddMoons(int parentOrbit, int parent)
@@ -165,6 +166,53 @@ namespace TitanWorlds.Generation
                     result[index++] = moon;
                 }
             }
+        }
+
+        internal static void OrderParentAndMoonSizes(BodySpec[] bodies)
+        {
+            for (int i = 0; i < bodies.Length; i++)
+            {
+                BodySpec parent = bodies[i];
+                if (parent.IsMoon || parent.Gas || parent.Birth) continue;
+                BodySpec largest = parent;
+                foreach (BodySpec moon in bodies)
+                    if (moon.IsMoon && !moon.Birth && moon.ParentIndex == i && moon.SizeSteps > largest.SizeSteps)
+                        largest = moon;
+                if (!ReferenceEquals(largest, parent)) SwapRocky(parent, largest);
+            }
+
+            foreach (BodySpec moon in bodies)
+            {
+                if (!moon.IsMoon || moon.Birth) continue;
+                BodySpec parent = bodies[moon.ParentIndex];
+                int giantRadius = parent.GasScale * 80;
+                if (!parent.Gas || moon.TerrestrialRadius <= giantRadius) continue;
+
+                BodySpec target = null;
+                foreach (BodySpec other in bodies)
+                {
+                    if (!other.IsMoon || other.Birth || other.TerrestrialRadius > giantRadius) continue;
+                    BodySpec otherParent = bodies[other.ParentIndex];
+                    if (otherParent.Gas && otherParent.GasScale * 80 >= moon.TerrestrialRadius &&
+                        (target == null || other.SizeSteps > target.SizeSteps))
+                        target = other;
+                }
+                if (target == null)
+                {
+                    // Growing this primary preserves its size ordering with all of its own moons.
+                    foreach (BodySpec primary in bodies)
+                        if (!primary.IsMoon && !primary.Gas && !primary.Birth && primary.TerrestrialRadius <= giantRadius &&
+                            (target == null || primary.SizeSteps > target.SizeSteps))
+                            target = primary;
+                }
+                if (target != null) SwapRocky(moon, target);
+            }
+        }
+
+        private static void SwapRocky(BodySpec a, BodySpec b)
+        {
+            (a.SizeSteps, b.SizeSteps) = (b.SizeSteps, a.SizeSteps);
+            (a.TerrestrialRadius, b.TerrestrialRadius) = (b.TerrestrialRadius, a.TerrestrialRadius);
         }
 
         private readonly struct LayoutDraw

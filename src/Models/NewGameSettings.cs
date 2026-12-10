@@ -83,7 +83,7 @@ namespace TitanWorlds.Models
                         "A central system requires the effective-radius multiplier generator.");
                 foreach (MasterStar host in Master.Stars)
                     if (host.Layout.GeneratorVersionStamp != Layout.GeneratorVersionStamp ||
-                        host.Layout.PlanetaryLayout != null && host.Layout.PlanetaryLayout.RandomizeAllSizes != Layout.PlanetaryLayout?.RandomizeAllSizes)
+                        host.Layout.PlanetaryLayout != null && host.Layout.PlanetaryLayout.VersionStamp != Layout.PlanetaryLayout?.VersionStamp)
                         throw new TitanWorldsGenerationException("Profile", "master.layout.generatorVersion",
                             "All hosts must use the same legacy-radius or multiplier semantics as this design.");
                 if (Layout.PlanetaryLayout != null)

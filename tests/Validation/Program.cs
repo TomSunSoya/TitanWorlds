@@ -32,6 +32,11 @@ namespace TitanWorlds.ValidationTests
             bool galacticCentral = args.Length > 0 && args[0] == "--galactic-central";
             bool darkFog = args.Length > 0 && args[0] == "--dark-fog";
             bool masterSurface = args.Length > 0 && args[0] == "--master-varied-surface";
+            if (args.Length == 1 && args[0] == "--ui-redesign")
+            {
+                UiRedesignTests.Register(Run);
+                return Report();
+            }
             if (args.Length == 1 && args[0] == "--astrophysical")
             {
                 AstrophysicalContractTests.Register(Run);
@@ -264,6 +269,7 @@ namespace TitanWorlds.ValidationTests
             P4ModelTests.Register(Run);
             P4PersistenceTests.Register(Run);
             P4PreviewTests.Register(Run);
+            UiRedesignTests.Register(Run);
             P4NavigationTests.Register(Run);
             P4RuntimeTests.Register(Run);
             GameMainTeardownTests.Register(Run);

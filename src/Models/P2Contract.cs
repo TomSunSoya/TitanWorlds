@@ -165,6 +165,7 @@ namespace TitanWorlds.Models
                     "A new combat layout requires Dark Fog, frozen combat settings and stationary hosts.");
             int total = 0;
             int expectedTotal = 0;
+            bool orderParentSizes = P2Profile.IsOrderedSizeGenerator(GeneratorVersion);
             for (int i = 0; i < Stars.Length; i++)
             {
                 StarContract star = Stars[i];
@@ -277,6 +278,9 @@ namespace TitanWorlds.Models
                         BodyContract parent = star.Bodies[body.ParentIndex];
                         RequireBody(!parent.IsMoon, path, j, ".parent",
                             "nested moons are not supported.");
+                        if (orderParentSizes && !parent.Gas && parent.ActualRadius > 0 && body.ActualRadius > 0)
+                            RequireBody(body.ActualRadius <= parent.ActualRadius, path, j, ".actualRadius",
+                                "A moon cannot exceed its rocky parent's effective radius.");
                         RequireBody(parent.PrimaryOrdinal == body.ParentOrdinal,
                             path, j, ".parent", "moon parent ordinal and index are inconsistent.");
                         RequireBody(moonSlots.Add((body.ParentOrdinal, body.MoonSlot)), path, j, ".moonSlot",

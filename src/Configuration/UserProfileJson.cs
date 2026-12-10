@@ -46,6 +46,7 @@ namespace TitanWorlds.Configuration
         public const int AstrophysicalSchemaVersion = 9;
         public const int NaturalLayoutSchemaVersion = 10;
         public const int RandomSizeSchemaVersion = 11;
+        public const int OrderedSizeSchemaVersion = 12;
         public const int MaximumLength = 16 * 1024;
 
         private static readonly HashSet<string> Fields = new HashSet<string>(StringComparer.Ordinal)
@@ -89,10 +90,16 @@ namespace TitanWorlds.Configuration
             return doc.ToJson(true);
         }
 
+        private static int PlanetarySchemaVersion(PlanetaryLayout layout) => layout.OrderParentSizes ? OrderedSizeSchemaVersion :
+            layout.RandomizeAllSizes ? RandomSizeSchemaVersion : NaturalLayoutSchemaVersion;
+
+        private static bool IsNaturalSchemaVersion(double version) => version == NaturalLayoutSchemaVersion ||
+            version == RandomSizeSchemaVersion || version == OrderedSizeSchemaVersion;
+
         private static int ComputeSchemaVersion(NewGameSettings settings, bool isMaster)
         {
             if (settings.Layout.PlanetaryLayout != null)
-                return settings.Layout.PlanetaryLayout.RandomizeAllSizes ? RandomSizeSchemaVersion : NaturalLayoutSchemaVersion;
+                return PlanetarySchemaVersion(settings.Layout.PlanetaryLayout);
             if (settings.AstrophysicalRules.HasValue) return AstrophysicalSchemaVersion;
             if (isMaster)
             {
@@ -119,8 +126,7 @@ namespace TitanWorlds.Configuration
             {
                 doc = JsonValue.Parse(json, maximumDepth: 9);
                 if (doc.Type != JsonValue.Kind.Object || !doc.TryGet("schemaVersion", out JsonValue revision) ||
-                    revision.Type != JsonValue.Kind.Number ||
-                    revision.NumberValue != NaturalLayoutSchemaVersion && revision.NumberValue != RandomSizeSchemaVersion)
+                    revision.Type != JsonValue.Kind.Number || !IsNaturalSchemaVersion(revision.NumberValue))
                     doc = JsonValue.Parse(json, maximumDepth: 5);
             }
             catch (FormatException error)
@@ -132,7 +138,7 @@ namespace TitanWorlds.Configuration
                 throw new UserProfileFormatException(UserProfileFormatError.WrongSchema,
                     "The JSON is not a Titan Worlds user configuration. Copy a JSON export from Titan Worlds.");
             int version = Read(doc, "schemaVersion", value => value.AsInt());
-            bool natural = version == NaturalLayoutSchemaVersion || version == RandomSizeSchemaVersion;
+            bool natural = IsNaturalSchemaVersion(version);
             bool astrophysical = natural || version == AstrophysicalSchemaVersion;
             JsonValue design = astrophysical && doc.Has("master") ? doc.Get("master") : null;
             bool central = version == CentralMasterSchemaVersion || design?.Has("central") == true;
@@ -173,7 +179,7 @@ namespace TitanWorlds.Configuration
                 Layout = Read(doc, "layout", ReadLayout)
             };
             if (natural != (settings.Layout.PlanetaryLayout != null) ||
-                natural && settings.Layout.PlanetaryLayout.RandomizeAllSizes != (version == RandomSizeSchemaVersion))
+                natural && version != PlanetarySchemaVersion(settings.Layout.PlanetaryLayout))
                 throw UnsupportedVersion("layout.schemaVersion");
             if (isMaster)
             {
