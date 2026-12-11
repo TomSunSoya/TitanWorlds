@@ -1,0 +1,54 @@
+.su-preview-navigation {
+  display: grid;
+  gap: 10px;
+  flex: none;
+}
+.su-overview-filters > button { flex: 1; }
+.su-highlight-line > .su-highlight-tools {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.su-highlight-tools .su-btn {
+  min-height: 28px;
+  font-size: 13px;
+}
+.su-highlight-tools .su-jump {
+  color: #ace3ef;
+  background: #173748;
+  border-color: #467480;
+}
+.su-right > .su-highlights {
+  border-color: #456276;
+  background: linear-gradient(112deg, #223846, #172d39 75%);
+}
+.su-highlights h3, .su-highlights .su-target-icon { color: #b1e4ee; }
+.su-pill.su-large {
+  color: #d7d7ff;
+  background: #2b304d;
+  border-color: #656e9e;
+}
+.su-split .su-system {
+  grid-template-columns: minmax(70px, 1fr) auto minmax(148px, auto) 12px;
+}
+.su-split .su-match {
+  grid-template-columns: minmax(120px, 1fr) auto 12px;
+}
+.su-dist > b { width: 100px; }
+.su-chart-scope { display: flex; gap: 6px; margin-bottom: 7px; }
+.su-chart-scope .su-btn, .su-chart-legend .su-btn { min-height: 28px; font-size: 13px; }
+.su-chart-scope .su-btn:disabled { opacity: 1; }
+.su-chart .su-chart-scale { font-size: 14px; color: #bfd7df; margin: 4px 0 8px; }
+.su-phase-name {
+  font-size: 14px;
+  font-weight: 700;
+  paint-order: stroke fill;
+  stroke: #102330;
+  stroke-width: 3px;
+}
+.su-table small, .su-table b { font-size: 13px; }
+.su-moon-row td:first-child { padding-left: 18px; color: #c3d7df; }
+.su-table td:first-child { min-width: 90px; }
