@@ -1,3 +1,4 @@
+using System;
 using TitanWorlds.Validation;
 
 namespace TitanWorlds.Models
@@ -31,12 +32,8 @@ namespace TitanWorlds.Models
         public static NewGameSettings CreateNewGeneration(bool? astrophysicalRules) => new NewGameSettings
         { Layout = P2Profile.CreateNewGeneration(), AstrophysicalRules = astrophysicalRules };
 
-        public static NewGameSettings CreateNaturalGeneration()
-        {
-            NewGameSettings settings = CreateNewGeneration();
-            settings.Layout.PlanetaryLayout = PlanetaryLayout.CreatePeripheral();
-            return settings;
-        }
+        public static NewGameSettings CreateNaturalGeneration() => new NewGameSettings
+        { Layout = P2Profile.CreateNewGeneration(PlanetaryLayout.CreatePeripheral()), AstrophysicalRules = true };
 
         public NewGameSettings Clone()
         {
@@ -91,6 +88,8 @@ namespace TitanWorlds.Models
                     PlanetaryLayout birth = Master.Stars[0].Layout.PlanetaryLayout;
                     P2Profile.Require(birth != null, "master.birth", "Choose the exact starting system layout.");
                     birth.Validate(birth: true, requireExact: true);
+                    P2Profile.Require(birth.BirthSizeSteps == Layout.PlanetaryLayout.BirthSizeSteps,
+                        "master.birth.birthSizeSteps", "Choose the same birth size in the starting and outer layouts.");
                 }
             }
         }
@@ -125,7 +124,7 @@ namespace TitanWorlds.Models
         public bool Expanded { get; }
         public bool VirtualAnchor { get; }
         public bool UsesAstrophysicalRules { get; }
-        public int Seed { get; }
+        public int Seed { get; private set; }
         public int StarCount { get; }
         public bool RequiresMovingStars => _master != null && !_master.IsCentral && _master.Stars.Length > 1;
         internal bool UsesSizeMultipliers => _layout.UsesSizeMultipliers;
@@ -133,5 +132,16 @@ namespace TitanWorlds.Models
 
         public P2Profile CopyLayout() { return _layout.Clone(); }
         public MasterDesign CopyMaster() { return _master?.Clone(); }
+
+        // Frozen layouts are only exposed through defensive copies. Each candidate
+        // shares the validated template and owns its own preview fingerprint.
+        internal FrozenNewGameSettings WithSeed(int seed)
+        {
+            if (seed < 0 || seed > NewGameSettings.MaxSeed) throw new ArgumentOutOfRangeException(nameof(seed));
+            var copy = (FrozenNewGameSettings)MemberwiseClone();
+            copy.Seed = seed;
+            copy.CentralPreviewFingerprint = null;
+            return copy;
+        }
     }
 }

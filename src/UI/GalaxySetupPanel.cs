@@ -48,6 +48,7 @@ namespace TitanWorlds.UI
         private readonly SetupControls _controls;
         private readonly Func<NewGameSettings> _initialSettings;
         private readonly Func<FrozenNewGameSettings, PreviewWork, GalaxySnapshot> _generate;
+        private readonly Func<FrozenNewGameSettings, GalaxySnapshot> _probe;
         private readonly Func<FrozenNewGameSettings, bool> _start;
         private readonly UserProfileStore _profiles;
         private readonly PreviewRequests _previews = new PreviewRequests();
@@ -97,11 +98,13 @@ namespace TitanWorlds.UI
         private int _inputCancelledFrame = -1;
 
         internal GalaxySetupPanel(UIGalaxySelect owner, Func<NewGameSettings> initialSettings,
-            Func<FrozenNewGameSettings, PreviewWork, GalaxySnapshot> generate, Func<FrozenNewGameSettings, bool> start)
+            Func<FrozenNewGameSettings, PreviewWork, GalaxySnapshot> generate, Func<FrozenNewGameSettings, bool> start,
+            Func<FrozenNewGameSettings, GalaxySnapshot> probe = null)
         {
             _owner = owner;
             _initialSettings = initialSettings;
             _generate = generate;
+            _probe = probe ?? (settings => _generate(settings, null));
             _start = start;
             _zh = Localization.CurrentLanguageLCID == 2052;
             _controls = new SetupControls(owner);
@@ -233,6 +236,7 @@ namespace TitanWorlds.UI
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 VFInput.UseEscape();
+                if (CancelHunt()) return true;
                 GameObject selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
                 if (_inputCancelledFrame == Time.frameCount ||
                     (selected != null && selected.transform.IsChildOf(_overlay) && selected.GetComponent<InputField>() != null))
@@ -244,6 +248,12 @@ namespace TitanWorlds.UI
             }
 
             UpdateWindowSize();
+            ReflowHunter();
+            if (_hunt.IsRunning)
+            {
+                TickHunt();
+                return true;
+            }
             // Take a debounced request on the main thread, then yield one frame so the
             // pending message is rendered before entering the vanilla generator.
             if (_requestForNextFrame != null)
@@ -265,6 +275,8 @@ namespace TitanWorlds.UI
         internal void Close()
         {
             if (!IsOpen) return;
+            CancelHunt();
+            _pendingHuntJump = null;
             ClearSelection(_overlay);
             ClearConfirmation();
             _requestForNextFrame = null;
@@ -348,6 +360,7 @@ namespace TitanWorlds.UI
         private void ShowProfiles(bool shown)
         {
             if (_showProfiles == shown) return;
+            if (shown) CancelHunt();
             ClearSelection(_overlay);
             ClearConfirmation();
             SetNotice(null);
@@ -378,6 +391,9 @@ namespace TitanWorlds.UI
             {
                 float offset = _leftScroll.content.anchoredPosition.y;
                 _inlineErrors.Clear();
+                _hunterDrawer = null;
+                _huntActionButton = null;
+                _huntStatusLabel = null;
                 ClearChildren(_leftScroll.content);
                 RenderSettings(_leftScroll.content);
                 RestoreScroll(_leftScroll, offset);
@@ -454,6 +470,7 @@ namespace TitanWorlds.UI
         private void ChangeMode(GenerationMode mode)
         {
             if (_draft.VirtualAnchor && mode != GenerationMode.Simple) return;
+            CancelHunt();
             if (_draft.Mode == mode)
             {
                 ShowProfiles(false);
@@ -462,12 +479,10 @@ namespace TitanWorlds.UI
             ClearSelection(_overlay);
             ClearConfirmation();
             SetNotice(null);
-            if (mode == GenerationMode.Master && _draft.Master == null)
+            if (mode == GenerationMode.Master)
             {
-                _draft.Master = MasterDesign.CreateGalacticTemplate(MasterDesign.MinStars);
-                if (_draft.Layout.PlanetaryLayout is PlanetaryLayout planetary)
-                    _draft.Master.Stars[0].Layout.PlanetaryLayout =
-                        PlanetaryLayout.CreateBirth(planetary.RandomizeAllSizes, planetary.OrderParentSizes);
+                _draft.Master ??= MasterDesign.CreateGalacticTemplate(MasterDesign.MinStars);
+                PrepareMasterBirthLayout(_draft, _draft.Master);
             }
             SwitchVariedOutsideLayout(mode == GenerationMode.Master && _draft.Master?.UsesVariedSurface == true);
             ClearPlanetaryInputs(PlanetaryOutsideKey);
@@ -483,15 +498,22 @@ namespace TitanWorlds.UI
 
         private void SchedulePreview()
         {
+            CancelHunt();
+            ResetPreviewRequest();
+            if (ActiveInputError() == null) _previews.Schedule(_draft, Time.unscaledTimeAsDouble);
+            RefreshPresetSelection();
+            RenderStatus();
+            RebuildPreview();
+        }
+
+        private void ResetPreviewRequest()
+        {
+            _pendingHuntJump = null;
             _nav.OnPresetOrSeedChanged();
             _requestForNextFrame = null;
             _previewFailure = null;
             _previewScheduledAt = TitanWorldsPlugin.PreviewTimingEnabled ? (long?)Stopwatch.GetTimestamp() : null;
             _previews.Cancel();
-            if (ActiveInputError() == null) _previews.Schedule(_draft, Time.unscaledTimeAsDouble);
-            RefreshPresetSelection();
-            RenderStatus();
-            RebuildPreview();
         }
 
         internal void RefreshAfterDarkFogChange()
@@ -532,7 +554,20 @@ namespace TitanWorlds.UI
             bool refreshed = false;
             try
             {
-                RebuildPreview();
+                if (succeeded && _pendingHuntJump.HasValue && ReferenceEquals(request, _pendingHuntJump.Value.Request))
+                {
+                    var target = _pendingHuntJump.Value;
+                    SetNotice(L($"Matched seed {request.Settings.Seed} in {target.Attempts} attempts.",
+                        $"已命中种子 {request.Settings.Seed}，共扫描 {target.Attempts} 次。"));
+                    if (!JumpToHighlight(target.Star, target.Body))
+                    {
+                        SetNotice(L("The matched system could not be found in the full preview.",
+                            "完整预览中未找到命中的星系。"), true);
+                        RebuildPreview();
+                    }
+                }
+                else RebuildPreview();
+                _pendingHuntJump = null;
                 RenderStatus();
                 refreshed = true;
             }
@@ -577,7 +612,7 @@ namespace TitanWorlds.UI
 
         private void Start()
         {
-            if (_starting || _confirmedAction != null || _showProfiles ||
+            if (_hunt.IsRunning || _starting || _confirmedAction != null || _showProfiles ||
                 !_previews.TryGetStart(out FrozenNewGameSettings frozen)) return;
             LegacyGlobalProfileSelection legacy = LegacyGlobalProfileSelectionPatch.ForSelector(_owner);
             if (legacy != null && !legacy.AllowsPanelStart(frozen)) return;
@@ -611,6 +646,14 @@ namespace TitanWorlds.UI
 
         private void RenderStatus()
         {
+            if (_hunt.IsRunning)
+            {
+                _startButton.interactable = false;
+                _retryButton.gameObject.SetActive(false);
+                UpdateHuntProgress();
+                return;
+            }
+            if (_huntActionButton != null) _huntActionButton.interactable = CanHunt;
             bool canStart = _previews.TryGetStart(out FrozenNewGameSettings frozen);
             LegacyGlobalProfileSelection legacy = canStart ? LegacyGlobalProfileSelectionPatch.ForSelector(_owner) : null;
             bool needsLegacyChoice = legacy != null && !legacy.AllowsPanelStart(frozen);
@@ -695,7 +738,7 @@ namespace TitanWorlds.UI
             {
                 string title = _browsedPreset.HasValue ? PresetName(_browsedPreset.Value) : _browsedProfile;
                 RectTransform detail = _controls.Card(content, "Profile details", title);
-                if (_browsedPreset.HasValue) Paragraph(detail, PresetDescription(_browsedPreset.Value));
+                if (_browsedPreset.HasValue) Paragraph(detail, PresetDescription(_browsedPreset.Value, _browsedSettings));
                 RenderProfileSummary(detail, _browsedSettings);
                 _controls.StyledButton(detail, L("Load into current draft", "载入当前草稿"), () => Ask(
                     L("Replace the entire current draft with ", "将当前整份草稿替换为") + Quote(title) + "?", () =>
@@ -742,6 +785,9 @@ namespace TitanWorlds.UI
                 Paragraph(content, L("Rogue start · vanilla body layout", "流浪开局 · 原版天体布局"));
                 return;
             }
+
+            if (BirthLayout(settings) is PlanetaryLayout chosen && chosen.UsesBirthSize && chosen.BirthSizeSteps > SizeChoices.MinimumHalfSteps)
+                Paragraph(content, L("Birth world size · ", "出生行星尺寸 · ") + BirthSizeValue(chosen.BirthSizeSteps), DspTheme.Cyan);
 
             if (settings.Mode == GenerationMode.Master)
             {
@@ -913,6 +959,7 @@ namespace TitanWorlds.UI
 
         private void LoadDraft(NewGameSettings settings, string selected)
         {
+            CancelHunt();
             RefuseLegacyDesign(settings);
             _draft = settings;
             _showMasterDetails = false;

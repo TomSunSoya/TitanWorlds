@@ -29,6 +29,8 @@ namespace TitanWorlds.Models
         public const string RandomSizeAstrophysicalGeneratorVersion = "titanworlds-layout-2-astro";
         public const string OrderedSizeGeneratorVersion = "titanworlds-layout-3";
         public const string OrderedSizeAstrophysicalGeneratorVersion = "titanworlds-layout-3-astro";
+        public const string BirthSizeGeneratorVersion = "titanworlds-layout-4";
+        public const string BirthSizeAstrophysicalGeneratorVersion = "titanworlds-layout-4-astro";
         public const string ScaledGeneratorVersion = "titanworlds-gen-3";
         public const string LegacyGeneratorVersion = "titanworlds-gen-1";
 
@@ -40,7 +42,7 @@ namespace TitanWorlds.Models
         public int MaxMoonsPerParent = 3;
         public int TerrestrialRadius = 200; // 200/260/320/400; 510 is rejected on purpose
         public int MoonRadius = 100;
-        public int BirthPlanetRadius = 200; // the birth world stays exactly vanilla 200
+        public int BirthPlanetRadius = 200; // fixed-radius profiles keep the vanilla birth radius
         public string GeneratorVersionStamp = ScaledGeneratorVersion;
         public int TerrestrialSizeSteps = 2;
         public int GiantSizeSteps = 2;
@@ -72,9 +74,12 @@ namespace TitanWorlds.Models
 
         public static P2Profile CreateDefault() { return new P2Profile(); }
 
-        public static P2Profile CreateNewGeneration() => new P2Profile
+        public static P2Profile CreateNewGeneration() => CreateNewGeneration(null);
+
+        internal static P2Profile CreateNewGeneration(PlanetaryLayout planetaryLayout) => new P2Profile
         {
-            GeneratorVersionStamp = GeneratorVersion, MoonRadius = SizeChoices.RockyBaselineRadius
+            GeneratorVersionStamp = GeneratorVersion, MoonRadius = SizeChoices.RockyBaselineRadius,
+            PlanetaryLayout = planetaryLayout
         };
 
         public static bool IsKnownGeneratorVersion(string value)
@@ -93,11 +98,15 @@ namespace TitanWorlds.Models
             value == RandomSizeGeneratorVersion || value == RandomSizeAstrophysicalGeneratorVersion || IsOrderedSizeGenerator(value);
 
         internal static bool IsOrderedSizeGenerator(string value) =>
-            value == OrderedSizeGeneratorVersion || value == OrderedSizeAstrophysicalGeneratorVersion;
+            value == OrderedSizeGeneratorVersion || value == OrderedSizeAstrophysicalGeneratorVersion || IsBirthSizeGenerator(value);
+
+        internal static bool IsBirthSizeGenerator(string value) =>
+            value == BirthSizeGeneratorVersion || value == BirthSizeAstrophysicalGeneratorVersion;
 
         internal static bool IsAstrophysicalGenerator(string value) =>
             value == AstrophysicalGeneratorVersion || value == NaturalAstrophysicalGeneratorVersion ||
-            value == RandomSizeAstrophysicalGeneratorVersion || value == OrderedSizeAstrophysicalGeneratorVersion;
+            value == RandomSizeAstrophysicalGeneratorVersion || value == OrderedSizeAstrophysicalGeneratorVersion ||
+            value == BirthSizeAstrophysicalGeneratorVersion;
 
         public bool IsSupportedTerrestrialRadius() { return Contains(SupportedTerrestrialRadii, TerrestrialRadius); }
 
@@ -144,7 +153,7 @@ namespace TitanWorlds.Models
                 Require(p.MoonRadius == 100, "profile.moonRadius", "legacy generation requires radius-100 moons.");
             }
             Require(p.BirthPlanetRadius == 200, "profile.birthPlanetRadius",
-                "P2 keeps the birth world at radius 200; custom birth sizes are not validated.");
+                "This generator requires the vanilla birth radius of 200.");
             int primaries = p.PrimaryPlanetCount;
             Require(primaries >= p.GasGiantsPerSystem + 1, "profile.bodies",
                 "total bodies must leave at least one terrestrial planet besides the configured gas giants.");

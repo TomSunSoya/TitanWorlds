@@ -10,6 +10,7 @@ namespace TitanWorlds.GameIntegration
     {
         internal const int CenterCapacity = 512;
         private const float NativeSolidCenterSpacing = 2.1f * 14f;
+        private const float BirthClearanceMeters = 24f;
         private const int PlacementAttempts = 96;
         private const int CandidateChoices = 6;
 
@@ -158,6 +159,17 @@ namespace TitanWorlds.GameIntegration
 
             var templates = new List<ClusterTemplate>(nativeSolid);
             var sites = new List<OccupiedSite>(CenterCapacity);
+            bool birth = planet.scale > 1f && planet.galaxy?.birthPlanetId == planet.id &&
+                planet.birthPoint.sqrMagnitude > 0f;
+            int normalTypes = 0;
+            if (birth)
+            {
+                sites.Add(new OccupiedSite(planet.birthPoint.normalized, BirthClearanceMeters));
+                // The native generator reserves groups 1 and 2 for starter iron and copper.
+                for (int id = 3; id <= reservedCenters; id++)
+                    if (groups[id] is List<int> slots)
+                        normalTypes |= 1 << (int)native[slots[0]].type;
+            }
             for (int id = 1; id <= reservedCenters; id++)
             {
                 Vector3 center = centers[id - 1].normalized;
@@ -168,7 +180,9 @@ namespace TitanWorlds.GameIntegration
                     foreach (int slot in slots)
                         extent = Math.Max(extent, (compacted[slot].pos.normalized - center).magnitude * radius);
                     EVeinType type = native[slots[0]].type;
-                    if ((expandMag || type != EVeinType.Mag) && (baseline.Types & (1 << (int)type)) != 0)
+                    int typeBit = 1 << (int)type;
+                    if ((expandMag || type != EVeinType.Mag) && (baseline.Types & typeBit) != 0 &&
+                        (id > 2 || (normalTypes & typeBit) == 0))
                         templates.Add(new ClusterTemplate(slots, native, center, planet.scale, radius));
                 }
                 sites.Add(new OccupiedSite(center, extent));

@@ -131,6 +131,8 @@ namespace TitanWorlds.Models
                 Require(birth.GeneratorVersionStamp == GeneratorVersion, "birthLayout.generatorVersion",
                     "The starting system must use the same planetary generator.");
                 birth.PlanetaryLayout.Validate(birth: true, requireExact: true);
+                Require(birth.PlanetaryLayout.BirthSizeSteps == Profile.PlanetaryLayout.BirthSizeSteps,
+                    "birthLayout.birthSizeSteps", "The starting system and outer layout must agree on the birth size.");
             }
             P2Contract.Require(LayoutVersion == P2Profile.LayoutVersion, "layoutVersion", "unsupported layout version.");
             P2Contract.Require(BirthStarId == 1, "birthStarId", "the vanilla birth star is stars[0].");
@@ -166,6 +168,7 @@ namespace TitanWorlds.Models
             int total = 0;
             int expectedTotal = 0;
             bool orderParentSizes = P2Profile.IsOrderedSizeGenerator(GeneratorVersion);
+            bool usesBirthSize = P2Profile.IsBirthSizeGenerator(GeneratorVersion);
             for (int i = 0; i < Stars.Length; i++)
             {
                 StarContract star = Stars[i];
@@ -222,7 +225,8 @@ namespace TitanWorlds.Models
                                 "the final native theme is outside the frozen theme order.");
                             if (UsesAstrophysicalRules)
                             {
-                                bool enlargedRock = !body.Gas && !body.Birth && body.ActualRadius > SizeChoices.RockyBaselineRadius;
+                                bool enlargedRock = !body.Gas && (usesBirthSize || !body.Birth) &&
+                                    body.ActualRadius > SizeChoices.RockyBaselineRadius;
                                 RequireBody(body.Surface?.IsValid(enlargedRock) == true, path, j, ".surface",
                                     "invalid or missing frozen surface parameters.");
                             }
@@ -257,12 +261,7 @@ namespace TitanWorlds.Models
                         {
                             RequireBody(UsesSizeMultipliers || body.Radius == layout.TerrestrialRadius || body.Birth,
                                 path, j, ".radius", "terrestrial radius differs from the profile.");
-                            if (body.Birth)
-                            {
-                                RequireBody(body.Radius == layout.BirthPlanetRadius, path, j, ".radius",
-                                    "the birth world must keep the vanilla radius.");
-                            }
-                            else if (layout.UsesVariedSurface)
+                            if (!body.Birth && layout.UsesVariedSurface)
                             {
                                 if (body.ActualRadius == rockyMaximum) rockyAtMaximum++;
                                 else rockyBelowMaximum++;
@@ -301,14 +300,12 @@ namespace TitanWorlds.Models
                                 "moon slots must be consecutive and ordered within each parent.");
                         RequireBody(UsesSizeMultipliers || body.Radius == layout.MoonRadius || body.Birth, path, j, ".radius",
                             "non-birth moons must keep the supported moon radius.");
-                        if (body.Birth)
-                        {
-                            RequireBody(body.Radius == layout.BirthPlanetRadius, path, j, ".radius",
-                                "the birth world must keep the vanilla radius.");
-                        }
                     }
                     if (body.Birth)
                     {
+                        if (!UsesSizeMultipliers)
+                            RequireBody(body.Radius == layout.BirthPlanetRadius, path, j, ".radius",
+                                "the birth world must keep the vanilla radius.");
                         birthCount++;
                         if (layout.DefersInnerMoons)
                             RequireBody(j == 2 && body.IsMoon && body.ParentOrdinal == 2 && body.MoonSlot == 1 &&
@@ -366,7 +363,9 @@ namespace TitanWorlds.Models
             RequireBody(body.SizeCategory != PlanetSizeCategory.Unknown && giant == body.Gas &&
                 (!giant || (!body.Birth && !body.IsMoon)), starPath, bodyIndex, ".sizeCategory", "the final category must match the native body role.");
             int steps = giant ? layout.GiantSizeSteps : body.Birth || body.IsMoon ? 2 : layout.TerrestrialSizeSteps;
-            if (layout.UsesNaturalLayout && !body.Birth && (!body.IsMoon || layout.PlanetaryLayout.RandomizeAllSizes))
+            if (body.Birth && P2Profile.IsBirthSizeGenerator(layout.GeneratorVersionStamp))
+                steps = layout.PlanetaryLayout.BirthSizeSteps;
+            else if (layout.UsesNaturalLayout && !body.Birth && (!body.IsMoon || layout.PlanetaryLayout.RandomizeAllSizes))
             {
                 WeightedCount choices = giant ? layout.PlanetaryLayout.GiantSizes : layout.PlanetaryLayout.RockySizes;
                 RequireBody(SizeChoices.TryGetHalfSteps(body.SizeCategory, body.ActualRadius, out steps) &&

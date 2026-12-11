@@ -221,22 +221,23 @@ namespace TitanWorlds.UI
             _ => L("Vanilla equivalent", "原版等价")
         };
 
-        private string PresetDescription(GenerationPreset preset)
+        private string PresetDescription(GenerationPreset preset, NewGameSettings settings = null)
         {
-            PlanetaryLayout layout = _draft.Layout.PlanetaryLayout;
+            PlanetaryLayout layout = (settings ?? _draft).Layout.PlanetaryLayout;
             bool natural = layout != null;
             bool galaxyWideSizes = layout?.RandomizeAllSizes == true;
+            string birthSize = SizeMultiplierLabel(layout?.BirthSizeSteps ?? SizeChoices.MinimumHalfSteps);
             return preset switch
             {
                 GenerationPreset.LargeWorlds when !natural => L(
-                    "Raises rocky primary sizes. The moon where you start stays at 1×.",
-                    "全银河提高岩质主行星的尺寸上限。你降落的出生卫星固定为 1×。"),
+                    $"Raises rocky primary sizes. Your starting moon is {birthSize}.",
+                    $"全银河提高岩质主行星的尺寸上限。出生卫星为 {birthSize}。"),
                 GenerationPreset.LargeWorlds when galaxyWideSizes => L(
-                    "Favors large worlds throughout the galaxy. Your starting moon stays at 1×; its neighbors can be larger.",
-                    "全银河更常见大星球。你降落的出生卫星固定为 1×，同星系的其他天体可以更大。"),
+                    $"Favors large worlds throughout the galaxy. Your starting moon is {birthSize}.",
+                    $"全银河更常见大星球。出生卫星为 {birthSize}。"),
                 GenerationPreset.LargeWorlds => L(
-                    "Favors large worlds in outer systems. The moon where you start stays at 1×.",
-                    "外围星系更常见大星球。你降落的出生卫星固定为 1×。"),
+                    $"Favors large worlds in outer systems. Your starting moon is {birthSize}.",
+                    $"外围星系更常见大星球。出生卫星为 {birthSize}。"),
                 GenerationPreset.MoonRich when !natural => L(
                     "Gives every system 13 moons to find parents with more satellites.",
                     "每个星系固定生成 13 颗卫星，适合寻找带多颗卫星的父体。"),
@@ -266,6 +267,7 @@ namespace TitanWorlds.UI
         private void ApplyPreset(GenerationPreset preset)
         {
             if (_draft.VirtualAnchor) return;
+            CancelHunt();
             var current = GenerationPresets.Match(_draft);
             if (NeedsPresetConfirmation(current, _numberErrors, _masterNumberErrors))
                 Ask(L("Replace your edited layout and weights with ", "将当前编辑的布局和权重替换为") +
@@ -326,6 +328,8 @@ namespace TitanWorlds.UI
             TrackInputCancellation(stars);
             InlineError(content, () => _numberErrors.TryGetValue(Number.Stars, out string error) ? error : null);
             RenderAstrophysicalRules(content);
+            RenderBirthSize(content);
+            if (!_draft.VirtualAnchor) RenderSeedHunter(content);
 
             void EditStars(string text) => EditNumber(Number.Stars, starCountLabel, firstStar, lastStar,
                 text, () => _draft.StarCount, value => _draft.StarCount = value);
@@ -339,12 +343,13 @@ namespace TitanWorlds.UI
                 RectTransform scope = _controls.Card(content, "Natural layout scope", L("Editing scope", "布局作用范围"));
                 Paragraph(scope, L("Counts and moon placement apply to outer systems. Use Master to edit the starting system.",
                     "数量和卫星分配只作用于外围星系。大师模式可编辑出生系。"));
+                string birthSize = SizeMultiplierLabel(layout.PlanetaryLayout.BirthSizeSteps);
                 Paragraph(scope, layout.PlanetaryLayout.OrderParentSizes
-                    ? L("Rocky and giant size weights apply galaxy-wide. Larger rocky draws take primary slots first so moons do not exceed their host; your starting moon stays at 1×.",
-                        "岩质天体和巨星的尺寸权重适用于全银河。岩质大尺寸优先分配给主行星，避免卫星大于母星；出生卫星固定为 1×。")
+                    ? L($"Rocky and giant size weights apply galaxy-wide. Larger rocky draws take primary slots first. Your starting moon is {birthSize}.",
+                        $"岩质天体和巨星的尺寸权重适用于全银河。较大的岩质天体优先占用主行星位置。出生卫星为 {birthSize}。")
                     : layout.PlanetaryLayout.RandomizeAllSizes
-                    ? L("Rocky and giant size weights apply galaxy-wide. Your starting moon stays at 1×.",
-                        "岩质天体和巨星的尺寸权重适用于全银河。你降落的出生卫星固定为 1×。")
+                    ? L($"Rocky and giant size weights apply galaxy-wide. Your starting moon is {birthSize}.",
+                        $"岩质天体和巨星的尺寸权重适用于全银河。出生卫星为 {birthSize}。")
                     : L("Size choices in this earlier natural layout apply to outer systems only.",
                         "此早期自然布局的尺寸选项只作用于外围星系。"));
                 RenderPlanetaryLayout(content, layout.PlanetaryLayout, birth: false);

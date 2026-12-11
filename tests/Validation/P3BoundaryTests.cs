@@ -17,6 +17,7 @@ namespace TitanWorlds.ValidationTests
 
         internal static void Register(Action<string, Action> run)
         {
+            FastProbeTests.Register(run);
             run("p3 goal handoff guards repeat dispatch and restores the original reference", GoalHandoff);
             run("world contracts follow the published galaxy across previews, failed foreign games and vanilla starts", P5DysonUiTests.WithReferences(PreviewContract));
             run("the save prefix refuses new and existing slots when the active expanded marker is removed", P5DysonUiTests.WithReferences(RefuseMismatchedSave));

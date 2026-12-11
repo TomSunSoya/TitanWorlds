@@ -235,7 +235,6 @@ namespace TitanWorlds.GameIntegration
                 // restore the exact stamped grid and resource policy instead.
                 bool natural = layout.PlanetaryLayout != null;
                 bool randomSizes = layout.PlanetaryLayout?.RandomizeAllSizes == true;
-                bool orderedSizes = layout.PlanetaryLayout?.OrderParentSizes == true;
                 layout.GeneratorVersionStamp = natural ? layout.PlanetaryLayout.GeneratorVersion(astrophysical) :
                     astrophysical ? P2Profile.AstrophysicalGeneratorVersion :
                     master?.UsesVariedSurface == true ? P2Profile.MasterVariedSurfaceGeneratorVersion : P2Profile.SurfaceGeneratorVersion;
@@ -243,7 +242,7 @@ namespace TitanWorlds.GameIntegration
                 {
                     naturalBirth = P2Profile.CreateNewGeneration();
                     naturalBirth.GeneratorVersionStamp = layout.GeneratorVersionStamp;
-                    naturalBirth.PlanetaryLayout = PlanetaryLayout.CreateBirth(randomSizes, orderedSizes);
+                    naturalBirth.PlanetaryLayout = PlanetaryLayout.CreateBirth(layout.PlanetaryLayout);
                     if (randomSizes)
                     {
                         naturalBirth.PlanetaryLayout.RockySizes = layout.PlanetaryLayout.RockySizes.Clone();
@@ -257,7 +256,7 @@ namespace TitanWorlds.GameIntegration
                     {
                         if (natural && host.Layout.PlanetaryLayout == null)
                             host.Layout.PlanetaryLayout = master.Stars[0].Layout.PlanetaryLayout?.Clone() ??
-                                PlanetaryLayout.CreateBirth(randomSizes, orderedSizes);
+                                PlanetaryLayout.CreateBirth(layout.PlanetaryLayout);
                         host.Layout.GeneratorVersionStamp = layout.GeneratorVersionStamp;
                     }
                 }
@@ -436,7 +435,7 @@ namespace TitanWorlds.GameIntegration
         }
 
         /// <summary>Finalize the new contract or verify the restored one.</summary>
-        internal static P2Contract FinishGeneration(GalaxyData galaxy)
+        internal static P2Contract FinishGeneration(GalaxyData galaxy, bool fastProbe)
         {
             if (!IsExpanded) return null;
             if (Mode == ModeExpandedLoad)
@@ -457,6 +456,7 @@ namespace TitanWorlds.GameIntegration
             BuildingContract.ValidateStructure();
             CentralMultiStarRuntime.ValidateGalaxy(galaxy, BuildingContract);
             ExpandedSystemGenerator.ValidateCombatNeighbors(galaxy, BuildingContract);
+            if (fastProbe) return BuildingContract;
             BuildingContract.InputFingerprint = P2ContractJson.ComputeInputFingerprint(BuildingContract);
             BuildingContract.ContractSha256 = P2ContractJson.ComputeContractSha256(BuildingContract);
             if ((BuildingContract.HasCentralMultiStar || BuildingContract.HasGalacticMultiplicity ||

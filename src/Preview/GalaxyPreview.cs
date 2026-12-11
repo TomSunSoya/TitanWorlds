@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using TitanWorlds.Models;
 
 namespace TitanWorlds.Preview
@@ -50,15 +51,24 @@ namespace TitanWorlds.Preview
                 (preview.MultiplicityCounts, preview.PhysicalStars) = snapshot.Galactic.CountMembers();
             var sizes = new SortedDictionary<double, int>();
             var categorySizes = new SortedDictionary<(PlanetSizeCategory Category, bool IsMoon, double Radius), int>();
-            var systems = new SystemPreview[snapshot.Stars.Length];
-            for (int s = 0; s < systems.Length; s++)
+            StarSnapshot[] stars = snapshot.Stars ?? Array.Empty<StarSnapshot>();
+            StarSnapshot origin = stars.Length > 0 ? stars[0] : null;
+            var systems = new List<SystemPreview>(stars.Length);
+            for (int s = 0; s < stars.Length; s++)
             {
-                StarSnapshot star = snapshot.Stars[s];
-                var bodies = new OrbitPreview[star.Planets.Length];
-                for (int p = 0; p < bodies.Length; p++)
+                StarSnapshot star = stars[s];
+                if (star == null) continue;
+                StarContract astro = snapshot.AstrophysicalSystems != null && s < snapshot.AstrophysicalSystems.Length
+                    ? snapshot.AstrophysicalSystems[s] : null;
+                PlanetSnapshot[] planets = star.Planets ?? Array.Empty<PlanetSnapshot>();
+                var bodies = new List<OrbitPreview>(planets.Length);
+                for (int p = 0; p < planets.Length; p++)
                 {
-                    var body = new OrbitPreview(star.Planets[p], snapshot.BirthPlanetId);
-                    bodies[p] = body;
+                    PlanetSnapshot planet = planets[p];
+                    if (planet == null) continue;
+                    BodyContract frozen = astro?.Bodies != null && p < astro.Bodies.Length ? astro.Bodies[p] : null;
+                    var body = new OrbitPreview(planet, snapshot.BirthPlanetId, frozen);
+                    bodies.Add(body);
                     if (body.IsMoon) preview.Moons++;
                     else if (body.IsGas)
                     {
@@ -75,7 +85,11 @@ namespace TitanWorlds.Preview
                     categorySizes.TryGetValue(category, out int categoryCount);
                     categorySizes[category] = categoryCount + 1;
                 }
-                systems[s] = new SystemPreview(star.Id, star.SpectralType, bodies, snapshot.AstrophysicalSystems?[s]);
+                int members = 1;
+                var features = StarmapFinderEngine.ClassifyStar(star.Type, star.SpectralType);
+                if (snapshot.Galactic != null || (star.Id == 1 && snapshot.Central != null))
+                    features |= MemberFeatures(snapshot, star.Id, out members);
+                systems.Add(new SystemPreview(star, origin, bodies, astro, features, members));
             }
 
             var counts = new List<RadiusCount>(sizes.Count);
@@ -87,9 +101,24 @@ namespace TitanWorlds.Preview
                 classified.Add(new CategoryRadiusCount(category.Key.Category, category.Key.IsMoon,
                     category.Key.Radius, category.Value));
             preview.CategorySizes = classified.AsReadOnly();
-            preview.Systems = Array.AsReadOnly(systems);
+            preview.Systems = systems.AsReadOnly();
             preview.Highlights = new PreviewHighlights(preview.Systems, snapshot.BirthStarId);
             return preview;
+        }
+
+        // Keep native-typed central records outside the JIT path for a plain snapshot.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static StarmapStarFeatureFlags MemberFeatures(GalaxySnapshot snapshot, int starId, out int members)
+        {
+            GalacticSystemContract row = snapshot.Galactic != null && starId > 0 && starId <= snapshot.Galactic.Systems.Length
+                ? snapshot.Galactic.ForHost(starId) : null;
+            CentralStarMember[] group = (row?.Central ?? (starId == 1 ? snapshot.Central : null))?.Members;
+            members = row?.Count ?? group?.Length ?? 1;
+            var features = StarmapStarFeatureFlags.None;
+            if (group != null)
+                foreach (CentralStarMember member in group)
+                    features |= StarmapFinderEngine.ClassifyStar(member.Type.ToString(), member.Spectr.ToString());
+            return features;
         }
     }
 
@@ -120,11 +149,21 @@ namespace TitanWorlds.Preview
     {
         private readonly Dictionary<int, int> _moonsByParent = new Dictionary<int, int>();
 
-        internal SystemPreview(int starId, string spectrum, OrbitPreview[] bodies, StarContract astrophysical = null)
+        internal SystemPreview(StarSnapshot star, StarSnapshot origin, List<OrbitPreview> bodies,
+            StarContract astrophysical, StarmapStarFeatureFlags features, int memberCount)
         {
-            StarId = starId;
-            Spectrum = spectrum;
-            Bodies = Array.AsReadOnly(bodies);
+            StarId = star.Id;
+            StarType = star.Type ?? string.Empty;
+            Spectrum = star.SpectralType ?? string.Empty;
+            Luminosity = star.Luminosity;
+            if (origin != null)
+            {
+                double dx = star.X - origin.X, dy = star.Y - origin.Y, dz = star.Z - origin.Z;
+                DistanceLy = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+            }
+            MemberCount = memberCount;
+            StarFeatures = features;
+            Bodies = bodies.AsReadOnly();
             Astrophysical = astrophysical;
             foreach (OrbitPreview body in bodies)
             {
@@ -140,7 +179,12 @@ namespace TitanWorlds.Preview
         }
 
         public int StarId { get; }
+        public string StarType { get; }
         public string Spectrum { get; }
+        public double Luminosity { get; }
+        public double DistanceLy { get; }
+        public int MemberCount { get; }
+        public StarmapStarFeatureFlags StarFeatures { get; }
         public IReadOnlyList<OrbitPreview> Bodies { get; }
         public int RockyPrimaries { get; }
         public int Giants { get; }
@@ -151,12 +195,19 @@ namespace TitanWorlds.Preview
 
     public sealed class OrbitPreview
     {
-        internal OrbitPreview(PlanetSnapshot body, int birthPlanetId)
+        internal OrbitPreview(PlanetSnapshot body, int birthPlanetId, BodyContract frozen)
         {
             Id = body.Id;
             OrbitIndex = body.OrbitIndex;
             ParentId = body.ParentPlanetId;
-            IsGas = string.Equals(body.Type, "Gas", StringComparison.Ordinal);
+            PlanetType = body.Type ?? string.Empty;
+            ThemeId = body.Theme;
+            Singularity = body.Singularity ?? string.Empty;
+            SingularityFlags = StarmapFinderEngine.TryParseSingularityFlags(Singularity);
+            SolarLuminosity = body.Luminosity;
+            WaterItemId = body.WaterItemId;
+            HasRareReserve = frozen != null && HasGuaranteedReserve(frozen);
+            IsGas = string.Equals(PlanetType, "Gas", StringComparison.Ordinal);
             IsMoon = body.OrbitAround > 0;
             IsBirth = birthPlanetId > 0 && body.Id == birthPlanetId;
             Radius = body.RealRadius;
@@ -182,6 +233,22 @@ namespace TitanWorlds.Preview
         public double OrbitRadius { get; }
         public double Inclination { get; }
         public double WindStrength { get; }
+        public string PlanetType { get; }
+        public int ThemeId { get; }
+        public string Singularity { get; }
+        public StarmapSingularityFlags SingularityFlags { get; }
+        public double SolarLuminosity { get; }
+        public int WaterItemId { get; }
+        public bool HasRareReserve { get; }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool HasGuaranteedReserve(BodyContract body)
+        {
+            if (body.EvolutionVeins != null)
+                foreach (EvolutionVeinGoal goal in body.EvolutionVeins)
+                    if (goal.Guaranteed) return true;
+            return false;
+        }
 
         internal static bool HasValidRadius(double radius) =>
             radius > 0 && !double.IsNaN(radius) && !double.IsInfinity(radius);

@@ -60,6 +60,15 @@ namespace TitanWorlds.Preview
             return true;
         }
 
+        internal PreviewRequest BeginImmediate(FrozenNewGameSettings settings)
+        {
+            if (settings == null) throw new ArgumentNullException(nameof(settings));
+            Cancel();
+            _latest = new PreviewRequest(settings, 0);
+            Status = PreviewStatus.Computing;
+            return _latest;
+        }
+
         public bool Complete(PreviewRequest request, GalaxyPreview preview)
         {
             if (!IsComputing(request)) return false;

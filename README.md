@@ -1,20 +1,61 @@
 # Titan Worlds
 
-在《戴森球计划》的新游戏星图中设计星系。1.0.1 的分栏面板支持从种子亮点一键定位天体、通过权重条调整尺寸分布，以及切换恒星与全星系轨道视图。游戏内的行星详情显示尺寸倍率，悬停可查看实际半径。新自然布局将每组岩质母星及其卫星中的最大尺寸分给母星，旧存档和配置沿用原规则。
+在《戴森球计划》的新游戏星图中设计星系。1.1.0 支持自选 1×–5× 出生行星。开局前用「条件刷种」寻找合适的世界，进入游戏后在星图按 `Ctrl+F` 打开「天体检索」，定位行星或设为导航目标。星图中的尺寸徽标和多星徽标可帮你认出大型行星与中心多星系统。
 
-Design galaxies on the Dyson Sphere Program new-game star map. In 1.0.1, the split-pane designer adds one-click seed highlights, visual size weights, and stellar and full-system orbit views. In-game planet details show the size multiplier and effective radius on hover. New natural layouts give each rocky primary the largest size in its family. Earlier saves and profiles retain their original rules.
+Design a galaxy before landing in Dyson Sphere Program. Choose a 1×–5× birth world, then use the Seed Hunter to find a seed with the planets, moons or stellar companions you want. In game, open the starmap and press `Ctrl+F` to focus a planet or set a waypoint. Planet-size badges and gold multi-star badges identify worlds and systems at a glance.
+
+## 实机预览 / Screenshots
+
+在浏览器中操作分栏式星系设置面板，试用行星徽标工作台。 Try the split-pane galaxy setup UI and planet badge workbench in your browser. [交互预览 / Interactive preview](https://tomsunsoya.github.io/TitanWorlds/)
+
+**条件刷种 / Seed Hunter**
+
+Simple · 大型世界 / Large worlds · 20 星 / systems · 出生尺寸 / birth size 5× · 天体物理规则与黑雾开启 / Astrophysical Rules and Dark Fog on.
+
+从种子 `24681357` 开始，在全银河筛选 5× 岩质行星与 1:1 潮汐锁定，勾选「排除出生星」。第 18 个种子 `24681375` 命中，预览自动标出第 2 星系的行星 203。 Start the galaxy-wide hunt at `24681357` with rocky size ≥ 5×, **1:1 tidal** and **Exclude birth**. Seed `24681375` is the 18th candidate. The preview jumps to planet 203 in system 2.
+
+![条件刷种与命中目标 / Seed Hunter and highlighted match](https://raw.githubusercontent.com/TomSunSoya/TitanWorlds/v1.1.0/docs/images/v1.1.0/01-setup-birth5x-hunter.png)
+
+**5× 出生行星 / 5× birth world**
+
+种子 `24681357`，20 个星系，出生 5×，天体物理规则与黑雾开启。从全新的默认设置进入 Expert，选择「大型世界」，输入下列权重，再切回 Simple。地中海出生行星 103 半径为 1,000 米，太空舱与着陆平台均距地心 1,001 米。
+
+Seed `24681357`, 20 systems, 5× birth size, Astrophysical Rules and Dark Fog on. From a fresh default setup, select **Expert → Large worlds**, enter the weights below, then return to **Simple**. On Mediterranean birth planet 103 (radius 1,000 m), the capsule sits flush with the pad at 1,001 m from the center.
+
+| 尺寸权重 / Size weights | 1× | 1.5× | 2× | 2.5× | 3× | 3.5× | 4× | 4.5× | 5× |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 岩质 / Rocky | 38 | 30 | 20 | 12 | 7 | 4 | 2 | 1 | 1 |
+| 巨行星 / Giant | 1000 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+![5× 出生行星上的太空舱与着陆点 / Space capsule and landing site on a 5× birth world](https://raw.githubusercontent.com/TomSunSoya/TitanWorlds/v1.1.0/docs/images/v1.1.0/02-birth-5x-landing.png)
+
+**天体检索 / Starmap Finder**
+
+复现两张星图时，从全新的默认设置进入 Master，选择「中心三星」。设种子 `24681357`、20 个星系、出生 5×，开启天体物理规则与黑雾。出生系和外围的岩质尺寸权重均按 1× 至 5×（每档 0.5×）设为 `8, 6, 6, 6, 7, 5, 4, 3, 6`。
+
+For both starmap shots, start with a fresh default setup and select **Master → Central triple**. Use seed `24681357`, 20 systems, 5× birth size, Astrophysical Rules and Dark Fog on. For both the starting and outer systems, set the nine rocky-size weights from 1× to 5× to `8, 6, 6, 6, 7, 5, 4, 3, 6`.
+
+岩质、尺寸 ≥ 4× 共命中 46 颗。定位「张宿五 - 10号星」（310），星图与详情均显示 5×。 **Rocky** and **Size ≥ 4×** return 46 worlds. Select **Focus** on planet 310 to see its 5× badge on both the map and the detail panel.
+
+![星图与行星详情的 5× 徽标 / Matching 5× badges on the starmap and planet detail panel](https://raw.githubusercontent.com/TomSunSoya/TitanWorlds/v1.1.0/docs/images/v1.1.0/03-starmap-finder.png)
+
+**中心三星 / Central triple**
+
+同一 Master 星图中，仙女座γ 显示 3★，四辅四显示 2★。选中仙女座γ 可见「中心 3 星」详情卡。 In the same Master galaxy, the gold badges mark 仙女座γ as a triple and 四辅四 as a binary. Select the triple to see its three-member detail card.
+
+![中心三星及 3★、2★ 徽标 / Central triple and gold 3★ and 2★ host badges](https://raw.githubusercontent.com/TomSunSoya/TitanWorlds/v1.1.0/docs/images/v1.1.0/04-multistar-starmap.png)
 
 ---
 
 ## 核心特性 / Features
 
 - **图形化星图设计器（Simple / Expert / Master / Profiles）**
-  - **Simple**：一键预设（Vanilla-like、More planets、Giant worlds 等）与随机种子控制。
+  - **Simple**：一键预设（Vanilla-like、More planets、Large worlds 等）与随机种子控制。
   - **Expert**：自定义每系行星数、巨行星数、卫星容量与亲和度、岩质/巨行星 1×–5× 尺寸分布及权重。
   - **Master**：分别配置出生系与外围星系；支持 **1–4 颗中心多星**（二星、`2+1` 三星、`2+2` 四星层级），支持主序星、蓝巨星、红巨星、白矮星、中子星、黑洞伴星及按成员瞬时方向与通量计算的光伏发电。
   - **Profiles**：可浏览已保存的配置，确认加载后才会替换当前编辑内容。
 - **1×–5× 天体尺寸扩展**
-  - 岩质行星与卫星按 0.5× 步进独立抽样（1× 半径 200 → 5× 半径 1,000，出生天体保持 1×）；巨行星支持 1×–5×（800 → 4,000）。
+  - 岩质行星与卫星按 0.5× 步进抽样（半径 200–1,000 米）。出生行星默认 1×，新自然布局可单独指定为 1×–5×。巨行星支持 1×–5×（半径 800–4,000 米）。
   - 同步适配放大岩质星球的建造网格（最高 500 段）、地形压平、面积矿区、全球地基露矿高度、传送带建造面与 Gizmo 预览、物流配送器储能与充电上限、行星内物流机泊位渲染、采矿机范围、电磁弹射器遮挡及地面/太空黑雾战斗逻辑。
   - 放开气态/冰巨星轨道采集器纬度限制（可通过 `[Gameplay] AllowCollectorsOffEquator=false` 恢复原版赤道限制）。
 - **天体物理规则与自然布局**
@@ -24,6 +65,12 @@ Design galaxies on the Dyson Sphere Program new-game star map. In 1.0.1, the spl
   - **流浪开局（虚拟锚点实验）**：隐藏出生恒星光源并保留原生星图导航与矿脉规则。
 - **独立安全的存档契约**
   - 为自定义世界写入配对的 `.dsv.twmeta` 契约文件，带事务性保存与自动存档轮换保护（含 `DSPModSave` 的 `.moddsv` 回滚适配）。
+  - 1.0.0–1.0.1 的存档及旧配置按原有 `layout-1` 至 `layout-3` 规则重放。Saves and profiles from earlier layouts replay with their original size rules.
+
+**开局与探索 / Finding a world**
+
+- 在 Simple、Expert 或 Master 中展开「条件刷种」。可以组合岩质尺寸、卫星数量、主题、潮汐锁定和恒星特征，并设置扫描上限。按 `Esc` 取消。In Simple, Expert or Master, expand **Seed Hunter**, combine filters and choose how many seeds to try. **Rare reserve** is available in expanded or Master galaxies with Astrophysical Rules enabled.
+- 游戏中按 `V` 打开星图，再按 `Ctrl+F`。左下角的「天体检索」可按名称、尺寸或资源等条件筛选。资源可见性取决于宇宙探索等级。Open the starmap with `V` and press `Ctrl+F`. Use **Focus** to inspect a planet or **Nav** to toggle its waypoint. Resource searches respect Universe Exploration and can request a background scan of observed systems.
 
 ---
 
@@ -32,6 +79,8 @@ Design galaxies on the Dyson Sphere Program new-game star map. In 1.0.1, the spl
 1. 安装依赖 **xiaoye97-BepInEx 5.4.17**。
 2. 通过 Thunderstore / r2modman 安装 **TitanWorlds**，使用 **Start modded** 启动游戏。
 3. 在新游戏星图界面打开 **Titan Worlds** 面板配置并预览星系。
+
+Install **TitanWorlds** and **xiaoye97-BepInEx 5.4.17** in r2modman, select **Start modded**, then open **Titan Worlds** on the new-game star map. Verified on Windows DSP **0.10.35.29151**. Other DSP `0.10.x` builds using Unity `2022.x` open with a one-time compatibility notice.
 
 ### 版本支持策略 / Version Support Policy
 

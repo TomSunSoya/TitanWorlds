@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.0 (2026-12-11)
+
+### 中文
+
+- **自选出生行星尺寸。** 新自然布局（`layout-4` / 配置 v13）支持 1×–5×，默认 1×。选 4.5× 或 5× 时，出生母巨星会自动取至少 1.5× 的允许档位。若巨星锁定为 1×，则沿用该设定。太空舱与着陆平台对齐，起始铁铜矿按半径调整角距离，保持在步行可及范围内，新增矿簇避开出生点。修正了序章黑雾镜头的地平线遮挡、海岸植被分布，以及黑雾中继站协同着陆的地表投影。`layout-1` 至 `layout-3` 的存档与配置均按原规则重放，涵盖 1.0.0–1.0.1。
+- **开局前条件刷种。** Simple、Expert 和 Master 使用 `FastProbe` 分帧扫描。可组合岩质尺寸、卫星数量、主题、自转与潮汐锁定、恒星或伴星类型，以及可用的保底稀矿条件。界面实时显示进度，按 `Esc` 取消。命中后，完整星系预览自动跳转到目标。
+- **游戏内天体检索。** 在星图中按 `Ctrl+F` 打开左下角抽屉。「定位」打开行星详情，「导航」切换目标航点。资源查询遵循宇宙探索等级（`universeObserveLevel`），可触发已观测星系的后台扫描，全程无需加载工厂。抽屉独立处理悬停、滚动、拖动与快捷键。与 UXAssist 1.6.4 同时展开时，两个面板在 1280×800、1920×1080 和 3840×2160 均无重叠。
+- **星图徽标。** 行星名称旁显示 1×–5× 尺寸，中心多星系统旁显示金色 2★–4★ 数量标识。徽标是独立子元素，随星图标签回收和复用，保留玩家重命名、UXAssist 1.6.4 添加的文字及虚拟锚点名称。
+
+### English
+
+- **Optional birth world size.** New natural layouts (`layout-4` / profile v13) let you choose 1×–5× in half steps, with 1× as the default. At 4.5× or 5× the starting giant scales to an allowed tier of at least 1.5× when available. The space capsule sits flush with its landing pad, starter iron and copper stay within walking distance as the radius increases, and new vein clusters keep clear of spawn. The prologue Dark Fog camera clears the horizon, coastal vegetation follows the shoreline, and Dark Fog relay co-landing checks project onto the resized surface. All three legacy layouts (`layout-1` through `layout-3`) replay their saved generation rules, including worlds created in 1.0.0–1.0.1.
+- **Pre-game Seed Hunter.** Combine rocky size, moon count, theme, planetary singularity, host or companion star, and eligible rare-reserve filters in Simple, Expert or Master. `FastProbe` checks seeds across frames and reports live progress. Press `Esc` to cancel. On a match, the full galaxy preview opens at the matching planet or system.
+- **In-game Starmap Finder.** Press `Ctrl+F` on the starmap to open the bottom-left drawer. **Focus** opens planet details and **Nav** toggles the navigation waypoint. Resource data follows `universeObserveLevel`. Observed systems can scan in the background without loading a factory. Hover, scrolling, dragging and hotkeys stay within the drawer during use. With UXAssist 1.6.4, the expanded panels had zero overlap at 1280×800, 1920×1080 and 3840×2160.
+- **Starmap badges.** Planet labels show their 1×–5× size tier. Gold 2★–4★ host badges identify central multi-star systems. Each badge is a separate child element that resets when the game recycles its label, preserving player renames, UXAssist 1.6.4 label text and Virtual Anchor names.
+
 ## 1.0.1 (2026-12-10)
 
 ### Highlights

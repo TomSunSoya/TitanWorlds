@@ -4,12 +4,102 @@ using System.Text;
 using TitanWorlds.Models;
 using TitanWorlds.Preview;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace TitanWorlds.UI
 {
     internal sealed partial class GalaxySetupPanel
     {
         private string _legacyDesignDetails;
+        private Text _birthGiantHint;
+
+        private static PlanetaryLayout MasterBirthLayout(NewGameSettings draft) => draft.Master?.Stars?.Length > 0
+            ? draft.Master.Stars[0]?.Layout?.PlanetaryLayout : null;
+
+        private static PlanetaryLayout BirthLayout(NewGameSettings draft) =>
+            draft.Mode == GenerationMode.Master ? MasterBirthLayout(draft) : draft.Layout?.PlanetaryLayout;
+
+        internal static PlanetaryLayout ActiveBirthLayout(NewGameSettings draft) =>
+            !draft.VirtualAnchor && (draft.Expanded || draft.Mode == GenerationMode.Master) ? BirthLayout(draft) : null;
+
+        internal static bool SetBirthSize(NewGameSettings draft, int steps)
+        {
+            PlanetaryLayout active = ActiveBirthLayout(draft);
+            if (active?.UsesBirthSize != true || steps < SizeChoices.MinimumHalfSteps || steps > SizeChoices.MaximumHalfSteps)
+                return false;
+            PlanetaryLayout other = draft.Mode == GenerationMode.Master
+                ? draft.Layout?.PlanetaryLayout : MasterBirthLayout(draft);
+            bool changed = active.BirthSizeSteps != steps || (other?.UsesBirthSize == true && other.BirthSizeSteps != steps);
+            active.BirthSizeSteps = steps;
+            if (other?.UsesBirthSize == true) other.BirthSizeSteps = steps;
+            return changed;
+        }
+
+        private static string BirthSizeValue(int steps) => SizeMultiplierLabel(steps) + " · " +
+            SizeChoices.EffectiveRadius(PlanetSizeCategory.Rocky, steps).ToString("N0", CultureInfo.InvariantCulture) + " m";
+
+        private void RenderBirthSize(Transform parent)
+        {
+            _birthGiantHint = null;
+            PlanetaryLayout layout = ActiveBirthLayout(_draft);
+            if (layout == null) return;
+            if (!layout.UsesBirthSize)
+            {
+                _controls.Label(parent, L("Birth world size · 1× (legacy layout)", "出生行星尺寸 · 1×（旧版布局配置）"), 14, DspTheme.Muted);
+                return;
+            }
+
+            int steps = layout.BirthSizeSteps;
+            RectTransform header = SetupControls.Row(parent);
+            header.name = "Birth world size";
+            SetupControls.Size(header, 28);
+            header.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
+            Text title = _controls.Label(header, L("Birth world size", "出生行星尺寸"), 16);
+            SetupControls.Size(title.rectTransform, 28);
+            _controls.StyledButton(header, "−", () => Select(steps - 1), 30, 28).interactable = steps > SizeChoices.MinimumHalfSteps;
+            DspTheme.SizeBadgeColors(SizeChoices.Multiplier(steps), out Color fill, out Color border, out Color ink);
+            _controls.Badge(header, BirthSizeValue(steps), fill, border, ink, 24, 110);
+            _controls.StyledButton(header, "+", () => Select(steps + 1), 30, 28).interactable = steps < SizeChoices.MaximumHalfSteps;
+
+            RectTransform chips = SetupControls.Row(parent);
+            chips.name = "Birth size choices";
+            SetupControls.Size(chips, 26);
+            for (int step = SizeChoices.MinimumHalfSteps; step <= SizeChoices.MaximumHalfSteps; step += 2)
+            {
+                int choice = step;
+                _controls.StyledButton(chips, SizeMultiplierLabel(choice), () => Select(choice), height: 26, active: steps == choice);
+            }
+            if (steps >= 9)
+            {
+                _birthGiantHint = _controls.Label(parent, "", 14);
+                RefreshBirthGiantHint(layout);
+            }
+
+            void Select(int value)
+            {
+                if (!SetBirthSize(_draft, value)) return;
+                SchedulePreview();
+                RenderTab();
+            }
+        }
+
+        internal static bool CanFloorBirthGiant(PlanetaryLayout layout)
+        {
+            double birthRadius = SizeChoices.EffectiveRadius(PlanetSizeCategory.Rocky, layout.BirthSizeSteps);
+            for (int step = layout.GiantSizes.Minimum; step <= layout.GiantSizes.Maximum; step++)
+                if (layout.GiantSizes.Allows(step) && SizeChoices.EffectiveRadius(PlanetSizeCategory.GasGiant, step) >= birthRadius)
+                    return true;
+            return false;
+        }
+
+        private void RefreshBirthGiantHint(PlanetaryLayout layout)
+        {
+            bool canFloor = CanFloorBirthGiant(layout);
+            _birthGiantHint.color = canFloor ? DspTheme.Muted : DspTheme.Amber;
+            _birthGiantHint.text = canFloor
+                ? L("Starting giant auto-floors to ≥1.5× (1,200 m).", "出生母巨星将自动不小于 1.5×（1,200 m）")
+                : L("Giants are locked to 1× (800 m); starting giant stays 1×.", "当前巨星锁定 1×（800 m），将保留 1× 母巨星");
+        }
 
         private sealed class LegacyDesignException : InvalidOperationException
         {

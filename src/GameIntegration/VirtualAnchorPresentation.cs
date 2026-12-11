@@ -557,9 +557,9 @@ namespace TitanWorlds.GameIntegration
             if (text != null && Labels.TryGetValue(text, out LabelState state)) state.Restore();
         }
 
-        private static string AnchorName() => Localization.CurrentLanguageLCID == 2052 ? AnchorNameZh : AnchorNameEn;
+        internal static string AnchorName() => Localization.CurrentLanguageLCID == 2052 ? AnchorNameZh : AnchorNameEn;
         private static string AnchorLabel() => Localization.CurrentLanguageLCID == 2052 ? AnchorLabelZh : AnchorLabelEn;
-        private static string AnchorType() => Localization.CurrentLanguageLCID == 2052 ? AnchorTypeZh : AnchorTypeEn;
+        internal static string AnchorType() => Localization.CurrentLanguageLCID == 2052 ? AnchorTypeZh : AnchorTypeEn;
 
         internal static void DisposeAll()
         {

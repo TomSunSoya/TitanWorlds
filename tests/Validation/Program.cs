@@ -47,6 +47,7 @@ namespace TitanWorlds.ValidationTests
             if (args.Length == 1 && args[0] == "--natural-layout")
             {
                 RegisterNaturalLayouts();
+                RegisterBirthSizes();
                 return Report();
             }
             if (args.Length == 1 && args[0] == "--dispenser-power")
@@ -284,6 +285,14 @@ namespace TitanWorlds.ValidationTests
             MasterVariedLayoutTests.Register(Run);
             AstrophysicalContractTests.Register(Run);
             RegisterNaturalLayouts();
+            RegisterBirthSizes();
+            BirthPointTests.Register(Run);
+            Run("birth guide, coastal vegetation and relay transforms match vanilla IL and scaled geometry",
+                P5DysonUiTests.WithReferences(GuideRuntimeTests.Run));
+            SeedHuntTests.Register(Run);
+            StarmapFinderTests.Register(Run);
+            StarmapFinderIntegrationTests.Register(Run);
+            StarmapFinderDataTests.Register(Run);
             AstrophysicalTerrainTests.Register(Run);
             CentralPhotovoltaicTests.Register(Run);
             AreaVeinClusterTests.Register(Run);

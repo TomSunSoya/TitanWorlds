@@ -25,6 +25,7 @@ namespace TitanWorlds.Models
             int physicalStars = 0;
             foreach (GalacticSystemContract row in Systems)
             {
+                if (row == null) continue;
                 counts[row.Count - 1]++;
                 physicalStars += row.Count;
             }

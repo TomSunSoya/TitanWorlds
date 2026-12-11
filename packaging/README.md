@@ -1,62 +1,73 @@
 # Titan Worlds
 
-在《戴森球计划》的新游戏星图中设计星系。1.0.1 的分栏面板可从 Simple 的种子亮点一键定位天体，在 Expert 调整九档尺寸权重，在 Master 切换恒星与全星系轨道视图，也可浏览配置并保留当前编辑。Master 可分别设计出生系和外围星系，并选择蓝巨星或红巨星伴星。黑雾沿用新游戏难度设置。
+在《戴森球计划》中设计星系，自选 1×–5× 出生行星，在开局前刷种寻找目标。进入游戏后用星图检索行星、设置导航。Master 可配置中心双星、三星或四星，黑雾沿用新游戏难度设置。
 
-自然布局每系最多 16 条主轨道、32 个天体，每颗母星最多 8 颗卫星。新布局保留所有岩质尺寸抽样，将每个岩质行星家族的最大尺寸分给母星，出生卫星固定为 1×。旧存档和配置沿用原规则。游戏内的行星详情显示 1×–5× 尺寸徽标，悬停可查看实际半径。
+Design your galaxy, choose a 1×–5× birth world, and hunt for a seed before landing. After landing, find planets and set waypoints from the starmap. Master supports central binaries, triples and quadruples. Dark Fog follows the new-game difficulty settings.
 
-## 安装与开局
+## 实机预览 / Screenshots
 
-1. 使用 Windows 版 DSP（完整验证基线 **0.10.35.29151** / Steam build **25955035**），支持同一 `0.10.*`（Unity `2022.*`）大版本系列更新；未完整验证的小版本更新会弹出一次兼容性提示并继续运行（风险由玩家自担）。
-2. 在 r2modman 中选择 Dyson Sphere Program，安装 **TitanWorlds** 与依赖 **xiaoye97-BepInEx 5.4.17**，点击 **Start modded** 启动。
-3. 在新游戏星图中打开 **Titan Worlds**，选择预设并查看逐系预览，再按原版流程开始游戏。保留原版布局即可生成普通世界。
+在浏览器中操作分栏式星系设置面板，试用行星徽标工作台。 Try the split-pane galaxy setup UI and planet badge workbench in your browser. [交互预览 / Interactive preview](https://tomsunsoya.github.io/TitanWorlds/)
 
-## 存档与升级
+**条件刷种 / Seed Hunter**
 
-退出游戏后，请将存档目录中的 `.dsv` 与同名 `.dsv.twmeta` 成对备份（包含需要保留的自动存档）。若同时安装了依赖 `DSPModSave` 的 Mod，还须把同一次保存对应的 `.moddsv` 一起备份与恢复。使用 `CompressSave` 解压扩展存档后得到的新 `.dsv` 哈希与原 `.twmeta` 不符，无法直接载入。升级时在同一配置中更新插件，确保只有一份 `TitanWorlds.dll`；建议先加载存档副本并另存，再重启游戏读回。恢复备份时请同时恢复来自同一次保存的全部配对文件。
+Simple · 大型世界 / Large worlds · 20 星 / systems · 出生尺寸 / birth size 5× · 天体物理规则与黑雾开启 / Astrophysical Rules and Dark Fog on.
 
-DSPModSave 1.2.2 把子目录槽 `group/slot` 的伴随文件写为根目录中的 `group slot.moddsv`，读档时却查找 `group/slot.moddsv`。需要自动读回其他 Mod 数据时，请使用根目录槽名。
+从种子 `24681357` 开始，在全银河筛选 5× 岩质行星与 1:1 潮汐锁定，勾选「排除出生星」。第 18 个种子 `24681375` 命中，预览自动标出第 2 星系的行星 203。 Start the galaxy-wide hunt at `24681357` with rocky size ≥ 5×, **1:1 tidal** and **Exclude birth**. Seed `24681375` is the 18th candidate. The preview jumps to planet 203 in system 2.
 
-`1.0.0`（含原 `0.11.1` 修复）会在载入旧存档时将放大岩质天体的旧传送带对齐到铺设地基后的建造面，保存后写入新版副档；如需回退到更早的开发版，请恢复升级前备份的主副档。
+![条件刷种与命中目标 / Seed Hunter and highlighted match](https://raw.githubusercontent.com/TomSunSoya/TitanWorlds/v1.1.0/docs/images/v1.1.0/01-setup-birth5x-hunter.png)
 
-扩展档依赖插件和匹配的副档。如果 DSP 跨大版本更新、补丁安装失败导致日志出现 `TW_PLUGIN_DISABLED`、插件被卸载、增删主题包改变了主题 ID 或顺序，或副档遗失，现有扩展档会拒绝载入；请退出并恢复受支持的游戏版本、主题包组合、插件和存档对。同一 `0.10.*` 大版本系列内的小版本更新可直接载入（仍建议先备份）。游玩中途修改资源倍率等创建参数时，会拒绝覆盖扩展存档以保护最后一份可载入的存档。早期 `gen-1` 中岩质主行星半径非 200 的存档需要其原版本。
+**5× 出生行星 / 5× birth world**
 
-## 兼容范围与实验功能
+种子 `24681357`，20 个星系，出生 5×，天体物理规则与黑雾开启。从全新的默认设置进入 Expert，选择「大型世界」，输入下列权重，再切回 Simple。地中海出生行星 103 半径为 1,000 米，太空舱与着陆平台均距地心 1,001 米。
 
-- LogisticsBotsTweaks 1.1.0 的充电功率倍率对本地窗口、全局控制面板、设置粘贴和蓝图完工均生效。例如倍率为 2 时，5× 岩星同星复制可保留 90 MW，复制到 1× 岩星时夹紧至 18 MW。
-- 使用 UXAssist 载入已有的扩展和平档时，请关闭「和平存档转战斗」。UXAssist 1.6.4 的快速铺矿按原版半径预测覆盖，在放大岩星或小卫星上可能漏选位置或多算矿点；Titan Worlds 的手建与蓝图使用目标星球实际半径。
-- 在 Master 面板选择出生系星数即可开局，读档会自动恢复中心多星。旧宽距移动世界需要 `EnableMovingStarSystems=true` 和和平模式。
-- Simple 的流浪开局使用隐藏的静止恒星锚点。锚点没有宿主光伏与戴森发电。
-- 当前支持范围为单机模式。其他星系生成器和 Nebula 联机组合尚未经兼容性验收。Titan Worlds 本身不依赖 `CommonAPI`、`LDBTool` 或 `DSPModSave`，但兼容由 BepInEx Preloader（如 `CommonAPI`）内存改写 `Assembly-CSharp` 的环境，`CommonAPI 1.6.7 + LDBTool 3.0.2 + DSPModSave 1.2.2` 已完成启动、投帆、保存与冷载验证。已适配 `BlueprintTweaks`、`LogisticsBotsTweaks` 与 `CheatEnabler 2.4.8`（含 `UXAssist 1.6.4` 常驻补丁、退出物流提示清理与 `AbnormalDisabler`）；开启 `BoostSolarPower` 会覆盖中心多星的分向光伏，全局风电覆盖按固定 500 m 半径生效，放大岩质天体建议用全局重整地表统一露矿与建造面，且因 `UXAssist` 使用 `DSPModSave`，备份与恢复须保留同一次保存的 `.dsv + .dsv.twmeta + .moddsv`。
-- 扩展世界的卫星详情会为「轨道半径」和 AU 数值留出空间。母星名称过长时，鼠标悬停这一行即可查看全名。
+Seed `24681357`, 20 systems, 5× birth size, Astrophysical Rules and Dark Fog on. From a fresh default setup, select **Expert → Large worlds**, enter the weights below, then return to **Simple**. On Mediterranean birth planet 103 (radius 1,000 m), the capsule sits flush with the pad at 1,001 m from the center.
 
-## 开源许可与声明
+| 尺寸权重 / Size weights | 1× | 1.5× | 2× | 2.5× | 3× | 3.5× | 4× | 4.5× | 5× |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 岩质 / Rocky | 38 | 30 | 20 | 12 | 7 | 4 | 2 | 1 | 1 |
+| 巨行星 / Giant | 1000 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
-本项目按 **MIT License** 开源，源码见 [GitHub](https://github.com/TomSunSoya/TitanWorlds)。本项目为独立开源模组，与《戴森球计划》及 Youthcat Studio 无关，打包与源码均不包含任何游戏原生程序集或专有资产。
+![5× 出生行星上的太空舱与着陆点 / Space capsule and landing site on a 5× birth world](https://raw.githubusercontent.com/TomSunSoya/TitanWorlds/v1.1.0/docs/images/v1.1.0/02-birth-5x-landing.png)
 
----
+**天体检索 / Starmap Finder**
 
-## English
+复现两张星图时，从全新的默认设置进入 Master，选择「中心三星」。设种子 `24681357`、20 个星系、出生 5×，开启天体物理规则与黑雾。出生系和外围的岩质尺寸权重均按 1× 至 5×（每档 0.5×）设为 `8, 6, 6, 6, 7, 5, 4, 3, 6`。
 
-Design galaxies on the new-game star map. In 1.0.1, use the split-pane designer to jump to seed highlights in Simple, adjust nine size weights in Expert, switch between stellar and full-system orbit views in Master, or browse profiles while keeping your edits. Master supports separate designs for the starting and outer systems, including blue and red giant companions. Dark Fog follows your new-game difficulty settings.
+For both starmap shots, start with a fresh default setup and select **Master → Central triple**. Use seed `24681357`, 20 systems, 5× birth size, Astrophysical Rules and Dark Fog on. For both the starting and outer systems, set the nine rocky-size weights from 1× to 5× to `8, 6, 6, 6, 7, 5, 4, 3, 6`.
 
-Natural layouts support up to 16 primary orbits, 32 bodies per system, and 8 moons per parent. New layouts keep every rocky size roll and give each rocky primary the largest size in its family. The birth moon stays at 1×. Earlier saves and profiles retain their original rules. In-game planet details show a 1×–5× size badge. Hover over it for the effective radius.
+岩质、尺寸 ≥ 4× 共命中 46 颗。定位「张宿五 - 10号星」（310），星图与详情均显示 5×。 **Rocky** and **Size ≥ 4×** return 46 worlds. Select **Focus** on planet 310 to see its 5× badge on both the map and the detail panel.
 
-### Installation & Compatibility
+![星图与行星详情的 5× 徽标 / Matching 5× badges on the starmap and planet detail panel](https://raw.githubusercontent.com/TomSunSoya/TitanWorlds/v1.1.0/docs/images/v1.1.0/03-starmap-finder.png)
 
-- Fully verified on Windows DSP **0.10.35.29151** (Steam build **25955035**). Other builds within the same `0.10.*` (Unity `2022.*`) major series continue running with a one-time compatibility notice at your own risk; major DSP/Unity updates are gated.
-- Install **TitanWorlds** via Thunderstore / r2modman together with **xiaoye97-BepInEx 5.4.17**, then click **Start modded**.
-- Open **Titan Worlds** on the new-game star map, pick a preset or customize distributions, inspect the preview, and start normally.
+**中心三星 / Central triple**
 
-### Saves & Upgrades
+同一 Master 星图中，仙女座γ 显示 3★，四辅四显示 2★。选中仙女座γ 可见「中心 3 星」详情卡。 In the same Master galaxy, the gold badges mark 仙女座γ as a triple and 四辅四 as a binary. Select the triple to see its three-member detail card.
 
-Back up each expanded save as a matching **.dsv + .dsv.twmeta** pair (plus its **.moddsv** from the same save if using `DSPModSave` mods) before updating. Test upgrades on a copy, save under a new name, quit, and reload it. Decompressed `.dsv` copies from `CompressSave` do not match the original `.twmeta` hash and cannot load directly. Expanded saves remain loadable across minor updates within the same `0.10.*` major series (back up first). If a major game update occurs, the plugin is disabled, or theme mods alter theme IDs or order, restore the supported major build, matching theme set, and plugin before opening an expanded save. Mid-game edits to creation-time settings (such as resource multiplier) block saving to preserve the last loadable slot.
+![中心三星及 3★、2★ 徽标 / Central triple and gold 3★ and 2★ host badges](https://raw.githubusercontent.com/TomSunSoya/TitanWorlds/v1.1.0/docs/images/v1.1.0/04-multistar-starmap.png)
 
-Use a root-level save name when relying on `DSPModSave 1.2.2` to reload mod data. For a recursive slot such as `group/slot`, it writes `group slot.moddsv` in the save root and looks for `group/slot.moddsv` on load.
+## 安装与探索 / Install & explore
 
-### Mod Compatibility
+1. 在 r2modman 中安装 **TitanWorlds** 和 **xiaoye97-BepInEx 5.4.17**，点击 **Start modded**。已验证 Windows DSP **0.10.35.29151**（Steam build **25955035**）。同系列 `0.10.x` / Unity `2022.x` 的其他版本会在启动时显示一次兼容提示。
+2. 在新游戏星图打开 **Titan Worlds**。选择预设后，按 0.5× 步进设置出生行星尺寸（默认 1×）。展开「条件刷种」，组合尺寸、卫星、主题、潮汐锁定与恒星条件。命中时预览会定位到目标，按 `Esc` 可中途取消。
+3. 游戏中按 `V` 打开星图，再按 `Ctrl+F` 打开左下角的「天体检索」。点击「定位」查看行星详情，点击「导航」设置或取消航点。资源筛选遵循宇宙探索等级，可在后台扫描已观测星系。
 
-Titan Worlds does not require `CommonAPI`, `LDBTool`, or `DSPModSave`, and supports BepInEx preloaders such as `CommonAPI` (`CommonAPIPreloader`). Single-player compatibility is tested/adapted for `CommonAPI 1.6.7 + LDBTool 3.0.2 + DSPModSave 1.2.2`, `BlueprintTweaks`, `LogisticsBotsTweaks 1.1.0`, `CheatEnabler 2.4.8`, and `UXAssist 1.6.4` (including the exit tooltip cleanup fix); keep matching `.dsv + .dsv.twmeta + .moddsv` backups when `DSPModSave` mods are present. Keep UXAssist's peace-to-combat conversion off when loading an existing expanded peaceful world, and use manual placement or blueprints instead of UXAssist quick miner placement on resized rocky bodies. Nebula multiplayer is untested, and other galaxy-generation mods are incompatible.
+Install **TitanWorlds** and **xiaoye97-BepInEx 5.4.17** in r2modman and select **Start modded**. Verified on Windows DSP **0.10.35.29151**. Other `0.10.x` / Unity `2022.x` builds show a one-time compatibility notice.
 
-### License & Disclaimer
+On the new-game star map, open **Titan Worlds** and choose a preset. Birth world size defaults to 1× and goes up to 5× in half steps. In Simple, Expert or Master, expand **Seed Hunter** to combine size, moon, theme, rotation and star filters. The preview jumps to the match. Press `Esc` to stop a hunt. In game, press `V`, then `Ctrl+F`. Use **Focus** for details or **Nav** to toggle a waypoint. Resource searches follow Universe Exploration and can scan observed systems in the background.
 
-Licensed under the **MIT License**. Source code: [GitHub](https://github.com/TomSunSoya/TitanWorlds). Titan Worlds is an independent open-source mod and is not affiliated with Youthcat Studio or Dyson Sphere Program; it redistributes no proprietary game assemblies or assets.
+自然布局每系最多 16 条主轨道、32 个天体，每颗母星最多 8 颗卫星。Master 可分别设计出生系和外围星系，伴星可选蓝巨星或红巨星。Natural layouts support up to 16 primary orbits and 32 bodies per system, with up to 8 moons per parent. Master lets you design the birth and outer systems separately, including blue or red giant companions.
+
+## 存档与兼容 / Saves & compatibility
+
+- 升级前请成对备份同次保存的 `.dsv` 和 `.dsv.twmeta`。使用依赖 DSPModSave 的模组时，也须保存同次写入的 `.moddsv`。保留原主题包与加载顺序，先用存档副本试读。DSPModSave 1.2.2 建议用根目录存档名。CompressSave 解压所得的副本与原副档哈希不匹配。
+- 旧自然布局（`layout-1` 至 `layout-3`，含 1.0.0–1.0.1 存档）按原规则生成。新布局的出生尺寸仅在开局时设置。
+- 若日志出现 `TW_PLUGIN_DISABLED`，请先恢复受支持的游戏、插件和主题包，再打开扩展档。修改资源倍率等开局参数会阻止覆盖存档。1.0.0 会对齐旧传送带，回退早期开发版须恢复升级前备份。载入旧宽距多星档需要和平模式和 `EnableMovingStarSystems=true`。早期 `gen-1` 岩质主行星半径非 200 米的存档需要原版本插件。
+- 支持单机。已适配 CommonAPI 1.6.7、LDBTool 3.0.2、DSPModSave 1.2.2、BlueprintTweaks、LogisticsBotsTweaks 1.1.0、CheatEnabler 2.4.8 和 UXAssist 1.6.4。用 UXAssist 读扩展和平档时，请关闭「和平存档转战斗」。放大岩星上放矿机请用手动或蓝图。其他星系生成器不兼容，Nebula 联机尚未验证。
+
+Back up each `.dsv` with its matching `.dsv.twmeta` and, for DSPModSave mods, the matching `.moddsv`. Keep your theme packs and their load order. Test an upgrade on a copy, save under a new name, quit, then reload. Use root-level slot names with DSPModSave 1.2.2. A CompressSave-decompressed copy has a different hash from its original sidecar. Earlier natural layouts, including 1.0.0–1.0.1 saves, replay their original rules.
+
+If the log reports `TW_PLUGIN_DISABLED`, restore the supported game, plugin and theme set before opening an expanded save. Changing creation-time settings such as resource multiplier blocks overwriting the slot. Older wide-orbit saves need peaceful mode and `EnableMovingStarSystems=true`.
+
+Titan Worlds supports single-player. Compatibility testing covers the mod versions listed above. With UXAssist, turn off peace-to-combat conversion for expanded peaceful saves and use manual or blueprint miner placement on resized rocky worlds. Other galaxy generators are incompatible. Nebula multiplayer is untested.
+
+以 MIT 许可开源。本模组由社区独立开发。 / Titan Worlds is an independent community mod distributed under the MIT License. [源码与完整说明 / Source and full documentation](https://github.com/TomSunSoya/TitanWorlds)

@@ -47,6 +47,7 @@ namespace TitanWorlds.Configuration
         public const int NaturalLayoutSchemaVersion = 10;
         public const int RandomSizeSchemaVersion = 11;
         public const int OrderedSizeSchemaVersion = 12;
+        public const int BirthSizeSchemaVersion = 13;
         public const int MaximumLength = 16 * 1024;
 
         private static readonly HashSet<string> Fields = new HashSet<string>(StringComparer.Ordinal)
@@ -90,11 +91,11 @@ namespace TitanWorlds.Configuration
             return doc.ToJson(true);
         }
 
-        private static int PlanetarySchemaVersion(PlanetaryLayout layout) => layout.OrderParentSizes ? OrderedSizeSchemaVersion :
-            layout.RandomizeAllSizes ? RandomSizeSchemaVersion : NaturalLayoutSchemaVersion;
+        private static int PlanetarySchemaVersion(PlanetaryLayout layout) => layout.UsesBirthSize ? BirthSizeSchemaVersion :
+            layout.OrderParentSizes ? OrderedSizeSchemaVersion : layout.RandomizeAllSizes ? RandomSizeSchemaVersion : NaturalLayoutSchemaVersion;
 
         private static bool IsNaturalSchemaVersion(double version) => version == NaturalLayoutSchemaVersion ||
-            version == RandomSizeSchemaVersion || version == OrderedSizeSchemaVersion;
+            version == RandomSizeSchemaVersion || version == OrderedSizeSchemaVersion || version == BirthSizeSchemaVersion;
 
         private static int ComputeSchemaVersion(NewGameSettings settings, bool isMaster)
         {

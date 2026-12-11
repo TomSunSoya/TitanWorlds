@@ -17,8 +17,11 @@ namespace TitanWorlds.UI
             string key = birth ? PlanetaryBirthKey : PlanetaryOutsideKey;
             RectTransform counts = _controls.Card(content, "Body counts card", L("Body counts", "天体数量"));
             if (birth)
-                Paragraph(counts, L("The 1× birth moon occupies one slot on the giant in orbit 2 and counts toward the moon total.",
-                    "1× 出生卫星占用第 2 轨道巨星的一个位置，并计入卫星总数。"));
+            {
+                string birthSize = SizeMultiplierLabel(layout.BirthSizeSteps);
+                Paragraph(counts, L($"The {birthSize} birth moon occupies one slot on the giant in orbit 2 and counts toward the moon total.",
+                    $"{birthSize} 出生卫星占用第 2 轨道巨星的一个位置，并计入卫星总数。"));
+            }
             else
                 Paragraph(counts, L("Each outer system draws a feasible combination with up to 32 bodies.",
                     "每个外围星系抽取一组可行数量，最多 32 个天体。"));
@@ -221,6 +224,8 @@ namespace TitanWorlds.UI
                 : L(" · Keep at least one positive weight.", " · 至少保留一个正权重。"));
             bool valid = ApplyPlanetaryWeightEdit(key, minimum, maximum, item, text, counts,
                 _masterNumberText, _masterNumberErrors, label, zeroWeightError, _zh, minimumEnabled);
+            if (valid && _birthGiantHint != null && ActiveBirthLayout(_draft) is PlanetaryLayout active && counts == active.GiantSizes)
+                RefreshBirthGiantHint(active);
             RefreshNumericPreview(previousError, valid && (oldMinimum != counts.Minimum || oldMaximum != counts.Maximum ||
                 !EqualWeights(oldWeights, counts.Weights)));
         }

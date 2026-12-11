@@ -178,6 +178,7 @@ namespace TitanWorlds.UI
                 string label = labels[i];
                 _controls.StyledButton(templates, label, () =>
                 {
+                    CancelHunt();
                     if (design.Stars.Length == count) return;
                     if (!_hasCustomStellarSettings && _masterNumberErrors.Count == 0)
                         ReplaceMasterTemplate(count);
@@ -245,9 +246,7 @@ namespace TitanWorlds.UI
             if (previous?.Stars[0].Layout is P2Profile birth && birth.UsesSizeMultipliers)
             {
                 birth = birth.Clone();
-                if (_draft.Layout.PlanetaryLayout is PlanetaryLayout planetary)
-                    birth.PlanetaryLayout ??= PlanetaryLayout.CreateBirth(planetary.RandomizeAllSizes, planetary.OrderParentSizes);
-                else if (replacement.UsesVariedSurface && !previous.UsesVariedSurface && !_birthCountsCustomized &&
+                if (_draft.Layout.PlanetaryLayout == null && replacement.UsesVariedSurface && !previous.UsesVariedSurface && !_birthCountsCustomized &&
                     HasOrdinaryBodyDefaults(birth))
                     MasterDesign.ApplyVariedSurfaceDefaults(birth);
                 if (_draft.Layout.PlanetaryLayout == null && !replacement.UsesVariedSurface && previous.UsesVariedSurface && !_birthCountsCustomized &&
@@ -259,6 +258,7 @@ namespace TitanWorlds.UI
                 }
                 replacement.Stars[0].Layout = birth;
             }
+            PrepareMasterBirthLayout(_draft, replacement);
             foreach (MasterStar member in replacement.Stars)
                 member.Layout.GeneratorVersionStamp = _draft.Layout.GeneratorVersionStamp;
             ResetMasterEditor();
@@ -269,6 +269,16 @@ namespace TitanWorlds.UI
             _profileName = "";
             SchedulePreview();
             RenderTab();
+        }
+
+        internal static void PrepareMasterBirthLayout(NewGameSettings draft, MasterDesign master)
+        {
+            PlanetaryLayout outside = draft.Layout.PlanetaryLayout;
+            if (outside == null) return;
+            P2Profile host = master.Stars[0].Layout;
+            if (host.PlanetaryLayout == null) host.PlanetaryLayout = PlanetaryLayout.CreateBirth(outside);
+            else if (outside.UsesBirthSize && host.PlanetaryLayout.UsesBirthSize)
+                host.PlanetaryLayout.BirthSizeSteps = outside.BirthSizeSteps;
         }
 
         private static bool HasOrdinaryBodyDefaults(P2Profile layout)
@@ -513,6 +523,7 @@ namespace TitanWorlds.UI
 
         private void RefreshNumericPreview(string previousError, bool changed)
         {
+            CancelHunt();
             RefreshInlineErrors();
             if (changed || !string.Equals(previousError, ActiveInputError(), StringComparison.Ordinal)) SchedulePreview();
         }

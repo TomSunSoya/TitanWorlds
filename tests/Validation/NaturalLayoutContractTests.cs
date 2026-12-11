@@ -173,6 +173,7 @@ namespace TitanWorlds.ValidationTests
         private static void OrderedNaturalContract()
         {
             var settings = NewGameSettings.CreateNaturalGeneration();
+            settings.Layout.PlanetaryLayout = PlanetaryLayout.CreatePeripheral(true, true, usesBirthSize: false);
             GenerationPresets.Apply(settings, GenerationPreset.LargeWorlds);
             Equal((GenerationPreset?)GenerationPreset.LargeWorlds, GenerationPresets.Match(settings), "ordered preset");
             var world = P2Runtime.PrepareNewSurfaceContract(settings.Layout, null, true);

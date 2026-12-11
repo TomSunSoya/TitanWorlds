@@ -102,6 +102,8 @@ namespace TitanWorlds.GameIntegration
                 count += EjectorObstructionPatch.Install(harmony);
                 count += VirtualAnchorMechanics.Install(harmony);
                 count += VirtualAnchorPresentation.Install(harmony);
+                count += StarmapBadgePatches.Install(harmony);
+                count += StarmapFinderPatches.Install(harmony);
                 count += ScaledDarkFogPatches.Install(harmony);
                 count += SurfaceContactPatches.Install(harmony);
                 count += ScaledGroundCombatPatches.Install(harmony);
@@ -140,6 +142,8 @@ namespace TitanWorlds.GameIntegration
                 GeometryCompatibilityPatches.Install(harmony, geometryWarnings);
                 RockyBuildGridPatches.Install(harmony);
                 count += ScaledTerrainReliefPatches.Install(harmony);
+                count += BirthPointPatches.Install(harmony);
+                count += BirthGuidePatches.Install(harmony);
                 count += GeothermalPatches.Install(harmony);
                 count += ScaledVeinClusters.Install(harmony);
                 count += ScaledMinerRangePatches.Install(harmony);
@@ -203,6 +207,8 @@ namespace TitanWorlds.GameIntegration
             TryCleanup(nameof(CentralStarmapMembers), CentralStarmapMembers.DisposeAll);
             TryCleanup(nameof(CentralDysonIntegration), CentralDysonIntegration.DisposeAll);
             TryCleanup(nameof(VirtualAnchorPresentation), VirtualAnchorPresentation.DisposeAll);
+            TryCleanup(nameof(StarmapFinderPatches), StarmapFinderPatches.DisposeAll);
+            TryCleanup(nameof(StarmapBadgePatches), StarmapBadgePatches.DisposeAll);
             TryCleanup(nameof(GalaxySetupHooks), GalaxySetupHooks.DisposeAll);
             TitanWorldsPlugin.ClearPatchSummary();
         }
@@ -319,6 +325,7 @@ namespace TitanWorlds.GameIntegration
                     "generation attempt state was lost.");
             }
             PreviewWork work = __state.PanelPreview?.Work;
+            bool fastProbe = __state.PanelPreview?.FastProbe == true;
             work?.EndTopology();
             P2Contract contract;
             GalaxySnapshot snapshot;
@@ -326,12 +333,12 @@ namespace TitanWorlds.GameIntegration
             long validationStart = work == null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
             try
             {
-                contract = P2Runtime.FinishGeneration(__result);
+                contract = P2Runtime.FinishGeneration(__result, fastProbe);
                 __state.Contract = contract;
                 group = MasterGalaxyAdapter.CreateGroup(__result, contract);
                 if (group != null) MasterGalaxyAdapter.Initialize(__result, group);
                 snapshot = VanillaSnapshotAdapter.CaptureResult(__result, __state.Input);
-                GalaxyValidator.Validate(snapshot, contract);
+                if (!fastProbe) GalaxyValidator.Validate(snapshot, contract);
                 snapshot.Master = contract?.Master;
                 snapshot.Central = contract?.BirthCentral;
                 snapshot.Galactic = contract?.Galactic;
@@ -350,7 +357,7 @@ namespace TitanWorlds.GameIntegration
             }
             if (__state.PanelPreview != null)
             {
-                if (snapshot.Central != null || snapshot.Galactic != null || contract?.UsesNaturalLayout == true)
+                if (!fastProbe && (snapshot.Central != null || snapshot.Galactic != null || contract?.UsesNaturalLayout == true))
                     __state.PanelPreview.Settings.CentralPreviewFingerprint = contract.InputFingerprint;
                 __state.PanelPreview.Preview = snapshot;
                 __state.Completed = true;

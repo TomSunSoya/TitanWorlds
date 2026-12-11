@@ -259,9 +259,11 @@ namespace TitanWorlds.UI
                 28, active: true);
         }
 
-        private void JumpToHighlight(int starId, int? bodyId)
+        private bool JumpToHighlight(int starId, int? bodyId)
         {
-            if (_nav.JumpTo(_previews.Result?.Systems, starId, bodyId)) RebuildPreview(resetScroll: true);
+            if (!_nav.JumpTo(_previews.Result?.Systems, starId, bodyId)) return false;
+            RebuildPreview(resetScroll: true);
+            return true;
         }
 
         private void RenderPreviewSwitcher(Transform content, GalaxyPreview preview)

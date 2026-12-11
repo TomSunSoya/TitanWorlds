@@ -50,7 +50,12 @@ namespace TitanWorlds.Configuration
             }
 
             if (settings.Layout?.PlanetaryLayout is PlanetaryLayout planetary)
+            {
                 layout.PlanetaryLayout = NaturalPreset(preset, planetary);
+                if (preset == GenerationPreset.Vanilla && settings.Master?.Stars?.Length > 0 &&
+                    settings.Master.Stars[0]?.Layout?.PlanetaryLayout is PlanetaryLayout birth && birth.UsesBirthSize)
+                    birth.BirthSizeSteps = SizeChoices.MinimumHalfSteps;
+            }
 
             settings.Expanded = preset != GenerationPreset.Vanilla;
             settings.Layout = layout;
@@ -88,7 +93,9 @@ namespace TitanWorlds.Configuration
         private static bool SamePlanetaryLayout(PlanetaryLayout a, PlanetaryLayout b)
         {
             if (a == null || b == null) return a == b;
+            // Birth size is a separate player choice in layout-4, independent of the preset card.
             return a.VersionStamp == b.VersionStamp &&
+                (a.UsesBirthSize || a.BirthSizeSteps == b.BirthSizeSteps) &&
                 SameWeights(a.Primaries, b.Primaries) && SameWeights(a.Giants, b.Giants) &&
                 SameWeights(a.Moons, b.Moons) && SameWeights(a.RockySizes, b.RockySizes) &&
                 SameWeights(a.GiantSizes, b.GiantSizes) && SameMoonPreference(a.RockyMoons, b.RockyMoons) &&
@@ -115,7 +122,9 @@ namespace TitanWorlds.Configuration
 
         private static PlanetaryLayout NaturalPreset(GenerationPreset preset, PlanetaryLayout source)
         {
-            PlanetaryLayout layout = PlanetaryLayout.CreatePeripheral(source.RandomizeAllSizes, source.OrderParentSizes);
+            PlanetaryLayout layout = PlanetaryLayout.CreatePeripheral(source.RandomizeAllSizes, source.OrderParentSizes,
+                source.UsesBirthSize);
+            if (source.UsesBirthSize && preset != GenerationPreset.Vanilla) layout.BirthSizeSteps = source.BirthSizeSteps;
             switch (preset)
             {
                 case GenerationPreset.MorePlanets:

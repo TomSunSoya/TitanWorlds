@@ -14,6 +14,7 @@ namespace TitanWorlds.ValidationTests
     {
         internal static void Register(Action<string, Action> run)
         {
+            SeedHuntUiTests.Register(run);
             run("ui highlights pick distinct birth and galaxy rocky maxima, including moons", DistinctRockyMaxima);
             run("ui highlights merge the same birth and galaxy rocky target", SameRockyMaximum);
             run("ui rocky ties use rounded radius, birth priority, star ID and body ID", RockyTieBreakers);
