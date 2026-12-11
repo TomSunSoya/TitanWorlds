@@ -291,6 +291,8 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(GuideRuntimeTests.Run));
             SeedHuntTests.Register(Run);
             StarmapFinderTests.Register(Run);
+            StarmapFinderIntegrationTests.Register(Run);
+            StarmapFinderDataTests.Register(Run);
             AstrophysicalTerrainTests.Register(Run);
             CentralPhotovoltaicTests.Register(Run);
             AreaVeinClusterTests.Register(Run);

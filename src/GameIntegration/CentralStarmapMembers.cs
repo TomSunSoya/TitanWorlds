@@ -162,7 +162,8 @@ namespace TitanWorlds.GameIntegration
         {
             if (Hosts.Count == 0 || ___hoverOnMarkerIcon || UIStarmap.isChangingToMilkyWay || __instance.screenCamera == null ||
                 __instance.mouseHoverStar != null || __instance.mouseHoverPlanet != null ||
-                __instance.mouseHoverHive != null || __instance.mouseHoverEnemyId != 0)
+                __instance.mouseHoverHive != null || __instance.mouseHoverEnemyId != 0 ||
+                StarmapFinderPatches.OverFinder(__instance))
                 return;
 
             // The stock world-space ray is authoritative. When it misses, choose a

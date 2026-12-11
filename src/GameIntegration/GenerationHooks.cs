@@ -102,6 +102,8 @@ namespace TitanWorlds.GameIntegration
                 count += EjectorObstructionPatch.Install(harmony);
                 count += VirtualAnchorMechanics.Install(harmony);
                 count += VirtualAnchorPresentation.Install(harmony);
+                count += StarmapBadgePatches.Install(harmony);
+                count += StarmapFinderPatches.Install(harmony);
                 count += ScaledDarkFogPatches.Install(harmony);
                 count += SurfaceContactPatches.Install(harmony);
                 count += ScaledGroundCombatPatches.Install(harmony);
@@ -205,6 +207,8 @@ namespace TitanWorlds.GameIntegration
             TryCleanup(nameof(CentralStarmapMembers), CentralStarmapMembers.DisposeAll);
             TryCleanup(nameof(CentralDysonIntegration), CentralDysonIntegration.DisposeAll);
             TryCleanup(nameof(VirtualAnchorPresentation), VirtualAnchorPresentation.DisposeAll);
+            TryCleanup(nameof(StarmapFinderPatches), StarmapFinderPatches.DisposeAll);
+            TryCleanup(nameof(StarmapBadgePatches), StarmapBadgePatches.DisposeAll);
             TryCleanup(nameof(GalaxySetupHooks), GalaxySetupHooks.DisposeAll);
             TitanWorldsPlugin.ClearPatchSummary();
         }
