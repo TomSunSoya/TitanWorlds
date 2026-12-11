@@ -8,6 +8,44 @@ using UnityEngine.UI;
 
 namespace TitanWorlds.GameIntegration
 {
+    // Attached to the drawer panel so hiding any of its parents also releases the native event.
+    internal sealed class StarmapFinderRefresh : MonoBehaviour
+    {
+        private GalaxyData subscribedGalaxy;
+        private bool namesDirty;
+        private float nextScanCheck;
+
+        private void Watch(GalaxyData galaxy)
+        {
+            if (subscribedGalaxy == galaxy) return;
+            if (subscribedGalaxy != null) subscribedGalaxy.onAstroNameChange -= OnAstroNameChange;
+            subscribedGalaxy = galaxy;
+            if (galaxy != null) galaxy.onAstroNameChange += OnAstroNameChange;
+            namesDirty = true;
+        }
+
+        private void OnAstroNameChange(int astroId) => namesDirty = true;
+        private void OnEnable() => Watch(GameMain.galaxy);
+        internal void Detach() => Watch(null);
+        internal void OnDisable() => Detach();
+        internal void OnDestroy() => Detach();
+
+        internal bool NeedsCapture(GalaxyData galaxy, float now, bool scanning, StarmapFinderDataSource source)
+        {
+            Watch(galaxy);
+            if (namesDirty) return true;
+            if (now < nextScanCheck) return false;
+            nextScanCheck = now + 0.5f;
+            return scanning || source.ContextChanged();
+        }
+
+        internal void BeginCapture(float now)
+        {
+            namesDirty = false;
+            nextScanCheck = now + 0.5f;
+        }
+    }
+
     internal sealed class StarmapFinderPage
     {
         internal const int Size = 32;
@@ -54,7 +92,7 @@ namespace TitanWorlds.GameIntegration
             new List<(Text, string, string)>();
         private bool expanded = true;
         private bool scanning;
-        private float nextScanCheck;
+        private readonly StarmapFinderRefresh refresh;
         private int lastIndicator;
         private Vector2 parentSize;
         private readonly Button toggleButton;
@@ -81,6 +119,7 @@ namespace TitanWorlds.GameIntegration
             Toggle.gameObject.AddComponent<UIBlockZone>();
             Panel = SetupControls.Node(parent, "Titan Worlds Finder Drawer");
             Panel.gameObject.SetActive(false);
+            refresh = Panel.gameObject.AddComponent<StarmapFinderRefresh>();
             BottomLeft(Panel, 18, 56, 464, 600);
             Image panelFace = SetupControls.Background(Panel, DspTheme.WindowFill);
             panelFace.raycastTarget = true;
@@ -255,6 +294,7 @@ namespace TitanWorlds.GameIntegration
 
         internal void Close()
         {
+            refresh.Detach();
             Search.DeactivateInputField();
             EventSystem.current?.SetSelectedGameObject(null);
             Panel.gameObject.SetActive(false);
@@ -265,19 +305,15 @@ namespace TitanWorlds.GameIntegration
         {
             if (!IsOpen || !Panel.gameObject.activeInHierarchy) return;
             if (parentSize != parent.rect.size) Arrange();
-            if (Time.unscaledTime >= nextScanCheck)
-            {
-                nextScanCheck = Time.unscaledTime + 0.5f;
-                if (scanning || source.ContextChanged()) Recapture(false);
-            }
+            if (refresh.NeedsCapture(GameMain.galaxy, Time.unscaledTime, scanning, source)) Recapture(false);
             int indicator = GameMain.mainPlayer?.navigation?.indicatorAstroId ?? 0;
             if (lastIndicator != indicator) UpdateNavigation(indicator);
         }
 
         private void Recapture(bool resetPage)
         {
+            refresh.BeginCapture(Time.unscaledTime);
             entries = source.Capture();
-            nextScanCheck = Time.unscaledTime + 0.5f;
             RefreshQuery(resetPage);
         }
 

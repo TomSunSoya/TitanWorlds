@@ -227,14 +227,19 @@ namespace TitanWorlds.Models
                 StarmapSortMode.SizeDesc => Nullable.Compare(b.SizeMultiplier, a.SizeMultiplier),
                 StarmapSortMode.DistanceAsc => a.StarDistanceLy.CompareTo(b.StarDistanceLy),
                 StarmapSortMode.MoonsDesc => b.DirectMoonCount.CompareTo(a.DirectMoonCount),
-                StarmapSortMode.LuminosityDesc => b.StarLuminosity.CompareTo(a.StarLuminosity),
+                StarmapSortMode.LuminosityDesc => EffectiveLuminosity(b).CompareTo(EffectiveLuminosity(a)),
                 StarmapSortMode.NameAsc => StringComparer.OrdinalIgnoreCase.Compare(a.PlanetName, b.PlanetName),
                 _ => throw new ArgumentOutOfRangeException(nameof(mode))
             };
+            if (order == 0 && mode == StarmapSortMode.LuminosityDesc)
+                order = b.StarLuminosity.CompareTo(a.StarLuminosity);
             if (order != 0) return order;
             int host = a.StarId.CompareTo(b.StarId);
             return host != 0 ? host : a.PlanetId.CompareTo(b.PlanetId);
         }
+
+        private static double EffectiveLuminosity(StarmapFinderEntry entry) =>
+            entry.StarDysonLumino > 0 ? entry.StarDysonLumino : entry.StarLuminosity;
     }
 }
 

@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
 using TitanWorlds.GameIntegration;
 using TitanWorlds.Models;
 
@@ -17,6 +18,10 @@ namespace TitanWorlds.ValidationTests
             run("finder reset clears every query control and returns to the first page", ResetQuery);
             run("finder fits below the expanded UXAssist panel at all three reference resolutions",
                 P5DysonUiTests.WithReferences(DrawerSize));
+            run("finder recaptures renamed planets, parents and hosts before its scan timer",
+                P5DysonUiTests.WithReferences(RenameRefresh));
+            run("finder releases name subscriptions on close, disable, destroy and galaxy replacement",
+                P5DysonUiTests.WithReferences(RenameLifecycle));
         }
 
         private static void PatchRegistration()
@@ -116,6 +121,82 @@ namespace TitanWorlds.ValidationTests
                     width + "x" + height + " horizontal bounds");
                 Check(panel.y >= 300 && 56 + panel.y < uiHeight - 402,
                     width + "x" + height + " vertical bounds");
+            }
+        }
+
+        private static void RenameRefresh()
+        {
+            var galaxy = new GalaxyData { starCount = 1 };
+            var star = new StarData { galaxy = galaxy, id = 1, overrideName = "Old host", planetCount = 2 };
+            var parent = new PlanetData { galaxy = galaxy, star = star, id = 101, overrideName = "Old planet" };
+            var moon = new PlanetData { galaxy = galaxy, star = star, id = 102, index = 1,
+                overrideName = "Moon", orbitAround = 1, orbitAroundPlanet = parent };
+            star.planets = new[] { parent, moon };
+            galaxy.stars = new[] { star };
+
+            StarmapFinderDataTests.WithGalaxy(galaxy, () =>
+            {
+                var source = new StarmapFinderDataSource();
+                var refresh = (StarmapFinderRefresh)RuntimeHelpers.GetUninitializedObject(typeof(StarmapFinderRefresh));
+                var page = new StarmapFinderPage();
+                page.Query.Kind = StarmapBodyKindFilter.RockyPrimary;
+                page.Query.SearchText = "New planet";
+                var entries = source.Capture();
+                StarmapFinderResult Results() => StarmapFinderEngine.FilterAndSort(entries, page.Query);
+                bool Tick(float time)
+                {
+                    if (!refresh.NeedsCapture(galaxy, time, false, source)) return false;
+                    refresh.BeginCapture(time);
+                    entries = source.Capture();
+                    return true;
+                }
+                try
+                {
+                    Check(Tick(1) && !Tick(1.01f) && Results().Matches.Count == 0, "idle drawer before rename");
+                    parent.overrideName = "New planet";
+                    galaxy.NotifyAstroNameChange(parent.astroId);
+                    Check(Tick(1.02f) && Results().Matches.Single().PlanetId == parent.id,
+                        "existing search should find the renamed planet on the next frame");
+                    Check(entries.Single(e => e.PlanetId == moon.id).ParentPlanetName == "New planet",
+                        "moon should show the updated parent name");
+                    page.Query.SearchText = "Old planet";
+                    Check(Results().Matches.Count == 0, "old planet name still matched");
+
+                    page.Query.SearchText = "New host";
+                    star.overrideName = "New host";
+                    galaxy.NotifyAstroNameChange(star.astroId);
+                    Check(Tick(1.03f) && Results().Matches.Single().PlanetId == parent.id &&
+                        entries.All(e => e.StarName == "New host"), "host rename should retain the primary-only filter");
+                    page.Query.SearchText = "Old host";
+                    Check(Results().Matches.Count == 0 && !Tick(1.04f), "old host matched or rename stayed dirty");
+                }
+                finally { refresh.Detach(); }
+            });
+        }
+
+        private static void RenameLifecycle()
+        {
+            var first = new GalaxyData();
+            var second = new GalaxyData();
+            var refresh = (StarmapFinderRefresh)RuntimeHelpers.GetUninitializedObject(typeof(StarmapFinderRefresh));
+            var handlers = typeof(GalaxyData).GetField("onAstroNameChange", BindingFlags.Instance | BindingFlags.NonPublic);
+            int Subscriptions(GalaxyData galaxy) =>
+                ((Delegate)handlers.GetValue(galaxy))?.GetInvocationList().Count(d => ReferenceEquals(d.Target, refresh)) ?? 0;
+            bool Tick(GalaxyData galaxy) => refresh.NeedsCapture(galaxy, 1, false, null);
+            foreach (Action close in new Action[] { refresh.Detach, refresh.OnDisable, refresh.OnDestroy })
+            {
+                Check(Tick(first) && Subscriptions(first) == 1, "open should subscribe");
+                refresh.BeginCapture(1);
+                Check(!Tick(first) && Subscriptions(first) == 1, "repeated tick subscribed twice");
+                Check(Tick(second) && Subscriptions(first) == 0 && Subscriptions(second) == 1,
+                    "galaxy switch should move its only subscription");
+                refresh.BeginCapture(1);
+                first.NotifyAstroNameChange(101);
+                Check(!Tick(second), "a previous galaxy's event dirtied the active drawer");
+                second.NotifyAstroNameChange(101);
+                Check(Tick(second), "new galaxy event missed");
+                close();
+                Check(Subscriptions(second) == 0, close.Method.Name + " left an event handler");
             }
         }
 
