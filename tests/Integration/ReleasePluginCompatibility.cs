@@ -14,14 +14,14 @@ namespace TitanWorlds.ValidationTests
     {
         private static readonly Dictionary<string, Assembly> Plugins = new Dictionary<string, Assembly>();
 
-        // A separate process runs these same assertions with the game's HarmonyX.
-        // Nothing installs the plugins or patches the target methods.
+        // A separate process runs CIL checks with the game's HarmonyX.
         private static int Main(string[] args)
         {
             try
             {
-                if (args.Length != 4) throw new ArgumentException("Expected managed directory, BepInEx core, candidate DLL and plugin directory.");
-                string[] pluginFiles = Directory.GetFiles(args[3], "*.dll", SearchOption.AllDirectories);
+                if (args.Length != 3 && args.Length != 4)
+                    throw new ArgumentException("Expected managed directory, BepInEx core, candidate DLL and optional plugin directory.");
+                string[] pluginFiles = args.Length == 4 ? Directory.GetFiles(args[3], "*.dll", SearchOption.AllDirectories) : Array.Empty<string>();
                 string PluginFile(string name)
                 {
                     var matches = pluginFiles.Where(f => string.Equals(Path.GetFileNameWithoutExtension(f), name,
@@ -42,6 +42,11 @@ namespace TitanWorlds.ValidationTests
                     return plugin == null ? null : Assembly.LoadFrom(plugin);
                 };
                 Assembly.LoadFrom(Path.Combine(args[1], "0Harmony.dll"));
+                if (args.Length == 3)
+                {
+                    ScaledPlanetHeightmapTests.CheckCaptures();
+                    return 0;
+                }
                 foreach (string name in new[] { "UXAssist", "CheatEnabler" })
                 {
                     string path = PluginFile(name) ?? throw new FileNotFoundException(name + ".dll not found in " + args[3]);

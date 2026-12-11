@@ -7,12 +7,16 @@
 - 宇宙探索 3 级时，天体检索按每颗行星与玩家的距离判断 6 光年资源观测范围，与原版行星详情一致。
 - 天体检索打开时，重命名行星或恒星会在下一帧更新结果，并保留当前搜索词和筛选条件。
 - 光度排序采用恒星详情显示的数值，中心多星系统计入所有成员的光度。
+- 设置界面的圆形标记、按钮斜角，以及行星详情和星图中的徽标采用 4 倍采样抗锯齿，高分辨率下的轮廓更平滑。
+- 修复 4.5× 和 5× 行星的小地图和星图球体上出现的白色圆斑。首次生成、着陆和铺设地基时，高度图相机的裁剪范围均覆盖山峰及抬高的地基。
 
 ### English (local candidate)
 
 - At Universe Exploration level 3, Finder checks each planet’s distance from the player against the 6 LY resource observation boundary used by planet details.
 - Renaming a planet or star updates the open Finder on the next frame and preserves the current search and filters.
 - Finder sorts by the luminosity shown in star details and includes every member of a central multi-star system.
+- Setup markers, button bevels, and badges in planet details and the starmap use 4× sampling for smoother edges at high resolutions.
+- Fixed white circular patches on the minimap and starmap globes of 4.5× and 5× planets. The heightmap camera now clears peaks and raised foundations during initial modeling and when landing or paving triggers a new capture.
 
 ## 1.1.0 (2026-12-11)
 

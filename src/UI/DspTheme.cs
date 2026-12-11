@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.UI;
+using Shape = TitanWorlds.UI.SliceMask.Shape;
 
 namespace TitanWorlds.UI
 {
@@ -53,8 +54,6 @@ namespace TitanWorlds.UI
     /// <summary>Owns the procedural masks for one controls lifecycle, not the borrowed DSP text style.</summary>
     internal sealed class DspSkin : IDisposable
     {
-        private enum Shape { Square, Chamfer, Capsule }
-
         private struct Slice
         {
             internal Texture2D Texture;
@@ -96,49 +95,20 @@ namespace TitanWorlds.UI
             if (_disposed) return null;
             if (slice.Sprite != null) return slice.Sprite;
 
-            int border = shape == Shape.Capsule ? 11 : shape == Shape.Chamfer ? 4 : 1;
-            int size = border * 2 + 1; // One stretch texel between opposite edges and caps.
-            var pixels = new Color32[size * size];
-            for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++)
-            {
-                int edgeX = Math.Min(x, size - 1 - x);
-                int edgeY = Math.Min(y, size - 1 - y);
-                bool inside = true;
-                bool onRim = edgeX == 0 || edgeY == 0;
-                if (shape == Shape.Capsule)
-                {
-                    int dx = border - edgeX;
-                    int dy = border - edgeY;
-                    int distanceSquared = dx * dx + dy * dy;
-                    float outer = border + 0.5f;
-                    float inner = outer - 1f;
-                    inside = distanceSquared <= outer * outer;
-                    onRim = distanceSquared > inner * inner;
-                }
-                else if (shape == Shape.Chamfer)
-                {
-                    int diagonal = edgeX + edgeY;
-                    inside = diagonal >= 3;
-                    onRim |= diagonal == 3;
-                }
-
-                pixels[y * size + x] = new Color32(255, 255, 255, (byte)(inside && (!rimOnly || onRim) ? 255 : 0));
-            }
-
+            byte[] pixels = SliceMask.GenerateRgba(shape, rimOnly, out int borderPx, out int size);
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
                 name = "Titan Worlds " + shape + (rimOnly ? " rim" : " fill"),
-                filterMode = FilterMode.Point,
+                filterMode = FilterMode.Bilinear,
                 wrapMode = TextureWrapMode.Clamp
             };
             slice.Texture = texture;
             try
             {
-                texture.SetPixels32(pixels);
+                texture.LoadRawTextureData(pixels);
                 texture.Apply(false, true);
                 slice.Sprite = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f),
-                    100f, 0, SpriteMeshType.FullRect, new Vector4(border, border, border, border));
+                    SliceMask.PixelsPerUnit, 0, SpriteMeshType.FullRect, new Vector4(borderPx, borderPx, borderPx, borderPx));
                 slice.Sprite.name = texture.name;
                 return slice.Sprite;
             }

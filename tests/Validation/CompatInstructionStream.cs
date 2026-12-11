@@ -134,33 +134,36 @@ namespace TitanWorlds.ValidationTests
                 Console.WriteLine("SKIP external CheatEnabler/UXAssist DLL composition (set " + pluginDirectory + " to an isolated BepInEx/plugins directory).");
                 return;
             }
-            run("release DLL transpilers compose on shipped game CIL with valid branch targets", () =>
+            run("release DLL transpilers compose on shipped game CIL with valid branch targets",
+                () => RunReleaseHost(Path.GetFullPath(root)));
+        }
+
+        internal static void RunReleaseHost(string pluginDirectory = null)
+        {
+            // The distributed HarmonyX and MonoMod require the desktop CLR or Mono.
+            string host = Path.Combine(AppContext.BaseDirectory, "ReleaseCompat", "TitanWorlds.ValidationTests.exe");
+            if (!File.Exists(host))
+                throw new FileNotFoundException("Build the validation project with a game copy containing Managed and BepInEx/core.", host);
+            var start = new ProcessStartInfo(OperatingSystem.IsWindows() ? host : "mono")
             {
-                // The distributed HarmonyX and MonoMod require the desktop CLR or Mono.
-                string host = Path.Combine(AppContext.BaseDirectory, "ReleaseCompat", "TitanWorlds.ValidationTests.exe");
-                if (!File.Exists(host))
-                    throw new FileNotFoundException("Build the validation project with a game copy containing Managed and BepInEx/core.", host);
-                var start = new ProcessStartInfo(OperatingSystem.IsWindows() ? host : "mono")
-                {
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true
-                };
-                if (!OperatingSystem.IsWindows()) start.ArgumentList.Add(host);
-                start.ArgumentList.Add((string)AppContext.GetData("TitanWorlds.Validation.ManagedDirectory"));
-                start.ArgumentList.Add((string)AppContext.GetData("TitanWorlds.Validation.BepInExCore"));
-                start.ArgumentList.Add(typeof(TitanWorlds.GameIntegration.EjectorObstructionPatch).Assembly.Location);
-                start.ArgumentList.Add(Path.GetFullPath(root));
-                using var process = Process.Start(start);
-                var stdout = process.StandardOutput.ReadToEndAsync();
-                var stderr = process.StandardError.ReadToEndAsync();
-                process.WaitForExit();
-                Console.Write(stdout.GetAwaiter().GetResult());
-                Console.Error.Write(stderr.GetAwaiter().GetResult());
-                if (process.ExitCode != 0)
-                    throw new InvalidOperationException("Release compatibility host exited with code " + process.ExitCode + ".");
-            });
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+            if (!OperatingSystem.IsWindows()) start.ArgumentList.Add(host);
+            start.ArgumentList.Add((string)AppContext.GetData("TitanWorlds.Validation.ManagedDirectory"));
+            start.ArgumentList.Add((string)AppContext.GetData("TitanWorlds.Validation.BepInExCore"));
+            start.ArgumentList.Add(typeof(TitanWorlds.GameIntegration.EjectorObstructionPatch).Assembly.Location);
+            if (pluginDirectory != null) start.ArgumentList.Add(pluginDirectory);
+            using var process = Process.Start(start);
+            var stdout = process.StandardOutput.ReadToEndAsync();
+            var stderr = process.StandardError.ReadToEndAsync();
+            process.WaitForExit();
+            Console.Write(stdout.GetAwaiter().GetResult());
+            Console.Error.Write(stderr.GetAwaiter().GetResult());
+            if (process.ExitCode != 0)
+                throw new InvalidOperationException("Release compatibility host exited with code " + process.ExitCode + ".");
         }
 #endif
     }
