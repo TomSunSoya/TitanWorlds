@@ -231,6 +231,7 @@ namespace TitanWorlds.Validation
         {
             contract.ValidateStructure();
             bool useSizeMultipliers = contract.UsesSizeMultipliers;
+            bool usesBirthSize = P2Profile.IsBirthSizeGenerator(contract.GeneratorVersion);
             Require(galaxy.StarCount == contract.Stars.Length, "p2.starCount",
                 "the regenerated star count does not match the frozen contract.");
             int total = 0;
@@ -320,8 +321,9 @@ namespace TitanWorlds.Validation
                     {
                         Require(p.Id == contract.BirthPlanetId, pp + ".birth",
                             "the regenerated birth planet id differs from the contract.");
-                        Require(Math.Abs(p.RealRadius - 200.0) < 1e-4, pp + ".birth.radius",
-                            "the birth world must keep the vanilla effective radius 200.");
+                        double birthRadius = usesBirthSize ? body.ActualRadius : SizeChoices.RockyBaselineRadius;
+                        Require(p.RealRadius == birthRadius, pp + ".birth.radius",
+                            "the birth world's effective radius differs from the contracted birth size.");
                     }
                 }
                 if (defersInnerMoons)

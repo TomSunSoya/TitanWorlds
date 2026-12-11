@@ -109,6 +109,7 @@ namespace TitanWorlds.Models
         private const string LegacyVersion = "titanworlds-planetary-layout-1";
         private const string RandomSizeVersion = "titanworlds-planetary-layout-2";
         private const string OrderedSizeVersion = "titanworlds-planetary-layout-3";
+        public const string BirthSizeVersion = "titanworlds-planetary-layout-4";
         private const string Path = "planetaryLayout";
 
         public WeightedCount Primaries;
@@ -118,12 +119,16 @@ namespace TitanWorlds.Models
         public WeightedCount GiantSizes;
         public MoonPreference RockyMoons;
         public MoonPreference GiantMoons;
-        internal bool RandomizeAllSizes { get; private set; }
-        internal bool OrderParentSizes { get; private set; }
-        internal string VersionStamp => OrderParentSizes ? OrderedSizeVersion : RandomizeAllSizes ? RandomSizeVersion : LegacyVersion;
+        public int BirthSizeSteps = SizeChoices.MinimumHalfSteps;
+        internal string VersionStamp { get; private set; } = BirthSizeVersion;
+        internal bool UsesBirthSize => string.Equals(VersionStamp, BirthSizeVersion, StringComparison.Ordinal);
+        internal bool OrderParentSizes => UsesBirthSize || VersionStamp == OrderedSizeVersion;
+        internal bool RandomizeAllSizes => OrderParentSizes || VersionStamp == RandomSizeVersion;
 
         internal string GeneratorVersion(bool astrophysical)
         {
+            if (UsesBirthSize)
+                return astrophysical ? P2Profile.BirthSizeAstrophysicalGeneratorVersion : P2Profile.BirthSizeGeneratorVersion;
             if (OrderParentSizes)
                 return astrophysical ? P2Profile.OrderedSizeAstrophysicalGeneratorVersion : P2Profile.OrderedSizeGeneratorVersion;
             if (RandomizeAllSizes)
@@ -131,9 +136,15 @@ namespace TitanWorlds.Models
             return astrophysical ? P2Profile.NaturalAstrophysicalGeneratorVersion : P2Profile.NaturalGeneratorVersion;
         }
 
-        public static PlanetaryLayout CreateBirth(bool randomizeAllSizes = true, bool? orderParentSizes = null)
+        public static PlanetaryLayout CreateBirth() => CreateBirth(true, true, usesBirthSize: true);
+
+        // Explicit legacy switches still select the same layout revision when replayed.
+        public static PlanetaryLayout CreateBirth(bool randomizeAllSizes = true, bool? orderParentSizes = null) =>
+            CreateBirth(randomizeAllSizes, orderParentSizes, usesBirthSize: false);
+
+        public static PlanetaryLayout CreateBirth(bool randomizeAllSizes, bool? orderParentSizes, bool usesBirthSize)
         {
-            PlanetaryLayout layout = CreatePeripheral(randomizeAllSizes, orderParentSizes);
+            PlanetaryLayout layout = CreatePeripheral(randomizeAllSizes, orderParentSizes, usesBirthSize);
             layout.Primaries = new WeightedCount(9, 9);
             layout.Giants = new WeightedCount(1, 1);
             layout.Moons = new WeightedCount(6, 6);
@@ -145,10 +156,21 @@ namespace TitanWorlds.Models
             return layout;
         }
 
-        public static PlanetaryLayout CreatePeripheral(bool randomizeAllSizes = true, bool? orderParentSizes = null) => new PlanetaryLayout
+        internal static PlanetaryLayout CreateBirth(PlanetaryLayout source)
         {
-            RandomizeAllSizes = randomizeAllSizes,
-            OrderParentSizes = orderParentSizes ?? randomizeAllSizes,
+            PlanetaryLayout birth = CreateBirth(source.RandomizeAllSizes, source.OrderParentSizes, source.UsesBirthSize);
+            birth.BirthSizeSteps = source.BirthSizeSteps;
+            return birth;
+        }
+
+        public static PlanetaryLayout CreatePeripheral() => CreatePeripheral(true, true, usesBirthSize: true);
+
+        public static PlanetaryLayout CreatePeripheral(bool randomizeAllSizes = true, bool? orderParentSizes = null) =>
+            CreatePeripheral(randomizeAllSizes, orderParentSizes, usesBirthSize: false);
+
+        public static PlanetaryLayout CreatePeripheral(bool randomizeAllSizes, bool? orderParentSizes, bool usesBirthSize) => new PlanetaryLayout
+        {
+            VersionStamp = ResolveVersion(randomizeAllSizes, orderParentSizes ?? randomizeAllSizes, usesBirthSize),
             Primaries = new WeightedCount(2, 12, new[] { 2, 4, 7, 10, 12, 12, 10, 7, 4, 2, 1 }),
             Giants = new WeightedCount(0, 4, new[] { 14, 28, 14, 4, 1 }),
             Moons = new WeightedCount(0, 12, new[] { 4, 6, 9, 11, 13, 12, 10, 8, 6, 4, 3, 2, 1 }),
@@ -158,10 +180,19 @@ namespace TitanWorlds.Models
             GiantMoons = new MoonPreference(6, 3)
         };
 
+        private static string ResolveVersion(bool randomize, bool order, bool useBirthSize)
+        {
+            P2Profile.Require(!order || randomize, Path + ".version",
+                "Parent size ordering requires independently drawn rocky sizes.");
+            P2Profile.Require(!useBirthSize || order, Path + ".version",
+                "Birth size selection requires ordered parent sizes.");
+            if (useBirthSize) return BirthSizeVersion;
+            return order ? OrderedSizeVersion : randomize ? RandomSizeVersion : LegacyVersion;
+        }
+
         public PlanetaryLayout Clone() => new PlanetaryLayout
         {
-            RandomizeAllSizes = RandomizeAllSizes,
-            OrderParentSizes = OrderParentSizes,
+            VersionStamp = VersionStamp, BirthSizeSteps = BirthSizeSteps,
             Primaries = Primaries?.Clone(), Giants = Giants?.Clone(), Moons = Moons?.Clone(),
             RockySizes = RockySizes?.Clone(), GiantSizes = GiantSizes?.Clone(),
             RockyMoons = RockyMoons?.Clone(), GiantMoons = GiantMoons?.Clone()
@@ -212,8 +243,10 @@ namespace TitanWorlds.Models
 
         private void ValidateDimensions()
         {
-            P2Profile.Require(!OrderParentSizes || RandomizeAllSizes, Path + ".version",
-                "Parent size ordering requires independently drawn rocky sizes.");
+            P2Profile.Require(BirthSizeSteps >= SizeChoices.MinimumHalfSteps &&
+                BirthSizeSteps <= (UsesBirthSize ? SizeChoices.MaximumHalfSteps : SizeChoices.MinimumHalfSteps),
+                Path + ".birthSizeSteps", UsesBirthSize ? "Choose a birth size from 1× to 5× in half steps." :
+                "This layout version requires a 1× birth world.");
             P2Profile.Require(Primaries != null && Giants != null && Moons != null && RockySizes != null &&
                 GiantSizes != null && RockyMoons != null && GiantMoons != null, Path, "The planetary layout is incomplete.");
             Primaries.Validate(1, MaximumPrimaries, Path + ".primaries");
@@ -233,23 +266,32 @@ namespace TitanWorlds.Models
         public JsonValue ToJson()
         {
             ValidateDimensions();
-            return JsonValue.Object(null).Add("version", JsonValue.String(VersionStamp))
+            JsonValue doc = JsonValue.Object(null).Add("version", JsonValue.String(VersionStamp))
                 .Add("primaries", Primaries.ToJson()).Add("giants", Giants.ToJson()).Add("moons", Moons.ToJson())
                 .Add("rockySizes", RockySizes.ToJson()).Add("giantSizes", GiantSizes.ToJson())
                 .Add("rockyMoons", RockyMoons.ToJson()).Add("giantMoons", GiantMoons.ToJson());
+            if (UsesBirthSize) doc.Add("birthSizeSteps", JsonValue.Number(BirthSizeSteps));
+            return doc;
         }
 
         public static PlanetaryLayout FromJson(JsonValue doc)
         {
-            RequireFields(doc, Path, "version", "primaries", "giants", "moons", "rockySizes", "giantSizes",
-                "rockyMoons", "giantMoons");
+            P2Profile.Require(doc != null && doc.Has("version"), Path + ".version", "The planetary layout version is required.");
             string version = doc.Get("version").AsString();
-            P2Profile.Require(version == LegacyVersion || version == RandomSizeVersion || version == OrderedSizeVersion,
-                Path + ".version", "Unknown planetary layout version.");
+            if (version == BirthSizeVersion)
+                RequireFields(doc, Path, "version", "primaries", "giants", "moons", "rockySizes", "giantSizes",
+                    "rockyMoons", "giantMoons", "birthSizeSteps");
+            else
+            {
+                P2Profile.Require(version == LegacyVersion || version == RandomSizeVersion || version == OrderedSizeVersion,
+                    Path + ".version", "Unknown planetary layout version.");
+                RequireFields(doc, Path, "version", "primaries", "giants", "moons", "rockySizes", "giantSizes",
+                    "rockyMoons", "giantMoons");
+            }
             var layout = new PlanetaryLayout
             {
-                RandomizeAllSizes = version != LegacyVersion,
-                OrderParentSizes = version == OrderedSizeVersion,
+                VersionStamp = version,
+                BirthSizeSteps = version == BirthSizeVersion ? doc.Get("birthSizeSteps").AsInt() : SizeChoices.MinimumHalfSteps,
                 Primaries = WeightedCount.FromJson(doc.Get("primaries"), Path + ".primaries"),
                 Giants = WeightedCount.FromJson(doc.Get("giants"), Path + ".giants"),
                 Moons = WeightedCount.FromJson(doc.Get("moons"), Path + ".moons"),

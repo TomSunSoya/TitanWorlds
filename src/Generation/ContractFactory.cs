@@ -59,7 +59,13 @@ namespace TitanWorlds.Generation
             if (category == PlanetSizeCategory.Unknown || giant != body.Gas || (giant && (body.IsMoon || body.Birth)))
                 throw new TitanWorldsGenerationException("Size", "body.sizeCategory", "the final native category differs from the body role.");
             int steps = giant ? profile.GiantSizeSteps : body.Birth || body.IsMoon ? 2 : profile.TerrestrialSizeSteps;
-            if (profile.PlanetaryLayout != null && !body.Birth && (!body.IsMoon || profile.PlanetaryLayout.RandomizeAllSizes))
+            if (body.Birth && profile.PlanetaryLayout?.UsesBirthSize == true)
+            {
+                // CreateStar encoded the planned BodySpec.SizeSteps in the rocky radius.
+                if (!SizeChoices.TryGetHalfSteps(category, body.Radius, out steps) || steps != profile.PlanetaryLayout.BirthSizeSteps)
+                    throw new TitanWorldsGenerationException("Size", "body.radius", "The planned birth radius differs from the selected size.");
+            }
+            else if (profile.PlanetaryLayout != null && !body.Birth && (!body.IsMoon || profile.PlanetaryLayout.RandomizeAllSizes))
             {
                 double planned = giant ? body.GasScale * 80.0 : body.Radius;
                 WeightedCount choices = giant ? profile.PlanetaryLayout.GiantSizes : profile.PlanetaryLayout.RockySizes;

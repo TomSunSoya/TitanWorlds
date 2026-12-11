@@ -50,7 +50,7 @@ namespace TitanWorlds.Generation
 
         internal static AstrophysicalSurface FreezeSurface(BodyContract body, float wind)
         {
-            if (body.Birth || body.Gas || body.ActualRadius <= SizeChoices.RockyBaselineRadius)
+            if (body.Gas || body.ActualRadius <= SizeChoices.RockyBaselineRadius)
                 return new AstrophysicalSurface(wind, 1f, 1f, 1f, 1f);
             float size = (float)(body.ActualRadius / SizeChoices.RockyBaselineRadius);
             return new AstrophysicalSurface((float)Math.Round(wind * (1f + 0.15f * (size - 1f)), 2),

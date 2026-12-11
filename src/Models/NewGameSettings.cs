@@ -31,12 +31,8 @@ namespace TitanWorlds.Models
         public static NewGameSettings CreateNewGeneration(bool? astrophysicalRules) => new NewGameSettings
         { Layout = P2Profile.CreateNewGeneration(), AstrophysicalRules = astrophysicalRules };
 
-        public static NewGameSettings CreateNaturalGeneration()
-        {
-            NewGameSettings settings = CreateNewGeneration();
-            settings.Layout.PlanetaryLayout = PlanetaryLayout.CreatePeripheral();
-            return settings;
-        }
+        public static NewGameSettings CreateNaturalGeneration() => new NewGameSettings
+        { Layout = P2Profile.CreateNewGeneration(PlanetaryLayout.CreatePeripheral()), AstrophysicalRules = true };
 
         public NewGameSettings Clone()
         {
@@ -91,6 +87,8 @@ namespace TitanWorlds.Models
                     PlanetaryLayout birth = Master.Stars[0].Layout.PlanetaryLayout;
                     P2Profile.Require(birth != null, "master.birth", "Choose the exact starting system layout.");
                     birth.Validate(birth: true, requireExact: true);
+                    P2Profile.Require(birth.BirthSizeSteps == Layout.PlanetaryLayout.BirthSizeSteps,
+                        "master.birth.birthSizeSteps", "Choose the same birth size in the starting and outer layouts.");
                 }
             }
         }

@@ -28,8 +28,25 @@ namespace TitanWorlds.Generation
                 radii[orbit] = (int)SizeChoices.EffectiveRadius(isGiant[orbit]
                     ? PlanetSizeCategory.GasGiant : PlanetSizeCategory.Rocky, sizes[orbit]);
             }
+            if (birth && layout.UsesBirthSize) ApplyBirthGiantFloor(layout, sizes, radii);
             int[] satellites = PickMoonParents(layout, isGiant, radii, moons, birth, random);
             return EmitBodies(isGiant, sizes, radii, satellites, primaries + moons, birth, layout, random);
+        }
+
+        private static void ApplyBirthGiantFloor(PlanetaryLayout layout, int[] sizes, int[] radii)
+        {
+            const int giant = LayoutPlanner.BirthGiantOrdinal;
+            int birthRadius = (int)SizeChoices.EffectiveRadius(PlanetSizeCategory.Rocky, layout.BirthSizeSteps);
+            if (radii[giant] >= birthRadius) return;
+            for (int step = layout.GiantSizes.Minimum; step <= layout.GiantSizes.Maximum; step++)
+            {
+                if (!layout.GiantSizes.Allows(step)) continue;
+                int giantRadius = (int)SizeChoices.EffectiveRadius(PlanetSizeCategory.GasGiant, step);
+                if (giantRadius < birthRadius) continue;
+                sizes[giant] = step;
+                radii[giant] = giantRadius;
+                return;
+            }
         }
 
         private static (int Primaries, int Giants, int Moons) PickCounts(PlanetaryLayout layout, bool birth, LayoutDraw random)
@@ -147,7 +164,7 @@ namespace TitanWorlds.Generation
                 for (int slot = 1; slot <= satellites[parentOrbit]; slot++)
                 {
                     bool isBirth = birth && parentOrbit == LayoutPlanner.BirthGiantOrdinal && slot == 1;
-                    int steps = layout.RandomizeAllSizes && !isBirth
+                    int steps = isBirth ? layout.BirthSizeSteps : layout.RandomizeAllSizes
                         ? PickSize(layout.RockySizes, random, (parentOrbit << 8) | slot, MoonRadiusStream)
                         : SizeChoices.MinimumHalfSteps;
                     var moon = new BodySpec

@@ -7,6 +7,7 @@
   <ItemGroup>
     <Compile Include="../../src/Models/MasterDesign.cs;../../src/Models/P2Profile.cs;../../src/Models/SizeChoices.cs;../../src/Validation/TitanWorldsGenerationException.cs" />
     <Compile Include="../../src/Diagnostics/JsonValue.cs;../../src/Models/PlanetaryLayout.cs" />
+    <Compile Include="../../src/Models/StarmapFinderModel.cs;../Validation/StarmapFinderTests.cs" />
     <Compile Include="../Integration/P4PairingAssertions.cs;../Validation/P4PairingTests.cs;../Validation/P4ModelTests.cs" />
   </ItemGroup>
 </Project>

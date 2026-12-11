@@ -1,9 +1,15 @@
 using System;
+using TitanWorlds.Diagnostics;
+using TitanWorlds.Models;
+using TitanWorlds.Validation;
 using TitanWorlds.ValidationTests;
 
 int passed = 0;
 P4PairingTests.Register(Run);
 P4ModelTests.Register(Run);
+StarmapFinderTests.Register(Run);
+Run("portable layout-4 round-trips all birth sizes and generator stamps", BirthSizes);
+Run("portable layout-4 enforces strict versioned birth size fields", BirthSizeFields);
 Console.WriteLine($"{passed} portable regression tests passed.");
 
 void Run(string name, Action test)
@@ -11,4 +17,66 @@ void Run(string name, Action test)
     test();
     Console.WriteLine($"PASS {name}");
     passed++;
+}
+
+void BirthSizes()
+{
+    foreach (var layout in new[] { PlanetaryLayout.CreateBirth(), PlanetaryLayout.CreatePeripheral() })
+    {
+        Check(layout.VersionStamp == PlanetaryLayout.BirthSizeVersion && layout.BirthSizeSteps == 2 &&
+            layout.UsesBirthSize && layout.OrderParentSizes && layout.RandomizeAllSizes);
+        for (int steps = SizeChoices.MinimumHalfSteps; steps <= SizeChoices.MaximumHalfSteps; steps++)
+        {
+            layout.BirthSizeSteps = steps;
+            string json = layout.ToJson().ToJson();
+            var read = PlanetaryLayout.FromJson(JsonValue.Parse(json));
+            Check(read.Clone().BirthSizeSteps == steps && read.ToJson().ToJson() == json);
+        }
+        foreach (bool astro in new[] { false, true })
+        {
+            string stamp = layout.GeneratorVersion(astro);
+            Check(P2Profile.IsBirthSizeGenerator(stamp) && P2Profile.IsOrderedSizeGenerator(stamp) &&
+                P2Profile.IsRandomSizeGenerator(stamp) && P2Profile.IsNaturalGenerator(stamp) &&
+                P2Profile.IsMultiplierGenerator(stamp) && P2Profile.IsAstrophysicalGenerator(stamp) == astro);
+        }
+    }
+}
+
+void BirthSizeFields()
+{
+    var layout = PlanetaryLayout.CreateBirth();
+    var missing = layout.ToJson();
+    missing.Members.RemoveAll(m => m.Key == "birthSizeSteps");
+    Reject(() => PlanetaryLayout.FromJson(missing));
+    var unknown = layout.ToJson().Add("birthSize", JsonValue.Number(2));
+    Reject(() => PlanetaryLayout.FromJson(unknown));
+    foreach (int invalid in new[] { 1, 11 })
+    {
+        layout.BirthSizeSteps = invalid;
+        Reject(() => layout.Validate(true, true));
+        Reject(() => layout.ToJson());
+    }
+    for (int version = 1; version <= 3; version++)
+    {
+        var legacy = PlanetaryLayout.CreatePeripheral(version >= 2, version >= 3, false);
+        string legacyJson = legacy.ToJson().ToJson();
+        Check(!legacyJson.Contains("birthSizeSteps") && legacy.VersionStamp == "titanworlds-planetary-layout-" + version);
+        var restored = PlanetaryLayout.FromJson(JsonValue.Parse(legacyJson));
+        Check(!restored.UsesBirthSize && restored.BirthSizeSteps == 2 && restored.ToJson().ToJson() == legacyJson);
+        Reject(() => PlanetaryLayout.FromJson(legacy.ToJson().Add("birthSizeSteps", JsonValue.Number(2))));
+        restored.BirthSizeSteps = 3;
+        Reject(() => restored.Validate(false));
+    }
+}
+
+void Check(bool value)
+{
+    if (!value) throw new InvalidOperationException("Unexpected planetary layout or generator metadata.");
+}
+
+void Reject(Action action)
+{
+    try { action(); }
+    catch (TitanWorldsGenerationException) { return; }
+    throw new InvalidOperationException("Expected strict validation to reject the layout.");
 }

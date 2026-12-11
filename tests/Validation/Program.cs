@@ -47,6 +47,7 @@ namespace TitanWorlds.ValidationTests
             if (args.Length == 1 && args[0] == "--natural-layout")
             {
                 RegisterNaturalLayouts();
+                RegisterBirthSizes();
                 return Report();
             }
             if (args.Length == 1 && args[0] == "--dispenser-power")
@@ -284,6 +285,9 @@ namespace TitanWorlds.ValidationTests
             MasterVariedLayoutTests.Register(Run);
             AstrophysicalContractTests.Register(Run);
             RegisterNaturalLayouts();
+            RegisterBirthSizes();
+            SeedHuntTests.Register(Run);
+            StarmapFinderTests.Register(Run);
             AstrophysicalTerrainTests.Register(Run);
             CentralPhotovoltaicTests.Register(Run);
             AreaVeinClusterTests.Register(Run);
