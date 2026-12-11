@@ -98,7 +98,8 @@ namespace TitanWorlds.GameIntegration
             // Both native workers summarize it afterwards, and the factory copies it
             // only on first generation. QueryHeight uses the registered world scale.
             CompactPool(data.veinPool, data.veinCursor, planet.scale, planet.realRadius,
-                planet.waterItemId != 0, data.QueryHeight, data.EraseVegetableAtPoint);
+                planet.waterItemId != 0, data.QueryHeight, data.EraseVegetableAtPoint,
+                planet.galaxy?.birthPlanetId == planet.id ? planet : null);
         }
 
         private static IEnumerable<CodeInstruction> AppendAreaAfterNative(IEnumerable<CodeInstruction> instructions,
@@ -129,7 +130,7 @@ namespace TitanWorlds.GameIntegration
         }
 
         internal static void CompactPool(VeinData[] pool, int cursor, float scale, float radius, bool hasWater,
-            Func<Vector3, float> queryWorldHeight, Action<Vector3> eraseVegetation)
+            Func<Vector3, float> queryWorldHeight, Action<Vector3> eraseVegetation, PlanetData birth = null)
         {
             if (!(scale > 1f) || float.IsInfinity(scale)) return;
             var groups = new Dictionary<short, List<int>>();
@@ -142,16 +143,26 @@ namespace TitanWorlds.GameIntegration
                 slots.Add(i);
             }
 
-            foreach (List<int> group in groups.Values)
-                CompactGroup(pool, group, 1f / scale, radius, hasWater, queryWorldHeight);
+            foreach (var group in groups)
+            {
+                Vector3 anchor = default;
+                if (birth != null)
+                {
+                    if (group.Key == 1) anchor = birth.birthResourcePoint0;
+                    else if (group.Key == 2) anchor = birth.birthResourcePoint1;
+                }
+                CompactGroup(pool, group.Value, 1f / scale, radius, hasWater, queryWorldHeight,
+                    anchor, birth?.birthPoint.normalized ?? default);
+            }
             for (int i = 1; i < cursor; i++)
                 if (pool[i].id == i) eraseVegetation(pool[i].pos);
         }
 
         private static void CompactGroup(VeinData[] pool, List<int> group, float fraction, float radius, bool hasWater,
-            Func<Vector3, float> queryWorldHeight)
+            Func<Vector3, float> queryWorldHeight, Vector3 anchor, Vector3 pad)
         {
-            if (group.Count < 2) return;
+            bool starter = anchor.sqrMagnitude > 0f;
+            if (group.Count < 2 && !starter) return;
             var directions = new Vector3[group.Count];
             var center = Vector3.zero;
             for (int i = 0; i < directions.Length; i++)
@@ -163,16 +174,28 @@ namespace TitanWorlds.GameIntegration
             center.Normalize();
             if (center.sqrMagnitude == 0f) return;
 
+            // Native starter offsets grow on 2.1 * scale metre steps. Their centroid can
+            // wander inside the landing pad even after a group is compacted in place.
+            Vector3 destination = starter ? anchor.normalized : center;
+            float padClearanceSq = 14f / radius * (14f / radius);
             var proposed = new Vector3[directions.Length];
-            // Retry the group at progressively wider spacings. On shorelines,
-            // retain its native placement if any member would leave valid terrain.
+            // Try four orientations around the dry starter anchor. Ordinary clusters
+            // keep the native centroid and retry at progressively wider spacings.
+            // Only commit a complete dry group, retaining the original as a last resort.
             for (int attempt = 0; attempt < 4; attempt++)
             {
-                float retained = 1f - (1f - fraction) / (1 << attempt);
+                float retained = starter ? fraction : 1f - (1f - fraction) / (1 << attempt);
                 int i = 0;
                 for (; i < directions.Length; i++)
                 {
-                    Vector3 direction = (center + (directions[i] - center) * retained).normalized;
+                    Vector3 delta = directions[i] - center;
+                    if (starter && attempt != 0)
+                    {
+                        if (attempt >= 2) delta = Vector3.Cross(destination, delta);
+                        if ((attempt & 1) != 0) delta = -delta;
+                    }
+                    Vector3 direction = (destination + delta * retained).normalized;
+                    if (starter && (direction - pad).sqrMagnitude < padClearanceSq) break;
                     float height = queryWorldHeight(direction);
                     if (!(height > 0f) || float.IsInfinity(height) || (hasWater && height < radius)) break;
                     proposed[i] = direction * height;

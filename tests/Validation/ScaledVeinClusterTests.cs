@@ -18,6 +18,8 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(WorldSpacing));
             run("refined coastal deposits relax or preserve whole clusters before erasing vegetation",
                 P5DysonUiTests.WithReferences(CoastalFallback));
+            run("birth starter deposits compact around the authored iron and copper directions on land and coast",
+                P5DysonUiTests.WithReferences(StarterAnchors));
             run("compact ore tags follow scan copies only in the opted-in galaxy and leave factory-backed planets alone",
                 P5DysonUiTests.WithReferences(Registration));
             run("gen-5 oil deposits and oil extractor placement agree on the active build grid",
@@ -86,6 +88,64 @@ namespace TitanWorlds.ValidationTests
             Check(pool[1].pos.Equals(orig) && pool[2].pos.Equals(other), "keep the original group atomically");
             Check(erasures.Count == 3 && erasures[0].Equals(orig) && erasures[1].Equals(other),
                 "fallback vegetation follows the original solid and oil spots");
+        }
+
+        private static void StarterAnchors()
+        {
+            // Six connected native slots grown to one side of the ore direction.
+            var offsets = new[] { Vector2.zero, new Vector2(-1, 0), new Vector2(-2, 0),
+                new Vector2(-2, 1), new Vector2(-2, -1), new Vector2(-3, 0) };
+            foreach (float scale in new[] { 1f, 2f, 5f })
+            {
+                float radius = 200f * scale;
+                var birth = new PlanetData { radius = 200f, scale = scale, birthPoint = Vector3.up * radius };
+                birth.birthResourcePoint0 = new Vector3(20f / radius, 1f, 0f).normalized;
+                birth.birthResourcePoint1 = new Vector3(-24f / radius, 1f, 0f).normalized;
+                var pool = new VeinData[13];
+                for (short g = 1; g <= 2; g++)
+                {
+                    Vector3 anchor = g == 1 ? birth.birthResourcePoint0 : birth.birthResourcePoint1;
+                    Vector3 east = Vector3.Cross(anchor, Vector3.forward).normalized;
+                    for (int j = 0; j < offsets.Length; j++)
+                    {
+                        int slot = (g - 1) * offsets.Length + j + 1;
+                        Vector3 delta = (offsets[j].x * east + offsets[j].y * Vector3.forward) * (2.1f / 200f);
+                        pool[slot] = new VeinData { id = slot, groupIndex = g, amount = 1000 + slot,
+                            type = g == 1 ? EVeinType.Iron : EVeinType.Copper, pos = (anchor + delta).normalized * (radius + 1f) };
+                    }
+                }
+                var original = (VeinData[])pool.Clone();
+                float shoreX = birth.birthResourcePoint0.x * radius + 3.15f;
+                int wet = 0;
+                float Terrain(Vector3 direction)
+                {
+                    if (direction.x * radius <= shoreX) return radius + 1f;
+                    wet++;
+                    return radius - 1f;
+                }
+                ScaledVeinClusters.CompactPool(pool, pool.Length, scale, radius, true, Terrain, _ => { }, birth);
+                if (scale == 1f)
+                {
+                    Check(original.SequenceEqual(pool), "1x starter geometry must remain identical");
+                    continue;
+                }
+                Check(wet > 0, "the first iron footprint encounters water");
+                for (short g = 1; g <= 2; g++)
+                {
+                    var nodes = pool.Where(v => v.groupIndex == g).ToArray();
+                    Vector3 anchor = g == 1 ? birth.birthResourcePoint0 : birth.birthResourcePoint1;
+                    Vector3 center = nodes.Aggregate(Vector3.zero, (v, node) => v + node.pos).normalized;
+                    Check((center - anchor).magnitude * radius < 0.05f, "starter centroid stays at the authored direction");
+                    Check(nodes.All(v => Terrain(v.pos.normalized) > radius && original[v.id].amount == v.amount &&
+                        (v.pos.normalized - Vector3.up).magnitude * radius >= 14f), "whole dry group clears the pad");
+                    Check(Math.Abs((nodes[1].pos - nodes[0].pos).magnitude - 2.1f) < 0.03f,
+                        "native physical node spacing at each radius");
+                }
+                var preserved = (VeinData[])original.Clone();
+                ScaledVeinClusters.CompactPool(preserved, preserved.Length, scale, radius, true, _ => radius - 1f,
+                    _ => { }, birth);
+                Check(original.SequenceEqual(preserved), "unusable terrain never leaves a partially moved starter group");
+            }
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]

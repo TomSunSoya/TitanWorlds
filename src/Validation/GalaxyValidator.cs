@@ -322,7 +322,7 @@ namespace TitanWorlds.Validation
                         Require(p.Id == contract.BirthPlanetId, pp + ".birth",
                             "the regenerated birth planet id differs from the contract.");
                         double birthRadius = usesBirthSize ? body.ActualRadius : SizeChoices.RockyBaselineRadius;
-                        Require(p.RealRadius == birthRadius, pp + ".birth.radius",
+                        Require(Math.Abs(p.RealRadius - birthRadius) < 1e-4, pp + ".birth.radius",
                             "the birth world's effective radius differs from the contracted birth size.");
                     }
                 }

@@ -286,6 +286,9 @@ namespace TitanWorlds.ValidationTests
             AstrophysicalContractTests.Register(Run);
             RegisterNaturalLayouts();
             RegisterBirthSizes();
+            BirthPointTests.Register(Run);
+            Run("birth guide, coastal vegetation and relay transforms match vanilla IL and scaled geometry",
+                P5DysonUiTests.WithReferences(GuideRuntimeTests.Run));
             SeedHuntTests.Register(Run);
             StarmapFinderTests.Register(Run);
             AstrophysicalTerrainTests.Register(Run);

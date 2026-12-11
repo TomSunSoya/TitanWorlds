@@ -18,6 +18,8 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(AreaAndSpacing));
             run("Master area veins respect native center capacity, solid type eligibility and legal terrain",
                 P5DysonUiTests.WithReferences(CapacityAndTerrain));
+            run("area veins protect the landing site and use full-sized birth-world templates by type",
+                P5DysonUiTests.WithReferences(BirthWorld));
             run("Master area vein registration follows unloaded planets and excludes legacy and existing factories",
                 P5DysonUiTests.WithReferences(Registration));
             run("the five original vein algorithms append only after their last native pool write",
@@ -71,6 +73,47 @@ namespace TitanWorlds.ValidationTests
                 AreaVeinClusters.Plan changed = AreaVeinClusters.Build(planet, native, native, centers, 3, Terrain);
                 Check(changed.Deposits[0].pos != area.Deposits[0].pos, "seed changes placement");
             }
+        }
+
+        private static void BirthWorld()
+        {
+            PlanetData planet = Planet(5f);
+            VeinData[] native = NativeFixture(planet.realRadius, out Vector3[] centers);
+            native[3].type = native[4].type = EVeinType.Copper;
+            AreaVeinClusters.Plan Generate(int count) =>
+                AreaVeinClusters.Build(planet, native, native, centers, count, _ => 201f);
+
+            AreaVeinClusters.Plan control = Generate(3);
+            planet.birthPoint = control.Deposits[0].pos;
+            Check(Generate(3).Deposits.SequenceEqual(control.Deposits), "non-birth planets ignore birthPoint");
+            planet.galaxy.birthPlanetId = planet.id;
+            var protectedPlan = Generate(3);
+            Check(protectedPlan.AddedClusters == control.AddedClusters && protectedPlan.Deposits.All(vein =>
+                (vein.pos.normalized - planet.birthPoint.normalized).magnitude * planet.realRadius >= 24f),
+                "a landing site coinciding with a previous deposit excludes every nearby cloned node");
+
+            Array.Resize(ref native, 8);
+            void AddNormal(int group, EVeinType type, Vector3 direction)
+            {
+                int slot = group + 2;
+                centers[group - 1] = direction;
+                native[slot] = new VeinData
+                {
+                    id = slot, groupIndex = (short)group, amount = 90000, type = type,
+                    pos = direction * planet.realRadius
+                };
+            }
+            AddNormal(4, EVeinType.Iron, Vector3.down);
+            var oneNormal = Generate(4);
+            Check(oneNormal.Deposits.Any(v => v.type == EVeinType.Iron && v.amount == 90000) &&
+                oneNormal.Deposits.Any(v => v.type == EVeinType.Copper && v.amount < 90000) &&
+                oneNormal.Deposits.All(v => v.type != EVeinType.Iron || v.amount == 90000),
+                "a normal iron template replaces starter iron while starter-only copper stays eligible");
+            AddNormal(5, EVeinType.Copper, Vector3.left);
+            var bothNormal = Generate(5);
+            Check(bothNormal.AddedClusters > 0 && bothNormal.Deposits.All(v => v.amount == 90000) &&
+                bothNormal.Deposits.Select(v => v.type).Distinct().Count() == 2,
+                "neither starter template is cloned when both normal alternatives exist");
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]

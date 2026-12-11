@@ -66,7 +66,7 @@ namespace TitanWorlds.GameIntegration
                     ScaledTerrainReliefPatches.Register(planet, body.Surface);
                 }
                 if (world.UsesRefinedSurface && body.SizeCategory == PlanetSizeCategory.Rocky &&
-                    !body.Birth && (!body.IsMoon || layout.PlanetaryLayout?.RandomizeAllSizes == true) &&
+                    (!body.IsMoon || layout.PlanetaryLayout?.RandomizeAllSizes == true) &&
                     body.ActualRadius > SizeChoices.RockyBaselineRadius)
                 {
                     RockyBuildGridPatches.Register(planet, allowMoon: body.IsMoon);

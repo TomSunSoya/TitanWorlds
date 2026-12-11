@@ -246,7 +246,7 @@ namespace TitanWorlds.UI
             {
                 birth = birth.Clone();
                 if (_draft.Layout.PlanetaryLayout is PlanetaryLayout planetary)
-                    birth.PlanetaryLayout ??= PlanetaryLayout.CreateBirth(planetary.RandomizeAllSizes, planetary.OrderParentSizes);
+                    birth.PlanetaryLayout ??= PlanetaryLayout.CreateBirth(planetary);
                 else if (replacement.UsesVariedSurface && !previous.UsesVariedSurface && !_birthCountsCustomized &&
                     HasOrdinaryBodyDefaults(birth))
                     MasterDesign.ApplyVariedSurfaceDefaults(birth);

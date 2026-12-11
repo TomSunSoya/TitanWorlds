@@ -467,7 +467,7 @@ namespace TitanWorlds.UI
                 _draft.Master = MasterDesign.CreateGalacticTemplate(MasterDesign.MinStars);
                 if (_draft.Layout.PlanetaryLayout is PlanetaryLayout planetary)
                     _draft.Master.Stars[0].Layout.PlanetaryLayout =
-                        PlanetaryLayout.CreateBirth(planetary.RandomizeAllSizes, planetary.OrderParentSizes);
+                        PlanetaryLayout.CreateBirth(planetary);
             }
             SwitchVariedOutsideLayout(mode == GenerationMode.Master && _draft.Master?.UsesVariedSurface == true);
             ClearPlanetaryInputs(PlanetaryOutsideKey);

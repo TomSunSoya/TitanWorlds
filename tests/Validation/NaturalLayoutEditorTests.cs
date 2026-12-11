@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 using TitanWorlds.Configuration;
 using TitanWorlds.Models;
 using TitanWorlds.Preview;
@@ -13,6 +15,8 @@ namespace TitanWorlds.ValidationTests
         {
             run("natural preset settings replace displayed ranges without changing the birth layout",
                 P5DysonUiTests.WithReferences(Presets));
+            run("both Master entry points preserve a 5× layout-4 draft when creating the birth layout",
+                P5DysonUiTests.WithReferences(MasterBirthLayout));
             run("layout editor range and weight edits commit only valid distributions",
                 P5DysonUiTests.WithReferences(Weights));
             run("only active natural layout inputs can invalidate a preview",
@@ -24,6 +28,31 @@ namespace TitanWorlds.ValidationTests
             run("selected host preview exposes generated counts, moon parents and inclinations", Preview);
             run("natural layout preview exposes rocky primary distribution without astrophysical rules and marks zero-rocky hosts",
                 PreviewWithoutAstrophysicalRules);
+        }
+
+        private static void MasterBirthLayout()
+        {
+            var draft = NewGameSettings.CreateNaturalGeneration();
+            draft.Layout.PlanetaryLayout.BirthSizeSteps = 10;
+            draft.Mode = GenerationMode.Master;
+            // Resolve the overload called by each UI handler so switching either back
+            // to the legacy (bool, bool?) overload also fails this headless test.
+            foreach (string handler in new[] { "ChangeMode", "ReplaceMasterTemplate" })
+            {
+                MethodInfo method = typeof(GalaxySetupPanel).GetMethod(handler, BindingFlags.Instance | BindingFlags.NonPublic);
+                var code = P5DysonUiTests.OriginalInstructions(method);
+                FieldInfo operand = code[0].GetType().GetField("operand");
+                var factory = code.Cast<object>().Select(i => operand.GetValue(i)).OfType<MethodInfo>()
+                    .Single(m => m.DeclaringType == typeof(PlanetaryLayout) && m.Name == nameof(PlanetaryLayout.CreateBirth));
+                Check(factory.GetParameters().Select(p => p.ParameterType).SequenceEqual(new[] { typeof(PlanetaryLayout) }),
+                    handler + " must derive its birth layout from the current draft");
+                draft.Master = handler == "ChangeMode" ? MasterDesign.CreateGalacticTemplate(1) :
+                    MasterDesign.CreateVariedSurfaceTemplate(2);
+                draft.Master.Stars[0].Layout.PlanetaryLayout =
+                    (PlanetaryLayout)factory.Invoke(null, new object[] { draft.Layout.PlanetaryLayout });
+                var birth = draft.Freeze().CopyMaster().Stars[0].Layout.PlanetaryLayout;
+                Check(birth.UsesBirthSize && birth.BirthSizeSteps == 10, handler + " lost the 5× birth size");
+            }
         }
 
         private static void Presets()

@@ -140,6 +140,8 @@ namespace TitanWorlds.GameIntegration
                 GeometryCompatibilityPatches.Install(harmony, geometryWarnings);
                 RockyBuildGridPatches.Install(harmony);
                 count += ScaledTerrainReliefPatches.Install(harmony);
+                count += BirthPointPatches.Install(harmony);
+                count += BirthGuidePatches.Install(harmony);
                 count += GeothermalPatches.Install(harmony);
                 count += ScaledVeinClusters.Install(harmony);
                 count += ScaledMinerRangePatches.Install(harmony);
