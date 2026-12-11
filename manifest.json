@@ -1,7 +1,7 @@
 {
   "name": "TitanWorlds",
-  "version_number": "1.0.1",
+  "version_number": "1.1.0",
   "website_url": "https://github.com/TomSunSoya/TitanWorlds",
-  "description": "Design DSP galaxies in-game with larger planets (1x-5x), custom moon systems, optional Dark Fog, and central multi-star systems. Verified on DSP 0.10.35.29151 (supports 0.10.x).",
+  "description": "Choose 1×–5× birth worlds, hunt seeds before launch, and find worlds with starmap search and badges. Includes central multi-star systems and optional Dark Fog. Verified on DSP 0.10.35.29151 (supports 0.10.x).",
   "dependencies": ["xiaoye97-BepInEx-5.4.17"]
 }
