@@ -14,7 +14,7 @@ namespace TitanWorlds.GameIntegration
     // scoped to that object even when Unity starts the game several frames later.
     internal static class GalaxySetupHooks
     {
-        private sealed class Setup
+        internal sealed class Setup
         {
             internal GalaxySetupPanel Panel;
             internal FrozenNewGameSettings Previewed;
@@ -30,13 +30,15 @@ namespace TitanWorlds.GameIntegration
 
         internal sealed class Selection
         {
-            internal Selection(FrozenNewGameSettings settings, PreviewWork work = null)
+            internal Selection(FrozenNewGameSettings settings, PreviewWork work = null, bool fastProbe = false)
             {
                 Settings = settings;
                 Work = work;
+                FastProbe = fastProbe;
             }
             internal readonly FrozenNewGameSettings Settings;
             internal readonly PreviewWork Work;
+            internal readonly bool FastProbe;
             internal GalaxySnapshot Preview;
         }
 
@@ -68,7 +70,8 @@ namespace TitanWorlds.GameIntegration
                 setup.Panel = new GalaxySetupPanel(__instance,
                     () => InitialSettings(ReadDescriptor(__instance)),
                     (settings, work) => Preview(__instance, setup, settings, work),
-                    settings => Start(__instance, setup, settings));
+                    settings => Start(__instance, setup, settings),
+                    settings => Probe(__instance, settings));
                 Panels.Add(__instance, setup);
             }
             catch (Exception error)
@@ -183,24 +186,34 @@ namespace TitanWorlds.GameIntegration
         }
 
         private static GalaxySnapshot Preview(UIGalaxySelect owner, Setup setup, FrozenNewGameSettings settings,
-            PreviewWork work)
+            PreviewWork work) =>
+            GeneratePreview(ReadDescriptor(owner), settings, setup, work, UniverseGen.CreateGalaxy);
+
+        internal static GalaxySnapshot Probe(UIGalaxySelect owner, FrozenNewGameSettings settings) =>
+            GeneratePreview(ReadDescriptor(owner), settings, null, null, UniverseGen.CreateGalaxy);
+
+        internal static GalaxySnapshot GeneratePreview(GameDesc original, FrozenNewGameSettings settings,
+            Setup authorize, PreviewWork work, Func<GameDesc, GalaxyData> createGalaxy)
         {
-            setup.ForgetPreview();
-            GameDesc frozen = NewGameDescriptor.Freeze(ReadDescriptor(owner), settings, UniverseGen.algoVersion);
+            authorize?.ForgetPreview();
+            GameDesc frozen = NewGameDescriptor.Freeze(original, settings, UniverseGen.algoVersion);
 
             var working = new GameDesc();
             frozen.CopyTo(working);
             working.galaxySeed = frozen.galaxySeed;
-            var selection = new Selection(settings, work);
+            var selection = new Selection(settings, work, fastProbe: authorize == null);
             Selections.Add(working, selection);
             int scope = GenerationContext.Push(GenerationContext.Preview);
             try
             {
-                GalaxyData galaxy = UniverseGen.CreateGalaxy(working);
+                GalaxyData galaxy = createGalaxy(working);
                 galaxy.Free();
                 if (selection.Preview == null) throw new InvalidOperationException("The preview could not be validated.");
-                setup.Previewed = settings;
-                setup.PreviewDescriptor = frozen;
+                if (authorize != null)
+                {
+                    authorize.Previewed = settings;
+                    authorize.PreviewDescriptor = frozen;
+                }
                 return selection.Preview;
             }
             finally

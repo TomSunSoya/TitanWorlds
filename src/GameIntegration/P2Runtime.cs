@@ -435,7 +435,7 @@ namespace TitanWorlds.GameIntegration
         }
 
         /// <summary>Finalize the new contract or verify the restored one.</summary>
-        internal static P2Contract FinishGeneration(GalaxyData galaxy)
+        internal static P2Contract FinishGeneration(GalaxyData galaxy, bool fastProbe)
         {
             if (!IsExpanded) return null;
             if (Mode == ModeExpandedLoad)
@@ -456,6 +456,7 @@ namespace TitanWorlds.GameIntegration
             BuildingContract.ValidateStructure();
             CentralMultiStarRuntime.ValidateGalaxy(galaxy, BuildingContract);
             ExpandedSystemGenerator.ValidateCombatNeighbors(galaxy, BuildingContract);
+            if (fastProbe) return BuildingContract;
             BuildingContract.InputFingerprint = P2ContractJson.ComputeInputFingerprint(BuildingContract);
             BuildingContract.ContractSha256 = P2ContractJson.ComputeContractSha256(BuildingContract);
             if ((BuildingContract.HasCentralMultiStar || BuildingContract.HasGalacticMultiplicity ||

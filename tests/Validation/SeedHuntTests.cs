@@ -257,6 +257,13 @@ namespace TitanWorlds.ValidationTests
         {
             var empty = new SeedHuntCriteria();
             Check(!empty.HasAnyCondition && empty.MaxAttempts == 200 && empty.Scope == SeedHuntScope.Galaxy, "defaults");
+            var excludeOnly = new SeedHuntCriteria { ExcludeBirthBody = true };
+            Check(!excludeOnly.HasAnyCondition && !excludeOnly.SelectBody, "excluding birth only modifies a body filter");
+            excludeOnly.StarFeature = SeedHuntStarFilter.BlackHole;
+            var blackHole = Star(6, Body(601));
+            blackHole.Type = "BlackHole";
+            SeedHuntMatch starOnly = Evaluate(Preview(blackHole), excludeOnly);
+            Check(starOnly.TargetStarId == 6 && starOnly.TargetBodyId == null, "a star-only query still targets the system");
             foreach (Action<SeedHuntCriteria> edit in new Action<SeedHuntCriteria>[] {
                 c => c.MinRockyHalfSteps = 2, c => c.MinRockyHalfSteps = 11, c => c.MinDirectMoons = 1, c => c.MinDirectMoons = 9,
                 c => c.MinRockyCount = 0, c => c.MaxAttempts = 9, c => c.MaxAttempts = 2001, c => c.Scope = (SeedHuntScope)2,

@@ -25,7 +25,7 @@ namespace TitanWorlds.Preview
         public int MaxAttempts = 200;
 
         internal bool SelectRocky => MinRockyHalfSteps.HasValue || MinRockyCount > 1;
-        internal bool SelectBody => SelectRocky || ExcludeBirthBody || MinDirectMoons.HasValue ||
+        internal bool SelectBody => SelectRocky || MinDirectMoons.HasValue ||
             Theme != SeedHuntThemeFilter.Any || Singularity != SeedHuntSingularityFilter.Any || RequireRareReserve;
         public bool HasAnyCondition => SelectBody || StarFeature != SeedHuntStarFilter.Any;
 

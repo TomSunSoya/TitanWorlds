@@ -1,3 +1,4 @@
+using System;
 using TitanWorlds.Validation;
 
 namespace TitanWorlds.Models
@@ -123,7 +124,7 @@ namespace TitanWorlds.Models
         public bool Expanded { get; }
         public bool VirtualAnchor { get; }
         public bool UsesAstrophysicalRules { get; }
-        public int Seed { get; }
+        public int Seed { get; private set; }
         public int StarCount { get; }
         public bool RequiresMovingStars => _master != null && !_master.IsCentral && _master.Stars.Length > 1;
         internal bool UsesSizeMultipliers => _layout.UsesSizeMultipliers;
@@ -131,5 +132,16 @@ namespace TitanWorlds.Models
 
         public P2Profile CopyLayout() { return _layout.Clone(); }
         public MasterDesign CopyMaster() { return _master?.Clone(); }
+
+        // Frozen layouts are only exposed through defensive copies. Each candidate
+        // shares the validated template and owns its own preview fingerprint.
+        internal FrozenNewGameSettings WithSeed(int seed)
+        {
+            if (seed < 0 || seed > NewGameSettings.MaxSeed) throw new ArgumentOutOfRangeException(nameof(seed));
+            var copy = (FrozenNewGameSettings)MemberwiseClone();
+            copy.Seed = seed;
+            copy.CentralPreviewFingerprint = null;
+            return copy;
+        }
     }
 }

@@ -17,6 +17,12 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(Presets));
             run("both Master entry points preserve a 5× layout-4 draft when creating the birth layout",
                 P5DysonUiTests.WithReferences(MasterBirthLayout));
+            run("birth selector mirrors all nine sizes across Simple, Expert and Master",
+                P5DysonUiTests.WithReferences(BirthSizeSelection));
+            run("birth selector preserves all three imported legacy schemas and hides on vanilla and Rogue starts",
+                P5DysonUiTests.WithReferences(BirthSizeGuards));
+            run("birth giant hint follows positive weights in the current mode's birth layout",
+                P5DysonUiTests.WithReferences(BirthGiantHint));
             run("layout editor range and weight edits commit only valid distributions",
                 P5DysonUiTests.WithReferences(Weights));
             run("only active natural layout inputs can invalidate a preview",
@@ -35,23 +41,108 @@ namespace TitanWorlds.ValidationTests
             var draft = NewGameSettings.CreateNaturalGeneration();
             draft.Layout.PlanetaryLayout.BirthSizeSteps = 10;
             draft.Mode = GenerationMode.Master;
-            // Resolve the overload called by each UI handler so switching either back
-            // to the legacy (bool, bool?) overload also fails this headless test.
             foreach (string handler in new[] { "ChangeMode", "ReplaceMasterTemplate" })
             {
                 MethodInfo method = typeof(GalaxySetupPanel).GetMethod(handler, BindingFlags.Instance | BindingFlags.NonPublic);
                 var code = P5DysonUiTests.OriginalInstructions(method);
                 FieldInfo operand = code[0].GetType().GetField("operand");
-                var factory = code.Cast<object>().Select(i => operand.GetValue(i)).OfType<MethodInfo>()
-                    .Single(m => m.DeclaringType == typeof(PlanetaryLayout) && m.Name == nameof(PlanetaryLayout.CreateBirth));
-                Check(factory.GetParameters().Select(p => p.ParameterType).SequenceEqual(new[] { typeof(PlanetaryLayout) }),
-                    handler + " must derive its birth layout from the current draft");
+                Check(code.Cast<object>().Select(i => operand.GetValue(i)).OfType<MethodInfo>()
+                    .Any(m => m.DeclaringType == typeof(GalaxySetupPanel) && m.Name == nameof(GalaxySetupPanel.PrepareMasterBirthLayout)),
+                    handler + " must initialize its birth layout from the current draft");
                 draft.Master = handler == "ChangeMode" ? MasterDesign.CreateGalacticTemplate(1) :
                     MasterDesign.CreateVariedSurfaceTemplate(2);
-                draft.Master.Stars[0].Layout.PlanetaryLayout =
-                    (PlanetaryLayout)factory.Invoke(null, new object[] { draft.Layout.PlanetaryLayout });
+                GalaxySetupPanel.PrepareMasterBirthLayout(draft, draft.Master);
                 var birth = draft.Freeze().CopyMaster().Stars[0].Layout.PlanetaryLayout;
                 Check(birth.UsesBirthSize && birth.BirthSizeSteps == 10, handler + " lost the 5× birth size");
+            }
+            var customized = draft.Master.Stars[0].Layout.PlanetaryLayout;
+            customized.Moons = new WeightedCount(2, 2);
+            customized.BirthSizeSteps = 3;
+            GalaxySetupPanel.PrepareMasterBirthLayout(draft, draft.Master);
+            Check(ReferenceEquals(customized, draft.Master.Stars[0].Layout.PlanetaryLayout) &&
+                customized.Moons.Minimum == 2 && customized.BirthSizeSteps == 10,
+                "Returning to an existing Master design must retain its other birth layout edits.");
+        }
+
+        private static void BirthSizeSelection()
+        {
+            var draft = NewGameSettings.CreateNaturalGeneration();
+            GenerationPresets.Apply(draft, GenerationPreset.LargeWorlds);
+            Check(GalaxySetupPanel.SetBirthSize(draft, 9) && draft.Master == null,
+                "Simple edits must also work before Master has been opened.");
+            draft.Master = MasterDesign.CreateGalacticTemplate(1);
+            GalaxySetupPanel.PrepareMasterBirthLayout(draft, draft.Master);
+            PlanetaryLayout outside = draft.Layout.PlanetaryLayout;
+            PlanetaryLayout masterBirth = draft.Master.Stars[0].Layout.PlanetaryLayout;
+            foreach (GenerationMode mode in new[] { GenerationMode.Expert, GenerationMode.Master, GenerationMode.Simple })
+            {
+                draft.Mode = mode;
+                Check(ReferenceEquals(GalaxySetupPanel.ActiveBirthLayout(draft), mode == GenerationMode.Master ? masterBirth : outside),
+                    "The selector must display the active mode's layout.");
+                foreach (int steps in SizeChoices.SupportedHalfSteps)
+                {
+                    GalaxySetupPanel.SetBirthSize(draft, steps);
+                    Check(masterBirth.BirthSizeSteps == steps && outside.BirthSizeSteps == steps, mode + " lost step " + steps);
+                    Check(!GalaxySetupPanel.SetBirthSize(draft, steps), "Selecting the current size is a no-op.");
+                    draft.Freeze();
+                }
+                Check(!GalaxySetupPanel.SetBirthSize(draft, 1) && !GalaxySetupPanel.SetBirthSize(draft, 11) &&
+                    masterBirth.BirthSizeSteps == 10 && outside.BirthSizeSteps == 10, "Unsupported steps changed the draft.");
+            }
+            var legacy = draft.Master.Stars[0].Layout.PlanetaryLayout = PlanetaryLayout.CreateBirth(true, true);
+            Check(GalaxySetupPanel.SetBirthSize(draft, 4) && legacy.BirthSizeSteps == 2 && !legacy.UsesBirthSize,
+                "Editing the outside layout wrote through to a legacy Master layout.");
+            draft.Mode = GenerationMode.Master;
+            draft.Master.Stars[0].Layout.PlanetaryLayout = masterBirth;
+            legacy = draft.Layout.PlanetaryLayout = PlanetaryLayout.CreatePeripheral(true, true);
+            Check(GalaxySetupPanel.SetBirthSize(draft, 5) && legacy.BirthSizeSteps == 2 && !legacy.UsesBirthSize,
+                "Editing Master wrote through to a legacy outside layout.");
+        }
+
+        private static void BirthSizeGuards()
+        {
+            var draft = NewGameSettings.CreateNaturalGeneration();
+            Check(GalaxySetupPanel.ActiveBirthLayout(draft) == null && !GalaxySetupPanel.SetBirthSize(draft, 10),
+                "Vanilla must hide the selector.");
+            draft.Expanded = true;
+            draft.VirtualAnchor = true;
+            Check(GalaxySetupPanel.ActiveBirthLayout(draft) == null && !GalaxySetupPanel.SetBirthSize(draft, 10),
+                "Rogue start must hide the selector.");
+            draft.VirtualAnchor = false;
+            for (int revision = 1; revision <= 3; revision++)
+            {
+                foreach (GenerationMode mode in Enum.GetValues(typeof(GenerationMode)))
+                {
+                    draft.Layout.PlanetaryLayout = PlanetaryLayout.CreatePeripheral(revision >= 2, revision >= 3);
+                    draft.Mode = mode;
+                    draft.Master = MasterDesign.CreateGalacticTemplate(1);
+                    GalaxySetupPanel.PrepareMasterBirthLayout(draft, draft.Master);
+                    string json = UserProfileJson.Serialize(draft);
+                    NewGameSettings imported = UserProfileJson.Parse(json);
+                    Check(GalaxySetupPanel.ActiveBirthLayout(imported)?.UsesBirthSize == false &&
+                        !GalaxySetupPanel.SetBirthSize(imported, 10) && UserProfileJson.Serialize(imported) == json,
+                        $"Changing birth size altered the imported layout-{revision} {mode} profile.");
+                }
+            }
+        }
+
+        private static void BirthGiantHint()
+        {
+            var draft = NewGameSettings.CreateNaturalGeneration();
+            draft.Master = MasterDesign.CreateGalacticTemplate(1);
+            GalaxySetupPanel.PrepareMasterBirthLayout(draft, draft.Master);
+            draft.Expanded = true;
+            draft.Layout.PlanetaryLayout.GiantSizes = new WeightedCount(2, 5, new[] { 1, 0, 0, 1 });
+            draft.Master.Stars[0].Layout.PlanetaryLayout.GiantSizes = new WeightedCount(2, 5, new[] { 1, 0, 0, 0 });
+            foreach (int steps in new[] { 9, 10 })
+            {
+                draft.Mode = GenerationMode.Expert;
+                GalaxySetupPanel.SetBirthSize(draft, steps);
+                Check(GalaxySetupPanel.CanFloorBirthGiant(GalaxySetupPanel.ActiveBirthLayout(draft)),
+                    "A positive higher giant tier permits the floor even when 1.5× has weight zero.");
+                draft.Mode = GenerationMode.Master;
+                Check(!GalaxySetupPanel.CanFloorBirthGiant(GalaxySetupPanel.ActiveBirthLayout(draft)),
+                    "Master's birth giants are locked to 1× even though the outside layout enables larger giants.");
             }
         }
 
