@@ -2,7 +2,7 @@
 
 ## 1.1.1 (2026-12-12)
 
-### 中文（本地候选版）
+### 中文
 
 - 宇宙探索 3 级时，天体检索按每颗行星与玩家的距离判断 6 光年资源观测范围，与原版行星详情一致。
 - 天体检索打开时，重命名行星或恒星会在下一帧更新结果，并保留当前搜索词和筛选条件。
@@ -14,7 +14,7 @@
 - 1.1.1 新建且开启天体物理规则的 `layout-4` 世界会按地形压缩前的高度筛选原油等矿点。旧档沿用原有矿点规则，另存后也不会补矿。新规则写入 `.dsv.twmeta`，请使用 1.1.1 或更新版本读档。
 - 在 `layout-4` 世界，星际物流船避让移动的大型行星，绕过地平线前往背面停靠点。从近月离港时会先离开卫星，再逐渐跟随母星自转。
 
-### English (local candidate)
+### English
 
 - At Universe Exploration level 3, Finder checks each planet’s distance from the player against the 6 LY resource observation boundary used by planet details.
 - Renaming a planet or star updates the open Finder on the next frame and preserves the current search and filters.
