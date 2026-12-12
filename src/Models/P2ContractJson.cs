@@ -14,6 +14,7 @@ namespace TitanWorlds.Models
     {
         private const string MotionVersion = "titanworlds-master-motion-1";
         private const string HiveLayoutVersion = CombatHiveOrbitPlanner.Version;
+        private const string VeinScreeningVersion = "titanworlds-vein-screening-1";
         private static readonly HashSet<string> MasterFields = new HashSet<string>(StringComparer.Ordinal)
         {
             "schema", "schemaVersion", "generatorVersion", "layoutVersion", "profile", "input",
@@ -53,7 +54,7 @@ namespace TitanWorlds.Models
             doc.Add("input", InputJson(contract.Input));
             doc.Add("profile", contract.Profile.ToJson());
             doc.Add("stars", StarsArrayJson(contract));
-            AddMasterFields(doc, contract);
+            AddGenerationFields(doc, contract);
             return Sha256(doc.ToJson());
         }
 
@@ -96,13 +97,15 @@ namespace TitanWorlds.Models
             doc.Add("gameVersion", JsonValue.String(c.GameVersion ?? ""));
             doc.Add("inputFingerprint", JsonValue.String(c.InputFingerprint ?? ""));
             doc.Add("stars", StarsArrayJson(c));
-            AddMasterFields(doc, c);
+            AddGenerationFields(doc, c);
             if (includeContractHash) doc.Add("contractSha256", JsonValue.String(c.ContractSha256 ?? ""));
             return doc;
         }
 
-        private static void AddMasterFields(JsonValue doc, P2Contract contract)
+        private static void AddGenerationFields(JsonValue doc, P2Contract contract)
         {
+            // Omit the field for old saves so both canonical hashes stay unchanged.
+            if (contract.UsesUndampedVeinScreening) doc.Add("veinScreening", JsonValue.String(VeinScreeningVersion));
             if (contract.NaturalBirthProfile != null)
                 doc.Add("birthLayout", contract.NaturalBirthProfile.ToJson());
             if (contract.UsesCombatLayout) doc.Add("hiveLayout", JsonValue.String(HiveLayoutVersion));
@@ -153,6 +156,14 @@ namespace TitanWorlds.Models
                 doc.Has("central") || doc.Has("galactic")))
                 throw Invalid("master", "the P2 contract schema cannot contain a Master hierarchy or motion version.");
             var c = new P2Contract { UsesCombatLayout = combat, GeneratorVersion = generator };
+            foreach (var field in doc.Members)
+            {
+                if (field.Key != "veinScreening") continue;
+                if (c.UsesUndampedVeinScreening || generator != P2Profile.BirthSizeAstrophysicalGeneratorVersion ||
+                    field.Value.Type != JsonValue.Kind.String || field.Value.StringValue != VeinScreeningVersion)
+                    throw Invalid("veinScreening", "duplicate, unsupported or unexpected vein screening version.");
+                c.UsesUndampedVeinScreening = true;
+            }
             if (doc.Has("birthLayout") != (natural && !isMaster))
                 throw Invalid("birthLayout", "only non-Master planetary layout contracts require a separate birth layout.");
             if (natural && !isMaster)
@@ -161,7 +172,8 @@ namespace TitanWorlds.Models
             {
                 foreach (var field in doc.Members)
                     if (!MasterFields.Contains(field.Key) && !(central && field.Key == "central") &&
-                        !(galactic && field.Key == "galactic") && !(combat && field.Key == "hiveLayout"))
+                        !(galactic && field.Key == "galactic") && !(combat && field.Key == "hiveLayout") &&
+                        !(c.UsesUndampedVeinScreening && field.Key == "veinScreening"))
                         throw Invalid(field.Key, "the Master contract contains an unknown field.");
                 c.Master = MasterDesignJson.FromJson(master, central, galactic, variedSurface);
                 if (moving != c.HasMovingHierarchy)

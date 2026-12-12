@@ -55,6 +55,9 @@ namespace TitanWorlds.Models
         public string InputFingerprint;   // canonical hash of descriptor+profile+layout+seeds
         public string ContractSha256;     // canonical hash of the complete contract document
         internal bool UsesCombatLayout;
+        // Layout 4 shipped before undamped screening. Its original scans must
+        // still match the veins generated when a player first visits the body.
+        internal bool UsesUndampedVeinScreening;
 
         public bool HasCustomMarker
         {
@@ -113,6 +116,8 @@ namespace TitanWorlds.Models
                 "the creation-time theme order is missing.");
             P2Contract.Require(P2Profile.IsKnownGeneratorVersion(GeneratorVersion),
                 "generatorVersion", "unsupported generator version.");
+            Require(!UsesUndampedVeinScreening || GeneratorVersion == P2Profile.BirthSizeAstrophysicalGeneratorVersion,
+                "veinScreening", "Undamped vein screening requires an astrophysical layout-4 world.");
             Require(UsesVariedSurface == (Master?.UsesVariedSurface == true), "generatorVersion",
                 "the varied surface generator must match the frozen Master template.");
             Require(Master == null || UsesAstrophysicalRules == Master.UsesAstrophysicalRules &&

@@ -11,23 +11,25 @@ namespace TitanWorlds.GameIntegration
 {
     internal static class ScaledTerrainReliefPatches
     {
-        private static readonly ConditionalWeakTable<GalaxyData, ConcurrentDictionary<int, AstrophysicalSurface>> Surfaces =
-            new ConditionalWeakTable<GalaxyData, ConcurrentDictionary<int, AstrophysicalSurface>>();
+        private static readonly ConditionalWeakTable<GalaxyData, ConcurrentDictionary<int, (AstrophysicalSurface Surface, bool ScreenVeins)>> Surfaces =
+            new ConditionalWeakTable<GalaxyData, ConcurrentDictionary<int, (AstrophysicalSurface, bool)>>();
 
-        internal static void Register(PlanetData planet, AstrophysicalSurface surface)
+        internal static void Register(PlanetData planet, AstrophysicalSurface surface, bool screenVeins = false)
         {
             if (surface != null && planet.galaxy != null)
-                Surfaces.GetValue(planet.galaxy, _ => new ConcurrentDictionary<int, AstrophysicalSurface>())
-                    .TryAdd(planet.id, surface);
+                Surfaces.GetOrCreateValue(planet.galaxy).TryAdd(planet.id, (surface, screenVeins));
         }
 
-        internal static bool TryGet(PlanetData planet, out AstrophysicalSurface surface)
+        internal static bool TryGet(PlanetData planet, out AstrophysicalSurface surface, bool forVeinScreening = false)
         {
             // GetUnloadedCopy preserves the galaxy and astro ID even though it
             // deliberately drops all terrain, scale registrations and factory state.
             surface = null;
-            return planet?.galaxy != null && planet.type != EPlanetType.Gas && planet.scale > 1f &&
-                Surfaces.TryGetValue(planet.galaxy, out var bodies) && bodies.TryGetValue(planet.id, out surface);
+            if (planet?.galaxy == null || planet.type == EPlanetType.Gas || !(planet.scale > 1f) ||
+                !Surfaces.TryGetValue(planet.galaxy, out var bodies) || !bodies.TryGetValue(planet.id, out var body) ||
+                forVeinScreening && !body.ScreenVeins) return false;
+            surface = body.Surface;
+            return true;
         }
 
         private static readonly Type[] TerrainAlgorithms =
@@ -121,15 +123,37 @@ namespace TitanWorlds.GameIntegration
         internal static void AfterTerrain(PlanetData ___planet)
         {
             if (!TryGet(___planet, out var surface) || ___planet.data?.heightData == null) return;
-            if (___planet.waterItemId != 0 && ___planet.waterItemId != -2 && ___planet.waterHeight < 0f)
+            if (HasRecessedLiquid(___planet))
             {
                 DampRecessedLiquidHeights(___planet.data.heightData, ___planet.radius, ___planet.waterHeight,
                     ___planet.scale, surface.TerrainLandRelief, surface.TerrainSeabedRelief);
                 return;
             }
-            double anchor = ___planet.waterItemId == 0 ? 20020.0 :
-                (___planet.radius + ___planet.waterHeight / (double)___planet.scale) * 100.0;
+            double anchor = ReliefAnchor(___planet) * 100.0;
             DampHeights(___planet.data.heightData, anchor, surface.TerrainLandRelief, surface.TerrainSeabedRelief);
+        }
+
+        private static bool HasRecessedLiquid(PlanetData planet) =>
+            planet.waterItemId != 0 && planet.waterItemId != -2 && planet.waterHeight < 0f;
+
+        private static double ReliefAnchor(PlanetData planet) =>
+            planet.waterItemId == 0 ? 200.20 : planet.radius + planet.waterHeight / (double)planet.scale;
+
+        internal static float UndampScreeningHeight(float damped, PlanetData planet, AstrophysicalSurface surface)
+        {
+            double radius = planet.radius;
+            double anchor = ReliefAnchor(planet);
+            if (HasRecessedLiquid(planet))
+            {
+                if (damped >= radius) return (float)(radius + (damped - radius) / surface.TerrainLandRelief);
+                if (damped >= anchor) return (float)(radius + (damped - radius) * planet.scale);
+                return (float)(radius + planet.waterHeight + (damped - anchor) / surface.TerrainSeabedRelief);
+            }
+
+            // DampHeights uses one anchor on both sides, including for nonzero
+            // liquid offsets. The forward transform stores rounded centimetres.
+            double delta = damped - anchor;
+            return (float)(anchor + delta / (delta >= 0 ? surface.TerrainLandRelief : surface.TerrainSeabedRelief));
         }
 
         internal static void DampRecessedLiquidHeights(ushort[] heights, double radius, double waterHeight,

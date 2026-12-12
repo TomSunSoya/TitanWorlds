@@ -130,8 +130,9 @@ namespace TitanWorlds.ValidationTests
             MethodInfo tick = typeof(PowerSystem).GetMethod(nameof(PowerSystem.GameTick),
                 new[] { typeof(long), typeof(bool), typeof(bool), typeof(int) });
             MethodInfo native = typeof(PowerGeneratorComponent).GetMethod(nameof(PowerGeneratorComponent.EnergyCap_PV));
-            Check(tick.MetadataToken == 0x06000ed4 && native.MetadataToken == 0x060009cc && tick.GetMethodBody().InitLocals &&
-                tick.Module.ModuleVersionId == new Guid("4da04a9a-1afb-4478-934f-c1a2256c5347"), "Wrong native assembly shape.");
+            AuditedDspBuild.Require(tick.Module);
+            Check(tick.MetadataToken == 0x06000ed4 && native.MetadataToken == 0x060009cc && tick.GetMethodBody().InitLocals,
+                "Wrong native assembly shape.");
             IList original = P5DysonUiTests.OriginalInstructions(tick);
             Type instruction = original[0].GetType();
             FieldInfo operand = instruction.GetField("operand");

@@ -1,8 +1,8 @@
 # Titan Worlds
 
-在《戴森球计划》的新游戏星图中设计星系。1.1.0 支持自选 1×–5× 出生行星。开局前用「条件刷种」寻找合适的世界，进入游戏后在星图按 `Ctrl+F` 打开「天体检索」，定位行星或设为导航目标。星图中的尺寸徽标和多星徽标可帮你认出大型行星与中心多星系统。
+在《戴森球计划》的新游戏星图中设计星系。可自选 1×–5× 出生行星。1.1.1 增加了拖动调权，修复了星图检索、大行星地基和物流船进出港问题。开局前用「条件刷种」寻找合适的世界，进入游戏后在星图按 `Ctrl+F` 打开「天体检索」，定位行星或设为导航目标。星图中的尺寸徽标和多星徽标可帮你认出大型行星与中心多星系统。
 
-Design a galaxy before landing in Dyson Sphere Program. Choose a 1×–5× birth world, then use the Seed Hunter to find a seed with the planets, moons or stellar companions you want. In game, open the starmap and press `Ctrl+F` to focus a planet or set a waypoint. Planet-size badges and gold multi-star badges identify worlds and systems at a glance.
+Design a galaxy before landing in Dyson Sphere Program. Version 1.1.1 adds draggable weights and fixes starmap search, foundations and vessel approaches on large worlds. Choose a 1×–5× birth world, then use the Seed Hunter to find a seed with the planets, moons or stellar companions you want. In game, open the starmap and press `Ctrl+F` to focus a planet or set a waypoint. Planet-size badges and gold multi-star badges identify worlds and systems at a glance.
 
 ## 实机预览 / Screenshots
 
@@ -84,6 +84,10 @@ Install **TitanWorlds** and **xiaoye97-BepInEx 5.4.17** in r2modman, select **St
 
 ### 版本支持策略 / Version Support Policy
 
+[1.1.1 本地验收记录](docs/release/1.1.1-acceptance.md)列出了两版游戏的检查范围。29659 新增的环境伤害选项在中心多星系统尚未验证，建议保持默认关闭。
+
+The [1.1.1 test report](docs/release/1.1.1-acceptance.md) describes coverage on both builds. Leave environmental damage off in central multi-star systems on build 29659 until that combination has been verified.
+
 - **完整验证基线**：Windows 版 DSP **0.10.35.29151**（Steam build **25955035**，Unity `2022.3.62f3c1`）。
 - **大版本系列放行**：同一 DSP **`0.10.*`** / Unity **`2022.*`** 大版本系列内的小版本更新或热修**不会拦截启动或读档**，插件会弹出一次兼容性提示并继续运行；在未验证版本上遇到的任何错误需由玩家自行承担，建议在更新游戏前先备份存档。
 - **大版本更新**：当 DSP 升级至跨大版本（如 `0.11.*` / `1.0.*`）或更换 Unity 主版本，以及关键 Harmony 补丁安装失败时，插件会自动安全禁用以保护存档。
@@ -92,6 +96,8 @@ Install **TitanWorlds** and **xiaoye97-BepInEx 5.4.17** in r2modman, select **St
 
 ## 存档备份与第三方 Mod 兼容 / Saves & Mod Compatibility
 
+- 1.1.1 新建且开启天体物理规则的 `layout-4` 世界会按地形压缩前的高度筛选原油等矿点。旧档沿用原有矿点规则，另存后也不会补矿。新规则写入 `.dsv.twmeta`，请使用 1.1.1 或更新版本读档。
+- New `layout-4` worlds created in 1.1.1 with Astrophysical Rules enabled use the original terrain elevation to select oil and other deposits. Older saves keep their previous rules, including after a resave. Load worlds that use the new rule with 1.1.1 or later.
 - 备份扩展存档时，请将 `.dsv` 与同名 `.dsv.twmeta` 成对备份（若使用依赖 `DSPModSave` 的 Mod，还需一并备份 `.moddsv`）。
 - 若使用 `DSPModSave 1.2.2`，请使用根目录存档槽名，避免子目录槽名因该版本路径行为差异导致无法读回其他 Mod 数据。
 - **单机兼容性**：

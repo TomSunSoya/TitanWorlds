@@ -18,6 +18,7 @@ namespace TitanWorlds.ValidationTests
             RadiusConstantPatchTests.Register(Run);
             CheatEnablerCompatTests.Register(Run);
             MoonOrbitRowTests.Register(Run);
+            Run("validation rejects unknown and cross-paired DSP identities", ReviewAuditedBuilds);
             Run("build identity supports preloader fallback, allows same-major updates with warning, and blocks major mismatches",
                 P5DysonUiTests.WithReferences(ReviewPreloaderBuildIdentity));
             Run("runtime game version checks allow same-major builds with notice and gate major mismatches",
@@ -140,20 +141,41 @@ namespace TitanWorlds.ValidationTests
                 .Contains("旧版中心"), "legacy central Peace restriction was mislabeled");
         }
 
+        private static void ReviewAuditedBuilds()
+        {
+            var baseline = AuditedDspBuild.Baseline;
+            var update = AuditedDspBuild.Build29659;
+            Assert(baseline.Sha256.Equals(GameBuildIdentity.ExpectedAssemblySha256, StringComparison.OrdinalIgnoreCase) &&
+                baseline.Mvid == new Guid(GameBuildIdentity.ExpectedAssemblyMvid), "the product baseline must remain DSP 29151");
+            Throws<InvalidOperationException>(() => AuditedDspBuild.Match(baseline.Sha256, update.Mvid));
+            Throws<InvalidOperationException>(() => AuditedDspBuild.Match(update.Sha256, baseline.Mvid));
+            Throws<InvalidOperationException>(() => AuditedDspBuild.Match(new string('0', 64), update.Mvid));
+            Throws<InvalidOperationException>(() => AuditedDspBuild.Match(update.Sha256, Guid.Empty));
+        }
+
         private static void ReviewPreloaderBuildIdentity()
         {
             string realPath = typeof(GameData).Assembly.Location;
             string realManaged = Path.GetDirectoryName(realPath);
-            string expectedSha = GameBuildIdentity.ExpectedAssemblySha256;
-            string expectedMvid = GameBuildIdentity.ExpectedAssemblyMvid;
+            var build = AuditedDspBuild.Require(typeof(GameData).Module);
+            string expectedSha = build.Sha256;
+            string expectedMvid = build.Mvid.ToString();
             string expectedUnity = GameBuildIdentity.ExpectedUnityVersion;
 
-            // 1. Non-empty valid loadedLocation -> normal disk load with exact match.
+            void CheckAssemblyStatus(BuildIdentity identity)
+            {
+                bool baseline = build == AuditedDspBuild.Baseline;
+                Assert(identity.ExactAssemblyMatched == baseline, "only DSP 29151 should match the release baseline");
+                Assert(baseline ? string.IsNullOrEmpty(identity.CompatibilityWarning) :
+                    identity.CompatibilityWarning?.Contains("SHA-256") == true && identity.CompatibilityWarning.Contains("MVID"),
+                    "DSP 29659 must report both assembly differences, while DSP 29151 needs no warning");
+            }
+
+            // 1. Non-empty valid loadedLocation -> normal disk load.
             BuildIdentity normal = GameBuildIdentity.CheckStatic(
                 expectedUnity, expectedMvid, realPath, realManaged, "5.4.17.0");
             Assert(normal.StaticVerified, "valid disk path must pass static verification");
-            Assert(normal.ExactAssemblyMatched, "exact build must report ExactAssemblyMatched");
-            Assert(string.IsNullOrEmpty(normal.CompatibilityWarning), "exact build must not produce CompatibilityWarning");
+            CheckAssemblyStatus(normal);
             Assert(!normal.AssemblyLoadedFromMemory, "valid disk path must not be marked loaded from memory");
             Assert(!normal.VerifiedPreloaderAssembly, "a normal disk load must not emit the preloader verification notice");
             Assert(string.Equals(normal.AssemblySha256, expectedSha, StringComparison.OrdinalIgnoreCase),
@@ -176,7 +198,7 @@ namespace TitanWorlds.ValidationTests
                 BuildIdentity memoryOk = GameBuildIdentity.CheckStatic(
                     expectedUnity, expectedMvid, emptyLoc, realManaged, "5.4.17.0");
                 Assert(memoryOk.StaticVerified, "empty Location with valid ManagedPath must verify");
-                Assert(memoryOk.ExactAssemblyMatched, "matching preloader fallback must report ExactAssemblyMatched");
+                CheckAssemblyStatus(memoryOk);
                 Assert(memoryOk.AssemblyLoadedFromMemory, "empty Location must mark AssemblyLoadedFromMemory");
                 Assert(memoryOk.VerifiedPreloaderAssembly, "a verified preloader must emit its verification notice");
                 Assert(string.Equals(memoryOk.AssemblySha256, expectedSha, StringComparison.OrdinalIgnoreCase),
@@ -246,18 +268,20 @@ namespace TitanWorlds.ValidationTests
         {
             string realPath = typeof(GameData).Assembly.Location;
             string realManaged = Path.GetDirectoryName(realPath);
-            string expectedMvid = GameBuildIdentity.ExpectedAssemblyMvid;
+            var build = AuditedDspBuild.Require(typeof(GameData).Module);
+            string expectedMvid = build.Mvid.ToString();
             string expectedUnity = GameBuildIdentity.ExpectedUnityVersion;
 
-            // Exact build match -> verified and ExactBuildMatched, no warning.
+            // An exact game version alone cannot clear an assembly mismatch.
             BuildIdentity exact = GameBuildIdentity.CheckStatic(
                 expectedUnity, expectedMvid, realPath, realManaged, "5.4.17.0");
             Assert(GameBuildIdentity.EvaluateRuntimeVersion(exact, 0, 10, 35, 29151, "0.10.35.29151"),
                 "exact game version must pass");
-            Assert(exact.GameVersionVerified && exact.ExactGameVersionMatched && exact.ExactBuildMatched,
-                "exact game version must set ExactGameVersionMatched and ExactBuildMatched");
-            Assert(string.IsNullOrEmpty(exact.CompatibilityWarning),
-                "exact game version must not emit CompatibilityWarning");
+            Assert(exact.GameVersionVerified && exact.ExactGameVersionMatched &&
+                exact.ExactBuildMatched == (build == AuditedDspBuild.Baseline),
+                "only the baseline version and assembly together must set ExactBuildMatched");
+            Assert(string.IsNullOrEmpty(exact.CompatibilityWarning) == (build == AuditedDspBuild.Baseline),
+                "the warning must remain when the assembly differs from the baseline");
 
             // Build == 0 (pending initialization) -> returns false without disabling.
             BuildIdentity pending = GameBuildIdentity.CheckStatic(
@@ -270,6 +294,7 @@ namespace TitanWorlds.ValidationTests
             foreach (var sample in new[]
             {
                 (release: 35, build: 29200, text: "0.10.35.29200"),
+                (release: 35, build: 29659, text: "0.10.35.29659"),
                 (release: 36, build: 30001, text: "0.10.36.30001")
             })
             {

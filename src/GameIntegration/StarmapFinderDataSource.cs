@@ -7,9 +7,10 @@ namespace TitanWorlds.GameIntegration
     internal sealed class StarmapFinderDataSource
     {
         private readonly List<StarData> scanCandidates = new List<StarData>();
+        private readonly List<(PlanetData Planet, bool WithinSixLy)> observationRanges =
+            new List<(PlanetData, bool)>();
         private readonly HashSet<int> veinHashes = new HashSet<int>();
         private long[] veinAmounts = new long[64];
-        private bool[] withinSixLy = Array.Empty<bool>();
         private GalaxyData capturedGalaxy;
         private PlanetData capturedLocalPlanet;
         private StarData capturedLocalStar;
@@ -19,13 +20,14 @@ namespace TitanWorlds.GameIntegration
         internal bool Sandbox { get; private set; }
 
         internal static bool IsPlanetObserved(int level, bool sandbox, bool localPlanet, bool hasFactory,
-            bool localStar, double starDistanceFromPlayer) =>
+            bool localStar, double planetDistanceFromPlayer) =>
             sandbox || level >= 4 || (level >= 1 && (localPlanet || hasFactory)) ||
-            (level >= 2 && localStar) || (level >= 3 && starDistanceFromPlayer < 6 * GalaxyData.LY);
+            (level >= 2 && localStar) || (level >= 3 && planetDistanceFromPlayer < 6 * GalaxyData.LY);
 
         internal IReadOnlyList<StarmapFinderEntry> Capture()
         {
             scanCandidates.Clear();
+            observationRanges.Clear();
             GalaxyData galaxy = GameMain.galaxy;
             capturedGalaxy = galaxy;
             capturedLocalPlanet = GameMain.localPlanet;
@@ -38,20 +40,18 @@ namespace TitanWorlds.GameIntegration
             VectorLF3? playerPosition = GameMain.mainPlayer?.uPosition;
             capturedOrigin = capturedLocalStar?.uPosition ?? playerPosition ??
                 galaxy.StarById(galaxy.birthStarId)?.uPosition ?? VectorLF3.zero;
-            if (withinSixLy.Length != galaxy.stars.Length) withinSixLy = new bool[galaxy.stars.Length];
             var entries = new List<StarmapFinderEntry>(galaxy.starCount * 8);
             foreach (StarData star in galaxy.stars)
             {
                 if (star?.planets == null) continue;
-                double playerDistance = playerPosition.HasValue
-                    ? (star.uPosition - playerPosition.Value).magnitude : double.PositiveInfinity;
-                withinSixLy[star.index] = playerDistance < 6 * GalaxyData.LY;
                 double distanceLy = (star.uPosition - capturedOrigin).magnitude / GalaxyData.LY;
                 bool anchor = VirtualAnchorRuntime.IsAnchor(star);
                 string starName = anchor ? VirtualAnchorPresentation.AnchorName() : star.displayName;
                 string typeName = anchor ? VirtualAnchorPresentation.AnchorType() : star.typeString;
                 string spectrum = star.spectr.ToString();
-                int members = GetMembers(star, out StarData[] memberStars);
+                int members = GetMembers(star, out StarData[] memberStars, out CentralMultiStarSystem central);
+                float luminosity = central?.Contract.TotalLuminosity ?? star.luminosity;
+                float dysonLumino = star.dysonLumino;
                 var features = anchor ? StarmapStarFeatureFlags.None : Classify(star);
                 for (int i = 0; i < members && memberStars != null; i++)
                     features |= Classify(memberStars[i]);
@@ -66,15 +66,19 @@ namespace TitanWorlds.GameIntegration
                 {
                     if (planet == null) continue;
                     bool hasFactory = planet.factory != null;
+                    double planetDistance = playerPosition.HasValue
+                        ? (planet.uPosition - playerPosition.Value).magnitude : double.PositiveInfinity;
+                    if (ObservationLevel == 3 && !Sandbox)
+                        observationRanges.Add((planet, planetDistance < 6 * GalaxyData.LY));
                     bool observed = IsPlanetObserved(ObservationLevel, Sandbox, planet == capturedLocalPlanet,
-                        hasFactory, star == capturedLocalStar, playerDistance);
+                        hasFactory, star == capturedLocalStar, planetDistance);
                     bool scanned = planet.scanned || hasFactory;
                     needsScan |= observed && !scanned;
                     bool gas = planet.type == EPlanetType.Gas;
                     entries.Add(new StarmapFinderEntry
                     {
                         StarId = star.id, StarIndex = star.index, StarName = starName, StarTypeName = typeName,
-                        StarSpectrum = spectrum, StarLuminosity = star.luminosity, StarDysonLumino = star.dysonLumino,
+                        StarSpectrum = spectrum, StarLuminosity = luminosity, StarDysonLumino = dysonLumino,
                         StarDistanceLy = distanceLy, StarMemberCount = members, StarFeatures = features,
                         IsVirtualAnchor = anchor, PlanetId = planet.id, PlanetName = planet.displayName,
                         IsGas = gas, IsIceGiant = gas && IsIceGiant(planet.gasItems),
@@ -107,9 +111,9 @@ namespace TitanWorlds.GameIntegration
             if (capturedLocalStar == null && (playerPosition.Value - capturedOrigin).magnitude >= 0.05 * GalaxyData.LY)
                 return true;
             if (Sandbox || ObservationLevel != 3) return false;
-            foreach (StarData star in capturedGalaxy.stars)
-                if (star?.planets != null && ((star.uPosition - playerPosition.Value).magnitude < 6 * GalaxyData.LY)
-                    != withinSixLy[star.index]) return true;
+            foreach (var (planet, wasWithinSixLy) in observationRanges)
+                if (((planet.uPosition - playerPosition.Value).magnitude < 6 * GalaxyData.LY) != wasWithinSixLy)
+                    return true;
             return false;
         }
 
@@ -120,9 +124,11 @@ namespace TitanWorlds.GameIntegration
                 if (star.galaxy == GameMain.galaxy) PlanetModelingManager.RequestScanStar(star);
         }
 
-        internal static int GetMembers(StarData star, out StarData[] members)
+        internal static int GetMembers(StarData star, out StarData[] members) => GetMembers(star, out members, out _);
+
+        private static int GetMembers(StarData star, out StarData[] members, out CentralMultiStarSystem central)
         {
-            if (CentralMultiStarRuntime.TryGet(star, out CentralMultiStarSystem central))
+            if (CentralMultiStarRuntime.TryGet(star, out central))
             {
                 members = central.VisualMembers;
                 return members.Length;

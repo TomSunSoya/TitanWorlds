@@ -8,6 +8,7 @@ int passed = 0;
 P4PairingTests.Register(Run);
 P4ModelTests.Register(Run);
 StarmapFinderTests.Register(Run);
+Run("portable finder falls back to stellar luminosity for missing or nonpositive Dyson values", LuminosityFallback);
 Run("portable layout-4 round-trips all birth sizes and generator stamps", BirthSizes);
 Run("portable layout-4 enforces strict versioned birth size fields", BirthSizeFields);
 Console.WriteLine($"{passed} portable regression tests passed.");
@@ -17,6 +18,19 @@ void Run(string name, Action test)
     test();
     Console.WriteLine($"PASS {name}");
     passed++;
+}
+
+void LuminosityFallback()
+{
+    var entries = new[]
+    {
+        new StarmapFinderEntry { PlanetId = 1, StarLuminosity = 2 },
+        new StarmapFinderEntry { PlanetId = 2, StarLuminosity = 3, StarDysonLumino = -1 },
+        new StarmapFinderEntry { PlanetId = 3, StarLuminosity = 4, StarDysonLumino = 1 }
+    };
+    var result = StarmapFinderEngine.FilterAndSort(entries, new StarmapFinderQuery { Sort = StarmapSortMode.LuminosityDesc });
+    if (result.Matches[0].PlanetId != 2 || result.Matches[1].PlanetId != 1 || result.Matches[2].PlanetId != 3)
+        throw new InvalidOperationException("Unexpected luminosity order for mixed current and fallback entries.");
 }
 
 void BirthSizes()

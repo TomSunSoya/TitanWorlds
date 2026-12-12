@@ -13,6 +13,7 @@ namespace TitanWorlds.ValidationTests
     {
         internal static void Register(Action<string, Action> run)
         {
+            VeinScreeningTests.Register(run);
             run("astrophysical relief preserves the side of fractional lava and swamp shorelines",
                 P5DysonUiTests.WithReferences(ShorelineDamping));
             run("astrophysical terrain binds only native noise samples across all fifteen algorithms",

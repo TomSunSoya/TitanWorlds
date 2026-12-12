@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using TitanWorlds.Models;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace TitanWorlds.UI
@@ -357,7 +358,7 @@ namespace TitanWorlds.UI
             EnsureSkinAvailable();
             if (committedWeight == null) throw new ArgumentNullException(nameof(committedWeight));
             RectTransform row = null;
-            var cells = new WeightCell[choiceCount];
+            var cells = new WeightBarHandle[choiceCount];
             inputs = new SetupInputField[cells.Length];
             for (int index = 0; index < cells.Length; index++)
             {
@@ -367,11 +368,11 @@ namespace TitanWorlds.UI
                     var layout = row.GetComponent<HorizontalLayoutGroup>();
                     layout.spacing = 4;
                     layout.childForceExpandWidth = true;
-                    Size(row, 128);
+                    Size(row, 120);
                 }
                 int choice = firstChoice + index;
                 string header = label?.Invoke(choice) ?? (choice * 0.5).ToString("0.#", CultureInfo.InvariantCulture) + "×";
-                WeightCell cell = MakeWeightCell(row, header, committedWeight(choice), text?.Invoke(choice), value =>
+                WeightBarHandle cell = MakeWeightCell(row, header, committedWeight(choice), text?.Invoke(choice), value =>
                 {
                     onChanged?.Invoke(choice, value);
                     Refresh();
@@ -379,7 +380,7 @@ namespace TitanWorlds.UI
                 {
                     onEndEdit?.Invoke(choice, value);
                     Refresh();
-                });
+                }, Refresh);
                 cells[index] = cell;
                 inputs[index] = cell.Input;
             }
@@ -388,12 +389,16 @@ namespace TitanWorlds.UI
             void Refresh()
             {
                 int peak = 1;
+                int heldPeak = 0;
                 for (int i = 0; i < cells.Length; i++)
                 {
-                    cells[i].Weight = Mathf.Clamp(committedWeight(firstChoice + i), 0, MaxWeight);
-                    peak = Math.Max(peak, cells[i].Weight);
+                    WeightBarHandle cell = cells[i];
+                    cell.CommittedWeight = Mathf.Clamp(committedWeight(firstChoice + i), 0, MaxWeight);
+                    peak = Math.Max(peak, cell.CommittedWeight);
+                    heldPeak = Math.Max(heldPeak, cell.HeldPeak);
                 }
-                foreach (WeightCell cell in cells) cell.UpdateBar(peak);
+                int displayPeak = heldPeak > 0 ? heldPeak : peak;
+                foreach (WeightBarHandle cell in cells) cell.UpdateBar(displayPeak, peak);
             }
         }
 
@@ -542,7 +547,7 @@ namespace TitanWorlds.UI
         private Text ButtonLabel(Transform parent, string text, Color ink) =>
             FitLabel(Label(parent, text, 16, ink), 16, TextAnchor.MiddleCenter);
 
-        private Text SizedLabel(Transform parent, string text, int fontSize, Color ink, float height, TextAnchor alignment)
+        internal Text SizedLabel(Transform parent, string text, int fontSize, Color ink, float height, TextAnchor alignment)
         {
             Text caption = FitLabel(Label(parent, text, fontSize, ink), fontSize, alignment);
             Size(caption.rectTransform, height);
@@ -626,69 +631,34 @@ namespace TitanWorlds.UI
             rect.offsetMax = new Vector2(-inset, height / 2);
         }
 
-        private WeightCell MakeWeightCell(Transform parent, string label, int weight, string text,
-            Action<string> changed, Action<string> ended)
+        private WeightBarHandle MakeWeightCell(Transform parent, string label, int weight, string text,
+            Action<string> changed, Action<string> ended, Action refresh)
         {
             weight = Mathf.Clamp(weight, 0, MaxWeight);
             RectTransform column = Column(parent, "Weight " + label, 3);
             var size = column.gameObject.AddComponent<LayoutElement>();
-            size.minWidth = size.preferredWidth = 58;
+            size.minWidth = 48;
+            size.preferredWidth = 58;
             size.flexibleWidth = 1;
             SizedLabel(column, label, 14, DspTheme.Muted, 16, TextAnchor.MiddleCenter);
             RectTransform track = Node(column, "Weight track");
-            Size(track, 42);
-            Frame(track, DspTheme.WindowFill, DspTheme.CardBorder);
+            Size(track, WeightBarHandle.TrackHeight);
+            Frame(track, DspTheme.WindowFill, DspTheme.CardBorder).raycastTarget = true;
             RectTransform interior = Node(track, "Track inset");
-            Fill(interior, 2, 2, 2, 2);
+            Fill(interior, 2, 0, 2, 0);
             Image level = Decoration(interior, "Weight level", DspTheme.Cyan);
+            Fill(level.rectTransform);
+            RectTransform cap = Decoration(interior, "Weight cap", DspTheme.Ink).rectTransform;
+            Fill(cap);
+            Image rim = track.GetComponent<SetupControlSkinUse>().Rim;
+            rim.transform.SetAsLastSibling();
 
             SetupInputField field = CreateInput(column, text ?? weight.ToString(CultureInfo.InvariantCulture), "", 12,
                 changed, ended, compact: true);
-            var cell = new WeightCell(field, level, weight);
             Size((RectTransform)field.transform, 28);
-            RectTransform steps = Row(column);
-            var layout = steps.GetComponent<HorizontalLayoutGroup>();
-            layout.spacing = 2;
-            layout.childForceExpandWidth = true;
-            Size(steps, 28);
-            StyledButton(steps, "−", () => Step(-1), 28, 28);
-            StyledButton(steps, "+", () => Step(1), 28, 28);
-            return cell;
-
-            void Step(int direction)
-            {
-                int basis = TryWeight(field.text, out int parsed) ? parsed : cell.Weight;
-                int next = Mathf.Clamp(basis + direction, 0, MaxWeight);
-                if (next != basis || !TryWeight(field.text, out _))
-                    field.text = next.ToString(CultureInfo.InvariantCulture);
-            }
-        }
-
-        private static bool TryWeight(string text, out int parsed) =>
-            int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out parsed) && parsed >= 0 && parsed <= MaxWeight;
-
-        private sealed class WeightCell
-        {
-            internal readonly SetupInputField Input;
-            private readonly Image _level;
-            internal int Weight;
-
-            internal WeightCell(SetupInputField input, Image level, int weight)
-            {
-                Input = input;
-                _level = level;
-                Weight = weight;
-            }
-
-            internal void UpdateBar(int peak)
-            {
-                RectTransform fill = _level.rectTransform;
-                fill.anchorMin = Vector2.zero;
-                fill.anchorMax = new Vector2(1, (float)Weight / peak);
-                fill.offsetMin = Vector2.zero;
-                fill.offsetMax = new Vector2(0, Weight == 0 ? 2 : 0);
-                _level.color = Weight == 0 ? DspTheme.CardBorder : DspTheme.Cyan;
-            }
+            var handle = track.gameObject.AddComponent<WeightBarHandle>();
+            handle.Configure(field, level, cap, rim, refresh, ended);
+            return handle;
         }
 
         private static Image Decoration(Transform parent, string name, Color color, bool ignoreLayout = false)
@@ -789,6 +759,121 @@ namespace TitanWorlds.UI
             bar.handleRect = handle;
             bar.direction = Scrollbar.Direction.BottomToTop;
             return bar;
+        }
+    }
+
+    internal sealed class WeightBarHandle : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler,
+        IPointerEnterHandler, IPointerExitHandler
+    {
+        internal const float TrackHeight = 70f;
+        internal SetupInputField Input { get; private set; }
+        internal int CommittedWeight { get; set; }
+        internal int HeldPeak => _pointerId.HasValue ? Math.Max(_dragPeak, _draggedWeight) : 0;
+        private RectTransform _track;
+        private Image _level;
+        private RectTransform _cap;
+        private Image _rim;
+        private Action _refresh;
+        private Action<string> _ended;
+        private int _groupPeak = 1;
+        private int _dragPeak;
+        private int _draggedWeight;
+        private int? _pointerId;
+        private bool _hovered;
+
+        internal void Configure(SetupInputField input, Image level, RectTransform cap, Image rim,
+            Action refresh, Action<string> ended)
+        {
+            Input = input;
+            _track = (RectTransform)transform;
+            _level = level;
+            _cap = cap;
+            _rim = rim;
+            _refresh = refresh;
+            _ended = ended;
+        }
+
+        internal static int ComputeDraggedWeight(float localY, float trackHeight, int dragPeak, int maxWeight)
+        {
+            if (localY <= 0f || trackHeight <= 0f) return 0;
+            float weight = localY <= trackHeight
+                ? (localY / trackHeight) * dragPeak
+                : dragPeak + (localY - trackHeight) * Math.Max(0.25f, dragPeak / Math.Max(1f, trackHeight));
+            return (int)Math.Round(Math.Min(maxWeight, Math.Max(0f, weight)));
+        }
+
+        internal void UpdateBar(int displayPeak, int groupPeak)
+        {
+            _groupPeak = groupPeak;
+            int weight = _pointerId.HasValue ? _draggedWeight : CommittedWeight;
+            float fraction = Mathf.Clamp01((float)weight / displayPeak);
+            _level.rectTransform.anchorMax = new Vector2(1, fraction);
+            _level.rectTransform.offsetMax = new Vector2(0, weight == 0 ? 2 : 0);
+            _level.color = weight == 0 ? DspTheme.CardBorder : DspTheme.Cyan;
+            _cap.anchorMin = new Vector2(0, Math.Max(0f, fraction - 2f / TrackHeight));
+            _cap.anchorMax = new Vector2(1, fraction);
+        }
+
+        public void OnPointerDown(PointerEventData eventData)
+        {
+            if (eventData.button != PointerEventData.InputButton.Left || _pointerId.HasValue) return;
+            _pointerId = eventData.pointerId;
+            _dragPeak = Math.Max(1, _groupPeak);
+            _draggedWeight = CommittedWeight;
+            eventData.useDragThreshold = false;
+            UpdateBorder();
+            ApplyPointer(eventData);
+        }
+
+        public void OnDrag(PointerEventData eventData)
+        {
+            if (_pointerId == eventData.pointerId) ApplyPointer(eventData);
+        }
+
+        public void OnPointerUp(PointerEventData eventData)
+        {
+            if (_pointerId != eventData.pointerId) return;
+            ApplyPointer(eventData);
+            _pointerId = null;
+            UpdateBorder();
+            _ended(Input.text); // Shares the numeric field's end-edit callback and group refresh.
+        }
+
+        private void ApplyPointer(PointerEventData eventData)
+        {
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(_track, eventData.position,
+                eventData.pressEventCamera, out Vector2 local)) return;
+            Rect rect = _track.rect;
+            int next = ComputeDraggedWeight(local.y - rect.yMin, rect.height, _dragPeak, WeightedCount.MaximumWeight);
+            int previous = _draggedWeight;
+            _draggedWeight = next;
+            if (!int.TryParse(Input.text, NumberStyles.None, CultureInfo.InvariantCulture, out int parsed) || next != parsed)
+                Input.text = next.ToString(CultureInfo.InvariantCulture);
+            else if (previous != next)
+                _refresh(); // A pending value can match the field while differing from the committed bar.
+        }
+
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            _hovered = true;
+            UpdateBorder();
+        }
+
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            _hovered = false;
+            UpdateBorder();
+        }
+
+        private void UpdateBorder() => _rim.color = _hovered || _pointerId.HasValue ? DspTheme.ActiveBorder : DspTheme.CardBorder;
+
+        private void OnDisable()
+        {
+            _hovered = false;
+            bool interrupted = _pointerId.HasValue;
+            _pointerId = null;
+            if (_rim != null) UpdateBorder();
+            if (interrupted) _refresh();
         }
     }
 

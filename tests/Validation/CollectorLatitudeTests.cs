@@ -22,8 +22,7 @@ namespace TitanWorlds.ValidationTests
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void ExactEquatorReads()
         {
-            Check(typeof(BuildTool_Click).Module.ModuleVersionId == new Guid("4da04a9a-1afb-4478-934f-c1a2256c5347"),
-                "The original assembly is not the verified build.");
+            AuditedDspBuild.Require(typeof(BuildTool_Click).Module);
             foreach (Type tool in new[] { typeof(BuildTool_Click), typeof(BuildTool_BlueprintPaste) })
             {
                 MethodInfo method = Method(tool);

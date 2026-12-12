@@ -539,8 +539,7 @@ namespace TitanWorlds.ValidationTests
         {
             const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly;
             Type physics = typeof(CentralStarPhysics), map = typeof(CentralStarmapMembers);
-            Check(typeof(PlayerMove_Sail).Module.ModuleVersionId == new Guid("4da04a9a-1afb-4478-934f-c1a2256c5347"),
-                "The original assembly is not the verified build.");
+            var build = AuditedDspBuild.Require(typeof(PlayerMove_Sail).Module);
 
             // ApplyGravity: three instructions after the star term multiply.
             MethodInfo gravity = typeof(PlayerController).GetMethod("ApplyGravity", all);
@@ -552,10 +551,15 @@ namespace TitanWorlds.ValidationTests
                 IsCall(g1[starTerm + 3], physics, "StarGravity") && g1.Skip(starTerm + 4).SequenceEqual(g0.Skip(starTerm + 1)),
                 "gravity feeds only the native star term through the member sum");
 
-            // PlayerMove_Sail.GameTick: frame (4), orbit (2), pose (2) and one hard-limit call.
+            // DSP 29659 has separate stellar limits for compact and ordinary stars.
             MethodInfo sailTick = typeof(PlayerMove_Sail).GetMethod(nameof(PlayerMove_Sail.GameTick), all);
             var s0 = Instructions(sailTick);
             var s1 = Instructions(sailTick, physics, "UseMemberSail");
+            int starLimits = build == AuditedDspBuild.Baseline ? 1 : 2;
+            bool StarLimit(int i) => i >= 20 && IsCall(s0[i], typeof(PlayerMove_Sail), nameof(PlayerMove_Sail.SoftLimit)) &&
+                s0[i - 20].Op == OpCodes.Ldarg_0 && Equals(s0[i - 18].Operand, typeof(StarData).GetField(nameof(StarData.uPosition))) &&
+                s0[i - 16].Operand is MethodInfo first && first.Name == "get_viewRadius" && Equals(s0[i - 15].Operand, 10f) &&
+                Equals(s0[i - 11].Operand, first) && Equals(s0[i - 10].Operand, 80f);
             string[] expectedCalls = { "SailFrame", "SailAssist", "SailPose" };
             int callCursor = 0;
             Diff(s0, s1,
@@ -564,11 +568,11 @@ namespace TitanWorlds.ValidationTests
                     if (IsCall(s1[j], physics, expectedCalls[Math.Min(callCursor, 2)])) { callCursor++; return true; }
                     return s1[j].Op == OpCodes.Ldarg_0 || s1[j].Op == OpCodes.Dup || s1[j].Op == OpCodes.Stloc_S;
                 },
-                (i, j) => s0[i].Operand is MethodInfo m && m.Name == nameof(PlayerMove_Sail.SoftLimit) && IsCall(s1[j], physics, "StarSoftLimit"),
-                8, 1);
+                (i, j) => StarLimit(i) && IsCall(s1[j], physics, "StarSoftLimit"),
+                8, starLimits);
             Check(callCursor == 3, "frame, orbit and pose hooks are inserted in native order");
             int softLimits = s0.Count(c => c.Operand is MethodInfo m && m.Name == nameof(PlayerMove_Sail.SoftLimit));
-            Check(softLimits == 3 && s1.Count(c => c.Operand is MethodInfo m && m.Name == nameof(PlayerMove_Sail.SoftLimit)) == 2,
+            Check(softLimits == starLimits + 2 && s1.Count(c => c.Operand is MethodInfo m && m.Name == nameof(PlayerMove_Sail.SoftLimit)) == 2,
                 "planet hard limits keep the native call");
             int frame = Array.FindIndex(s1, c => IsCall(c, physics, "SailFrame"));
             Check(s1[frame - 2].Op == OpCodes.Ldloc_S && s1[frame + 2].Op == OpCodes.Stloc_S &&
@@ -615,39 +619,31 @@ namespace TitanWorlds.ValidationTests
                 Diff(m0, m1, (i, j) => IsCall(m1[j], map, "MapHit") && m0[i - 1].Operand is MethodInfo get && get.Name == "get_gameObject", (i, j) => false, 1, 0);
             }
 
-            // DSP 0.10.35.29642 emits two star hard-limit calls (each preceded by two viewRadius reads)
-            // alongside the two planet hard-limit calls. Verify UseMemberSail replaces both star limits
-            // while keeping both planet limits intact.
-            IList twoStarLimits = P5DysonUiTests.OriginalInstructions(sailTick);
-            Type ciType = twoStarLimits[0].GetType();
+            // Exercise the other supported shape by adding or removing one complete stellar call.
+            IList alternate = P5DysonUiTests.OriginalInstructions(sailTick);
+            Type ciType = alternate[0].GetType();
             FieldInfo ciOp = ciType.GetField("opcode"), ciVal = ciType.GetField("operand");
             ConstructorInfo ciCtor = ciType.GetConstructor(new[] { typeof(OpCode), typeof(object) });
-            // In 29151, the middle SoftLimit (index 1 of 3) is the star limit; find the one preceded by 2 viewRadius reads.
-            int starLimitIndex = -1;
-            for (int i = 0; i < twoStarLimits.Count; i++)
+            int starLimitIndex = Enumerable.Range(0, s0.Length).First(StarLimit);
+            for (int offset = 0; offset <= 20; offset++)
             {
-                if (!(ciVal.GetValue(twoStarLimits[i]) is MethodInfo m) || m.Name != nameof(PlayerMove_Sail.SoftLimit)) continue;
-                int vr = 0;
-                for (int k = Math.Max(0, i - 24); k < i; k++)
-                    if (ciVal.GetValue(twoStarLimits[k]) is MethodInfo g && g.Name == "get_viewRadius") vr++;
-                if (vr == 2) { starLimitIndex = i; break; }
-            }
-            Check(starLimitIndex >= 20, "expected native star SoftLimit site for two-star-limit fixture");
-            for (int offset = 0; offset < 20; offset++)
-            {
-                object src = twoStarLimits[starLimitIndex - 19 + offset];
-                object clone = ciCtor.Invoke(new[] { ciOp.GetValue(src), ciVal.GetValue(src) });
-                twoStarLimits.Insert(starLimitIndex + 1 + offset, clone);
+                if (starLimits == 2) alternate.RemoveAt(starLimitIndex - 20);
+                else
+                {
+                    object src = alternate[starLimitIndex - 20 + offset];
+                    object clone = ciCtor.Invoke(new[] { ciOp.GetValue(src), ciVal.GetValue(src) });
+                    alternate.Insert(starLimitIndex + 1 + offset, clone);
+                }
             }
             var s2 = ((IEnumerable)physics.GetMethod("UseMemberSail", BindingFlags.Static | BindingFlags.NonPublic)
-                .Invoke(null, new object[] { twoStarLimits }))
+                .Invoke(null, new object[] { alternate }))
                 .Cast<object>()
                 .Select(c => ((OpCode)ciOp.GetValue(c), ciVal.GetValue(c)))
                 .ToArray();
-            Check(s2.Count(c => IsCall(c, physics, "StarSoftLimit")) == 2,
-                "two-star-limit shape must replace both star hard limits");
+            Check(s2.Count(c => IsCall(c, physics, "StarSoftLimit")) == (starLimits == 1 ? 2 : 1),
+                "alternate shape must replace every stellar hard limit");
             Check(s2.Count(c => c.Item2 is MethodInfo m && m.Name == nameof(PlayerMove_Sail.SoftLimit)) == 2,
-                "two-star-limit shape must retain both planet hard limits");
+                "alternate shape must retain both planet hard limits");
 
             // A changed native shape is refused rather than patched elsewhere.
             IList changed = P5DysonUiTests.OriginalInstructions(sailTick);

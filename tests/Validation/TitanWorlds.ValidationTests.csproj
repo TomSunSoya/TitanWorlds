@@ -37,9 +37,10 @@
   <ItemGroup>
     <RuntimeHostConfigurationOption Include="TitanWorlds.Validation.ManagedDirectory" Value="$([MSBuild]::NormalizePath('$(GameCopy)', 'DSPGAME_Data', 'Managed'))" />
     <RuntimeHostConfigurationOption Include="TitanWorlds.Validation.BepInExCore" Value="$([MSBuild]::NormalizePath('$(BepInExCore)'))" />
-    <ReleaseCompatSource Include="CheatEnablerCompatTests.cs;CompatInstructionStream.cs;..\Integration\ReleasePluginCompatibility.cs;..\Integration\UxAssistStationTipQuitChecks.cs" />
+    <ReleaseCompatSource Include="CheatEnablerCompatTests.cs;CompatInstructionStream.cs;ScaledPlanetHeightmapTests.cs;..\Integration\ReleasePluginCompatibility.cs;..\Integration\UxAssistStationTipQuitChecks.cs" />
     <ReleaseCompatReference Include="$(GameCopy)\DSPGAME_Data\Managed\mscorlib.dll;$(GameCopy)\DSPGAME_Data\Managed\netstandard.dll;$(GameCopy)\DSPGAME_Data\Managed\System.dll;$(GameCopy)\DSPGAME_Data\Managed\System.Core.dll" />
     <ReleaseCompatReference Include="$(GameCopy)\DSPGAME_Data\Managed\Assembly-CSharp.dll;$(GameCopy)\DSPGAME_Data\Managed\UnityEngine.CoreModule.dll;$(BepInExCore)\0Harmony.dll;$(TitanWorldsCandidateDll)" />
+    <ReleaseCompatReference Include="$(BepInExCore)\Mono.Cecil.dll;$(BepInExCore)\MonoMod.Utils.dll" />
   </ItemGroup>
   <!-- Keep the friend assembly name and use DSP's framework references for the separate CLR process. -->
   <Target Name="BuildReleaseCompatHost" AfterTargets="Build"

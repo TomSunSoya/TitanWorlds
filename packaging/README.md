@@ -4,6 +4,10 @@
 
 Design your galaxy, choose a 1×–5× birth world, and hunt for a seed before landing. After landing, find planets and set waypoints from the starmap. Master supports central binaries, triples and quadruples. Dark Fog follows the new-game difficulty settings.
 
+**1.1.1**  可直接拖动条形图调整权重。修复星图资源检索、放大行星上的地基铺设和近月物流船进出港。
+
+Drag bars to adjust weights. This update also fixes resource searches on the starmap, foundation placement on enlarged planets and vessel departures and arrivals near moons.
+
 ## 实机预览 / Screenshots
 
 在浏览器中操作分栏式星系设置面板，试用行星徽标工作台。 Try the split-pane galaxy setup UI and planet badge workbench in your browser. [交互预览 / Interactive preview](https://tomsunsoya.github.io/TitanWorlds/)
@@ -60,11 +64,11 @@ On the new-game star map, open **Titan Worlds** and choose a preset. Birth world
 ## 存档与兼容 / Saves & compatibility
 
 - 升级前请成对备份同次保存的 `.dsv` 和 `.dsv.twmeta`。使用依赖 DSPModSave 的模组时，也须保存同次写入的 `.moddsv`。保留原主题包与加载顺序，先用存档副本试读。DSPModSave 1.2.2 建议用根目录存档名。CompressSave 解压所得的副本与原副档哈希不匹配。
-- 旧自然布局（`layout-1` 至 `layout-3`，含 1.0.0–1.0.1 存档）按原规则生成。新布局的出生尺寸仅在开局时设置。
+- 1.1.1 新建且开启天体物理规则的 `layout-4` 世界会按地形压缩前的高度筛选原油等矿点。旧档沿用原有矿点规则，另存后也不会补矿。新规则写入 `.dsv.twmeta`，请使用 1.1.1 或更新版本读档。出生尺寸仅在开局时设置。
 - 若日志出现 `TW_PLUGIN_DISABLED`，请先恢复受支持的游戏、插件和主题包，再打开扩展档。修改资源倍率等开局参数会阻止覆盖存档。1.0.0 会对齐旧传送带，回退早期开发版须恢复升级前备份。载入旧宽距多星档需要和平模式和 `EnableMovingStarSystems=true`。早期 `gen-1` 岩质主行星半径非 200 米的存档需要原版本插件。
 - 支持单机。已适配 CommonAPI 1.6.7、LDBTool 3.0.2、DSPModSave 1.2.2、BlueprintTweaks、LogisticsBotsTweaks 1.1.0、CheatEnabler 2.4.8 和 UXAssist 1.6.4。用 UXAssist 读扩展和平档时，请关闭「和平存档转战斗」。放大岩星上放矿机请用手动或蓝图。其他星系生成器不兼容，Nebula 联机尚未验证。
 
-Back up each `.dsv` with its matching `.dsv.twmeta` and, for DSPModSave mods, the matching `.moddsv`. Keep your theme packs and their load order. Test an upgrade on a copy, save under a new name, quit, then reload. Use root-level slot names with DSPModSave 1.2.2. A CompressSave-decompressed copy has a different hash from its original sidecar. Earlier natural layouts, including 1.0.0–1.0.1 saves, replay their original rules.
+Back up each `.dsv` with its matching `.dsv.twmeta` and, for DSPModSave mods, the matching `.moddsv`. Keep your theme packs and their load order. Test an upgrade on a copy, save under a new name, quit, then reload. Use root-level slot names with DSPModSave 1.2.2. A CompressSave-decompressed copy has a different hash from its original sidecar. New `layout-4` worlds created in 1.1.1 with Astrophysical Rules enabled use the original terrain elevation to select oil and other deposits. Older saves keep their previous rules, including after a resave. Load worlds that use the new rule with 1.1.1 or later.
 
 If the log reports `TW_PLUGIN_DISABLED`, restore the supported game, plugin and theme set before opening an expanded save. Changing creation-time settings such as resource multiplier blocks overwriting the slot. Older wide-orbit saves need peaceful mode and `EnableMovingStarSystems=true`.
 

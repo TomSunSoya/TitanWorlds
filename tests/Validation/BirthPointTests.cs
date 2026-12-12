@@ -200,7 +200,8 @@ namespace TitanWorlds.ValidationTests
             return new Pose(new Vector3((float)Math.Cos(orbit), 0f, (float)Math.Sin(orbit)), Quaternion.identity);
         }
 
-        private static float WorldHeight(PlanetRawData data, Vector3 position) => ((MediterraneanMesh)data).Sample(position);
+        private static float WorldHeight(PlanetRawData data, Vector3 position) => data is MediterraneanMesh partial
+            ? partial.Sample(position) : data.QueryHeight(position) * GeometryCompatibilityPatches.ScaleOf(data);
 
         private static Vector3 Slerp(Vector3 from, Vector3 to, float t)
         {
@@ -211,35 +212,14 @@ namespace TitanWorlds.ValidationTests
         }
 
         private static T Compile<T>(MethodInfo method, Func<IList, ILGenerator, MethodInfo, IList> transform = null)
-            where T : Delegate
+            where T : Delegate => CompatInstructionStream.Compile<T>(method, transform, BindUnityCall);
+
+        internal static MethodInfo BindUnityCall(MethodInfo call)
         {
-            var copy = new DynamicMethod(method.Name + "BirthValidation", method.ReturnType,
-                typeof(T).GetMethod("Invoke").GetParameters().Select(p => p.ParameterType).ToArray(), typeof(BirthPointTests), true);
-            ILGenerator il = copy.GetILGenerator();
-            foreach (var local in method.GetMethodBody().LocalVariables) il.DeclareLocal(local.LocalType, local.IsPinned);
-            IList code = CompatInstructionStream.Read(method);
-            if (transform != null) code = transform(code, il, method);
-            var labels = code.Cast<object>().SelectMany(i => CompatInstructionStream.Labels(i).Cast<Label>())
-                .ToDictionary(l => l, l => il.DefineLabel());
-            FieldInfo opField = code[0].GetType().GetField("opcode"), argField = code[0].GetType().GetField("operand");
-            foreach (object instruction in code)
-            {
-                foreach (Label label in CompatInstructionStream.Labels(instruction)) il.MarkLabel(labels[label]);
-                OpCode op = (OpCode)opField.GetValue(instruction);
-                object arg = argField.GetValue(instruction);
-                if (arg is MethodInfo call)
-                {
-                    string shim = call.DeclaringType == typeof(Vector3) && call.Name == nameof(Vector3.Slerp) ? nameof(Slerp) :
-                        call.DeclaringType == typeof(PlanetData) && call.Name == nameof(PlanetData.PredictPose) ? nameof(PoseAt) :
-                        call.DeclaringType == typeof(PlanetRawData) && call.Name == nameof(PlanetRawData.QueryHeight) ? nameof(WorldHeight) : null;
-                    il.Emit(shim == null ? op : OpCodes.Call, shim == null ? call : typeof(BirthPointTests).GetMethod(shim, Static));
-                }
-                else if (arg is Label label) il.Emit(op, labels[label]);
-                else if (arg is Label[] targets) il.Emit(op, targets.Select(l => labels[l]).ToArray());
-                else if (arg == null) il.Emit(op);
-                else il.Emit(op, (dynamic)arg);
-            }
-            return (T)copy.CreateDelegate(typeof(T));
+            string shim = call.DeclaringType == typeof(Vector3) && call.Name == nameof(Vector3.Slerp) ? nameof(Slerp) :
+                call.DeclaringType == typeof(PlanetData) && call.Name == nameof(PlanetData.PredictPose) ? nameof(PoseAt) :
+                call.DeclaringType == typeof(PlanetRawData) && call.Name == nameof(PlanetRawData.QueryHeight) ? nameof(WorldHeight) : null;
+            return shim == null ? null : typeof(BirthPointTests).GetMethod(shim, Static);
         }
 
         private static void Check(bool result, string message)

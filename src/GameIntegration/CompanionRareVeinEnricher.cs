@@ -303,7 +303,8 @@ namespace TitanWorlds.GameIntegration
             float height = ReadWorldHeight(planet, direction);
             if (!IsDryHeight(planet, height)) return false;
             if ((type == EVeinType.Silicium || type == EVeinType.Titanium) &&
-                !AreaVeinClusters.LegalCenter(planet.algoId, type, planet.algoId == 7 ? height : height / planet.scale,
+                !AreaVeinClusters.LegalCenter(planet.algoId, type, planet.algoId == 7 ? height :
+                    GeometryCompatibilityPatches.ScreeningVeinHeight(height / planet.scale, planet),
                     planet.radius, planet.scale)) return false;
             float minimum = clearance * clearance;
             foreach (Vector3 node in occupied)

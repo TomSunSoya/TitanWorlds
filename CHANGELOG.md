@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.1.1 (2026-12-12)
+
+### 中文
+
+- 宇宙探索 3 级时，天体检索按每颗行星与玩家的距离判断 6 光年资源观测范围，与原版行星详情一致。
+- 天体检索打开时，重命名行星或恒星会在下一帧更新结果，并保留当前搜索词和筛选条件。
+- 光度排序采用恒星详情显示的数值，中心多星系统计入所有成员的光度。
+- 设置界面的圆形标记、按钮斜角，以及行星详情和星图中的徽标采用 4 倍采样抗锯齿，高分辨率下的轮廓更平滑。
+- 天体数量和尺寸权重可直接上下拖动条形图调整，也可在条形图下方输入精确数值。
+- 修复 4.5× 和 5× 行星的小地图和星图球体上出现的白色圆斑。首次生成、着陆和铺设地基时，高度图相机的裁剪范围均覆盖山峰及抬高的地基。
+- 放大行星上，Shift 拖动地基线会避开黑雾基地，并正确填平基地坑。10×10 笔刷擦过保护圈边缘时也会逐格检查。小笔刷和蓝图地基压平覆盖格子，蓝图不会因压平周边地形而误埋相邻格子的矿。
+- 1.1.1 新建且开启天体物理规则的 `layout-4` 世界会按地形压缩前的高度筛选原油等矿点。旧档沿用原有矿点规则，另存后也不会补矿。新规则写入 `.dsv.twmeta`，请使用 1.1.1 或更新版本读档。
+- 在 `layout-4` 世界，星际物流船避让移动的大型行星，绕过地平线前往背面停靠点。从近月离港时会先离开卫星，再逐渐跟随母星自转。
+
+### English
+
+- At Universe Exploration level 3, Finder checks each planet’s distance from the player against the 6 LY resource observation boundary used by planet details.
+- Renaming a planet or star updates the open Finder on the next frame and preserves the current search and filters.
+- Finder sorts by the luminosity shown in star details and includes every member of a central multi-star system.
+- Setup markers, button bevels, and badges in planet details and the starmap use 4× sampling for smoother edges at high resolutions.
+- Drag bars vertically to adjust body count and size weights, or enter exact values beneath the bars.
+- Fixed white circular patches on the minimap and starmap globes of 4.5× and 5× planets. The heightmap camera now clears peaks and raised foundations during initial modeling and when landing or paving triggers a new capture.
+- On enlarged planets, Shift-drag foundation lines respect Dark Fog bases and fill base pits. A 10×10 brush also checks cells at its corners. Small brushes and blueprints level the painted cells. Leveling the surrounding terrain no longer buries deposits outside the blueprint.
+- New `layout-4` worlds created in 1.1.1 with Astrophysical Rules enabled use the original terrain elevation to select oil and other deposits. Older saves keep their previous rules, including after a resave. Load worlds that use the new rule with 1.1.1 or later.
+- In `layout-4` worlds, vessels avoid moving enlarged planets and fly around them to reach far-side docks. Vessels leaving a close moon now clear the departure port before following the rotation of the parent planet.
+
 ## 1.1.0 (2026-12-11)
 
 ### 中文

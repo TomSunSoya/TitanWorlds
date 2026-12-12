@@ -15,6 +15,7 @@ namespace TitanWorlds.ValidationTests
             run("finder combines exact rotation flags, star features and member counts", Features);
             run("finder respects observation and scanning for every resource query", Resources);
             run("finder sorts all five ways with stable host and planet tie breaks", Sorts);
+            run("finder orders central and single hosts by displayed Dyson luminosity, then total luminosity", HostLuminosity);
         }
 
         private static void Text()
@@ -186,6 +187,22 @@ namespace TitanWorlds.ValidationTests
                 Expect(input, new StarmapFinderQuery { Sort = StarmapSortMode.LuminosityDesc }, 40, 30, 21, 22, 11);
                 Expect(input, new StarmapFinderQuery { Sort = StarmapSortMode.NameAsc }, 21, 22, 11, 40, 30);
             }
+        }
+
+        private static void HostLuminosity()
+        {
+            var central = new StarmapFinderEntry { StarId = 4, PlanetId = 401, StarMemberCount = 3,
+                StarLuminosity = 0.6 + 0.5 + 0.4, StarDysonLumino = 2.4 };
+            var single = new StarmapFinderEntry { StarId = 2, PlanetId = 201,
+                StarLuminosity = 1.2, StarDysonLumino = 1.3 };
+            var otherSingle = new StarmapFinderEntry { StarId = 1, PlanetId = 101,
+                StarLuminosity = 1.19, StarDysonLumino = 1.3 };
+            var brighterSingle = new StarmapFinderEntry { StarId = 3, PlanetId = 301,
+                StarLuminosity = 2.5, StarDysonLumino = 1.5 };
+            var entries = new[] { otherSingle, central, brighterSingle, single };
+            var query = new StarmapFinderQuery { Sort = StarmapSortMode.LuminosityDesc };
+            Expect(entries, query, 401, 301, 201, 101);
+            Expect(entries.Reverse().ToArray(), query, 401, 301, 201, 101);
         }
 
         private static void Expect(StarmapFinderEntry[] entries, StarmapFinderQuery query, params int[] expected)

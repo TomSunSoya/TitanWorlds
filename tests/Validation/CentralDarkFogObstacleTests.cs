@@ -87,8 +87,7 @@ namespace TitanWorlds.ValidationTests
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void RewriteExactMethods()
         {
-            Check(typeof(DFRelayComponent).Module.ModuleVersionId == new Guid("4da04a9a-1afb-4478-934f-c1a2256c5347"),
-                "reference uses exact DSP assembly");
+            AuditedDspBuild.Require(typeof(DFRelayComponent).Module);
             var targets = new[]
             {
                 (typeof(DFRelayComponent).GetMethod(nameof(DFRelayComponent.RelaySailLogic)), "KeepRelayOutside"),

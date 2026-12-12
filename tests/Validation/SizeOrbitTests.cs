@@ -24,7 +24,10 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(LegacyPairedContract));
             run("orbit planner rejects invalid stellar boundaries and NaN bodies", InvalidOrbitInputs);
             run("5x giant per-host layout can exceed minimum P4 binary separation", MasterHostClearance);
-            run("5x heightmap bounds cover rocky and giant mesh while preserving the native minimum", HeightmapCaptureBounds);
+            run("heightmap far clip clears scaled terrain and raised foundations and preserves stock capture",
+                P5DysonUiTests.WithReferences(HeightmapCaptureBounds));
+            run("both gameplay heightmap captures install and emit exact cubemap replacements on shipped CIL",
+                () => CompatInstructionStream.RunReleaseHost());
         }
 
         private static void DenseSystemClearance()
@@ -293,10 +296,28 @@ namespace TitanWorlds.ValidationTests
 
         private static void HeightmapCaptureBounds()
         {
-            NearUnits(900, ScaledPlanetHeightmap.RequiredFarClip(900, 800, 10, new ushort[] { 8000 }));
-            NearUnits(1076, ScaledPlanetHeightmap.RequiredFarClip(900, 1000, 5, new ushort[] { 19800, 21500 }));
-            NearUnits(4251, ScaledPlanetHeightmap.RequiredFarClip(900, 4000, 50, new ushort[] { 8100, 8500 }));
-            NearUnits(1023.5, ScaledPlanetHeightmap.RequiredFarClip(900, 1000, 5, null));
+            var rocky = new PlanetData { type = EPlanetType.Ocean, radius = 200, scale = 4.5f };
+            NearUnits(955, ScaledPlanetHeightmap.RequiredFarClip(900, rocky)); // no raw data yet
+            rocky.scale = 5;
+            rocky.data = new PlanetRawData(2) { heightData = new ushort[] { 19800, 20000 } };
+            NearUnits(1060, ScaledPlanetHeightmap.RequiredFarClip(900, rocky)); // highest foundation plus margin
+            rocky.data.heightData = new ushort[] { 19800, 21500, 20200 };
+            NearUnits(1085, ScaledPlanetHeightmap.RequiredFarClip(900, rocky)); // taller terrain wins
+            NearUnits(2000, ScaledPlanetHeightmap.RequiredFarClip(2000, rocky));
+
+            rocky.data.heightData = new ushort[] { ushort.MaxValue };
+            foreach (float scale in new[] { 1f, 1.5f, 2f })
+            {
+                rocky.scale = scale;
+                NearUnits(900, ScaledPlanetHeightmap.RequiredFarClip(900, rocky));
+            }
+            NearUnits(900, ScaledPlanetHeightmap.RequiredFarClip(900, null));
+
+            var giant = new PlanetData { type = EPlanetType.Gas, radius = 80, scale = 10 };
+            NearUnits(900, ScaledPlanetHeightmap.RequiredFarClip(900, giant));
+            giant.scale = 50;
+            giant.data = new PlanetRawData(2) { heightData = new ushort[] { 8100, 9500 } };
+            NearUnits(4760, ScaledPlanetHeightmap.RequiredFarClip(900, giant));
         }
     }
 }
