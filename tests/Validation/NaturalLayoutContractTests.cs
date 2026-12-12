@@ -1,10 +1,12 @@
 using System;
+using System.IO;
 using System.Linq;
 using TitanWorlds.Configuration;
 using TitanWorlds.Diagnostics;
 using TitanWorlds.GameIntegration;
 using TitanWorlds.Generation;
 using TitanWorlds.Models;
+using TitanWorlds.Persistence;
 using TitanWorlds.Validation;
 
 namespace TitanWorlds.ValidationTests
@@ -21,6 +23,8 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(LegacyNaturalReplay));
             Run("layout-3 astrophysical contracts round-trip and reject oversized rocky moons",
                 P5DysonUiTests.WithReferences(OrderedNaturalContract));
+            Run("layout-4 vein screening survives cold load, legacy resaves and sidecar integrity checks",
+                P5DysonUiTests.WithReferences(VeinScreeningContract));
             Run("layout contract freezes per-host counts and validates the selected size distribution", NaturalSaveContract);
             Run("layout orbit compaction preserves moon envelopes and rejects insufficient space", NaturalOrbitCompact);
         }
@@ -105,6 +109,82 @@ namespace TitanWorlds.ValidationTests
             world.ValidateStructure();
             world.InputFingerprint = P2ContractJson.ComputeInputFingerprint(world);
             world.ContractSha256 = P2ContractJson.ComputeContractSha256(world);
+        }
+
+        private static void VeinScreeningContract()
+        {
+            string main = Path.GetTempFileName();
+            string sidecar = SaveMetadataStore.SidecarPath(main);
+            try
+            {
+                File.WriteAllText(main, "vein screening fixture");
+                string hash = SaveMetadataStore.HashFile(main);
+                long length = new FileInfo(main).Length;
+                P2Contract Reload(string text)
+                {
+                    File.WriteAllText(sidecar, text);
+                    var loaded = SaveMetadataStore.Load(main, hash);
+                    True(loaded.Error == null, loaded.Error);
+                    return loaded.Contract;
+                }
+
+                foreach (GenerationMode mode in new[] { GenerationMode.Simple, GenerationMode.Expert, GenerationMode.Master })
+                {
+                    var draft = NewGameSettings.CreateNaturalGeneration();
+                    draft.Seed = 12;
+                    draft.StarCount = 20;
+                    GenerationPresets.Apply(draft, GenerationPreset.Mixed);
+                    draft.Mode = mode;
+                    if (mode == GenerationMode.Master)
+                    {
+                        draft.Master = MasterDesign.CreateCentralTemplate(1);
+                        draft.Master.Stars[0].Layout.PlanetaryLayout = PlanetaryLayout.CreateBirth(draft.Layout.PlanetaryLayout);
+                    }
+                    var settings = draft.Freeze();
+                    var world = P2Runtime.PrepareNewSurfaceContract(settings.CopyLayout(), settings.CopyMaster(), settings.UsesAstrophysicalRules);
+                    True(world.UsesUndampedVeinScreening, "new astrophysical layout-4");
+                    PopulateNaturalContract(world);
+                    string json = SaveMetadataStore.SerializeScaledFactory(world, hash, length, "1.1.1");
+                    var restored = Reload(json);
+                    True(restored.UsesUndampedVeinScreening, "cold load lost the screening rule");
+                    var envelope = JsonValue.Parse(json);
+                    var contract = envelope.Get("contract");
+                    var version = contract.Get("veinScreening");
+                    Equal("titanworlds-vein-screening-1", version.AsString(), "frozen screening version");
+                    contract.Add("veinScreening", version);
+                    Throws<TitanWorldsGenerationException>(() => P2ContractJson.FromJson(contract));
+                    contract.Members.RemoveAll(field => field.Key == "veinScreening");
+                    File.WriteAllText(sidecar, envelope.ToJson());
+                    True(SaveMetadataStore.Load(main, hash).Error != null, "stripping the screening rule must invalidate the hashes");
+                    contract.Add("veinScreening", JsonValue.String("unknown"));
+                    Throws<TitanWorldsGenerationException>(() => P2ContractJson.FromJson(contract));
+
+                    // Golden JSON digests captured before the optional field was introduced.
+                    world.UsesUndampedVeinScreening = false;
+                    True(P2ContractJson.ComputeContractSha256(world) != restored.ContractSha256, "contract hash includes screening");
+                    world.InputFingerprint = P2ContractJson.ComputeInputFingerprint(world);
+                    True(world.InputFingerprint != restored.InputFingerprint, "preview fingerprint includes screening");
+                    world.ContractSha256 = P2ContractJson.ComputeContractSha256(world);
+                    var old = Reload(SaveMetadataStore.Serialize(world, hash, length, "1.1.0"));
+                    var resaved = Reload(SaveMetadataStore.SerializeScaledFactory(old, hash, length, "1.1.1"));
+                    True(!resaved.UsesUndampedVeinScreening, "resaving cannot change existing resource scans");
+                    Equal(mode == GenerationMode.Master
+                            ? "d9e28cd9699dfc72ac986efa2781fe33e9c651c0b19a74d5c4b5e7a8d5fa6d98"
+                            : "96aa174684411540b2ea4350c4004c88d6797818316ee48e36d35934c574335a",
+                        P2ContractJson.Sha256(P2ContractJson.ToCanonicalJson(resaved)), "legacy layout-4 bytes");
+
+                    var plain = P2Runtime.PrepareNewSurfaceContract(settings.CopyLayout(), settings.CopyMaster(), false);
+                    True(!plain.UsesUndampedVeinScreening, "opt-out must retain the original rules");
+                    PopulateNaturalContract(plain);
+                    var invalid = P2ContractJson.FromRoundTrip(plain).Add("veinScreening", version);
+                    Throws<TitanWorldsGenerationException>(() => P2ContractJson.FromJson(invalid));
+                }
+            }
+            finally
+            {
+                File.Delete(sidecar);
+                File.Delete(main);
+            }
         }
 
         private static void RandomSizeUserProfile()

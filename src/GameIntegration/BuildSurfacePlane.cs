@@ -34,12 +34,15 @@ namespace TitanWorlds.GameIntegration
         // Raw terrain level zero is (radius + 0.2) * scale. Native construction
         // adds 0.2 in world units. Only the missing clearance is added: storeys,
         // slopes, conveyor thickness and building sockets stay in world units.
-        internal static float Offset(PlanetData planet) =>
+        private static bool UsesScaledPlane(PlanetData planet) =>
             P2Runtime.CurrentContract != null && planet != null && planet.type != EPlanetType.Gas &&
-            planet.radius == SizeChoices.RockyBaselineRadius && planet.scale > 1f
-                ? GroundClearance * (planet.scale - 1f) : 0f;
+            planet.radius == SizeChoices.RockyBaselineRadius && planet.scale > 1f;
 
-        internal static float Radius(PlanetData planet) => LayerOrigin(planet) + GroundClearance;
+        internal static float Offset(PlanetData planet) =>
+            UsesScaledPlane(planet) ? GroundClearance * (planet.scale - 1f) : 0f;
+
+        internal static float Radius(PlanetData planet) => UsesScaledPlane(planet)
+            ? (planet.radius + GroundClearance) * planet.scale : planet.realRadius + GroundClearance;
         internal static float LayerOrigin(PlanetData planet) => planet.realRadius + Offset(planet);
         private static float AuxLayerOrigin(PlanetData planet) => GeometryCompatibilityPatches.SurfaceRadius(planet) + Offset(planet);
 

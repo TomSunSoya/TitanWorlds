@@ -63,7 +63,7 @@ namespace TitanWorlds.GameIntegration
                 {
                     if (!restoring) body.Surface = AstrophysicalThemeRules.FreezeSurface(body, planet.windStrength);
                     planet.windStrength = body.Surface.WindStrength;
-                    ScaledTerrainReliefPatches.Register(planet, body.Surface);
+                    ScaledTerrainReliefPatches.Register(planet, body.Surface, screenVeins: world.UsesUndampedVeinScreening);
                 }
                 if (world.UsesRefinedSurface && body.SizeCategory == PlanetSizeCategory.Rocky &&
                     (!body.IsMoon || layout.PlanetaryLayout?.RandomizeAllSizes == true) &&

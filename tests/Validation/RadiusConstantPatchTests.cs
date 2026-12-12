@@ -1,12 +1,10 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
-using System.Security.Cryptography;
 using TitanWorlds.GameIntegration;
 using UnityEngine;
 
@@ -34,15 +32,14 @@ namespace TitanWorlds.ValidationTests
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void AuditOriginalLiterals()
         {
-            using var file = File.OpenRead(typeof(PlayerNavigation).Assembly.Location);
-            Check(Convert.ToHexString(SHA256.HashData(file)) ==
-                "EF314425DADE51F529F184F07BE136CD3C2660A6A81515603C7226FBE7AB1D8C", "DSP assembly SHA-256");
+            var build = AuditedDspBuild.Require(typeof(PlayerNavigation).Module);
 
             MatchLegacySites(Method(typeof(BlueprintUtils), nameof(BlueprintUtils.GetNormalizedDir), typeof(Vector3), typeof(int)), 0x16);
             MatchLegacySites(Method(typeof(BlueprintUtils), nameof(BlueprintUtils.GetNormalizedPos), typeof(Vector3), typeof(int)), 0x16);
             MatchLegacySites(Method(typeof(PlayerNavigation), nameof(PlayerNavigation.Init)), 0x5a);
             MatchLegacySites(Method(typeof(PlayerNavigation), nameof(PlayerNavigation.DetermineArrive)), 0xee);
-            MatchLegacySites(Method(typeof(PlanetEnvironment), "LateUpdate"), 0x3d2, 0x51a, 0x68f);
+            MatchLegacySites(Method(typeof(PlanetEnvironment), "LateUpdate"), build == AuditedDspBuild.Baseline
+                ? new[] { 0x3d2, 0x51a, 0x68f } : new[] { 0x45a, 0x5a2, 0x739 });
             MatchLegacySites(Method(typeof(PlayerAction_Plant), nameof(PlayerAction_Plant.UpdateRaycast)), 0x9f, 0xbc);
             MatchLegacySites(Method(typeof(PlayerAction_Navigate), nameof(PlayerAction_Navigate.GameTick), typeof(long)), 0x36);
             MatchLegacySites(Method(typeof(BuildTool_Reform), nameof(BuildTool_Reform.UpdateRaycastAndReform)), 0x9a, 0xbb);

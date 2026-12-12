@@ -16,6 +16,10 @@ namespace TitanWorlds.ValidationTests
         {
             SliceMaskTests.Register(run);
             SeedHuntUiTests.Register(run);
+            run("ui weight bar clicks map track positions to the locked group peak", P5DysonUiTests.WithReferences(WeightBarTrack));
+            run("ui weight bar drags can raise a peak of one and stop at the weight limit", P5DysonUiTests.WithReferences(WeightBarOvershoot));
+            run("ui weight bar sensitivity stays continuous above a large peak", P5DysonUiTests.WithReferences(WeightBarSlope));
+            run("ui weight bars handle pointer drags and leave wheel scrolling to the parent", P5DysonUiTests.WithReferences(WeightBarEvents));
             run("ui highlights pick distinct birth and galaxy rocky maxima, including moons", DistinctRockyMaxima);
             run("ui highlights merge the same birth and galaxy rocky target", SameRockyMaximum);
             run("ui rocky ties use rounded radius, birth priority, star ID and body ID", RockyTieBreakers);
@@ -50,6 +54,46 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(MultiStarSystemFilter));
             run("ui rare-reserve filtering requires a guaranteed evolution vein goal",
                 P5DysonUiTests.WithReferences(RareReserveSystemFilter));
+        }
+
+        private static void WeightBarTrack()
+        {
+            const int max = WeightedCount.MaximumWeight;
+            Equal(0, WeightBarHandle.ComputeDraggedWeight(-10f, 70f, 42, max), "below bottom");
+            Equal(0, WeightBarHandle.ComputeDraggedWeight(0f, 70f, 42, max), "at bottom");
+            Equal(21, WeightBarHandle.ComputeDraggedWeight(35f, 70f, 42, max), "midpoint");
+            Equal(22, WeightBarHandle.ComputeDraggedWeight(35f, 70f, 45, max), "22.5 rounds to even");
+            Equal(24, WeightBarHandle.ComputeDraggedWeight(35f, 70f, 47, max), "23.5 rounds to even");
+            Equal(42, WeightBarHandle.ComputeDraggedWeight(70f, 70f, 42, max), "at top");
+        }
+
+        private static void WeightBarOvershoot()
+        {
+            const int max = WeightedCount.MaximumWeight;
+            Equal(1, WeightBarHandle.ComputeDraggedWeight(70f, 70f, 1, max), "at top of smallest peak");
+            Equal(2, WeightBarHandle.ComputeDraggedWeight(74f, 70f, 1, max), "four pixels above top");
+            Equal(11, WeightBarHandle.ComputeDraggedWeight(110f, 70f, 1, max), "forty pixels above top");
+            Equal(1000, WeightBarHandle.ComputeDraggedWeight(5000f, 70f, 1, max), "low peak caps at 1000");
+            Equal(1000, WeightBarHandle.ComputeDraggedWeight(72f, 70f, 999, max), "near-limit peak caps at 1000");
+        }
+
+        private static void WeightBarSlope()
+        {
+            const int max = WeightedCount.MaximumWeight;
+            Equal(39, WeightBarHandle.ComputeDraggedWeight(65f, 70f, 42, max), "five pixels below top");
+            Equal(42, WeightBarHandle.ComputeDraggedWeight(70f, 70f, 42, max), "at top");
+            Equal(45, WeightBarHandle.ComputeDraggedWeight(75f, 70f, 42, max), "five pixels above top");
+            Equal(90, WeightBarHandle.ComputeDraggedWeight(45f, 50f, 100, max), "two units per pixel below top");
+            Equal(110, WeightBarHandle.ComputeDraggedWeight(55f, 50f, 100, max), "two units per pixel above top");
+        }
+
+        private static void WeightBarEvents()
+        {
+            Type handle = typeof(WeightBarHandle);
+            const string events = "UnityEngine.EventSystems.";
+            foreach (string name in new[] { "IPointerDownHandler", "IDragHandler", "IPointerUpHandler", "IPointerEnterHandler", "IPointerExitHandler" })
+                True(handle.GetInterface(events + name) != null, "weight bar implements " + name);
+            True(handle.GetInterface(events + "IScrollHandler") == null, "wheel events reach the ScrollRect");
         }
 
         private static void NavigationJump()

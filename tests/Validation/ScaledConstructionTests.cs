@@ -72,8 +72,7 @@ namespace TitanWorlds.ValidationTests
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void NativeAnchors()
         {
-            Check(typeof(SpraycoaterComponent).Module.ModuleVersionId == new Guid("4da04a9a-1afb-4478-934f-c1a2256c5347"),
-                "uses the verified original DSP build");
+            AuditedDspBuild.Require(typeof(SpraycoaterComponent).Module);
             var rebuild = typeof(ConstructionModuleComponent).GetMethod(nameof(ConstructionModuleComponent.AutoReconstructAllInstantly));
             var (original, rebuilt) = Transformed(rebuild, typeof(ReconstructionRangePatches), "RequireServiceRange");
             Check(rebuilt.Length == original + 2 && Calls(rebuilt, typeof(ReconstructionRangePatches), "ReconstructWithinRange") == 1 &&

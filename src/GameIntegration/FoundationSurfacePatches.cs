@@ -28,12 +28,14 @@ namespace TitanWorlds.GameIntegration
             FoundationBrushPatches.Install(harmony);
             PavedVeinPatches.Install(harmony);
 
+            Patch(harmony, typeof(BuildTool_Reform), "ProcessLineDrawingInterpolation", nameof(UseStrokeSurface));
+            Patch(harmony, typeof(BuildTool_Reform), "PrepareFlattenPoints", nameof(IncludeBrushCorners));
+            Patch(harmony, typeof(BuildTool_BlueprintPaste), "DetermineReforms", nameof(UseRawHeightUnits));
             foreach (string name in new[]
             {
-                "DetermineReforms", "TryComputeFlattenTerrainReformOnOrigin",
-                "TryComputeFlattenTerrainReform", "ComputeFlattenTerrainReform"
+                "TryComputeFlattenTerrainReformOnOrigin", "TryComputeFlattenTerrainReform", "ComputeFlattenTerrainReform"
             })
-                Patch(harmony, typeof(BuildTool_BlueprintPaste), name, nameof(UseRawHeightUnits));
+                Patch(harmony, typeof(BuildTool_BlueprintPaste), name, nameof(UseBlueprintMeshRadius));
 
             Patch(harmony, typeof(BuildTool_BlueprintPaste), "CheckBuildConditions", nameof(BlueprintStackHeight));
         }
@@ -50,6 +52,154 @@ namespace TitanWorlds.GameIntegration
 
         private static int ReformPlaneLevel(float worldHeight, PlanetData planet) =>
             Mathf.RoundToInt((worldHeight / planet.scale - 0.2f - planet.radius) / 1.3333333f);
+
+        private static IEnumerable<CodeInstruction> UseStrokeSurface(IEnumerable<CodeInstruction> instructions)
+        {
+            var code = new List<CodeInstruction>(instructions);
+            MethodInfo radius = PatchHelpers.DeclaredMethod(typeof(BuildSurfacePlane), nameof(BuildSurfacePlane.Radius));
+            int matches = 0;
+            for (int i = 1; i + 2 < code.Count; i++)
+            {
+                if (!code[i - 1].LoadsField(ToolPlanet) || !code[i].LoadsField(RawRadius) ||
+                    !PatchHelpers.IsFloat(code[i + 1], 0.2f) || code[i + 2].opcode != OpCodes.Add) continue;
+                code[i].opcode = OpCodes.Call;
+                code[i].operand = radius;
+                Nop(code[i + 1]);
+                Nop(code[i + 2]);
+                matches++;
+            }
+            RequireMatches(matches, 2, "latitude/longitude foundation stroke");
+            return code;
+        }
+
+        // The initial search is centred on the cursor, before snapping. On 29151
+        // longitude spacing on a retained row is at most twice the meridian
+        // spacing. Include a half cell for snapping and the radial gap to both
+        // the native exclusion test (realRadius) and the pit test (+0.2).
+        // The actual circle and all per-cell checks remain native.
+        internal static float BaseSearchDistanceSquared(BuildTool_Reform tool, Vector3 cursor)
+        {
+            const float nativeSquared = 506.25f;
+            PlanetData planet = tool.planet;
+            if (BuildSurfacePlane.Offset(planet) <= 0f) return nativeSquared;
+            float radius = planet.realRadius;
+            float halfWidth = Math.Min(tool.brushSize, 10) * Mathf.PI * radius / (5f * planet.aux.mainGrid.segment);
+            float heightGap = Mathf.Abs(cursor.magnitude - radius) + 0.2f;
+            float reach = 11.25f + Mathf.Sqrt(5f) * halfWidth + heightGap;
+            return Mathf.Max(nativeSquared, reach * reach);
+        }
+
+        private static IEnumerable<CodeInstruction> IncludeBrushCorners(IEnumerable<CodeInstruction> instructions)
+        {
+            var code = new List<CodeInstruction>(instructions);
+            var distance = PatchHelpers.DeclaredMethod(typeof(FoundationSurfacePatches), nameof(BaseSearchDistanceSquared));
+            int matches = 0;
+            for (int i = 0; i + 1 < code.Count; i++)
+            {
+                if (!PatchHelpers.IsFloat(code[i], 506.25f) || !PatchHelpers.StoresLocal(code[i + 1])) continue;
+                code[i].opcode = OpCodes.Ldarg_0;
+                code[i].operand = null;
+                code.Insert(++i, new CodeInstruction(OpCodes.Ldarg_1));
+                code.Insert(++i, new CodeInstruction(OpCodes.Call, distance));
+                matches++;
+            }
+            RequireMatches(matches, 1, "Dark Fog foundation candidate search");
+            return code;
+        }
+
+        private static IEnumerable<CodeInstruction> UseBlueprintMeshRadius(IEnumerable<CodeInstruction> instructions,
+            MethodBase __originalMethod)
+        {
+            // Each method uses one local for the seam search and angular stencil,
+            // plus one direct read for heightData. Both use the native mesh radius.
+            // reformPositions is scratch used only for direction-based QueryIndex.
+            var code = new List<CodeInstruction>(instructions);
+            int stencil = 0, height = 0;
+            for (int i = 1; i + 2 < code.Count; i++)
+            {
+                if (!code[i - 1].LoadsField(ToolPlanet) || !code[i].Calls(WorldRadius)) continue;
+                if (PatchHelpers.StoresLocal(code[i + 1])) stencil++;
+                else if (PatchHelpers.IsFloat(code[i + 1], 100f) && code[i + 2].opcode == OpCodes.Mul) height++;
+                else continue;
+                code[i].opcode = OpCodes.Ldfld;
+                code[i].operand = RawRadius;
+            }
+            RequireMatches(stencil, 1, __originalMethod.Name + " stencil");
+            RequireMatches(height, 1, __originalMethod.Name + " raw height");
+            return code;
+        }
+
+        // The larger terrain stencil may include a vertex shared by several
+        // unpainted cells. Only the committed tiles can change burial or remove
+        // vegetation. An exposed vein still follows the altered terrain via
+        // DetermineReforms' unconditional QueryModifiedHeight after this test.
+        internal static int BlueprintObjectIndex(PlanetRawData data, Vector3 position, BuildTool_BlueprintPaste tool,
+            Dictionary<int, int> levels, HashSet<int> gridIds)
+        {
+            int vertex = data.QueryIndex(position);
+            if (BuildSurfacePlane.Offset(tool.planet) <= 0f ||
+                !levels.TryGetValue(vertex, out int level) || level < 3) return vertex;
+            var platform = tool.factory.platformSystem;
+            int index = platform.GetReformIndexForPosition(position);
+            if (index < 0) return -1;
+            if ((tool.result & EBlueprintPasteResult.HasReform) != 0)
+            {
+                byte tile = tool.previewReform[index];
+                return tile > 0 && tile < 254 ? vertex : -1;
+            }
+            if ((tool.result & EBlueprintPasteResult.BuildingNeedReform) == 0 || gridIds == null) return -1;
+            int row = Array.BinarySearch(platform.reformOffsets, index);
+            if (row < 0) row = ~row - 1;
+            int column = index - platform.reformOffsets[row];
+            return gridIds.Contains((column << 16) | row) ? vertex : -1;
+        }
+
+        internal static void ClearBlueprintPreview(Array preview, int start, int length, BuildTool_BlueprintPaste tool)
+        {
+            // ClearReformData already clears this array after the two object
+            // loops. Retain the final partial-paste/palette mask until then.
+            if (BuildSurfacePlane.Offset(tool.planet) <= 0f) Array.Clear(preview, start, length);
+        }
+
+        private static void LimitBlueprintObjects(List<CodeInstruction> code)
+        {
+            Type paste = typeof(BuildTool_BlueprintPaste);
+            var preview = PatchHelpers.DeclaredField(paste, nameof(BuildTool_BlueprintPaste.previewReform));
+            var levels = PatchHelpers.DeclaredField(paste, "tmpModLevel");
+            var gridIds = PatchHelpers.DeclaredField(paste, "reformGridIds");
+            var clear = PatchHelpers.DeclaredMethod(typeof(Array), nameof(Array.Clear), typeof(Array), typeof(int), typeof(int));
+            var cleanup = PatchHelpers.DeclaredMethod(paste, "ClearReformData");
+            var query = PatchHelpers.DeclaredMethod(typeof(PlanetRawData), nameof(PlanetRawData.QueryIndex), typeof(Vector3));
+            var retain = PatchHelpers.DeclaredMethod(typeof(FoundationSurfacePatches), nameof(ClearBlueprintPreview));
+            var lookup = PatchHelpers.DeclaredMethod(typeof(FoundationSurfacePatches), nameof(BlueprintObjectIndex));
+            int clears = 0, objects = 0, cleanups = 0;
+            for (int i = 0; i < code.Count; i++)
+            {
+                if (i >= 6 && code[i].Calls(clear) && code[i - 6].LoadsField(preview) && code[i - 3].LoadsField(preview))
+                {
+                    code[i].opcode = OpCodes.Ldarg_0;
+                    code[i].operand = null;
+                    code.Insert(++i, new CodeInstruction(OpCodes.Call, retain));
+                    clears++;
+                }
+                else if (i + 3 < code.Count && code[i].Calls(query) && PatchHelpers.StoresLocal(code[i + 1]) &&
+                    code[i + 3].LoadsField(levels) && clears == 1)
+                {
+                    code[i].opcode = OpCodes.Ldarg_0;
+                    code[i].operand = null;
+                    code.Insert(++i, new CodeInstruction(OpCodes.Ldarg_0));
+                    code.Insert(++i, new CodeInstruction(OpCodes.Ldfld, levels));
+                    code.Insert(++i, new CodeInstruction(OpCodes.Ldarg_0));
+                    code.Insert(++i, new CodeInstruction(OpCodes.Ldfld, gridIds));
+                    code.Insert(++i, new CodeInstruction(OpCodes.Call, lookup));
+                    objects++;
+                }
+                else if (code[i].Calls(cleanup) && objects == 2) cleanups++;
+            }
+            RequireMatches(clears, 1, "blueprint preview clear");
+            RequireMatches(objects, 2, "blueprint vegetation and vein queries");
+            RequireMatches(cleanups, 1, "blueprint cleanup");
+        }
 
         private static IEnumerable<CodeInstruction> AlignOverlay(IEnumerable<CodeInstruction> instructions)
         {
@@ -119,6 +269,7 @@ namespace TitanWorlds.GameIntegration
                 i += 2;
             }
             RequireMatches(matches, expected, __originalMethod.Name);
+            if (__originalMethod.Name == "DetermineReforms") LimitBlueprintObjects(code);
             if (__originalMethod.Name == "FlattenTerrain" || __originalMethod.Name == "FlattenTerrainOffline" ||
                 __originalMethod.Name == "FlattenTerrainReform")
             {

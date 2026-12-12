@@ -162,6 +162,13 @@ namespace TitanWorlds.GameIntegration
             finally { baseVeinHeightQuery = previous; }
         }
 
+        internal static float QueryScreeningVeinHeight(PlanetRawData data, Vector3 position, PlanetData planet) =>
+            ScreeningVeinHeight(QueryBaseVeinHeight(data, position), planet);
+
+        internal static float ScreeningVeinHeight(float baseHeight, PlanetData planet) =>
+            ScaledTerrainReliefPatches.TryGet(planet, out var surface, forVeinScreening: true)
+                ? ScaledTerrainReliefPatches.UndampScreeningHeight(baseHeight, planet, surface) : baseHeight;
+
         private static int AddWorldVein(PlanetRawData data, VeinData vein)
         {
             float scale = ScaleOf(data);
@@ -176,17 +183,31 @@ namespace TitanWorlds.GameIntegration
             var insert = AccessTools.DeclaredMethod(typeof(PlanetRawData), nameof(PlanetRawData.AddVeinData),
                 new[] { typeof(VeinData) });
             var baseQuery = AccessTools.DeclaredMethod(typeof(GeometryCompatibilityPatches), nameof(QueryBaseVeinHeight));
+            var screening = AccessTools.DeclaredMethod(typeof(GeometryCompatibilityPatches), nameof(QueryScreeningVeinHeight));
+            var planet = PatchHelpers.DeclaredField(typeof(PlanetAlgorithm), "planet");
             var worldInsert = AccessTools.DeclaredMethod(typeof(GeometryCompatibilityPatches), nameof(AddWorldVein));
             var code = new List<CodeInstruction>(instructions);
             int queries = 0;
             int inserts = 0;
-            foreach (CodeInstruction instruction in code)
+            for (int i = 0; i < code.Count; i++)
             {
+                CodeInstruction instruction = code[i];
                 if (instruction.Calls(query))
                 {
-                    instruction.opcode = OpCodes.Call;
-                    instruction.operand = baseQuery;
                     queries++;
+                    if (queries == 1)
+                    {
+                        // Leave existing labels and exception markers on the first instruction.
+                        instruction.opcode = OpCodes.Ldarg_0;
+                        instruction.operand = null;
+                        code.Insert(++i, new CodeInstruction(OpCodes.Ldfld, planet));
+                        code.Insert(++i, new CodeInstruction(OpCodes.Call, screening));
+                    }
+                    else
+                    {
+                        instruction.opcode = OpCodes.Call;
+                        instruction.operand = baseQuery;
+                    }
                 }
                 else if (instruction.Calls(insert))
                 {

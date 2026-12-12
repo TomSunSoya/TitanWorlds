@@ -12,6 +12,7 @@ namespace TitanWorlds.ValidationTests
     {
         internal static void Register(Action<string, Action> run)
         {
+            FoundationReformTests.Register(run);
             run("world-space construction plane matches scaled foundation while preserving the native belt layer interval",
                 P5DysonUiTests.WithReferences(ConstructionPlaneHeights));
             run("manual snap, copy, paste, grid rendering and collision thresholds use the same construction plane",

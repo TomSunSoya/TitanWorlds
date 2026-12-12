@@ -253,7 +253,9 @@ namespace TitanWorlds.GameIntegration
                 double ring = Math.Sqrt(1d - z * z);
                 var direction = new Vector3((float)(ring * Math.Cos(longitude)), (float)z,
                     (float)(ring * Math.Sin(longitude)));
-                if (!LegalCenter(planet.algoId, template.Type, queryNativeHeight(direction), planet.radius, planet.scale)) continue;
+                float centerHeight = queryNativeHeight(direction);
+                if (usesBaseHeights) centerHeight = GeometryCompatibilityPatches.ScreeningVeinHeight(centerHeight, planet);
+                if (!LegalCenter(planet.algoId, template.Type, centerHeight, planet.radius, planet.scale)) continue;
 
                 float minSpacing = float.PositiveInfinity;
                 foreach (OccupiedSite site in sites)

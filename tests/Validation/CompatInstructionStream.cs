@@ -30,7 +30,7 @@ namespace TitanWorlds.ValidationTests
         }
 
 #if !RELEASE_COMPAT_HOST
-        internal static IList Read(MethodBase method)
+        internal static IList Read(MethodBase method, Action<int, object> atOffset = null)
         {
             // The project reader decodes numeric branch offsets. Give the fixtures real
             // Label objects and attach them to their original instructions before edits.
@@ -42,6 +42,7 @@ namespace TitanWorlds.ValidationTests
             foreach (object instruction in code)
             {
                 offsets.Add(offset, instruction);
+                atOffset?.Invoke(offset, instruction);
                 OpCode op = Opcode(instruction);
                 offset += op.Size + OperandSize(op.OperandType, Operand(instruction));
             }

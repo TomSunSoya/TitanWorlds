@@ -42,6 +42,7 @@ namespace TitanWorlds.ValidationTests
                     return plugin == null ? null : Assembly.LoadFrom(plugin);
                 };
                 Assembly.LoadFrom(Path.Combine(args[1], "0Harmony.dll"));
+                CheckNativeVeinQueries();
                 if (args.Length == 3)
                 {
                     ScaledPlanetHeightmapTests.CheckCaptures();
@@ -65,6 +66,23 @@ namespace TitanWorlds.ValidationTests
         }
 
         // Bind game and Harmony types after the resolver for this run is installed.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void CheckNativeVeinQueries()
+        {
+            Type patch = typeof(TitanWorlds.GameIntegration.GeometryCompatibilityPatches);
+            var rewrite = patch.GetMethod("UseBaseVeinHeights", BindingFlags.Static | BindingFlags.NonPublic);
+            foreach (var type in new[] { typeof(PlanetAlgorithm), typeof(PlanetAlgorithm11), typeof(PlanetAlgorithm12), typeof(PlanetAlgorithm13) })
+            {
+                IList source = Read(type.GetMethod(nameof(PlanetAlgorithm.GenerateVeins)));
+                IList result = (IList)rewrite.Invoke(null, new object[] { source });
+                VerifyTargets(result);
+                var calls = result.Cast<CodeInstruction>().Select(c => c.operand).OfType<MethodInfo>().Where(m => m.DeclaringType == patch);
+                if (!calls.Select(m => m.Name).SequenceEqual(new[] { "QueryScreeningVeinHeight", "QueryBaseVeinHeight", "AddWorldVein" }))
+                    throw new InvalidProgramException("Unexpected native vein calls in " + type);
+            }
+            Console.WriteLine("PASS release DLL vein screening and final placement in all four native generators");
+        }
+
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void RunCases()
         {

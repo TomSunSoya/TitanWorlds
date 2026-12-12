@@ -104,8 +104,7 @@ namespace TitanWorlds.ValidationTests
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void NativeAnchors()
         {
-            Check(typeof(FleetComponent).Module.ModuleVersionId == new Guid("4da04a9a-1afb-4478-934f-c1a2256c5347"),
-                "tests must use the supported DSP assembly");
+            AuditedDspBuild.Require(typeof(FleetComponent).Module);
             CheckRewrite(typeof(FleetComponent).GetMethod(nameof(FleetComponent.DetermineOrbitingAstro)),
                 "RewriteOrbitSelection", "SelectPlanetForFleet");
             CheckRewrite(typeof(CombatSpaceSystem).GetMethod(nameof(CombatSpaceSystem.GameTick)),

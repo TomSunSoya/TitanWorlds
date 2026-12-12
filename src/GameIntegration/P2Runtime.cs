@@ -263,7 +263,8 @@ namespace TitanWorlds.GameIntegration
             }
             return new P2Contract
             {
-                GeneratorVersion = layout.GeneratorVersionStamp, Profile = layout, Master = master, NaturalBirthProfile = naturalBirth
+                GeneratorVersion = layout.GeneratorVersionStamp, Profile = layout, Master = master, NaturalBirthProfile = naturalBirth,
+                UsesUndampedVeinScreening = layout.GeneratorVersionStamp == P2Profile.BirthSizeAstrophysicalGeneratorVersion
             };
         }
 

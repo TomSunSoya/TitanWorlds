@@ -13,8 +13,6 @@ namespace TitanWorlds.ValidationTests
 {
     internal static class P3BoundaryTests
     {
-        private const string ExpectedAssemblySha = "ef314425dade51f529f184f07be136cd3c2660a6a81515603c7226fbe7ab1d8c";
-
         internal static void Register(Action<string, Action> run)
         {
             FastProbeTests.Register(run);
@@ -30,8 +28,10 @@ namespace TitanWorlds.ValidationTests
                 if (string.IsNullOrEmpty(managed) || !Directory.Exists(managed))
                     throw new InvalidOperationException("Pass -p:GameCopy=<path-to-dsp-copy> when building ValidationTests.");
                 string path = Path.Combine(managed, "Assembly-CSharp.dll");
-                Assert(SaveMetadataStore.HashFile(path) == ExpectedAssemblySha, "exact DSP reference assembly");
-                AssemblyLoadContext.Default.LoadFromAssemblyPath(path);
+                var assembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(path);
+                var build = AuditedDspBuild.Require(assembly.ManifestModule);
+                Assert(SaveMetadataStore.HashFile(path).Equals(build.Sha256, StringComparison.OrdinalIgnoreCase),
+                    "configured and loaded DSP reference assemblies must match");
                 DescriptorCopy();
             });
         }
@@ -247,7 +247,7 @@ namespace TitanWorlds.ValidationTests
                     if (target.Name == "AfterAssignment") publications++;
                     else ownedCalls++;
                 }
-                Assert(ownedCalls == 1 && publications == 1, "each original 29151 entry has a creation and a committed field assignment");
+                Assert(ownedCalls == 1 && publications == 1, "each audited entry has a creation and a committed field assignment");
                 ExerciseAssignments(method);
             }
             var withoutOwnedStore = typeof(P3BoundaryTests).GetMethod(nameof(ScratchOnlyFixture), BindingFlags.NonPublic | BindingFlags.Static);

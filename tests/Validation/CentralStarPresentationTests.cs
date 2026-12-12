@@ -20,8 +20,8 @@ namespace TitanWorlds.ValidationTests
             MethodInfo update = typeof(StarSimulator).GetMethod(nameof(StarSimulator.UpdateUniversalPosition),
                 new[] { typeof(Vector3), typeof(VectorLF3), typeof(Vector3), typeof(Quaternion) });
             MethodInfo late = typeof(StarSimulator).GetMethod("LateUpdate", native);
-            Check(update.MetadataToken == 0x060052e5 && late.MetadataToken == 0x060052e6 &&
-                update.Module.ModuleVersionId == new Guid("4da04a9a-1afb-4478-934f-c1a2256c5347"),
+            var build = AuditedDspBuild.Require(update.Module);
+            Check(update.MetadataToken == build.StarUpdateToken && late.MetadataToken == build.StarLateToken,
                 "The original StarSimulator is not the verified build.");
 
             VerifyInsertions(Instructions(update), Instructions(update, "UseMemberAppearance"),

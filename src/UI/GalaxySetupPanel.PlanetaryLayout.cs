@@ -172,7 +172,8 @@ namespace TitanWorlds.UI
 
         private void RenderCountWeights(Transform content, string key, string title, WeightedCount counts, int minimum, int maximum)
         {
-            Paragraph(content, L("Higher weights make a value more likely. Zero excludes it.", "权重越高越常见，0 表示不抽取该值。"));
+            _controls.SizedLabel(content, L("Drag bars or enter values to adjust weights. Zero excludes a value.",
+                "上下拖动条形图或输入数值调整权重，0 表示不抽取该值。"), 17, DspTheme.Muted, 20, TextAnchor.MiddleLeft);
             _controls.WeightBarGrid(content, minimum, item => Format(item), counts.Weight,
                 item => WeightText(key, counts, item),
                 (item, text) => EditWeight(key, counts, minimum, maximum, item, text, title + " · " + Format(item), 1),
@@ -183,9 +184,11 @@ namespace TitanWorlds.UI
 
         private void RenderSizeWeights(Transform content, string key, string title, WeightedCount sizes, int minimumEnabled = 1)
         {
-            Paragraph(content, minimumEnabled == 2
-                ? L("Keep at least two positive weights. Zero excludes a size.", "至少启用两档尺寸，0 表示不抽取该尺寸。")
-                : L("Higher weights make a size more likely. Zero excludes it.", "权重越高越常见，0 表示不抽取该尺寸。"));
+            _controls.SizedLabel(content, minimumEnabled == 2
+                ? L("Keep at least two positive weights. Drag bars or enter values; zero excludes a size.",
+                    "至少启用两档尺寸，可拖动条形图或输入数值，0 表示不抽取。")
+                : L("Drag bars or enter values to adjust weights. Zero excludes a size.",
+                    "上下拖动条形图或输入数值调整权重，0 表示不抽取该尺寸。"), 17, DspTheme.Muted, 20, TextAnchor.MiddleLeft);
             _controls.WeightBarGrid(content, SizeChoices.MinimumHalfSteps, SizeMultiplierLabel, sizes.Weight,
                 choice => WeightText(key, sizes, choice),
                 (choice, text) => EditWeight(key, sizes, SizeChoices.MinimumHalfSteps, SizeChoices.MaximumHalfSteps,

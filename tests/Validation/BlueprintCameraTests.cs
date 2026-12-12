@@ -133,8 +133,7 @@ namespace TitanWorlds.ValidationTests
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void ExactPickPatchPoints()
         {
-            Check(typeof(BuildTool_BlueprintCopy).Module.ModuleVersionId == new Guid("4da04a9a-1afb-4478-934f-c1a2256c5347"),
-                "The game assembly must be the verified DSP build.");
+            AuditedDspBuild.Require(typeof(BuildTool_BlueprintCopy).Module);
             MethodInfo transpiler = typeof(BlueprintCameraPatches).GetMethod("ExtendPickDistance", BindingFlags.Static | BindingFlags.NonPublic);
             MethodInfo sampleDistance = typeof(BlueprintCameraTests).GetMethod(nameof(SampleGasGiantCastDistance),
                 BindingFlags.Static | BindingFlags.NonPublic);
