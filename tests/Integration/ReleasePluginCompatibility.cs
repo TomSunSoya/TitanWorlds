@@ -46,6 +46,7 @@ namespace TitanWorlds.ValidationTests
                 if (args.Length == 3)
                 {
                     ScaledPlanetHeightmapTests.CheckCaptures();
+                    LoadingPerformanceTests.CheckInstallation();
                     return 0;
                 }
                 foreach (string name in new[] { "UXAssist", "CheatEnabler" })

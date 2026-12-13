@@ -1,8 +1,8 @@
 # Titan Worlds
 
-在《戴森球计划》的新游戏星图中设计星系。可自选 1×–5× 出生行星。1.1.1 增加了拖动调权，修复了星图检索、大行星地基和物流船进出港问题。开局前用「条件刷种」寻找合适的世界，进入游戏后在星图按 `Ctrl+F` 打开「天体检索」，定位行星或设为导航目标。星图中的尺寸徽标和多星徽标可帮你认出大型行星与中心多星系统。
+在《戴森球计划》的新游戏星图中设计星系。可自选 1×–5× 出生行星。1.1.2 可手动调整权重图刻度，优化大型存档读写、跨星系加载与密集工厂运行。开局前用「条件刷种」寻找合适的世界，进入游戏后在星图按 `Ctrl+F` 打开「天体检索」，定位行星或设为导航目标。星图中的尺寸徽标和多星徽标可帮你认出大型行星与中心多星系统。
 
-Design a galaxy before landing in Dyson Sphere Program. Version 1.1.1 adds draggable weights and fixes starmap search, foundations and vessel approaches on large worlds. Choose a 1×–5× birth world, then use the Seed Hunter to find a seed with the planets, moons or stellar companions you want. In game, open the starmap and press `Ctrl+F` to focus a planet or set a waypoint. Planet-size badges and gold multi-star badges identify worlds and systems at a glance.
+Design a galaxy before landing in Dyson Sphere Program. Version 1.1.2 adds manual weight scales and improves large saves, interstellar travel and dense factory performance. Choose a 1×–5× birth world, then use the Seed Hunter to find a seed with the planets, moons or stellar companions you want. In game, open the starmap and press `Ctrl+F` to focus a planet or set a waypoint. Planet-size badges and gold multi-star badges identify worlds and systems at a glance.
 
 ## 实机预览 / Screenshots
 
@@ -84,9 +84,9 @@ Install **TitanWorlds** and **xiaoye97-BepInEx 5.4.17** in r2modman, select **St
 
 ### 版本支持策略 / Version Support Policy
 
-[1.1.1 本地验收记录](docs/release/1.1.1-acceptance.md)列出了两版游戏的检查范围。29659 新增的环境伤害选项在中心多星系统尚未验证，建议保持默认关闭。
+[1.1.2 验收记录](docs/release/1.1.2-acceptance.md)说明了加载和工厂优化的适用条件。[1.1.1 本地验收记录](docs/release/1.1.1-acceptance.md)列出了两版游戏的检查范围。29659 新增的环境伤害选项在中心多星系统尚未验证，建议保持默认关闭。
 
-The [1.1.1 test report](docs/release/1.1.1-acceptance.md) describes coverage on both builds. Leave environmental damage off in central multi-star systems on build 29659 until that combination has been verified.
+The [1.1.2 test report](docs/release/1.1.2-acceptance.md) covers the loading and factory optimizations. The [1.1.1 test report](docs/release/1.1.1-acceptance.md) describes coverage on both builds. Leave environmental damage off in central multi-star systems on build 29659 until that combination has been verified.
 
 - **完整验证基线**：Windows 版 DSP **0.10.35.29151**（Steam build **25955035**，Unity `2022.3.62f3c1`）。
 - **大版本系列放行**：同一 DSP **`0.10.*`** / Unity **`2022.*`** 大版本系列内的小版本更新或热修**不会拦截启动或读档**，插件会弹出一次兼容性提示并继续运行；在未验证版本上遇到的任何错误需由玩家自行承担，建议在更新游戏前先备份存档。
@@ -96,8 +96,8 @@ The [1.1.1 test report](docs/release/1.1.1-acceptance.md) describes coverage on 
 
 ## 存档备份与第三方 Mod 兼容 / Saves & Mod Compatibility
 
-- 1.1.1 新建且开启天体物理规则的 `layout-4` 世界会按地形压缩前的高度筛选原油等矿点。旧档沿用原有矿点规则，另存后也不会补矿。新规则写入 `.dsv.twmeta`，请使用 1.1.1 或更新版本读档。
-- New `layout-4` worlds created in 1.1.1 with Astrophysical Rules enabled use the original terrain elevation to select oil and other deposits. Older saves keep their previous rules, including after a resave. Load worlds that use the new rule with 1.1.1 or later.
+- 从 1.1.1 起，新建且开启天体物理规则的 `layout-4` 世界会按地形压缩前的高度筛选原油等矿点。旧档沿用原有矿点规则，另存后也不会补矿。新规则写入 `.dsv.twmeta`，请使用 1.1.1 或更新版本读档。
+- New `layout-4` worlds created in 1.1.1 or later with Astrophysical Rules enabled use the original terrain elevation to select oil and other deposits. Older saves keep their previous rules, including after a resave. Load worlds that use the new rule with 1.1.1 or later.
 - 备份扩展存档时，请将 `.dsv` 与同名 `.dsv.twmeta` 成对备份（若使用依赖 `DSPModSave` 的 Mod，还需一并备份 `.moddsv`）。
 - 若使用 `DSPModSave 1.2.2`，请使用根目录存档槽名，避免子目录槽名因该版本路径行为差异导致无法读回其他 Mod 数据。
 - **单机兼容性**：
@@ -120,7 +120,7 @@ The [1.1.1 test report](docs/release/1.1.1-acceptance.md) describes coverage on 
 
 合入 `main` 前，GitHub 要求 PR 的最新提交同时通过 `Codex review` 和 `Portable validation`。Codex 必须完成审查且结果为零问题。提交更新后，如果 Codex 尚未审查最新提交，可在 PR 评论中发送 `@codex review`。维护者也可以在 Actions 的 **Sync Codex review** 页面输入 PR 编号，重新同步已有审查结果。
 
-公共 CI 会编译独立于游戏的模型、运行层级恒星系统等回归测试，并检查模组版本、图标和打包说明。完整插件构建、游戏内验收和 Thunderstore 发布仍使用下方的本地构建流程和单独的发布授权。
+公共 CI 会编译独立于游戏的模型、运行层级恒星系统等回归测试，并检查模组版本、图标和打包说明。完整插件构建和游戏内验收在本地完成。正式发布需单独授权，先验证 GitHub Release 公开附件，再用 Thunderstore CLI 上传同一份 ZIP。详见[发布与复验指南](docs/release/thunderstore-cli.md)。
 
 要求：.NET SDK（支持 `netstandard2.1` 插件编译与 `net10.0` 验证测试运行器）、一份本地 DSP 游戏目录以及 `xiaoye97-BepInEx 5.4.17` 的 `BepInEx/core` 目录。
 

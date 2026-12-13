@@ -1,0 +1,2922 @@
+{
+  "date": "2026-12-12",
+  "dsp": "0.10.35.29151",
+  "bepinex": "5.4.17.0",
+  "mod": "1.1.1",
+  "seed": 24681357,
+  "starCount": 20,
+  "bodyCount": 300,
+  "sha256": {
+    "zipSHA256": "07cf9a96fac6ec2b078252f6c894885d331f72a0ea9b6ca3d5c80d496517f5c6",
+    "dllSHA256": "95b7dbb1622dcc7dd2b0cf261c5ededbe297c2c5fe430ba199f19522d79d9fad",
+    "assemblySHA256": "ef314425dade51f529f184f07be136cd3c2660a6a81515603c7226fbe7ab1d8c"
+  },
+  "sample": "Master, central triple, 103 to 211. Simulated supply and power. Timings include probe overhead.",
+  "units": {
+    "s": "seconds",
+    "tps": "logic ticks/s",
+    "p50/p95/p99/maxMs": "frame duration ms",
+    "logic, facility, power, transport, galaxy, dysonBefore": "mean ms per tick, task spans may overlap",
+    "logicShare": "sum of logic duration / elapsed, percent",
+    "gpuPct": "board-wide utilization, percent",
+    "coreEquiv": "process CPU seconds per wall second",
+    "methods": "[calls, total milliseconds], inclusive, possibly parallel",
+    "model": "sums in ms, stages 0 to 4 for planets, 6 to 14 for factory"
+  },
+  "cases": {
+    "light": {
+      "peakRSSMiB": 4845.2,
+      "peakPrivateMiB": 12781.2,
+      "minFreeMiB": 16384.0,
+      "peakCardMiB": 9053.0,
+      "ready": {
+        "seconds": 6.43254,
+        "methods": {
+          "GameData.Import": [
+            1,
+            449.7427
+          ],
+          "PlanetFactory.Import": [
+            4,
+            66.603
+          ],
+          "GameSave.LoadCurrentGame": [
+            1,
+            453.731
+          ],
+          "SaveMetadataStore.HashFile": [
+            1,
+            201.5963
+          ],
+          "SaveMetadataStore.Load": [
+            1,
+            59.1215
+          ],
+          "GameLogic.Update": [
+            1,
+            5.5483
+          ],
+          "GameLogic.LateUpdate": [
+            1,
+            0.2692
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            1,
+            2.5932
+          ]
+        },
+        "planetSteps": 627,
+        "planetMs": 1740.54,
+        "factoryMs": 31.141,
+        "displayMs": 4.229,
+        "finalMs": 3.971,
+        "planets": [
+          {
+            "id": 103,
+            "entities": 39
+          },
+          {
+            "id": 211,
+            "entities": 16
+          },
+          {
+            "id": 310,
+            "entities": 16
+          },
+          {
+            "id": 408,
+            "entities": 16
+          }
+        ]
+      },
+      "active4k": {
+        "s": 12.0016,
+        "frames": 1162,
+        "ticks": 720,
+        "fps": 96.82,
+        "tps": 59.992,
+        "p50": 10.3126,
+        "p95": 13.1854,
+        "p99": 16.9495,
+        "maxMs": 35.2138,
+        "coreEquiv": 2.82,
+        "gpuPct": 61.75,
+        "gpuN": 24,
+        "cardMiB": 8908.33333,
+        "peakRSSMiB": 4845.2,
+        "peakPrivateMiB": 12477.7,
+        "managedMiB": 1475.2,
+        "gc": 2,
+        "feedMs": 0,
+        "serviced": 0,
+        "active": 0,
+        "made": 0,
+        "methods": {
+          "GameLogic.Update": [
+            1162,
+            148.3286
+          ],
+          "GameLogic.LateUpdate": [
+            1162,
+            29.575
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            720,
+            16.8619
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "active4k",
+          "w": 3840,
+          "h": 2160,
+          "camWidth": 3840,
+          "camHeight": 2160,
+          "vsync": 1,
+          "cap": 200,
+          "rate": 1,
+          "dt": 0.01666667,
+          "maxdt": 0.25,
+          "active": 0,
+          "serviced": 0
+        },
+        "logic": 2.12996,
+        "facility": 0.02383,
+        "power": 0.03304,
+        "transport": 0.02962,
+        "galaxy": 0.001,
+        "dysonBefore": 0.00083,
+        "logicShare": 12.778,
+        "logicP50": 2.0665,
+        "logicP95": 2.6311
+      },
+      "active1080": {
+        "s": 10.0003,
+        "frames": 961,
+        "ticks": 577,
+        "fps": 96.097,
+        "tps": 57.698,
+        "p50": 9.9729,
+        "p95": 14.417,
+        "p99": 17.2916,
+        "maxMs": 19.273,
+        "coreEquiv": 2.266,
+        "gpuPct": 29.21053,
+        "gpuN": 19,
+        "cardMiB": 7845.94737,
+        "peakRSSMiB": 4799.9,
+        "peakPrivateMiB": 11638.3,
+        "managedMiB": 1477.4,
+        "gc": 0,
+        "feedMs": 0,
+        "serviced": 0,
+        "active": 0,
+        "made": 0,
+        "methods": {
+          "GameLogic.Update": [
+            961,
+            134.4257
+          ],
+          "GameLogic.LateUpdate": [
+            961,
+            29.2
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            577,
+            12.6604
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "active1080",
+          "w": 1920,
+          "h": 1080,
+          "camWidth": 1920,
+          "camHeight": 1080,
+          "vsync": 1,
+          "cap": 200,
+          "rate": 1,
+          "dt": 0.01666667,
+          "maxdt": 0.05,
+          "active": 0,
+          "serviced": 0
+        },
+        "logic": 2.14791,
+        "facility": 0.02378,
+        "power": 0.03161,
+        "transport": 0.02904,
+        "galaxy": 0.00102,
+        "dysonBefore": 0.00074,
+        "logicShare": 12.393,
+        "logicP50": 2.1289,
+        "logicP95": 2.766
+      },
+      "return4k": {
+        "s": 10.0002,
+        "frames": 922,
+        "ticks": 600,
+        "fps": 92.199,
+        "tps": 59.999,
+        "p50": 10.8703,
+        "p95": 14.284,
+        "p99": 16.2884,
+        "maxMs": 21.6809,
+        "coreEquiv": 2.236,
+        "gpuPct": 66.65,
+        "gpuN": 20,
+        "cardMiB": 8964.9,
+        "peakRSSMiB": 4799.9,
+        "peakPrivateMiB": 12691.2,
+        "managedMiB": 1478.6,
+        "gc": 0,
+        "feedMs": 0,
+        "serviced": 0,
+        "active": 0,
+        "made": 0,
+        "methods": {
+          "GameLogic.Update": [
+            922,
+            125.1935
+          ],
+          "GameLogic.LateUpdate": [
+            922,
+            26.0575
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            600,
+            13.8057
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "return4k",
+          "w": 3840,
+          "h": 2160,
+          "camWidth": 3840,
+          "camHeight": 2160,
+          "vsync": 1,
+          "cap": 200,
+          "rate": 1,
+          "dt": 0.01666667,
+          "maxdt": 0.05,
+          "active": 0,
+          "serviced": 0
+        },
+        "logic": 2.21062,
+        "facility": 0.02414,
+        "power": 0.03316,
+        "transport": 0.03131,
+        "galaxy": 0.00103,
+        "dysonBefore": 0.00087,
+        "logicShare": 13.264,
+        "logicP50": 2.1896,
+        "logicP95": 2.7363
+      },
+      "pause4k": {
+        "s": 7.0046,
+        "frames": 736,
+        "ticks": 0,
+        "fps": 105.073,
+        "tps": 0.0,
+        "p50": 9.5328,
+        "p95": 11.8914,
+        "p99": 12.8313,
+        "maxMs": 17.9482,
+        "coreEquiv": 1.782,
+        "gpuPct": 72.35714,
+        "gpuN": 14,
+        "cardMiB": 8990.92857,
+        "peakRSSMiB": 4796.2,
+        "peakPrivateMiB": 12446.5,
+        "managedMiB": 1479.2,
+        "gc": 0,
+        "feedMs": 0,
+        "serviced": 0,
+        "active": 0,
+        "made": 0,
+        "methods": {
+          "GameLogic.Update": [
+            736,
+            95.7083
+          ],
+          "GameLogic.LateUpdate": [
+            736,
+            21.636
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "pause4k",
+          "w": 3840,
+          "h": 2160,
+          "camWidth": 3840,
+          "camHeight": 2160,
+          "vsync": 1,
+          "cap": 200,
+          "rate": 1,
+          "dt": 0.01666667,
+          "maxdt": 0.05,
+          "active": 0,
+          "serviced": 0
+        }
+      },
+      "save": {
+        "seconds": 0.62858,
+        "methods": {
+          "GameData.Export": [
+            1,
+            201.137
+          ],
+          "PlanetFactory.Export": [
+            4,
+            113.3981
+          ],
+          "GameSave.SaveCurrentGame": [
+            1,
+            324.3871
+          ],
+          "SaveMetadataStore.HashFile": [
+            1,
+            256.0041
+          ]
+        },
+        "bytes": 28295724
+      },
+      "entered": {
+        "seconds": 0.06838,
+        "frames": 2
+      },
+      "starReady": {
+        "seconds": 10.69243,
+        "frames": 1068
+      },
+      "planet": {
+        "seconds": 10.72931,
+        "frames": 1069
+      },
+      "factory": {
+        "seconds": 10.84755,
+        "frames": 1077
+      },
+      "travel1": {
+        "s": 10.8617,
+        "frames": 1078,
+        "ticks": 648,
+        "fps": 99.248,
+        "tps": 59.659,
+        "p50": 9.8182,
+        "p95": 13.2931,
+        "p99": 26.3076,
+        "maxMs": 74.581,
+        "coreEquiv": 2.384,
+        "gpuPct": 29.09524,
+        "gpuN": 21,
+        "cardMiB": 8549.47619,
+        "peakRSSMiB": 4788.9,
+        "peakPrivateMiB": 12382.4,
+        "managedMiB": 1548.7,
+        "gc": 1,
+        "feedMs": 0,
+        "serviced": 0,
+        "active": 0,
+        "made": 0,
+        "methods": {
+          "GameLogic.Update": [
+            1078,
+            112.1708
+          ],
+          "GameLogic.LateUpdate": [
+            1078,
+            35.4258
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            648,
+            9.2426
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "travel1",
+          "targetId": 211,
+          "batch": 1,
+          "planetCount": 15,
+          "loaded": false
+        },
+        "logic": 2.0803,
+        "facility": 0.02601,
+        "power": 0.03306,
+        "transport": 0.03576,
+        "galaxy": 0.00175,
+        "dysonBefore": 0.00092,
+        "logicShare": 12.411,
+        "logicP50": 2.0449,
+        "logicP95": 2.5888,
+        "planetSteps": 1052,
+        "planetMs": 2180.611,
+        "factoryMs": 16.038,
+        "displayMs": 0.133,
+        "finalMs": 1.344
+      },
+      "land": {
+        "targetId": 211,
+        "count": 0,
+        "invalid": 0,
+        "entities": 16
+      },
+      "destination": {
+        "s": 10.0023,
+        "frames": 1107,
+        "ticks": 601,
+        "fps": 110.674,
+        "tps": 60.086,
+        "p50": 8.4547,
+        "p95": 13.2449,
+        "p99": 14.0979,
+        "maxMs": 21.944,
+        "coreEquiv": 1.816,
+        "gpuPct": 62.05263,
+        "gpuN": 19,
+        "cardMiB": 8934.36842,
+        "peakRSSMiB": 4792.2,
+        "peakPrivateMiB": 12405.2,
+        "managedMiB": 1550.8,
+        "gc": 0,
+        "feedMs": 0,
+        "serviced": 0,
+        "active": 0,
+        "made": 0,
+        "methods": {
+          "GameLogic.Update": [
+            1107,
+            128.2677
+          ],
+          "GameLogic.LateUpdate": [
+            1107,
+            26.9938
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            601,
+            7.7393
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "destination",
+          "w": 3840,
+          "h": 2160,
+          "camWidth": 3840,
+          "camHeight": 2160,
+          "vsync": 1,
+          "cap": 200,
+          "rate": 1,
+          "dt": 0.01666667,
+          "maxdt": 0.05,
+          "active": 0,
+          "serviced": 0
+        },
+        "logic": 2.23026,
+        "facility": 0.02679,
+        "power": 0.03246,
+        "transport": 0.02976,
+        "galaxy": 0.00099,
+        "dysonBefore": 0.00086,
+        "logicShare": 13.401,
+        "logicP50": 2.1807,
+        "logicP95": 2.8129
+      },
+      "slot": "stress-staged",
+      "probeSha256": "65BF31F77A25693A3F23571D706AC46A3CA3AA8AD87224C838F91E9C1EDE4C31",
+      "slotSHA256": "bf3a5b7a71dd21e11d160ec33804b8f02aa41debc588c8d10a1400ce050b3700",
+      "hashTrials": [],
+      "nativeReference": 596,
+      "assertionsPassed": 12
+    },
+    "full": {
+      "peakRSSMiB": 6989.7,
+      "peakPrivateMiB": 14824.0,
+      "minFreeMiB": 15015.9,
+      "peakCardMiB": 9375.0,
+      "ready": {
+        "seconds": 23.04791,
+        "methods": {
+          "GameData.Import": [
+            1,
+            7848.0105
+          ],
+          "PlanetFactory.Import": [
+            4,
+            3775.2016
+          ],
+          "PlanetFactory.LocalizeEntities": [
+            1,
+            3.9527
+          ],
+          "GameSave.LoadCurrentGame": [
+            1,
+            7853.0222
+          ],
+          "SaveMetadataStore.HashFile": [
+            1,
+            3919.6465
+          ],
+          "SaveMetadataStore.Load": [
+            1,
+            50.0911
+          ],
+          "GameLogic.Update": [
+            1,
+            7.8285
+          ],
+          "GameLogic.LateUpdate": [
+            1,
+            0.229
+          ],
+          "RemoteVesselPatches.GuideDockApproach": [
+            320,
+            0.1376
+          ],
+          "RemoteVesselPatches.LimitMovement": [
+            320,
+            4.7702
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            1,
+            3.7146
+          ]
+        },
+        "planetSteps": 627,
+        "planetMs": 1895.08,
+        "factoryMs": 505.034,
+        "displayMs": 475.694,
+        "finalMs": 9.404,
+        "planets": [
+          {
+            "id": 103,
+            "entities": 497242
+          },
+          {
+            "id": 211,
+            "entities": 498825
+          },
+          {
+            "id": 310,
+            "entities": 498825
+          },
+          {
+            "id": 408,
+            "entities": 498825
+          }
+        ]
+      },
+      "active4k": {
+        "s": 20.0648,
+        "frames": 215,
+        "ticks": 433,
+        "fps": 10.715,
+        "tps": 21.58,
+        "p50": 91.0476,
+        "p95": 133.9446,
+        "p99": 156.8264,
+        "maxMs": 159.037,
+        "coreEquiv": 7.768,
+        "gpuPct": 16.26316,
+        "gpuN": 38,
+        "cardMiB": 9021.05263,
+        "peakRSSMiB": 6696.3,
+        "peakPrivateMiB": 14481.3,
+        "managedMiB": 3225.9,
+        "gc": 0,
+        "feedMs": 96.386,
+        "serviced": 1992602,
+        "active": 1992602,
+        "made": 10633644,
+        "methods": {
+          "GameLogic.Update": [
+            215,
+            57.2512
+          ],
+          "GameLogic.LateUpdate": [
+            215,
+            7.1333
+          ],
+          "RemoteVesselPatches.GuideDockApproach": [
+            138560,
+            46.5259
+          ],
+          "RemoteVesselPatches.LimitMovement": [
+            138560,
+            412.7636
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            433,
+            9.4908
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "active4k",
+          "w": 3840,
+          "h": 2160,
+          "camWidth": 3840,
+          "camHeight": 2160,
+          "vsync": 1,
+          "cap": 200,
+          "rate": 1,
+          "dt": 0.04655128,
+          "maxdt": 0.25,
+          "active": 1992602,
+          "serviced": 1992602
+        },
+        "logic": 31.63437,
+        "facility": 22.46406,
+        "power": 5.14539,
+        "transport": 0.42073,
+        "galaxy": 0.00318,
+        "dysonBefore": 0.0006,
+        "logicShare": 68.267,
+        "logicP50": 30.8196,
+        "logicP95": 33.2378
+      },
+      "active1080": {
+        "s": 16.0341,
+        "frames": 173,
+        "ticks": 329,
+        "fps": 10.79,
+        "tps": 20.519,
+        "p50": 37.1559,
+        "p95": 439.3169,
+        "p99": 535.6112,
+        "maxMs": 573.5864,
+        "coreEquiv": 7.688,
+        "gpuPct": 12.0,
+        "gpuN": 30,
+        "cardMiB": 8043.56667,
+        "peakRSSMiB": 6646.4,
+        "peakPrivateMiB": 13588.3,
+        "managedMiB": 3227.7,
+        "gc": 0,
+        "feedMs": 99.692,
+        "serviced": 1992602,
+        "active": 1992602,
+        "made": 10760570,
+        "methods": {
+          "GameLogic.Update": [
+            173,
+            50.9376
+          ],
+          "GameLogic.LateUpdate": [
+            173,
+            6.0104
+          ],
+          "RemoteVesselPatches.GuideDockApproach": [
+            105280,
+            47.7208
+          ],
+          "RemoteVesselPatches.LimitMovement": [
+            105280,
+            276.9379
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            329,
+            7.1419
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "active1080",
+          "w": 1920,
+          "h": 1080,
+          "camWidth": 1920,
+          "camHeight": 1080,
+          "vsync": 1,
+          "cap": 200,
+          "rate": 1,
+          "dt": 0.01666667,
+          "maxdt": 0.25,
+          "active": 1992602,
+          "serviced": 1992602
+        },
+        "logic": 32.33931,
+        "facility": 22.3863,
+        "power": 5.6163,
+        "transport": 0.4756,
+        "galaxy": 0.00327,
+        "dysonBefore": 0.00065,
+        "logicShare": 66.356,
+        "logicP50": 31.2347,
+        "logicP95": 33.9915
+      },
+      "return4k": {
+        "s": 16.0311,
+        "frames": 175,
+        "ticks": 357,
+        "fps": 10.916,
+        "tps": 22.269,
+        "p50": 87.3131,
+        "p95": 153.0879,
+        "p99": 177.2839,
+        "maxMs": 190.8903,
+        "coreEquiv": 8.031,
+        "gpuPct": 17.375,
+        "gpuN": 32,
+        "cardMiB": 9078.0625,
+        "peakRSSMiB": 6664.5,
+        "peakPrivateMiB": 14622.8,
+        "managedMiB": 3228.5,
+        "gc": 0,
+        "feedMs": 97.898,
+        "serviced": 1992602,
+        "active": 1992602,
+        "made": 10622586,
+        "methods": {
+          "GameLogic.Update": [
+            175,
+            46.5622
+          ],
+          "GameLogic.LateUpdate": [
+            175,
+            5.3459
+          ],
+          "RemoteVesselPatches.GuideDockApproach": [
+            83335,
+            44.0553
+          ],
+          "RemoteVesselPatches.LimitMovement": [
+            83335,
+            194.7602
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            357,
+            7.5635
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "return4k",
+          "w": 3840,
+          "h": 2160,
+          "camWidth": 3840,
+          "camHeight": 2160,
+          "vsync": 1,
+          "cap": 200,
+          "rate": 1,
+          "dt": 0.04233143,
+          "maxdt": 0.25,
+          "active": 1992602,
+          "serviced": 1992602
+        },
+        "logic": 31.67775,
+        "facility": 22.66872,
+        "power": 5.16728,
+        "transport": 0.43652,
+        "galaxy": 0.00318,
+        "dysonBefore": 0.00059,
+        "logicShare": 70.544,
+        "logicP50": 30.9284,
+        "logicP95": 33.7111
+      },
+      "pause4k": {
+        "s": 7.0038,
+        "frames": 314,
+        "ticks": 0,
+        "fps": 44.833,
+        "tps": 0.0,
+        "p50": 21.8929,
+        "p95": 26.4543,
+        "p99": 28.0097,
+        "maxMs": 30.6886,
+        "coreEquiv": 1.956,
+        "gpuPct": 58.28571,
+        "gpuN": 14,
+        "cardMiB": 9080.92857,
+        "peakRSSMiB": 6612.3,
+        "peakPrivateMiB": 14422.8,
+        "managedMiB": 3228.9,
+        "gc": 0,
+        "feedMs": 0,
+        "serviced": 1992602,
+        "active": 1992602,
+        "made": 0,
+        "methods": {
+          "GameLogic.Update": [
+            314,
+            65.6559
+          ],
+          "GameLogic.LateUpdate": [
+            314,
+            7.6379
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "pause4k",
+          "w": 3840,
+          "h": 2160,
+          "camWidth": 3840,
+          "camHeight": 2160,
+          "vsync": 1,
+          "cap": 200,
+          "rate": 1,
+          "dt": 0.01666667,
+          "maxdt": 0.2,
+          "active": 1992602,
+          "serviced": 1992602
+        }
+      },
+      "save": {
+        "seconds": 7.47355,
+        "methods": {
+          "GameData.Export": [
+            1,
+            3632.0819
+          ],
+          "PlanetFactory.Export": [
+            4,
+            3583.3814
+          ],
+          "GameSave.SaveCurrentGame": [
+            1,
+            3667.0885
+          ],
+          "SaveMetadataStore.HashFile": [
+            1,
+            3780.2705
+          ]
+        },
+        "bytes": 616130239
+      },
+      "entered": {
+        "seconds": 0.15755,
+        "frames": 1
+      },
+      "starReady": {
+        "seconds": 69.80943,
+        "frames": 1054
+      },
+      "planet": {
+        "seconds": 69.94212,
+        "frames": 1055
+      },
+      "factory": {
+        "seconds": 81.99667,
+        "frames": 1063
+      },
+      "travel1": {
+        "s": 82.2893,
+        "frames": 1065,
+        "ticks": 2243,
+        "fps": 12.942,
+        "tps": 27.257,
+        "p50": 61.6345,
+        "p95": 141.5634,
+        "p99": 169.2325,
+        "maxMs": 10688.1893,
+        "coreEquiv": 9.097,
+        "gpuPct": 6.22293,
+        "gpuN": 157,
+        "cardMiB": 8699.42675,
+        "peakRSSMiB": 6927.8,
+        "peakPrivateMiB": 14757.8,
+        "managedMiB": 3517.3,
+        "gc": 2,
+        "feedMs": 622.602,
+        "serviced": 1992602,
+        "active": 1992602,
+        "made": 69720590,
+        "methods": {
+          "PlanetFactory.LocalizeEntities": [
+            1,
+            10515.0205
+          ],
+          "GameLogic.Update": [
+            1065,
+            128.9883
+          ],
+          "GameLogic.LateUpdate": [
+            1065,
+            29.0588
+          ],
+          "RemoteVesselPatches.GuideDockApproach": [
+            611295,
+            276.4011
+          ],
+          "RemoteVesselPatches.LimitMovement": [
+            611295,
+            1827.7436
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            2243,
+            24.6119
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "travel1",
+          "targetId": 211,
+          "batch": 1,
+          "planetCount": 15,
+          "loaded": false
+        },
+        "logic": 27.07272,
+        "facility": 20.78097,
+        "power": 3.14831,
+        "transport": 0.47548,
+        "galaxy": 0.00374,
+        "dysonBefore": 0.00062,
+        "logicShare": 73.793,
+        "logicP50": 26.1955,
+        "logicP95": 28.7088,
+        "planetSteps": 1052,
+        "planetMs": 1862.912,
+        "factoryMs": 11148.761,
+        "displayMs": 611.399,
+        "finalMs": 10518.324
+      },
+      "land": {
+        "targetId": 211,
+        "count": 498808,
+        "invalid": 0,
+        "entities": 498825
+      },
+      "destination": {
+        "s": 10.021,
+        "frames": 120,
+        "ticks": 247,
+        "fps": 11.975,
+        "tps": 24.648,
+        "p50": 82.0348,
+        "p95": 137.1066,
+        "p99": 162.0972,
+        "maxMs": 165.2454,
+        "coreEquiv": 8.855,
+        "gpuPct": 20.3,
+        "gpuN": 20,
+        "cardMiB": 9101.95,
+        "peakRSSMiB": 6984.2,
+        "peakPrivateMiB": 14814.0,
+        "managedMiB": 3517.8,
+        "gc": 0,
+        "feedMs": 40.707,
+        "serviced": 1992602,
+        "active": 1992602,
+        "made": 5343966,
+        "methods": {
+          "GameLogic.Update": [
+            120,
+            30.536
+          ],
+          "GameLogic.LateUpdate": [
+            120,
+            2.5218
+          ],
+          "RemoteVesselPatches.GuideDockApproach": [
+            79040,
+            22.9525
+          ],
+          "RemoteVesselPatches.LimitMovement": [
+            79040,
+            236.4608
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            247,
+            2.7047
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "destination",
+          "w": 3840,
+          "h": 2160,
+          "camWidth": 3840,
+          "camHeight": 2160,
+          "vsync": 1,
+          "cap": 200,
+          "rate": 1,
+          "dt": 0.04436825,
+          "maxdt": 0.1166667,
+          "active": 1992602,
+          "serviced": 1992602
+        },
+        "logic": 30.56316,
+        "facility": 22.28416,
+        "power": 4.72368,
+        "transport": 0.47674,
+        "galaxy": 0.00312,
+        "dysonBefore": 0.00061,
+        "logicShare": 75.333,
+        "logicP50": 29.8617,
+        "logicP95": 32.3745
+      },
+      "empty": {
+        "s": 12.0454,
+        "frames": 118,
+        "ticks": 240,
+        "fps": 9.796,
+        "tps": 19.925,
+        "p50": 99.4859,
+        "p95": 169.9367,
+        "p99": 195.9063,
+        "maxMs": 217.4387,
+        "coreEquiv": 9.034,
+        "gpuPct": 16.21739,
+        "gpuN": 23,
+        "cardMiB": 9098.47826,
+        "peakRSSMiB": 6947.1,
+        "peakPrivateMiB": 14768.8,
+        "managedMiB": 3518.4,
+        "gc": 0,
+        "feedMs": 0,
+        "serviced": 1992602,
+        "active": 0,
+        "made": 0,
+        "methods": {
+          "GameLogic.Update": [
+            118,
+            36.9111
+          ],
+          "GameLogic.LateUpdate": [
+            118,
+            3.3799
+          ],
+          "RemoteVesselPatches.GuideDockApproach": [
+            59117,
+            35.2594
+          ],
+          "RemoteVesselPatches.LimitMovement": [
+            59117,
+            179.8249
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            240,
+            2.6872
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "empty",
+          "w": 3840,
+          "h": 2160,
+          "camWidth": 3840,
+          "camHeight": 2160,
+          "vsync": 1,
+          "cap": 200,
+          "rate": 1,
+          "dt": 0.05073715,
+          "maxdt": 0.2166667,
+          "active": 0,
+          "serviced": 1992602
+        },
+        "logic": 37.90575,
+        "facility": 28.4892,
+        "power": 5.44199,
+        "transport": 0.51124,
+        "galaxy": 0.00418,
+        "dysonBefore": 0.00066,
+        "logicShare": 75.526,
+        "logicP50": 37.0999,
+        "logicP95": 39.2177
+      },
+      "slot": "stress-midflight",
+      "probeSha256": "3B7C489C2801C691CF86FD84D17952DD7FC71600140874B2BBE24B39B850C008",
+      "slotSHA256": "7c677d2b542f88e6148761e4401fed0fe6cee2201e4d2a04153429ecece978bb",
+      "hashTrials": [],
+      "nativeReference": 596,
+      "assertionsPassed": 12
+    },
+    "batch": {
+      "peakRSSMiB": 7063.6,
+      "peakPrivateMiB": 15017.7,
+      "minFreeMiB": 15060.6,
+      "peakCardMiB": 10469.0,
+      "ready": {
+        "seconds": 22.38717,
+        "methods": {
+          "GameData.Import": [
+            1,
+            7897.4991
+          ],
+          "PlanetFactory.Import": [
+            4,
+            4041.9583
+          ],
+          "PlanetFactory.LocalizeEntities": [
+            1,
+            3.9798
+          ],
+          "GameSave.LoadCurrentGame": [
+            1,
+            7897.862
+          ],
+          "SaveMetadataStore.HashFile": [
+            1,
+            3719.2415
+          ],
+          "SaveMetadataStore.Load": [
+            1,
+            44.034
+          ],
+          "FactoryModel.DrawInstancedBatches": [
+            523,
+            3358.6852
+          ],
+          "MiniBlockContainer.Draw": [
+            523,
+            3874.6646
+          ],
+          "GameLogic.Update": [
+            1,
+            10.7245
+          ],
+          "GameLogic.LateUpdate": [
+            1,
+            0.1747
+          ],
+          "RemoteVesselPatches.GuideDockApproach": [
+            640,
+            0.26
+          ],
+          "RemoteVesselPatches.LimitMovement": [
+            640,
+            5.4521
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            2,
+            2.4151
+          ]
+        },
+        "planetSteps": 627,
+        "planetMs": 1797.358,
+        "factoryMs": 507.048,
+        "displayMs": 477.295,
+        "finalMs": 8.332,
+        "planets": [
+          {
+            "id": 103,
+            "entities": 497242
+          },
+          {
+            "id": 211,
+            "entities": 498825
+          },
+          {
+            "id": 310,
+            "entities": 498825
+          },
+          {
+            "id": 408,
+            "entities": 498825
+          }
+        ]
+      },
+      "active4k": {
+        "s": 20.024,
+        "frames": 214,
+        "ticks": 431,
+        "fps": 10.687,
+        "tps": 21.524,
+        "p50": 90.3626,
+        "p95": 130.3325,
+        "p99": 150.0332,
+        "maxMs": 158.5206,
+        "coreEquiv": 8.046,
+        "gpuPct": 18.48718,
+        "gpuN": 39,
+        "cardMiB": 9355.28205,
+        "peakRSSMiB": 6680.7,
+        "peakPrivateMiB": 14557.6,
+        "managedMiB": 3231.1,
+        "gc": 0,
+        "feedMs": 86.107,
+        "serviced": 1992602,
+        "active": 1992602,
+        "made": 10695084,
+        "methods": {
+          "FactoryModel.DrawInstancedBatches": [
+            214,
+            1801.6381
+          ],
+          "MiniBlockContainer.Draw": [
+            214,
+            2025.7559
+          ],
+          "GameLogic.Update": [
+            214,
+            57.7857
+          ],
+          "GameLogic.LateUpdate": [
+            214,
+            6.726
+          ],
+          "RemoteVesselPatches.GuideDockApproach": [
+            137920,
+            43.774
+          ],
+          "RemoteVesselPatches.LimitMovement": [
+            137920,
+            405.2823
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            431,
+            9.2304
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "active4k",
+          "w": 3840,
+          "h": 2160,
+          "camWidth": 3840,
+          "camHeight": 2160,
+          "vsync": 1,
+          "cap": 200,
+          "rate": 1,
+          "dt": 0.05079065,
+          "maxdt": 0.25,
+          "active": 1992602,
+          "serviced": 1992602
+        },
+        "logic": 31.81935,
+        "facility": 22.56471,
+        "power": 5.29351,
+        "transport": 0.40858,
+        "galaxy": 0.00353,
+        "dysonBefore": 0.00066,
+        "logicShare": 68.488,
+        "logicP50": 30.8852,
+        "logicP95": 33.5786
+      },
+      "active1080": {
+        "s": 16.0605,
+        "frames": 165,
+        "ticks": 382,
+        "fps": 10.274,
+        "tps": 23.785,
+        "p50": 31.6516,
+        "p95": 470.4938,
+        "p99": 507.9595,
+        "maxMs": 517.0444,
+        "coreEquiv": 8.511,
+        "gpuPct": 11.6129,
+        "gpuN": 31,
+        "cardMiB": 8305.48387,
+        "peakRSSMiB": 6617.9,
+        "peakPrivateMiB": 13618.8,
+        "managedMiB": 3232.7,
+        "gc": 0,
+        "feedMs": 100.17,
+        "serviced": 1992602,
+        "active": 1992602,
+        "made": 10882290,
+        "methods": {
+          "FactoryModel.DrawInstancedBatches": [
+            165,
+            1111.7513
+          ],
+          "MiniBlockContainer.Draw": [
+            165,
+            1247.3703
+          ],
+          "GameLogic.Update": [
+            165,
+            39.8393
+          ],
+          "GameLogic.LateUpdate": [
+            165,
+            4.6843
+          ],
+          "RemoteVesselPatches.GuideDockApproach": [
+            122240,
+            53.6595
+          ],
+          "RemoteVesselPatches.LimitMovement": [
+            122240,
+            353.7997
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            382,
+            7.3357
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "active1080",
+          "w": 1920,
+          "h": 1080,
+          "camWidth": 1920,
+          "camHeight": 1080,
+          "vsync": 1,
+          "cap": 200,
+          "rate": 1,
+          "dt": 0.01666667,
+          "maxdt": 0.2333333,
+          "active": 1992602,
+          "serviced": 1992602
+        },
+        "logic": 31.38267,
+        "facility": 22.47514,
+        "power": 5.07695,
+        "transport": 0.48929,
+        "galaxy": 0.00257,
+        "dysonBefore": 0.00058,
+        "logicShare": 74.644,
+        "logicP50": 30.4965,
+        "logicP95": 32.988
+      },
+      "return4k": {
+        "s": 16.0186,
+        "frames": 182,
+        "ticks": 370,
+        "fps": 11.362,
+        "tps": 23.098,
+        "p50": 84.8657,
+        "p95": 141.5257,
+        "p99": 153.2804,
+        "maxMs": 172.9519,
+        "coreEquiv": 8.64,
+        "gpuPct": 18.03226,
+        "gpuN": 31,
+        "cardMiB": 9327.90323,
+        "peakRSSMiB": 6633.1,
+        "peakPrivateMiB": 14721.5,
+        "managedMiB": 3233.6,
+        "gc": 0,
+        "feedMs": 98.573,
+        "serviced": 1992602,
+        "active": 1992602,
+        "made": 10695084,
+        "methods": {
+          "FactoryModel.DrawInstancedBatches": [
+            182,
+            1164.4514
+          ],
+          "MiniBlockContainer.Draw": [
+            182,
+            1330.2912
+          ],
+          "GameLogic.Update": [
+            182,
+            48.7551
+          ],
+          "GameLogic.LateUpdate": [
+            182,
+            5.1042
+          ],
+          "RemoteVesselPatches.GuideDockApproach": [
+            81511,
+            39.2179
+          ],
+          "RemoteVesselPatches.LimitMovement": [
+            81511,
+            229.6485
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            370,
+            7.8207
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "return4k",
+          "w": 3840,
+          "h": 2160,
+          "camWidth": 3840,
+          "camHeight": 2160,
+          "vsync": 1,
+          "cap": 200,
+          "rate": 1,
+          "dt": 0.03802657,
+          "maxdt": 0.25,
+          "active": 1992602,
+          "serviced": 1992602
+        },
+        "logic": 31.18243,
+        "facility": 22.59702,
+        "power": 4.9599,
+        "transport": 0.45533,
+        "galaxy": 0.00299,
+        "dysonBefore": 0.00062,
+        "logicShare": 72.025,
+        "logicP50": 30.4194,
+        "logicP95": 32.9581
+      },
+      "pause4k": {
+        "s": 7.0096,
+        "frames": 263,
+        "ticks": 0,
+        "fps": 37.52,
+        "tps": 0.0,
+        "p50": 26.6051,
+        "p95": 31.2929,
+        "p99": 33.3767,
+        "maxMs": 34.1604,
+        "coreEquiv": 1.881,
+        "gpuPct": 50.21429,
+        "gpuN": 14,
+        "cardMiB": 9322.0,
+        "peakRSSMiB": 6590.6,
+        "peakPrivateMiB": 14491.9,
+        "managedMiB": 3233.9,
+        "gc": 0,
+        "feedMs": 0,
+        "serviced": 1992602,
+        "active": 1992602,
+        "made": 0,
+        "methods": {
+          "FactoryModel.DrawInstancedBatches": [
+            263,
+            2084.3625
+          ],
+          "MiniBlockContainer.Draw": [
+            263,
+            2376.484
+          ],
+          "GameLogic.Update": [
+            263,
+            61.3769
+          ],
+          "GameLogic.LateUpdate": [
+            263,
+            7.5739
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "pause4k",
+          "w": 3840,
+          "h": 2160,
+          "camWidth": 3840,
+          "camHeight": 2160,
+          "vsync": 1,
+          "cap": 200,
+          "rate": 1,
+          "dt": 0.01666667,
+          "maxdt": 0.2,
+          "active": 1992602,
+          "serviced": 1992602
+        }
+      },
+      "save": {
+        "seconds": 10.83969,
+        "methods": {
+          "GameData.Export": [
+            1,
+            5331.8498
+          ],
+          "PlanetFactory.Export": [
+            4,
+            5256.7517
+          ],
+          "GameSave.SaveCurrentGame": [
+            1,
+            5375.6318
+          ],
+          "SaveMetadataStore.HashFile": [
+            1,
+            5424.6932
+          ],
+          "FactoryModel.DrawInstancedBatches": [
+            1,
+            8.5957
+          ]
+        },
+        "bytes": 616130238
+      },
+      "entered": {
+        "seconds": 0.165,
+        "frames": 1
+      },
+      "starReady": {
+        "seconds": 20.05937,
+        "frames": 270
+      },
+      "planet": {
+        "seconds": 20.16526,
+        "frames": 271
+      },
+      "factory": {
+        "seconds": 33.20243,
+        "frames": 279
+      },
+      "travel4": {
+        "s": 33.4826,
+        "frames": 281,
+        "ticks": 582,
+        "fps": 8.392,
+        "tps": 17.382,
+        "p50": 69.7972,
+        "p95": 152.0595,
+        "p99": 488.0461,
+        "maxMs": 11551.8729,
+        "coreEquiv": 6.311,
+        "gpuPct": 6.82812,
+        "gpuN": 64,
+        "cardMiB": 9070.5,
+        "peakRSSMiB": 6945.0,
+        "peakPrivateMiB": 14827.9,
+        "managedMiB": 3527.0,
+        "gc": 2,
+        "feedMs": 167.26,
+        "serviced": 1992602,
+        "active": 1992602,
+        "made": 15985872,
+        "methods": {
+          "PlanetFactory.LocalizeEntities": [
+            1,
+            11399.5582
+          ],
+          "FactoryModel.DrawInstancedBatches": [
+            3,
+            23.7868
+          ],
+          "MiniBlockContainer.Draw": [
+            3,
+            24.2746
+          ],
+          "GameLogic.Update": [
+            281,
+            43.0227
+          ],
+          "GameLogic.LateUpdate": [
+            281,
+            13.4127
+          ],
+          "RemoteVesselPatches.GuideDockApproach": [
+            163393,
+            92.3622
+          ],
+          "RemoteVesselPatches.LimitMovement": [
+            163393,
+            479.4672
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            582,
+            7.9151
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "travel4",
+          "targetId": 211,
+          "batch": 4,
+          "planetCount": 15,
+          "loaded": false
+        },
+        "logic": 27.68069,
+        "facility": 20.74832,
+        "power": 3.32061,
+        "transport": 0.48238,
+        "galaxy": 0.00427,
+        "dysonBefore": 0.00069,
+        "logicShare": 48.115,
+        "logicP50": 26.4317,
+        "logicP95": 29.6633,
+        "planetSteps": 1052,
+        "planetMs": 2061.262,
+        "factoryMs": 12064.95,
+        "displayMs": 644.158,
+        "finalMs": 11402.912
+      },
+      "land": {
+        "targetId": 211,
+        "count": 498808,
+        "invalid": 0,
+        "entities": 498825
+      },
+      "destination": {
+        "s": 10.0782,
+        "frames": 112,
+        "ticks": 229,
+        "fps": 11.113,
+        "tps": 22.722,
+        "p50": 86.5502,
+        "p95": 127.5486,
+        "p99": 154.5047,
+        "maxMs": 225.7716,
+        "coreEquiv": 8.38,
+        "gpuPct": 16.7,
+        "gpuN": 20,
+        "cardMiB": 9351.75,
+        "peakRSSMiB": 6990.2,
+        "peakPrivateMiB": 14877.7,
+        "managedMiB": 3527.5,
+        "gc": 0,
+        "feedMs": 42.083,
+        "serviced": 1992602,
+        "active": 1992602,
+        "made": 5291998,
+        "methods": {
+          "FactoryModel.DrawInstancedBatches": [
+            112,
+            794.9644
+          ],
+          "MiniBlockContainer.Draw": [
+            112,
+            945.2472
+          ],
+          "GameLogic.Update": [
+            112,
+            32.8644
+          ],
+          "GameLogic.LateUpdate": [
+            112,
+            2.831
+          ],
+          "RemoteVesselPatches.GuideDockApproach": [
+            53162,
+            15.548
+          ],
+          "RemoteVesselPatches.LimitMovement": [
+            53162,
+            159.338
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            229,
+            2.3778
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "destination",
+          "w": 3840,
+          "h": 2160,
+          "camWidth": 3840,
+          "camHeight": 2160,
+          "vsync": 1,
+          "cap": 200,
+          "rate": 1,
+          "dt": 0.04448478,
+          "maxdt": 0.1,
+          "active": 1992602,
+          "serviced": 1992602
+        },
+        "logic": 31.85905,
+        "facility": 22.79346,
+        "power": 5.27672,
+        "transport": 0.42373,
+        "galaxy": 0.00322,
+        "dysonBefore": 0.00071,
+        "logicShare": 72.391,
+        "logicP50": 31.0268,
+        "logicP95": 35.4759
+      },
+      "noMap": {
+        "s": 10.0839,
+        "frames": 119,
+        "ticks": 243,
+        "fps": 11.801,
+        "tps": 24.098,
+        "p50": 81.328,
+        "p95": 142.2042,
+        "p99": 161.4962,
+        "maxMs": 170.5405,
+        "coreEquiv": 8.559,
+        "gpuPct": 16.8,
+        "gpuN": 20,
+        "cardMiB": 9431.35,
+        "peakRSSMiB": 6938.9,
+        "peakPrivateMiB": 14828.2,
+        "managedMiB": 3531.0,
+        "gc": 0,
+        "feedMs": 52.619,
+        "serviced": 1992602,
+        "active": 1992602,
+        "made": 5323932,
+        "methods": {
+          "FactoryModel.DrawInstancedBatches": [
+            119,
+            936.9022
+          ],
+          "GameLogic.Update": [
+            119,
+            37.7088
+          ],
+          "GameLogic.LateUpdate": [
+            119,
+            3.4175
+          ],
+          "RemoteVesselPatches.GuideDockApproach": [
+            77760,
+            23.4398
+          ],
+          "RemoteVesselPatches.LimitMovement": [
+            77760,
+            231.0863
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            243,
+            2.4978
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "noMap",
+          "w": 3840,
+          "h": 2160,
+          "camWidth": 3840,
+          "camHeight": 2160,
+          "vsync": 1,
+          "cap": 200,
+          "rate": 1,
+          "dt": 0.03765639,
+          "maxdt": 0.25,
+          "active": 1992602,
+          "serviced": 1992602
+        },
+        "logic": 32.6586,
+        "facility": 22.5217,
+        "power": 5.58121,
+        "transport": 0.46672,
+        "galaxy": 0.00384,
+        "dysonBefore": 0.00077,
+        "logicShare": 78.7,
+        "logicP50": 31.4616,
+        "logicP95": 34.6258
+      },
+      "noBoth": {
+        "s": 10.0029,
+        "frames": 119,
+        "ticks": 247,
+        "fps": 11.897,
+        "tps": 24.693,
+        "p50": 80.8489,
+        "p95": 145.0776,
+        "p99": 176.9229,
+        "maxMs": 189.177,
+        "coreEquiv": 8.738,
+        "gpuPct": 14.45,
+        "gpuN": 20,
+        "cardMiB": 9364.0,
+        "peakRSSMiB": 6910.9,
+        "peakPrivateMiB": 14777.5,
+        "managedMiB": 3531.3,
+        "gc": 0,
+        "feedMs": 47.273,
+        "serviced": 1992602,
+        "active": 1992602,
+        "made": 5364446,
+        "methods": {
+          "FactoryModel.DrawInstancedBatches": [
+            119,
+            933.7949
+          ],
+          "GameLogic.Update": [
+            119,
+            36.7722
+          ],
+          "GameLogic.LateUpdate": [
+            119,
+            3.4104
+          ],
+          "RemoteVesselPatches.GuideDockApproach": [
+            79040,
+            36.0763
+          ],
+          "RemoteVesselPatches.LimitMovement": [
+            79040,
+            232.6224
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            247,
+            2.4566
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "noBoth",
+          "w": 3840,
+          "h": 2160,
+          "camWidth": 3840,
+          "camHeight": 2160,
+          "vsync": 1,
+          "cap": 200,
+          "rate": 1,
+          "dt": 0.0418782,
+          "maxdt": 0.2166667,
+          "active": 1992602,
+          "serviced": 1992602
+        },
+        "logic": 32.35504,
+        "facility": 22.75951,
+        "power": 5.75006,
+        "transport": 0.50516,
+        "galaxy": 0.00432,
+        "dysonBefore": 0.00077,
+        "logicShare": 79.894,
+        "logicP50": 31.6122,
+        "logicP95": 34.093
+      },
+      "noModels": {
+        "s": 10.06,
+        "frames": 110,
+        "ticks": 224,
+        "fps": 10.934,
+        "tps": 22.266,
+        "p50": 88.7483,
+        "p95": 144.2024,
+        "p99": 155.1656,
+        "maxMs": 181.8008,
+        "coreEquiv": 8.05,
+        "gpuPct": 12.89474,
+        "gpuN": 19,
+        "cardMiB": 9326.15789,
+        "peakRSSMiB": 6961.2,
+        "peakPrivateMiB": 14765.7,
+        "managedMiB": 3531.7,
+        "gc": 0,
+        "feedMs": 50.153,
+        "serviced": 1992602,
+        "active": 1992602,
+        "made": 5371548,
+        "methods": {
+          "FactoryModel.DrawInstancedBatches": [
+            110,
+            819.1955
+          ],
+          "MiniBlockContainer.Draw": [
+            110,
+            970.2401
+          ],
+          "GameLogic.Update": [
+            110,
+            33.7781
+          ],
+          "GameLogic.LateUpdate": [
+            110,
+            3.2865
+          ],
+          "RemoteVesselPatches.GuideDockApproach": [
+            68364,
+            41.1619
+          ],
+          "RemoteVesselPatches.LimitMovement": [
+            68364,
+            198.2641
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            224,
+            2.2621
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "noModels",
+          "w": 3840,
+          "h": 2160,
+          "camWidth": 3840,
+          "camHeight": 2160,
+          "vsync": 1,
+          "cap": 200,
+          "rate": 1,
+          "dt": 0.04451014,
+          "maxdt": 0.2,
+          "active": 1992602,
+          "serviced": 1992602
+        },
+        "logic": 32.27463,
+        "facility": 22.61254,
+        "power": 5.59668,
+        "transport": 0.54781,
+        "galaxy": 0.004,
+        "dysonBefore": 0.00072,
+        "logicShare": 71.864,
+        "logicP50": 31.2959,
+        "logicP95": 33.9652
+      },
+      "restored": {
+        "s": 10.1044,
+        "frames": 116,
+        "ticks": 236,
+        "fps": 11.48,
+        "tps": 23.356,
+        "p50": 84.7169,
+        "p95": 142.2731,
+        "p99": 155.6802,
+        "maxMs": 171.6463,
+        "coreEquiv": 8.572,
+        "gpuPct": 20.42105,
+        "gpuN": 19,
+        "cardMiB": 9350.89474,
+        "peakRSSMiB": 6954.3,
+        "peakPrivateMiB": 14827.4,
+        "managedMiB": 3532.1,
+        "gc": 0,
+        "feedMs": 43.656,
+        "serviced": 1992602,
+        "active": 1992602,
+        "made": 5323556,
+        "methods": {
+          "FactoryModel.DrawInstancedBatches": [
+            116,
+            770.6259
+          ],
+          "MiniBlockContainer.Draw": [
+            116,
+            945.1893
+          ],
+          "GameLogic.Update": [
+            116,
+            32.4478
+          ],
+          "GameLogic.LateUpdate": [
+            116,
+            2.8274
+          ],
+          "RemoteVesselPatches.GuideDockApproach": [
+            42636,
+            15.7933
+          ],
+          "RemoteVesselPatches.LimitMovement": [
+            42636,
+            118.5972
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            236,
+            2.4211
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "restored",
+          "w": 3840,
+          "h": 2160,
+          "camWidth": 3840,
+          "camHeight": 2160,
+          "vsync": 1,
+          "cap": 200,
+          "rate": 1,
+          "dt": 0.04582274,
+          "maxdt": 0.2166667,
+          "active": 1992602,
+          "serviced": 1992602
+        },
+        "logic": 31.3594,
+        "facility": 22.71017,
+        "power": 5.14702,
+        "transport": 0.37997,
+        "galaxy": 0.00735,
+        "dysonBefore": 0.0007,
+        "logicShare": 73.244,
+        "logicP50": 30.6646,
+        "logicP95": 33.3289
+      },
+      "starmap": {
+        "s": 8.0459,
+        "frames": 91,
+        "ticks": 187,
+        "fps": 11.31,
+        "tps": 23.242,
+        "p50": 85.4224,
+        "p95": 147.9137,
+        "p99": 202.972,
+        "maxMs": 202.972,
+        "coreEquiv": 8.562,
+        "gpuPct": 13.5,
+        "gpuN": 16,
+        "cardMiB": 9543.75,
+        "peakRSSMiB": 6959.5,
+        "peakPrivateMiB": 14804.9,
+        "managedMiB": 3533.3,
+        "gc": 0,
+        "feedMs": 53.447,
+        "serviced": 1992602,
+        "active": 1992602,
+        "made": 5342806,
+        "methods": {
+          "FactoryModel.DrawInstancedBatches": [
+            91,
+            602.6886
+          ],
+          "MiniBlockContainer.Draw": [
+            91,
+            710.2521
+          ],
+          "GameLogic.Update": [
+            91,
+            21.259
+          ],
+          "GameLogic.LateUpdate": [
+            91,
+            1.962
+          ],
+          "RemoteVesselPatches.GuideDockApproach": [
+            52354,
+            15.1611
+          ],
+          "RemoteVesselPatches.LimitMovement": [
+            52354,
+            151.9572
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            187,
+            1.4435
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "starmap",
+          "w": 3840,
+          "h": 2160,
+          "camWidth": 3840,
+          "camHeight": 2160,
+          "vsync": 1,
+          "cap": 200,
+          "rate": 1,
+          "dt": 0.0371208,
+          "maxdt": 0.2,
+          "active": 1992602,
+          "serviced": 1992602
+        },
+        "logic": 30.91944,
+        "facility": 22.6624,
+        "power": 5.00244,
+        "transport": 0.48581,
+        "galaxy": 0.00322,
+        "dysonBefore": 0.00065,
+        "logicShare": 71.862,
+        "logicP50": 30.3228,
+        "logicP95": 33.0759
+      },
+      "finder": {
+        "s": 8.0544,
+        "frames": 84,
+        "ticks": 174,
+        "fps": 10.429,
+        "tps": 21.603,
+        "p50": 92.785,
+        "p95": 151.9061,
+        "p99": 238.2591,
+        "maxMs": 238.2591,
+        "coreEquiv": 8.419,
+        "gpuPct": 10.5,
+        "gpuN": 16,
+        "cardMiB": 9553.125,
+        "peakRSSMiB": 6937.3,
+        "peakPrivateMiB": 14569.9,
+        "managedMiB": 3541.3,
+        "gc": 0,
+        "feedMs": 51.292,
+        "serviced": 1992602,
+        "active": 1992602,
+        "made": 5304286,
+        "methods": {
+          "FactoryModel.DrawInstancedBatches": [
+            84,
+            634.6298
+          ],
+          "MiniBlockContainer.Draw": [
+            84,
+            759.4901
+          ],
+          "GameLogic.Update": [
+            84,
+            22.8322
+          ],
+          "GameLogic.LateUpdate": [
+            84,
+            2.3436
+          ],
+          "RemoteVesselPatches.GuideDockApproach": [
+            55680,
+            15.5884
+          ],
+          "RemoteVesselPatches.LimitMovement": [
+            55680,
+            164.2745
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            174,
+            1.0513
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "finder",
+          "w": 3840,
+          "h": 2160,
+          "camWidth": 3840,
+          "camHeight": 2160,
+          "vsync": 1,
+          "cap": 200,
+          "rate": 1,
+          "dt": 0.04225644,
+          "maxdt": 0.2166667,
+          "active": 1992602,
+          "serviced": 1992602
+        },
+        "logic": 31.7616,
+        "facility": 22.64953,
+        "power": 5.43919,
+        "transport": 0.47349,
+        "galaxy": 0.00327,
+        "dysonBefore": 0.00071,
+        "logicShare": 68.615,
+        "logicP50": 30.898,
+        "logicP95": 33.1899
+      },
+      "dyson": {
+        "s": 8.0239,
+        "frames": 91,
+        "ticks": 185,
+        "fps": 11.341,
+        "tps": 23.056,
+        "p50": 85.073,
+        "p95": 144.6664,
+        "p99": 151.4272,
+        "maxMs": 151.4272,
+        "coreEquiv": 8.261,
+        "gpuPct": 13.33333,
+        "gpuN": 15,
+        "cardMiB": 10120.2,
+        "peakRSSMiB": 7063.6,
+        "peakPrivateMiB": 14798.2,
+        "managedMiB": 3543.6,
+        "gc": 0,
+        "feedMs": 43.12,
+        "serviced": 1992602,
+        "active": 1992602,
+        "made": 5387932,
+        "methods": {
+          "FactoryModel.DrawInstancedBatches": [
+            91,
+            585.07
+          ],
+          "MiniBlockContainer.Draw": [
+            91,
+            692.2557
+          ],
+          "GameLogic.Update": [
+            91,
+            24.1656
+          ],
+          "GameLogic.LateUpdate": [
+            91,
+            2.04
+          ],
+          "RemoteVesselPatches.GuideDockApproach": [
+            59200,
+            19.3968
+          ],
+          "RemoteVesselPatches.LimitMovement": [
+            59200,
+            176.2281
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            185,
+            1.7655
+          ],
+          "CentralDysonIntegration.UpdateEditor": [
+            91,
+            1.8623
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "dyson",
+          "w": 3840,
+          "h": 2160,
+          "camWidth": 3840,
+          "camHeight": 2160,
+          "vsync": 1,
+          "cap": 200,
+          "rate": 1,
+          "dt": 0.04643561,
+          "maxdt": 0.2166667,
+          "active": 1992602,
+          "serviced": 1992602
+        },
+        "logic": 31.21308,
+        "facility": 22.68447,
+        "power": 5.17491,
+        "transport": 0.48597,
+        "galaxy": 0.00309,
+        "dysonBefore": 0.00068,
+        "logicShare": 71.965,
+        "logicP50": 30.4359,
+        "logicP95": 33.1344
+      },
+      "slot": "stress-midflight",
+      "probeSha256": "12F776620E7272B7BC7EE65662AC9F5CE138A00A36A270583002D647569AE10C",
+      "slotSHA256": "7c677d2b542f88e6148761e4401fed0fe6cee2201e4d2a04153429ecece978bb",
+      "hashTrials": [
+        {
+          "i": 0,
+          "elapsed": 0.342088799999999,
+          "sha": "7c677d2b542f88e6148761e4401fed0fe6cee2201e4d2a04153429ecece978bb",
+          "provider": "os",
+          "size": 616097210
+        },
+        {
+          "i": 1,
+          "elapsed": 4.22203000000002,
+          "sha": "7c677d2b542f88e6148761e4401fed0fe6cee2201e4d2a04153429ecece978bb",
+          "provider": "plugin",
+          "size": 616097210
+        },
+        {
+          "i": 2,
+          "elapsed": 0.333209100000005,
+          "sha": "7c677d2b542f88e6148761e4401fed0fe6cee2201e4d2a04153429ecece978bb",
+          "provider": "os",
+          "size": 616097210
+        },
+        {
+          "i": 3,
+          "elapsed": 0.319560899999999,
+          "sha": "7c677d2b542f88e6148761e4401fed0fe6cee2201e4d2a04153429ecece978bb",
+          "provider": "os",
+          "size": 616097210
+        }
+      ],
+      "finderScan": false,
+      "nativeReference": 596,
+      "assertionsPassed": 13
+    },
+    "targeted": {
+      "peakRSSMiB": 6847.9,
+      "peakPrivateMiB": 14892.1,
+      "minFreeMiB": 16382.9,
+      "peakCardMiB": 9725.0,
+      "ready": {
+        "seconds": 13.41254,
+        "methods": {
+          "GameData.Import": [
+            1,
+            7739.5202
+          ],
+          "PlanetFactory.Import": [
+            4,
+            3677.6984
+          ],
+          "PlanetFactory.LocalizeEntities": [
+            1,
+            4.1372
+          ],
+          "GameSave.LoadCurrentGame": [
+            1,
+            7739.8649
+          ],
+          "SaveMetadataStore.HashFile": [
+            1,
+            3922.707
+          ],
+          "SaveMetadataStore.Load": [
+            1,
+            47.1573
+          ],
+          "FactoryModel.DrawInstancedBatches": [
+            527,
+            17.6846
+          ],
+          "MiniBlockContainer.Draw": [
+            527,
+            11.8025
+          ],
+          "GD_ProliferatorIncEffect.Determine": [
+            1,
+            17.5223
+          ],
+          "GameLogic.Update": [
+            1,
+            6.2516
+          ],
+          "GameLogic.LateUpdate": [
+            1,
+            0.1871
+          ],
+          "RemoteVesselPatches.GuideDockApproach": [
+            320,
+            0.1194
+          ],
+          "RemoteVesselPatches.LimitMovement": [
+            320,
+            3.0288
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            1,
+            2.1147
+          ]
+        },
+        "planetSteps": 627,
+        "planetMs": 1427.998,
+        "factoryMs": 521.352,
+        "displayMs": 490.972,
+        "finalMs": 9.109,
+        "planets": [
+          {
+            "id": 103,
+            "entities": 497242
+          },
+          {
+            "id": 211,
+            "entities": 498825
+          },
+          {
+            "id": 310,
+            "entities": 498825
+          },
+          {
+            "id": 408,
+            "entities": 498825
+          }
+        ],
+        "drawCallsDuringLoading": [
+          527,
+          527
+        ]
+      },
+      "active4k": {
+        "s": 20.0392,
+        "frames": 235,
+        "ticks": 478,
+        "fps": 11.727,
+        "tps": 23.853,
+        "p50": 82.5947,
+        "p95": 140.159,
+        "p99": 150.0811,
+        "maxMs": 172.269,
+        "coreEquiv": 8.554,
+        "gpuPct": 18.66667,
+        "gpuN": 39,
+        "cardMiB": 9327.12821,
+        "peakRSSMiB": 6717.2,
+        "peakPrivateMiB": 14577.2,
+        "managedMiB": 3234.4,
+        "gc": 0,
+        "feedMs": 84.113,
+        "serviced": 1992602,
+        "active": 1992602,
+        "made": 10748332,
+        "methods": {
+          "FactoryModel.DrawInstancedBatches": [
+            235,
+            1418.1482
+          ],
+          "MiniBlockContainer.Draw": [
+            235,
+            1574.8299
+          ],
+          "GD_ProliferatorIncEffect.Determine": [
+            16,
+            302.9238
+          ],
+          "GameLogic.Update": [
+            235,
+            56.6328
+          ],
+          "GameLogic.LateUpdate": [
+            235,
+            5.9994
+          ],
+          "RemoteVesselPatches.GuideDockApproach": [
+            152960,
+            50.4125
+          ],
+          "RemoteVesselPatches.LimitMovement": [
+            152960,
+            457.268
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            478,
+            9.7212
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "active4k",
+          "w": 3840,
+          "h": 2160,
+          "camWidth": 3840,
+          "camHeight": 2160,
+          "vsync": 1,
+          "cap": 200,
+          "rate": 1,
+          "dt": 0.04397973,
+          "maxdt": 0.25,
+          "active": 1992602,
+          "serviced": 1992602
+        },
+        "logic": 30.7284,
+        "facility": 22.6186,
+        "power": 4.65027,
+        "transport": 0.4193,
+        "galaxy": 0.00306,
+        "dysonBefore": 0.00058,
+        "logicShare": 73.297,
+        "logicP50": 29.9602,
+        "logicP95": 33.0658
+      },
+      "active1080": {
+        "s": 12.3794,
+        "frames": 148,
+        "ticks": 283,
+        "fps": 11.955,
+        "tps": 22.861,
+        "p50": 26.7784,
+        "p95": 429.9741,
+        "p99": 463.7597,
+        "maxMs": 464.9447,
+        "coreEquiv": 8.077,
+        "gpuPct": 11.41667,
+        "gpuN": 24,
+        "cardMiB": 8306.5,
+        "peakRSSMiB": 6684.1,
+        "peakPrivateMiB": 13728.4,
+        "managedMiB": 3235.9,
+        "gc": 0,
+        "feedMs": 51.768,
+        "serviced": 1992602,
+        "active": 1992602,
+        "made": 5674702,
+        "methods": {
+          "FactoryModel.DrawInstancedBatches": [
+            148,
+            934.618
+          ],
+          "MiniBlockContainer.Draw": [
+            148,
+            1067.8413
+          ],
+          "GD_ProliferatorIncEffect.Determine": [
+            9,
+            165.0895
+          ],
+          "GameLogic.Update": [
+            148,
+            35.8209
+          ],
+          "GameLogic.LateUpdate": [
+            148,
+            4.0404
+          ],
+          "RemoteVesselPatches.GuideDockApproach": [
+            90560,
+            39.6579
+          ],
+          "RemoteVesselPatches.LimitMovement": [
+            90560,
+            268.8227
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            283,
+            5.5646
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "active1080",
+          "w": 1920,
+          "h": 1080,
+          "camWidth": 1920,
+          "camHeight": 1080,
+          "vsync": 1,
+          "cap": 200,
+          "rate": 1,
+          "dt": 0.02238394,
+          "maxdt": 0.2,
+          "active": 1992602,
+          "serviced": 1992602
+        },
+        "logic": 31.18854,
+        "facility": 22.53971,
+        "power": 4.98001,
+        "transport": 0.49125,
+        "galaxy": 0.00304,
+        "dysonBefore": 0.00061,
+        "logicShare": 71.299,
+        "logicP50": 30.5402,
+        "logicP95": 33.2077
+      },
+      "return4k": {
+        "s": 12.0201,
+        "frames": 137,
+        "ticks": 280,
+        "fps": 11.398,
+        "tps": 23.294,
+        "p50": 81.8629,
+        "p95": 148.0436,
+        "p99": 158.189,
+        "maxMs": 159.7333,
+        "coreEquiv": 8.459,
+        "gpuPct": 17.21739,
+        "gpuN": 23,
+        "cardMiB": 9395.3913,
+        "peakRSSMiB": 6695.9,
+        "peakPrivateMiB": 14765.3,
+        "managedMiB": 3236.6,
+        "gc": 0,
+        "feedMs": 44.121,
+        "serviced": 1992602,
+        "active": 1992602,
+        "made": 5306062,
+        "methods": {
+          "FactoryModel.DrawInstancedBatches": [
+            137,
+            883.2934
+          ],
+          "MiniBlockContainer.Draw": [
+            137,
+            994.548
+          ],
+          "GD_ProliferatorIncEffect.Determine": [
+            9,
+            159.7434
+          ],
+          "GameLogic.Update": [
+            137,
+            34.8728
+          ],
+          "GameLogic.LateUpdate": [
+            137,
+            3.7559
+          ],
+          "RemoteVesselPatches.GuideDockApproach": [
+            75471,
+            42.1675
+          ],
+          "RemoteVesselPatches.LimitMovement": [
+            75471,
+            222.0438
+          ],
+          "CentralStarPresentation.UpdateMemberPositions": [
+            280,
+            5.7333
+          ]
+        },
+        "workers": 15,
+        "settings": {
+          "phase": "return4k",
+          "w": 3840,
+          "h": 2160,
+          "camWidth": 3840,
+          "camHeight": 2160,
+          "vsync": 1,
+          "cap": 200,
+          "rate": 1,
+          "dt": 0.04249459,
+          "maxdt": 0.25,
+          "active": 1992602,
+          "serviced": 1992602
+        },
+        "logic": 31.18032,
+        "facility": 22.67853,
+        "power": 4.9406,
+        "transport": 0.50693,
+        "galaxy": 0.00316,
+        "dysonBefore": 0.00065,
+        "logicShare": 72.632,
+        "logicP50": 30.4814,
+        "logicP95": 33.1183
+      },
+      "slot": "stress-midflight",
+      "probeSha256": "EFC518EA69139C3CF6BE6C85AAE3BE0DBE4148839BB7483960D8C4CB8FDDC7A6",
+      "slotSHA256": "7c677d2b542f88e6148761e4401fed0fe6cee2201e4d2a04153429ecece978bb",
+      "hashTrials": [],
+      "nativeReference": 596,
+      "assertionsPassed": 10
+    }
+  },
+  "machine": {
+    "freq": 10000000,
+    "cores": 16,
+    "cpu": "AMD Ryzen 7 9700X 8-Core Processor ",
+    "video": "NVIDIA GeForce RTX 5070 Ti",
+    "version": "2022.3.62f3c1"
+  },
+  "protection": {
+    "steam": 606,
+    "documents": 676,
+    "changes": 0
+  },
+  "taskPhaseAnalysis": {
+    "full": {
+      "phase2": {
+        "n": 27,
+        "wall": 51.581,
+        "facility": 22.13168,
+        "power": 5.0944,
+        "transport": 0.42891,
+        "galaxy": 0.00043,
+        "dysonBefore": 0.00066
+      },
+      "other": {
+        "n": 763,
+        "wall": 30.94882,
+        "facility": 22.57158,
+        "power": 5.15744,
+        "transport": 0.42783,
+        "galaxy": 0.00328,
+        "dysonBefore": 0.0006
+      }
+    },
+    "batch": {
+      "phase2": {
+        "n": 28,
+        "wall": 52.3062,
+        "facility": 22.49956,
+        "power": 5.14994,
+        "transport": 0.42139,
+        "galaxy": 0.00046,
+        "dysonBefore": 0.00067
+      },
+      "other": {
+        "n": 773,
+        "wall": 30.7724,
+        "facility": 22.58253,
+        "power": 5.13903,
+        "transport": 0.43049,
+        "galaxy": 0.00338,
+        "dysonBefore": 0.00064
+      }
+    },
+    "targeted": {
+      "phase2": {
+        "n": 25,
+        "wall": 48.43202,
+        "facility": 22.45473,
+        "power": 4.74594,
+        "transport": 0.42737,
+        "galaxy": 0.00056,
+        "dysonBefore": 0.00059,
+        "BeforeUniverse_m": 0.00182,
+        "BeforeUniverse_w": 0.02588,
+        "Universe_m": 5e-05,
+        "Universe_w": 0.02517,
+        "UniverseSimulator_m": 0.70059,
+        "UniverseSimulator_w": 0.02516,
+        "PropertySystem_m": 0.00054,
+        "PropertySystem_w": 0.02513,
+        "DataPrepare_m": 0.0214,
+        "DataPrepare_w": 0.0291,
+        "Physics_m": 0.25273,
+        "Physics_w": 0.02546,
+        "Player_m": 0.23071,
+        "Player_w": 0.02528,
+        "GalacticTransport_m": 0.00056,
+        "GalacticTransport_w": 0.02527,
+        "GalacticDigital_m": 0.00029,
+        "GalacticDigital_w": 0.02523,
+        "DysonSphereBeforeTick_m": 0.00059,
+        "DysonSphereBeforeTick_w": 0.02523,
+        "FactoryBegin_m": 0.00517,
+        "FactoryBegin_w": 0.02522,
+        "FactoryBeforeTick_m": 0.00492,
+        "FactoryBeforeTick_w": 0.0252,
+        "FactoryBeforePower_m": 0.02376,
+        "FactoryBeforePower_w": 0.04886,
+        "EnemyGroundPrepare_m": 0.01072,
+        "EnemyGroundPrepare_w": 0.04174,
+        "FactoryPowerSystem_m": 0.07514,
+        "FactoryPowerSystem_w": 4.74594,
+        "FactoryTransportInput_m": 0.00011,
+        "FactoryTransportInput_w": 4.74947,
+        "EnemyGroundCombat_m": 6e-05,
+        "EnemyGroundCombat_w": 4.74556,
+        "FactoryConstructionSystem_m": 0.00863,
+        "FactoryConstructionSystem_w": 0.03378,
+        "FactoryFacility_m": 0.00017,
+        "FactoryFacility_w": 22.45473,
+        "EnemyGround_m": 3e-05,
+        "EnemyGround_w": 0.72355,
+        "FactoryLabResearch_m": 0.0121,
+        "FactoryLabResearch_w": 0.7229,
+        "FactoryTransport_m": 0.00034,
+        "FactoryTransport_w": 0.42737,
+        "FactoryLabOutput_m": 5e-05,
+        "FactoryLabOutput_w": 0.4237,
+        "FactoryInserter_m": 0.00907,
+        "FactoryInserter_w": 0.03251,
+        "FactoryStorage_m": 0.00031,
+        "FactoryStorage_w": 0.0281,
+        "FactoryTank_m": 5e-05,
+        "FactoryTank_w": 0.02802,
+        "FactoryCargoPath_m": 0.00603,
+        "FactoryCargoPath_w": 0.02868,
+        "FactorySplitter_m": 8e-05,
+        "FactorySplitter_w": 0.02485,
+        "FactoryCargoTrafficMisc_m": 0.00013,
+        "FactoryCargoTrafficMisc_w": 0.0257,
+        "FactoryTransportOutput_m": 0.00664,
+        "FactoryTransportOutput_w": 0.02148,
+        "FactoryPresentCargo_m": 6e-05,
+        "FactoryPresentCargo_w": 0.02165,
+        "FactoryDigital_m": 0.0013,
+        "FactoryDigital_w": 0.02119,
+        "FactoryRuin_m": 0.0006,
+        "FactoryRuin_w": 0.02115,
+        "FactoryEnd_m": 0.01559,
+        "FactoryEnd_w": 0.02112,
+        "CombatGround_m": 0.0123,
+        "CombatGround_w": 0.0211,
+        "DefenseGround_m": 0.00593,
+        "DefenseGround_w": 0.02108,
+        "DefenseGroundTurret_m": 0.00438,
+        "DefenseGroundTurret_w": 0.02941,
+        "TrashSystem_m": 6e-05,
+        "TrashSystem_w": 0.02857,
+        "DysonSphere_m": 0.04601,
+        "DysonSphere_w": 0.02857,
+        "DysonSwarm_m": 0.01304,
+        "DysonSwarm_w": 0.02875,
+        "DysonSwarmPost_m": 0.00193,
+        "DysonSwarmPost_w": 0.02883,
+        "DysonSphereRocket_m": 3e-05,
+        "DysonSphereRocket_w": 0.02906,
+        "SpaceSector_m": 0.06782,
+        "SpaceSector_w": 0.02792,
+        "EnemyGroundPostTick_m": 0.0029,
+        "EnemyGroundPostTick_w": 0.02794,
+        "CombatGroundPostTick_m": 0.00037,
+        "CombatGroundPostTick_w": 0.02791,
+        "DefenseGroundPostTick_m": 0.00111,
+        "DefenseGroundPostTick_w": 0.0278,
+        "SpaceSectorPostTick_m": 0.21111,
+        "SpaceSectorPostTick_w": 0.02779,
+        "Audio_m": 0.00676,
+        "Audio_w": 0.02779,
+        "Statistics_m": 0.004,
+        "Statistics_w": 0.03122,
+        "WarningSystem_m": 0.04039,
+        "WarningSystem_w": 0.02906,
+        "StatisticsPostTick_m": 0.00252,
+        "StatisticsPostTick_w": 0.02552,
+        "Scenario_m": 18.60837,
+        "Scenario_w": 0.02534,
+        "CollectPreferences_m": 0.00596,
+        "CollectPreferences_w": 0.02538
+      },
+      "other": {
+        "n": 733,
+        "wall": 30.29722,
+        "facility": 22.64708,
+        "power": 4.75791,
+        "transport": 0.4525,
+        "galaxy": 0.00319,
+        "dysonBefore": 0.0006,
+        "BeforeUniverse_m": 0.00051,
+        "BeforeUniverse_w": 0.04322,
+        "Universe_m": 0.0001,
+        "Universe_w": 0.04263,
+        "UniverseSimulator_m": 0.75342,
+        "UniverseSimulator_w": 0.04259,
+        "PropertySystem_m": 0.00052,
+        "PropertySystem_w": 0.04257,
+        "DataPrepare_m": 0.02151,
+        "DataPrepare_w": 0.04581,
+        "Physics_m": 0.28401,
+        "Physics_w": 0.02744,
+        "Player_m": 0.2467,
+        "Player_w": 0.02753,
+        "GalacticTransport_m": 0.00319,
+        "GalacticTransport_w": 0.02752,
+        "GalacticDigital_m": 0.00024,
+        "GalacticDigital_w": 0.02748,
+        "DysonSphereBeforeTick_m": 0.0006,
+        "DysonSphereBeforeTick_w": 0.0275,
+        "FactoryBegin_m": 0.00537,
+        "FactoryBegin_w": 0.0275,
+        "FactoryBeforeTick_m": 0.00459,
+        "FactoryBeforeTick_w": 0.02747,
+        "FactoryBeforePower_m": 0.01263,
+        "FactoryBeforePower_w": 0.0468,
+        "EnemyGroundPrepare_m": 0.00871,
+        "EnemyGroundPrepare_w": 0.03969,
+        "FactoryPowerSystem_m": 0.07243,
+        "FactoryPowerSystem_w": 4.75791,
+        "FactoryTransportInput_m": 9e-05,
+        "FactoryTransportInput_w": 4.75811,
+        "EnemyGroundCombat_m": 6e-05,
+        "EnemyGroundCombat_w": 4.75439,
+        "FactoryConstructionSystem_m": 0.00684,
+        "FactoryConstructionSystem_w": 0.0421,
+        "FactoryFacility_m": 0.01535,
+        "FactoryFacility_w": 22.64708,
+        "EnemyGround_m": 6e-05,
+        "EnemyGround_w": 0.71488,
+        "FactoryLabResearch_m": 0.21703,
+        "FactoryLabResearch_w": 0.71419,
+        "FactoryTransport_m": 0.00043,
+        "FactoryTransport_w": 0.4525,
+        "FactoryLabOutput_m": 7e-05,
+        "FactoryLabOutput_w": 0.44755,
+        "FactoryInserter_m": 0.01704,
+        "FactoryInserter_w": 0.04378,
+        "FactoryStorage_m": 0.00102,
+        "FactoryStorage_w": 0.02393,
+        "FactoryTank_m": 8e-05,
+        "FactoryTank_w": 0.02378,
+        "FactoryCargoPath_m": 0.00733,
+        "FactoryCargoPath_w": 0.02446,
+        "FactorySplitter_m": 0.00013,
+        "FactorySplitter_w": 0.02253,
+        "FactoryCargoTrafficMisc_m": 0.00032,
+        "FactoryCargoTrafficMisc_w": 0.0254,
+        "FactoryTransportOutput_m": 0.00554,
+        "FactoryTransportOutput_w": 0.02078,
+        "FactoryPresentCargo_m": 7e-05,
+        "FactoryPresentCargo_w": 0.02094,
+        "FactoryDigital_m": 0.00162,
+        "FactoryDigital_w": 0.02046,
+        "FactoryRuin_m": 0.00087,
+        "FactoryRuin_w": 0.02044,
+        "FactoryEnd_m": 0.01386,
+        "FactoryEnd_w": 0.02038,
+        "CombatGround_m": 0.01139,
+        "CombatGround_w": 0.02035,
+        "DefenseGround_m": 0.00706,
+        "DefenseGround_w": 0.02033,
+        "DefenseGroundTurret_m": 0.00125,
+        "DefenseGroundTurret_w": 0.02651,
+        "TrashSystem_m": 0.00012,
+        "TrashSystem_w": 0.02566,
+        "DysonSphere_m": 0.04108,
+        "DysonSphere_w": 0.02564,
+        "DysonSwarm_m": 0.00967,
+        "DysonSwarm_w": 0.02581,
+        "DysonSwarmPost_m": 0.00236,
+        "DysonSwarmPost_w": 0.02623,
+        "DysonSphereRocket_m": 7e-05,
+        "DysonSphereRocket_w": 0.02633,
+        "SpaceSector_m": 0.06792,
+        "SpaceSector_w": 0.02524,
+        "EnemyGroundPostTick_m": 0.00246,
+        "EnemyGroundPostTick_w": 0.02523,
+        "CombatGroundPostTick_m": 0.00038,
+        "CombatGroundPostTick_w": 0.0252,
+        "DefenseGroundPostTick_m": 0.00101,
+        "DefenseGroundPostTick_w": 0.02514,
+        "SpaceSectorPostTick_m": 0.2024,
+        "SpaceSectorPostTick_w": 0.0251,
+        "Audio_m": 0.00687,
+        "Audio_w": 0.02507,
+        "Statistics_m": 0.00502,
+        "Statistics_w": 0.04075,
+        "WarningSystem_m": 0.04333,
+        "WarningSystem_w": 0.03856,
+        "StatisticsPostTick_m": 0.00257,
+        "StatisticsPostTick_w": 0.01959,
+        "Scenario_m": 0.09674,
+        "Scenario_w": 0.01948,
+        "CollectPreferences_m": 0.00494,
+        "CollectPreferences_w": 0.01948
+      },
+      "frameLogicCounts": {
+        "active4k": {
+          "steps": {
+            "1": 78,
+            "3": 62,
+            "2": 78,
+            "4": 12,
+            "0": 3,
+            "5": 2
+          },
+          "over200ms": {}
+        },
+        "active1080": {
+          "steps": {
+            "1": 42,
+            "0": 84,
+            "13": 5,
+            "10": 3,
+            "12": 5,
+            "2": 1,
+            "6": 2,
+            "5": 1,
+            "14": 4,
+            "11": 1
+          },
+          "over200ms": {
+            "13": 5,
+            "10": 3,
+            "12": 5,
+            "6": 2,
+            "14": 4,
+            "11": 1
+          }
+        },
+        "return4k": {
+          "steps": {
+            "2": 22,
+            "3": 47,
+            "1": 59,
+            "4": 9
+          },
+          "over200ms": {}
+        }
+      }
+    }
+  },
+  "taskPhaseDefinition": {
+    "phase2": "tick % 30 == 2",
+    "other": "all other ticks",
+    "span": "active4k + return4k",
+    "m": "main thread span ms",
+    "w": "worker span ms",
+    "over200ms": "frame count by number of ticks for intervals over 200 ms"
+  },
+  "runNotes": {
+    "light": "87 entities, original scheduler",
+    "full": "1,993,717 entities, original scheduler",
+    "batch": "extra steps only during travel4, up to 3 additional steps with a 6 ms soft budget. Alternative SHA-256 and rendering tests after arrival.",
+    "targeted": "during initial load only, omit repeated factory/minimap draws from third call onward. Full task timings after load."
+  }
+}

@@ -5,6 +5,7 @@
     <LangVersion>9</LangVersion>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../src/Persistence/SaveFileHash.cs" />
     <Compile Include="../../src/Models/MasterDesign.cs;../../src/Models/P2Profile.cs;../../src/Models/SizeChoices.cs;../../src/Validation/TitanWorldsGenerationException.cs" />
     <Compile Include="../../src/Diagnostics/JsonValue.cs;../../src/Models/PlanetaryLayout.cs" />
     <Compile Include="../../src/Models/StarmapFinderModel.cs;../Validation/StarmapFinderTests.cs" />

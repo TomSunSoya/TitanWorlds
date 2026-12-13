@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using TitanWorlds.Models;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -12,6 +13,8 @@ namespace TitanWorlds.UI
     {
         private const float ControlHeight = 30f;
         private const int MaxWeight = WeightedCount.MaximumWeight;
+        private readonly ConditionalWeakTable<WeightedCount, WeightBarScale> _weightScales =
+            new ConditionalWeakTable<WeightedCount, WeightBarScale>();
         private readonly UIGalaxySelect _owner;
         private readonly Text _labelStyle;
         private DspSkin _skin;
@@ -352,14 +355,24 @@ namespace TitanWorlds.UI
         // Choices are contiguous. Use firstChoice = 2 for the nine half-steps from 1× to 5×.
         // Read committed weights after validation, which can accept or reject multiple pending edits at once.
         internal void WeightBarGrid(Transform parent, int firstChoice, Func<int, string> label,
-            Func<int, int> committedWeight, Func<int, string> text, Action<int, string> onChanged,
+            WeightedCount weights, string hint, Func<int, string> text, Action<int, string> onChanged,
             Action<int, string> onEndEdit, out SetupInputField[] inputs, int choiceCount, int columns)
         {
             EnsureSkinAvailable();
-            if (committedWeight == null) throw new ArgumentNullException(nameof(committedWeight));
+            var scale = _weightScales.GetValue(weights, group => new WeightBarScale(group));
             RectTransform row = null;
             var cells = new WeightBarHandle[choiceCount];
             inputs = new SetupInputField[cells.Length];
+            bool zh = Skin.IsChinese;
+            RectTransform tools = Row(parent);
+            Size(tools, 26);
+            Text help = SizedLabel(tools, hint, 16, DspTheme.Muted, 26, TextAnchor.MiddleLeft);
+            var less = StyledButton(tools, "−", null, 28, 26);
+            Text caption = SizedLabel(tools, "", 15, DspTheme.Cyan, 26, TextAnchor.MiddleCenter);
+            ControlSize(caption.rectTransform, 26, 84);
+            var more = StyledButton(tools, "+", null, 28, 26);
+            less.onClick.AddListener(() => ChangeScale(-1));
+            more.onClick.AddListener(() => ChangeScale(1));
             for (int index = 0; index < cells.Length; index++)
             {
                 if (index % columns == 0)
@@ -372,7 +385,7 @@ namespace TitanWorlds.UI
                 }
                 int choice = firstChoice + index;
                 string header = label?.Invoke(choice) ?? (choice * 0.5).ToString("0.#", CultureInfo.InvariantCulture) + "×";
-                WeightBarHandle cell = MakeWeightCell(row, header, committedWeight(choice), text?.Invoke(choice), value =>
+                WeightBarHandle cell = MakeWeightCell(row, header, weights.Weight(choice), text?.Invoke(choice), value =>
                 {
                     onChanged?.Invoke(choice, value);
                     Refresh();
@@ -384,21 +397,29 @@ namespace TitanWorlds.UI
                 cells[index] = cell;
                 inputs[index] = cell.Input;
             }
-            Refresh();
+            ChangeScale(0);
+
+            void ChangeScale(int direction)
+            {
+                scale.Step(direction);
+                caption.text = (zh ? "满格 " : "Scale ") + scale.Top.ToString(CultureInfo.InvariantCulture);
+                less.interactable = scale.CanDecrease;
+                more.interactable = scale.CanIncrease;
+                Refresh();
+            }
 
             void Refresh()
             {
-                int peak = 1;
-                int heldPeak = 0;
+                bool overflow = false;
                 for (int i = 0; i < cells.Length; i++)
                 {
                     WeightBarHandle cell = cells[i];
-                    cell.CommittedWeight = Mathf.Clamp(committedWeight(firstChoice + i), 0, MaxWeight);
-                    peak = Math.Max(peak, cell.CommittedWeight);
-                    heldPeak = Math.Max(heldPeak, cell.HeldPeak);
+                    cell.CommittedWeight = Mathf.Clamp(weights.Weight(firstChoice + i), 0, MaxWeight);
+                    cell.UpdateBar(scale.Top);
+                    overflow |= cell.DisplayWeight > scale.Top;
                 }
-                int displayPeak = heldPeak > 0 ? heldPeak : peak;
-                foreach (WeightBarHandle cell in cells) cell.UpdateBar(displayPeak, peak);
+                help.text = overflow ? (zh ? "橙色柱超过满格，点 + 放大刻度。" : "Orange bars exceed the scale. Press + to expand.") : hint;
+                help.color = overflow ? Warning : DspTheme.Muted;
             }
         }
 
@@ -762,13 +783,32 @@ namespace TitanWorlds.UI
         }
     }
 
+    // View state only. Do not change scale on edits or when rebuilding the same draft.
+    internal sealed class WeightBarScale
+    {
+        private static readonly int[] Steps = { 10, 50, 100, 250, 500, WeightedCount.MaximumWeight };
+        private int _index = 1;
+        internal int Top => Steps[_index];
+        internal bool CanDecrease => _index > 0;
+        internal bool CanIncrease => _index < Steps.Length - 1;
+
+        internal WeightBarScale(WeightedCount weights)
+        {
+            if (weights.Weights == null) return;
+            foreach (int value in weights.Weights)
+                while (CanIncrease && value > Top) _index++;
+        }
+
+        internal void Step(int direction) => _index = Math.Max(0, Math.Min(Steps.Length - 1, _index + direction));
+    }
+
     internal sealed class WeightBarHandle : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler,
         IPointerEnterHandler, IPointerExitHandler
     {
         internal const float TrackHeight = 70f;
         internal SetupInputField Input { get; private set; }
         internal int CommittedWeight { get; set; }
-        internal int HeldPeak => _pointerId.HasValue ? Math.Max(_dragPeak, _draggedWeight) : 0;
+        internal int DisplayWeight => _pointerId.HasValue ? _draggedWeight : CommittedWeight;
         private RectTransform _track;
         private Image _level;
         private RectTransform _cap;
@@ -802,14 +842,14 @@ namespace TitanWorlds.UI
             return (int)Math.Round(Math.Min(maxWeight, Math.Max(0f, weight)));
         }
 
-        internal void UpdateBar(int displayPeak, int groupPeak)
+        internal void UpdateBar(int groupPeak)
         {
             _groupPeak = groupPeak;
-            int weight = _pointerId.HasValue ? _draggedWeight : CommittedWeight;
-            float fraction = Mathf.Clamp01((float)weight / displayPeak);
+            int weight = DisplayWeight;
+            float fraction = Mathf.Clamp01((float)weight / groupPeak);
             _level.rectTransform.anchorMax = new Vector2(1, fraction);
             _level.rectTransform.offsetMax = new Vector2(0, weight == 0 ? 2 : 0);
-            _level.color = weight == 0 ? DspTheme.CardBorder : DspTheme.Cyan;
+            _level.color = weight == 0 ? DspTheme.CardBorder : weight > groupPeak ? SetupControls.Warning : DspTheme.Cyan;
             _cap.anchorMin = new Vector2(0, Math.Max(0f, fraction - 2f / TrackHeight));
             _cap.anchorMax = new Vector2(1, fraction);
         }
