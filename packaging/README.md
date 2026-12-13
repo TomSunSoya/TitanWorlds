@@ -4,9 +4,9 @@
 
 Design your galaxy, choose a 1×–5× birth world, and hunt for a seed before landing. After landing, find planets and set waypoints from the starmap. Master supports central binaries, triples and quadruples. Dark Fog follows the new-game difficulty settings.
 
-**1.1.2**  调整权重时其他柱高保持不变，用「− / +」切换满格刻度。Windows 大档校验提速。DSP 29151 另有跨星系加载、首次抵达全铺地基工厂、冶炼和小地图优化。
+**1.1.3**  支持 DSP 0.10.35.29659，恢复加载与密集工厂优化。开启环境伤害后，中心多星系统按各颗恒星的实际位置和类型结算伤害。升级前请备份主档和副档，不要用旧版 DSP 覆盖新版存档。
 
-Weight bars now keep their scale while you edit. Use − / + to change it. Large saves verify faster on Windows. DSP build 29151 also gets faster system loading, first landings on fully paved factory worlds, smelting and minimap updates.
+**1.1.3** restores loading and factory optimizations on DSP 0.10.35.29659. Environmental damage follows each moving star and its type in central multi-star systems. Back up your save and sidecar before upgrading. Keep saves written by the newer game on that version or later.
 
 ## 实机预览 / Screenshots
 
@@ -51,11 +51,11 @@ For both starmap shots, start with a fresh default setup and select **Master →
 
 ## 安装与探索 / Install & explore
 
-1. 在 r2modman 中安装 **TitanWorlds** 和 **xiaoye97-BepInEx 5.4.17**，点击 **Start modded**。已验证 Windows DSP **0.10.35.29151**（Steam build **25955035**）。同系列 `0.10.x` / Unity `2022.x` 的其他版本会在启动时显示一次兼容提示。
+1. 在 r2modman 中安装 **TitanWorlds** 和 **xiaoye97-BepInEx 5.4.17**，点击 **Start modded**。已适配 Windows DSP **0.10.35.29659** 与 **0.10.35.29151**。同系列 `0.10.x` / Unity `2022.x` 其他版本会显示兼容提示。
 2. 在新游戏星图打开 **Titan Worlds**。选择预设后，按 0.5× 步进设置出生行星尺寸（默认 1×）。展开「条件刷种」，组合尺寸、卫星、主题、潮汐锁定与恒星条件。命中时预览会定位到目标，按 `Esc` 可中途取消。
 3. 游戏中按 `V` 打开星图，再按 `Ctrl+F` 打开左下角的「天体检索」。点击「定位」查看行星详情，点击「导航」设置或取消航点。资源筛选遵循宇宙探索等级，可在后台扫描已观测星系。
 
-Install **TitanWorlds** and **xiaoye97-BepInEx 5.4.17** in r2modman and select **Start modded**. Verified on Windows DSP **0.10.35.29151**. Other `0.10.x` / Unity `2022.x` builds show a one-time compatibility notice.
+Install **TitanWorlds** and **xiaoye97-BepInEx 5.4.17** in r2modman and select **Start modded**. Supported Windows DSP builds are **0.10.35.29659** and **0.10.35.29151**. Other `0.10.x` / Unity `2022.x` builds show a compatibility notice.
 
 On the new-game star map, open **Titan Worlds** and choose a preset. Birth world size defaults to 1× and goes up to 5× in half steps. In Simple, Expert or Master, expand **Seed Hunter** to combine size, moon, theme, rotation and star filters. The preview jumps to the match. Press `Esc` to stop a hunt. In game, press `V`, then `Ctrl+F`. Use **Focus** for details or **Nav** to toggle a waypoint. Resource searches follow Universe Exploration and can scan observed systems in the background.
 

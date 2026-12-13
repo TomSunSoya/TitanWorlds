@@ -130,7 +130,8 @@ namespace TitanWorlds.GameIntegration
         }
 
         /// <summary>Native single-star gravity summed over the members.</summary>
-        internal VectorLF3 Gravity(VectorLF3 point) => Gravity(point, Positions, Masses, PhysicsRadii);
+        internal VectorLF3 Gravity(VectorLF3 point, bool environmentDamage = false) =>
+            Gravity(point, Positions, Masses, environmentDamage ? ViewRadii : PhysicsRadii);
 
         internal static VectorLF3 Gravity(VectorLF3 point, VectorLF3[] positions, float[] masses, float[] physicsRadii)
         {

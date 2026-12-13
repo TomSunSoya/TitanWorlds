@@ -145,8 +145,10 @@ namespace TitanWorlds.ValidationTests
         {
             var baseline = AuditedDspBuild.Baseline;
             var update = AuditedDspBuild.Build29659;
-            Assert(baseline.Sha256.Equals(GameBuildIdentity.ExpectedAssemblySha256, StringComparison.OrdinalIgnoreCase) &&
-                baseline.Mvid == new Guid(GameBuildIdentity.ExpectedAssemblyMvid), "the product baseline must remain DSP 29151");
+            Assert(baseline.Sha256.Equals(GameBuildIdentity.PreviousAssemblySha256, StringComparison.OrdinalIgnoreCase) &&
+                baseline.Mvid == new Guid(GameBuildIdentity.PreviousAssemblyMvid), "previous build 29151");
+            Assert(update.Sha256.Equals(GameBuildIdentity.ExpectedAssemblySha256, StringComparison.OrdinalIgnoreCase) &&
+                update.Mvid == new Guid(GameBuildIdentity.ExpectedAssemblyMvid), "current build 29659");
             Throws<InvalidOperationException>(() => AuditedDspBuild.Match(baseline.Sha256, update.Mvid));
             Throws<InvalidOperationException>(() => AuditedDspBuild.Match(update.Sha256, baseline.Mvid));
             Throws<InvalidOperationException>(() => AuditedDspBuild.Match(new string('0', 64), update.Mvid));
@@ -165,10 +167,9 @@ namespace TitanWorlds.ValidationTests
             void CheckAssemblyStatus(BuildIdentity identity)
             {
                 bool baseline = build == AuditedDspBuild.Baseline;
-                Assert(identity.ExactAssemblyMatched == baseline, "only DSP 29151 should match the release baseline");
-                Assert(baseline ? string.IsNullOrEmpty(identity.CompatibilityWarning) :
-                    identity.CompatibilityWarning?.Contains("SHA-256") == true && identity.CompatibilityWarning.Contains("MVID"),
-                    "DSP 29659 must report both assembly differences, while DSP 29151 needs no warning");
+                Assert(identity.ExactAssemblyMatched && identity.AssemblyBuild == (baseline ? 29151 : 29659),
+                    "disk hash and loaded MVID must identify the same supported build");
+                Assert(string.IsNullOrEmpty(identity.CompatibilityWarning), "verified pairs need no notice");
             }
 
             // 1. Non-empty valid loadedLocation -> normal disk load.
@@ -272,16 +273,17 @@ namespace TitanWorlds.ValidationTests
             string expectedMvid = build.Mvid.ToString();
             string expectedUnity = GameBuildIdentity.ExpectedUnityVersion;
 
-            // An exact game version alone cannot clear an assembly mismatch.
+            int currentBuild = build == AuditedDspBuild.Baseline ? 29151 : 29659;
+            int otherBuild = currentBuild == 29151 ? 29659 : 29151;
+            var other = currentBuild == 29151 ? AuditedDspBuild.Build29659 : AuditedDspBuild.Baseline;
+            var mixed = GameBuildIdentity.CheckStatic(expectedUnity, other.Mvid.ToString(), realPath, realManaged, "5.4.17.0");
+            Assert(!mixed.ExactAssemblyMatched && mixed.AssemblyBuild == 0, "cross-paired hashes and MVIDs rejected");
             BuildIdentity exact = GameBuildIdentity.CheckStatic(
                 expectedUnity, expectedMvid, realPath, realManaged, "5.4.17.0");
-            Assert(GameBuildIdentity.EvaluateRuntimeVersion(exact, 0, 10, 35, 29151, "0.10.35.29151"),
+            Assert(GameBuildIdentity.EvaluateRuntimeVersion(exact, 0, 10, 35, currentBuild, "0.10.35." + currentBuild),
                 "exact game version must pass");
-            Assert(exact.GameVersionVerified && exact.ExactGameVersionMatched &&
-                exact.ExactBuildMatched == (build == AuditedDspBuild.Baseline),
-                "only the baseline version and assembly together must set ExactBuildMatched");
-            Assert(string.IsNullOrEmpty(exact.CompatibilityWarning) == (build == AuditedDspBuild.Baseline),
-                "the warning must remain when the assembly differs from the baseline");
+            Assert(exact.GameVersionVerified && exact.ExactGameVersionMatched && exact.ExactBuildMatched &&
+                string.IsNullOrEmpty(exact.CompatibilityWarning), "exact assembly/runtime pair accepted");
 
             // Build == 0 (pending initialization) -> returns false without disabling.
             BuildIdentity pending = GameBuildIdentity.CheckStatic(
@@ -294,7 +296,7 @@ namespace TitanWorlds.ValidationTests
             foreach (var sample in new[]
             {
                 (release: 35, build: 29200, text: "0.10.35.29200"),
-                (release: 35, build: 29659, text: "0.10.35.29659"),
+                (release: 35, build: otherBuild, text: "0.10.35." + otherBuild),
                 (release: 36, build: 30001, text: "0.10.36.30001")
             })
             {

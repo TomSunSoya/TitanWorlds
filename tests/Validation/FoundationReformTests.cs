@@ -34,6 +34,8 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(BlueprintMesh));
             run("blueprint terrain support cannot bury, expose or clear objects outside the committed tiles",
                 P5DysonUiTests.WithReferences(BlueprintObjects));
+            run("native blueprint retention uses the original vegetation flag without changing vein lookup",
+                P5DysonUiTests.WithReferences(BlueprintRetention));
         }
 
         private static void StrokeSites()
@@ -357,16 +359,45 @@ namespace TitanWorlds.ValidationTests
             }
         }
 
+        private static void BlueprintRetention()
+        {
+            var patches = typeof(FoundationSurfacePatches);
+            var hook = patches.GetMethod("UseRawHeightUnits", All);
+            var native = typeof(BuildTool_BlueprintPaste).GetMethod("DetermineReforms", All);
+            var code = (IList)hook.Invoke(null, new object[] { CompatInstructionStream.Read(native), native });
+            CompatInstructionStream.VerifyTargets(code);
+            bool supportsKeep = native.Module.ModuleVersionId == AuditedDspBuild.Build29659.Mvid;
+            var keep = typeof(BuildTool_Reform).GetField("keepVeges", All);
+            Check((keep != null) == supportsKeep, "native vegetation option");
+            var vegetation = patches.GetMethod("BlueprintVegetationIndex", All);
+            var objects = patches.GetMethod("BlueprintObjectIndex", All);
+            var queries = Enumerable.Range(0, code.Count).Where(i =>
+                Equals(Operand(code[i]), vegetation) || Equals(Operand(code[i]), objects)).ToArray();
+            Check(queries.Length == 2 && Equals(Operand(code[queries[0]]), supportsKeep ? vegetation : objects) &&
+                Equals(Operand(code[queries[1]]), objects), "vegetation and vein lookups");
+            RuntimeHelpers.PrepareDelegate(CompatInstructionStream.Compile<Func<BuildTool_BlueprintPaste, bool>>(native,
+                (body, _, method) => (IList)hook.Invoke(null, new object[] { body, method })));
+            if (!supportsKeep) return;
+
+            int snapshot = Enumerable.Range(0, code.Count).Single(i => Equals(Operand(code[i]), keep)) + 1;
+            int load = queries[0] - 1;
+            int originalLoad = queries[0] + 8;
+            OpCode Op(object instruction) => (OpCode)instruction.GetType().GetField("opcode").GetValue(instruction);
+            Check(Op(code[snapshot]) == OpCodes.Stloc_S && Op(code[load]) == OpCodes.Ldloc_S &&
+                Equals(Operand(code[snapshot]), Operand(code[load])) && Op(code[originalLoad]) == Op(code[load]) &&
+                Equals(Operand(code[originalLoad]), Operand(code[load])), "keepVeges must use the native bool local");
+            var changed = CompatInstructionStream.Read(native);
+            int field = Enumerable.Range(0, changed.Count).Single(i => Equals(Operand(changed[i]), keep));
+            changed[field].GetType().GetField("opcode").SetValue(changed[field], OpCodes.Nop);
+            try { hook.Invoke(null, new object[] { changed, native }); }
+            catch (TargetInvocationException ex) when (ex.InnerException is InvalidOperationException) { return; }
+            throw new InvalidOperationException("accepted missing keepVeges snapshot");
+        }
+
         private static void BlueprintObjects()
         {
             var paste = typeof(BuildTool_BlueprintPaste);
             var patches = typeof(FoundationSurfacePatches);
-            var hook = patches.GetMethod("UseRawHeightUnits", All);
-            var native = paste.GetMethod("DetermineReforms", All);
-            var code = (IList)hook.Invoke(null, new object[] { CompatInstructionStream.Read(native), native });
-            CompatInstructionStream.VerifyTargets(code);
-            Check(code.Cast<object>().Count(i => Equals(Operand(i), patches.GetMethod("BlueprintObjectIndex", All))) == 2,
-                "vegetation and vein lookups");
             var mesh = patches.GetMethod("UseBlueprintMeshRadius", All);
             var commit = CompatInstructionStream.Compile<QuoteBlueprint>(paste.GetMethod("ComputeFlattenTerrainReform", All),
                 (il, _, method) => (IList)mesh.Invoke(null, new object[] { il, method }));
@@ -399,6 +430,12 @@ namespace TitanWorlds.ValidationTests
                 Check(Query(target * 950f) == planet.data.QueryIndex(target) && Query(target * 1001f) >= 0,
                     "buried and exposed objects inside the committed tile");
                 Check(Query(other * 950f) == -1 && Query(other * 1001f) == -1, "nearby unpainted objects");
+                int Plant(Vector3 at, bool keep) =>
+                    FoundationSurfacePatches.BlueprintVegetationIndex(planet.data, at, tool, levels, automatic, keep);
+                Check(Plant(target, true) == planet.data.QueryIndex(target) && Plant(target, false) >= 0,
+                    "painted vegetation can follow the surface or be removed");
+                Check(Plant(other, true) == otherVertex && Plant(other, false) == -1 && Query(other) == -1,
+                    "adjacent vegetation follows terrain only when kept, adjacent veins stay excluded");
                 preview[tile] = 254;
                 Check(Query(target) == -1, "partial paste rejection");
                 preview[tile] = 255;

@@ -22,6 +22,7 @@ namespace TitanWorlds.Compatibility
         public bool GameVersionVerified;
         public bool AssemblyLoadedFromMemory;
         public bool ExactAssemblyMatched;
+        internal int AssemblyBuild;
         public bool ExactGameVersionMatched;
         public string CompatibilityWarning;
         public bool ExactBuildMatched => ExactAssemblyMatched && ExactGameVersionMatched;
@@ -38,13 +39,19 @@ namespace TitanWorlds.Compatibility
     /// </summary>
     public static class GameBuildIdentity
     {
-        public const string ExpectedAssemblySha256 =
+        internal const string PreviousAssemblySha256 =
             "ef314425dade51f529f184f07be136cd3c2660a6a81515603c7226fbe7ab1d8c";
-        public const string ExpectedAssemblyMvid =
+        internal const string PreviousAssemblyMvid =
             "4da04a9a-1afb-4478-934f-c1a2256c5347";
+        public const string ExpectedAssemblySha256 =
+            "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c";
+        public const string ExpectedAssemblyMvid =
+            "a3d02def-bb21-4a0a-8d49-f164919b9105";
         public const string ExpectedUnityVersion = "2022.3.62f3c1";
-        public const string ExpectedGameVersion = "0.10.35.29151";
-        public const int ExpectedGameBuild = 29151;
+        public const string ExpectedGameVersion = "0.10.35.29659";
+        public const int ExpectedGameBuild = 29659;
+        internal const int PreviousGameBuild = 29151;
+        internal const string PreviousGameVersion = "0.10.35.29151";
         public const int ExpectedUnityMajor = 2022;
         public const int ExpectedGameMajor = 0;
         public const int ExpectedGameMinor = 10;
@@ -135,10 +142,14 @@ namespace TitanWorlds.Compatibility
                 return identity;
             }
 
-            bool shaMatch = string.Equals(identity.AssemblySha256, ExpectedAssemblySha256, StringComparison.OrdinalIgnoreCase);
-            bool mvidMatch = string.Equals(identity.AssemblyMvid, ExpectedAssemblyMvid, StringComparison.OrdinalIgnoreCase);
+            // Each disk hash admits exactly one loaded MVID and runtime build.
+            bool previous = string.Equals(identity.AssemblySha256, PreviousAssemblySha256, StringComparison.OrdinalIgnoreCase);
+            bool shaMatch = previous || string.Equals(identity.AssemblySha256, ExpectedAssemblySha256, StringComparison.OrdinalIgnoreCase);
+            bool mvidMatch = string.Equals(identity.AssemblyMvid, previous ? PreviousAssemblyMvid : ExpectedAssemblyMvid,
+                StringComparison.OrdinalIgnoreCase);
             bool unityExact = string.Equals(identity.UnityVersion, ExpectedUnityVersion, StringComparison.Ordinal);
             identity.ExactAssemblyMatched = shaMatch && mvidMatch && unityExact;
+            if (identity.ExactAssemblyMatched) identity.AssemblyBuild = previous ? PreviousGameBuild : ExpectedGameBuild;
             if (!identity.ExactAssemblyMatched)
             {
                 string mismatch = "";
@@ -322,14 +333,14 @@ namespace TitanWorlds.Compatibility
                 return false;
             }
             identity.GameVersionVerified = true;
-            identity.ExactGameVersionMatched =
-                string.Equals(fullString, ExpectedGameVersion, StringComparison.Ordinal) &&
-                build == ExpectedGameBuild;
+            string expected = identity.AssemblyBuild == PreviousGameBuild ? PreviousGameVersion : ExpectedGameVersion;
+            identity.ExactGameVersionMatched = release == 35 && build == identity.AssemblyBuild &&
+                string.Equals(fullString, expected, StringComparison.Ordinal);
             if (!identity.ExactGameVersionMatched)
             {
                 identity.CompatibilityWarning = AppendWarningPart(
                     identity.CompatibilityWarning,
-                    "game version " + fullString + " differs from tested " + ExpectedGameVersion);
+                    "game version " + fullString + " differs from tested " + expected);
             }
             return true;
         }

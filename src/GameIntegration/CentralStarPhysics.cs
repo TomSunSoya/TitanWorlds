@@ -4,6 +4,8 @@ using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
+using TitanWorlds.Compatibility;
+using TitanWorlds.Plugin;
 using UnityEngine;
 
 namespace TitanWorlds.GameIntegration
@@ -36,16 +38,21 @@ namespace TitanWorlds.GameIntegration
         internal static int Install(Harmony harmony)
         {
             var patch = typeof(CentralStarPhysics);
+            bool environment = TitanWorldsPlugin.Identity?.AssemblyBuild == GameBuildIdentity.ExpectedGameBuild;
             _sailForce = AccessTools.FieldRefAccess<PlayerMove_Sail, VectorLF3>("uForce");
             harmony.Patch(PatchHelpers.DeclaredMethod(typeof(PlayerController), "ApplyGravity"),
-                transpiler: PatchHelpers.Hook(patch, nameof(UseMemberGravity)));
+                transpiler: environment
+                    ? PatchHelpers.Hook(typeof(StellarEnvironment), nameof(StellarEnvironment.Gravity))
+                    : PatchHelpers.Hook(patch, nameof(UseMemberGravity)));
             harmony.Patch(PatchHelpers.DeclaredMethod(typeof(PlayerMove_Sail), nameof(PlayerMove_Sail.GameTick), typeof(long)),
-                transpiler: PatchHelpers.Hook(patch, nameof(UseMemberSail)));
+                transpiler: environment
+                    ? PatchHelpers.Hook(typeof(StellarEnvironment), nameof(StellarEnvironment.Sail))
+                    : PatchHelpers.Hook(patch, nameof(UseMemberSail)));
             harmony.Patch(PatchHelpers.DeclaredMethod(typeof(UIGame), "_OnUpdate"),
                 transpiler: PatchHelpers.Hook(patch, nameof(UseMemberStarDetail)));
             harmony.Patch(PatchHelpers.DeclaredMethod(typeof(GuideMissionStandardMode), nameof(GuideMissionStandardMode.CalculateCurve)),
                 transpiler: PatchHelpers.Hook(patch, nameof(UseGroupFlyby)));
-            return 4;
+            return 4 + (environment ? StellarEnvironment.Install(harmony) : 0);
         }
 
         private static MethodInfo Own(string name) => PatchHelpers.DeclaredMethod(typeof(CentralStarPhysics), name);
@@ -53,7 +60,7 @@ namespace TitanWorlds.GameIntegration
         // ---- Native code shape -------------------------------------------------
 
         /// <summary>Feeds the native star gravity term through the member sum.</summary>
-        private static IEnumerable<CodeInstruction> UseMemberGravity(IEnumerable<CodeInstruction> instructions)
+        internal static IEnumerable<CodeInstruction> UseMemberGravity(IEnumerable<CodeInstruction> instructions)
         {
             var code = new List<CodeInstruction>(instructions);
             MethodInfo radius = PatchHelpers.DeclaredGetter(typeof(StarData), nameof(StarData.physicsRadius));
@@ -80,7 +87,7 @@ namespace TitanWorlds.GameIntegration
         /// Routes the three native star branches (orbit assist, pose and hard limit)
         /// to the members and gives the general sail controls the nearest member's frame.
         /// </summary>
-        private static IEnumerable<CodeInstruction> UseMemberSail(IEnumerable<CodeInstruction> instructions)
+        internal static IEnumerable<CodeInstruction> UseMemberSail(IEnumerable<CodeInstruction> instructions)
         {
             var code = new List<CodeInstruction>(instructions);
             MethodInfo localStar = PatchHelpers.DeclaredGetter(typeof(GameMain), nameof(GameMain.localStar));
@@ -177,7 +184,7 @@ namespace TitanWorlds.GameIntegration
 
         private static VectorLF3 StarGravity(VectorLF3 native, StarData star, PlayerController controller) =>
             CentralMultiStarRuntime.TryGetMembers(star, out CentralStarKinematics members)
-                ? members.Gravity(controller.player.uPosition)
+                ? members.Gravity(controller.player.uPosition, NewGameDescriptor.EnvironmentDamage(controller.gameData?.gameDesc))
                 : native;
 
         private static VectorLF3 SailFrame(VectorLF3 frame, PlayerMove_Sail sail)
