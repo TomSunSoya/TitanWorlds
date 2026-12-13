@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Security.Cryptography;
 using System.Text;
 using TitanWorlds.Diagnostics;
 using TitanWorlds.GameIntegration;
@@ -195,9 +194,8 @@ namespace TitanWorlds.Persistence
 
         public static string HashFile(string path)
         {
-            using (var sha = SHA256.Create())
             using (var stream = File.OpenRead(path))
-                return SnapshotJson.ToHex(sha.ComputeHash(stream));
+                return SnapshotJson.ToHex(SaveFileHash.Compute(stream));
         }
 
         /// <summary>

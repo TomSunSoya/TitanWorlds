@@ -16,7 +16,8 @@ namespace TitanWorlds.ValidationTests
         {
             SliceMaskTests.Register(run);
             SeedHuntUiTests.Register(run);
-            run("ui weight bar clicks map track positions to the locked group peak", P5DysonUiTests.WithReferences(WeightBarTrack));
+            run("ui editing a later weight keeps earlier weights and the scale stable", P5DysonUiTests.WithReferences(StableWeights));
+            run("ui weight bar clicks map track positions to the selected scale", P5DysonUiTests.WithReferences(WeightBarTrack));
             run("ui weight bar drags can raise a peak of one and stop at the weight limit", P5DysonUiTests.WithReferences(WeightBarOvershoot));
             run("ui weight bar sensitivity stays continuous above a large peak", P5DysonUiTests.WithReferences(WeightBarSlope));
             run("ui weight bars handle pointer drags and leave wheel scrolling to the parent", P5DysonUiTests.WithReferences(WeightBarEvents));
@@ -54,6 +55,38 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(MultiStarSystemFilter));
             run("ui rare-reserve filtering requires a guaranteed evolution vein goal",
                 P5DysonUiTests.WithReferences(RareReserveSystemFilter));
+        }
+
+        private static void StableWeights()
+        {
+            var group = new WeightedCount(2, 10, new[] { 0, 0, 2, 0, 0, 0, 2, 1, 1 });
+            var scale = new WeightBarScale(group);
+            var text = new Dictionary<string, string>();
+            var errors = new Dictionary<string, string>();
+            void Edit(int choice, string value) =>
+                True(GalaxySetupPanel.ApplyPlanetaryWeightEdit("rock.", 2, 10, choice, value, group, text,
+                    errors, "Rocky", "Keep two", false, 2), "valid weight edit");
+
+            Equal(50, scale.Top, "a peak of two does not cap the track");
+            Equal(38, WeightBarHandle.ComputeDraggedWeight(53.2f, 70, scale.Top, 1000), "restore a large value");
+            Edit(2, "38");
+            foreach (string value in new[] { "50", "1", "0", "125", "1000", "1" })
+            {
+                Edit(10, value);
+                Equal(38, group.Weight(2), "preserve earlier value");
+                Equal(50, scale.Top, "no automatic rescaling");
+            }
+            Edit(2, "0");
+            Equal(50, scale.Top, "end edit must not shrink the scale");
+            scale.Step(-1);
+            scale.Step(-1);
+            Equal(10, scale.Top, "fine adjustment lower limit");
+            while (scale.CanIncrease) scale.Step(1);
+            scale.Step(1);
+            Equal(1000, scale.Top, "full range");
+            Equal(2, group.Weight(4), "rescaling does not mutate data");
+            Equal(50, new WeightBarScale(group).Top, "other grids have independent scales");
+            Equal(250, new WeightBarScale(new WeightedCount(2, 3, new[] { 125, 1 })).Top, "large imported weights");
         }
 
         private static void WeightBarTrack()

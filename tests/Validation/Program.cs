@@ -160,6 +160,7 @@ namespace TitanWorlds.ValidationTests
                 P5CoreTests.Register(Run);
                 P5DysonUiTests.Register(Run);
                 SaveCompanionTests.Register(Run);
+                Run("multi-block main file pairs, corruption and rollback", LargeSaveIntegrity);
                 Run("save transaction rolls back when metadata fails", SaveTransactionRollback);
                 Run("vanilla overwrite removes orphan sidecar", VanillaSaveRemovesSidecar);
                 Run("autosave rotation retains mismatched metadata",
@@ -179,6 +180,7 @@ namespace TitanWorlds.ValidationTests
                 P4PersistenceTests.Register(Run);
                 return Report();
             }
+            DenseFactoryTests.Register(Run);
             Run("valid 20/64/80-shaped galaxy passes", ValidGalaxyPasses);
             Run("255-star CPU/GPU address boundary passes", CapacityBoundaryPasses);
             Run("256/257 stars rejected before unsafe astro indexing", UnsafeStarCountsRejected);
@@ -227,6 +229,7 @@ namespace TitanWorlds.ValidationTests
             Run("p2 layout rejects impossible moon capacity", P2LayoutRejectsCapacity);
             Run("p2 contract fingerprints are stable", P2ContractFingerprintStable);
             SaveCompanionTests.Register(Run);
+            Run("multi-block main file pairs, corruption and rollback", LargeSaveIntegrity);
             Run("save transaction rolls back when metadata fails", SaveTransactionRollback);
             Run("vanilla overwrite removes orphan sidecar", VanillaSaveRemovesSidecar);
             Run("autosave rotation retains mismatched metadata",
@@ -672,6 +675,44 @@ namespace TitanWorlds.ValidationTests
             string path = Path.Combine(Path.GetTempPath(), "tw-test-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(path);
             return path;
+        }
+
+        private static void LargeSaveIntegrity()
+        {
+            string dir = TempDir();
+            string main = Path.Combine(dir, "large.dsv");
+            string side = SaveMetadataStore.SidecarPath(main);
+            try
+            {
+                var payload = new byte[2 * 1024 * 1024 + 17];
+                new Random(91).NextBytes(payload);
+                string digest = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(payload)).ToLowerInvariant();
+                var save = SaveTransaction.Begin(main, true);
+                File.WriteAllBytes(main, payload);
+                Assert(save.Prepared && save.Commit(MakeSaveContract(), "1.1.1", out _), "large save failed");
+                string metadata = File.ReadAllText(side);
+                Assert(JsonValue.Parse(metadata).Get("mainSaveSha256").AsString() == digest, "sidecar SHA-256");
+                Assert(SaveMetadataStore.HashFile(main) == digest, "large main SHA-256");
+
+                var retry = SaveTransaction.Begin(main, true);
+                Assert(retry.Prepared, "large overwrite not backed up");
+                payload[1024 * 1024] ^= 1;
+                File.WriteAllBytes(main, payload);
+                var wrong = SaveMetadataStore.Load(main, SaveMetadataStore.HashFile(main));
+                Assert(wrong.Error?.Contains("SHA-256 mismatch") == true, "same-length corruption accepted");
+                using (var stream = File.OpenWrite(main)) stream.SetLength(payload.Length - 1);
+                Assert(SaveMetadataStore.HashFile(main) != digest, "truncation missed");
+                Assert(!retry.CommitMetadata((_, _) => throw new IOException("metadata failure"), out _)
+                    && retry.LastRollbackSucceeded, "large overwrite rollback failed");
+                Assert(File.ReadAllText(side) == metadata && SaveMetadataStore.HashFile(main) == digest,
+                    "rollback did not restore original pair");
+            }
+            finally
+            {
+                File.Delete(main);
+                File.Delete(side);
+                Directory.Delete(dir);
+            }
         }
 
         private static void SaveTransactionRollback()

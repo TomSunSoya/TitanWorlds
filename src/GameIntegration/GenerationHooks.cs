@@ -135,6 +135,7 @@ namespace TitanWorlds.GameIntegration
                     presentation, postfix: "RefreshMoonParent");
                 count += 4;
                 count += ScaledGasGridOverlay.Install(harmony);
+                count += LoadingPerformance.Install(harmony);
 
                 var consumerResults = CountConsumerPatches.Install();
                 count += RemoteVesselPatches.Install(harmony);

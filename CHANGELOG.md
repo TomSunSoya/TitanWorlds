@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.1.2 (2026-12-13)
+
+### 中文
+
+- 权重图不再跟随最大权重自动缩放。调整一档时其余柱高保持不变。用「− / +」单独切换每组满格刻度，橙色柱表示数值超过当前刻度。
+- Windows 上的大型存档优先使用系统 SHA-256，仍完整校验主档与副档。系统接口不可用时回退到原有实现。
+- DSP 0.10.35.29151 的扩展世界在读档等待期间减少重复的工厂和小地图绘制。低帧率跨星系时，在时间预算内推进更多地表网格建模步骤。
+- 缩短首次抵达全铺地基大型工厂的停顿。只有整球地形已达目标高度、没有植被且矿点均已埋藏时，才省去重复压平。
+- 加快单原料冶炼的运行中更新与增产目标检查。大型小地图的数据未变化时，保留绘制并复用已上传的数据。这些优化仅在已核验的 DSP 29151 上启用。
+- 检测到 UXAssist 时保留其冶炼更新逻辑，支持进档后调整建筑缓存。
+
+### English
+
+- Editing a weight now leaves the other bars at their existing heights. Use − / + to change each chart's scale. Orange bars retain values above the displayed scale.
+- Large saves on Windows use the system SHA-256 provider when available. Full save and sidecar verification remains in place, with a managed fallback.
+- On DSP 0.10.35.29151, expanded worlds avoid redundant factory and minimap drawing during loading. When entering a system at low frame rates, spare time within a small per-frame budget advances additional surface mesh steps.
+- Reduce first-landing stalls on fully paved factory planets when terrain is already level, vegetation is absent and all veins are buried.
+- On the verified 29151 build, speed up single-input smelting and the proliferator goal check. Large minimaps keep drawing without uploading identical data every frame.
+- With UXAssist installed, smelters keep using its update path so in-game buffer settings still take effect.
+
 ## 1.1.1 (2026-12-12)
 
 ### 中文
