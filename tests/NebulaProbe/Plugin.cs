@@ -184,7 +184,7 @@ public class Plugin : BaseUnityPlugin
     private static byte[] Export(Type sync, Func<object> world)
     {
         using var stream = new MemoryStream();
-        using (var w = new BinaryWriter(stream)) sync.GetMethod("Write", Any).Invoke(null, new[] { world(), w });
+        using (var w = new BinaryWriter(stream)) sync.GetMethod("Write", Any).Invoke(null, new[] { w, world() });
         return stream.ToArray();
     }
 
