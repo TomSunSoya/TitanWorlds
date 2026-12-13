@@ -1,8 +1,8 @@
 # Titan Worlds
 
-在《戴森球计划》的新游戏星图中设计星系。可自选 1×–5× 出生行星。1.1.2 可手动调整权重图刻度，优化大型存档读写、跨星系加载与密集工厂运行。开局前用「条件刷种」寻找合适的世界，进入游戏后在星图按 `Ctrl+F` 打开「天体检索」，定位行星或设为导航目标。星图中的尺寸徽标和多星徽标可帮你认出大型行星与中心多星系统。
+在《戴森球计划》的新游戏星图中设计星系，自选 1×–5× 出生行星。开局前用「条件刷种」寻找世界，进入游戏后按 `Ctrl+F` 检索行星。1.1.3 支持 DSP 29659 的多星环境伤害，并恢复加载和密集工厂优化。
 
-Design a galaxy before landing in Dyson Sphere Program. Version 1.1.2 adds manual weight scales and improves large saves, interstellar travel and dense factory performance. Choose a 1×–5× birth world, then use the Seed Hunter to find a seed with the planets, moons or stellar companions you want. In game, open the starmap and press `Ctrl+F` to focus a planet or set a waypoint. Planet-size badges and gold multi-star badges identify worlds and systems at a glance.
+Design a galaxy in Dyson Sphere Program. Choose a 1×–5× birth world, search seeds before landing and press `Ctrl+F` to find planets in game. Version 1.1.3 supports environmental damage around multiple stars and restores loading and factory optimizations on DSP 29659.
 
 ## 实机预览 / Screenshots
 
@@ -80,15 +80,15 @@ For both starmap shots, start with a fresh default setup and select **Master →
 2. 通过 Thunderstore / r2modman 安装 **TitanWorlds**，使用 **Start modded** 启动游戏。
 3. 在新游戏星图界面打开 **Titan Worlds** 面板配置并预览星系。
 
-Install **TitanWorlds** and **xiaoye97-BepInEx 5.4.17** in r2modman, select **Start modded**, then open **Titan Worlds** on the new-game star map. Verified on Windows DSP **0.10.35.29151**. Other DSP `0.10.x` builds using Unity `2022.x` open with a one-time compatibility notice.
+Install **TitanWorlds** and **xiaoye97-BepInEx 5.4.17** in r2modman, select **Start modded**, then open **Titan Worlds** on the new-game star map. Other DSP `0.10.x` builds using Unity `2022.x` show a compatibility notice.
 
 ### 版本支持策略 / Version Support Policy
 
-[1.1.2 验收记录](docs/release/1.1.2-acceptance.md)说明了加载和工厂优化的适用条件。[1.1.1 本地验收记录](docs/release/1.1.1-acceptance.md)列出了两版游戏的检查范围。29659 新增的环境伤害选项在中心多星系统尚未验证，建议保持默认关闭。
+[1.1.3 验收记录](docs/release/1.1.3-acceptance.md)说明了 29659 和旧版 29151 的适配范围。环境伤害由原版新游戏开关控制。中心多星按各成员的移动位置、大小和类型结算，系统重心本身不会造成额外伤害。请在升级前备份主副档。不要用旧游戏版本读写 29659 新存档。
 
-The [1.1.2 test report](docs/release/1.1.2-acceptance.md) covers the loading and factory optimizations. The [1.1.1 test report](docs/release/1.1.1-acceptance.md) describes coverage on both builds. Leave environmental damage off in central multi-star systems on build 29659 until that combination has been verified.
+See the [1.1.3 test report](docs/release/1.1.3-acceptance.md). The native environment setting controls damage at each moving stellar surface. Back up both save files before upgrading. Do not open a 29659 save in an older version of DSP.
 
-- **完整验证基线**：Windows 版 DSP **0.10.35.29151**（Steam build **25955035**，Unity `2022.3.62f3c1`）。
+- **适配版本**为 Windows DSP **0.10.35.29659**（Steam build **27202173**）和 **0.10.35.29151**（Steam build **25955035**），Unity `2022.3.62f3c1`。
 - **大版本系列放行**：同一 DSP **`0.10.*`** / Unity **`2022.*`** 大版本系列内的小版本更新或热修**不会拦截启动或读档**，插件会弹出一次兼容性提示并继续运行；在未验证版本上遇到的任何错误需由玩家自行承担，建议在更新游戏前先备份存档。
 - **大版本更新**：当 DSP 升级至跨大版本（如 `0.11.*` / `1.0.*`）或更换 Unity 主版本，以及关键 Harmony 补丁安装失败时，插件会自动安全禁用以保护存档。
 

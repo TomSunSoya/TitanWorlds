@@ -20,6 +20,10 @@ namespace TitanWorlds.ValidationTests
 
         internal static void Register(Action<string, Action> run)
         {
+            run("environmental contacts track moving stellar surfaces, velocities and gravity",
+                P5DysonUiTests.WithReferences(EnvironmentContacts));
+            run("native environment routes keep damage, planet and death branches intact",
+                P5DysonUiTests.WithReferences(EnvironmentSites));
             run("central member poses are tick exact, velocities match the position derivative and survive a contract round trip",
                 P5DysonUiTests.WithReferences(Kinematics));
             run("central gravity sums native member terms: far field equals the total-mass host and planet surfaces are unchanged",
@@ -34,6 +38,70 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(ExactPatchPoints));
             run("central hooks return native values for ordinary stars",
                 P5DysonUiTests.WithReferences(OrdinaryStarsUnchanged));
+        }
+
+        private static void EnvironmentContacts()
+        {
+            for (int n = 2; n <= 4; n++)
+            {
+                var system = System(n);
+                var k = system.Kinematics;
+                var host = system.Host.uPosition;
+                foreach (long tick in new long[] { 0, 1, 600, 1000000, 30 })
+                {
+                    k.Update(tick);
+                    for (int i = 0; i < n; i++)
+                    {
+                        foreach (double distance in new[] { -0.01, 0.0, 0.01 })
+                        {
+                            var point = k.Positions[i] + VectorLF3.unit_y * (k.ViewRadii[i] + distance);
+                            var star = StellarEnvironment.Select(system, point, tick, out var velocity);
+                            Check(star == system.VisualMembers[i] && star.uPosition == k.Positions[i] &&
+                                velocity == k.Velocities[i] && system.Host.uPosition == host, "actual member at boundary");
+                            Check(Math.Abs((point - star.uPosition).magnitude - star.viewRadius - distance) < 1e-6,
+                                "signed clearance at boundary");
+                        }
+                        var inside = k.Positions[i] + VectorLF3.unit_y * (k.ViewRadii[i] * 0.5);
+                        double g = CentralStarKinematics.NativeGravity(k.Masses[i]);
+                        var delta = k.Gravity(inside, true) - k.Gravity(inside);
+                        double expected = g * (1.0 / ((double)k.ViewRadii[i] * k.ViewRadii[i]) -
+                            1.0 / ((double)k.PhysicsRadii[i] * k.PhysicsRadii[i]));
+                        Check(Math.Abs(delta.y + expected) < 1e-6, "environment uses native view-radius gravity clamp");
+                    }
+                }
+            }
+        }
+
+        private static void EnvironmentSites()
+        {
+            const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+            var patch = typeof(StellarEnvironment);
+            var damage = typeof(PlayerController).GetMethod("UpdateAstroEnvironmentDamage", all);
+            if (AuditedDspBuild.Require(typeof(PlayerController).Module) == AuditedDspBuild.Baseline)
+            {
+                Check(damage == null, "29151 must not install 29659 damage hooks");
+                return;
+            }
+            var d = Instructions(damage, patch, "Damage");
+            Check(d.Count(c => IsCall(c, patch, "DamageBody")) == 1 &&
+                d.Count(c => IsCall(c, patch, "DamageId")) == 1 &&
+                d.Count(c => c.Operand is MethodInfo m && m.Name == "DamageObject") == 1 &&
+                d.Count(c => c.Operand is MethodInfo m && m.Name == "get_astroId" && m.DeclaringType == typeof(PlanetData)) == 1,
+                "keep the native skill target and gas giant path");
+            var flight = Instructions(typeof(PlayerMove_Sail).GetMethod("GameTick", all), patch, "Sail");
+            Check(flight.Count(c => IsCall(c, patch, "SailBody")) == 1 &&
+                flight.Count(c => IsCall(c, patch, "OrbitDistance")) == 1 &&
+                flight.Count(c => IsCall(c, patch, "Speed")) == 2 &&
+                flight.Count(c => IsCall(c, patch, "Absolute")) == 7 &&
+                flight.Count(c => c.Operand is MethodInfo m && m.Name == "Kill" && m.DeclaringType == typeof(Player)) == 2 &&
+                flight.Count(c => IsCall(c, typeof(CentralStarPhysics), "StarSoftLimit")) == 2,
+                "native hazard limits, speeds and both lethal paths");
+            var wreck = Instructions(typeof(ArmorWreckage).GetMethod("UpdatePhysic", all), patch, "Wreckage");
+            Check(wreck.Count(c => IsCall(c, patch, "Body")) == 1 &&
+                wreck.Count(c => IsCall(c, patch, "Absolute")) == 3, "wreckage follows the same body");
+            var gravity = Instructions(typeof(PlayerController).GetMethod("ApplyGravity", all), patch, "Gravity");
+            Check(gravity.Count(c => IsCall(c, patch, "GravityOrigin")) == 1 &&
+                gravity.Count(c => IsCall(c, typeof(CentralStarPhysics), "StarGravity")) == 1, "gravity host guard");
         }
 
         // ---- Fixtures ------------------------------------------------------------
@@ -492,8 +560,12 @@ namespace TitanWorlds.ValidationTests
             try
             {
                 if (transpiler != null)
-                    sequence = (IEnumerable)owner.GetMethod(transpiler, BindingFlags.Static | BindingFlags.NonPublic)
-                        .Invoke(null, new object[] { instructions });
+                {
+                    var method = owner.GetMethod(transpiler, BindingFlags.Static | BindingFlags.NonPublic);
+                    var generator = new DynamicMethod("stellar", typeof(void), Type.EmptyTypes).GetILGenerator();
+                    sequence = (IEnumerable)method.Invoke(null, method.GetParameters().Length == 1
+                        ? new object[] { instructions } : new object[] { instructions, generator });
+                }
                 return sequence.Cast<object>().Select(code => ((OpCode)opcode.GetValue(code), operand.GetValue(code))).ToArray();
             }
             catch (TargetInvocationException error)

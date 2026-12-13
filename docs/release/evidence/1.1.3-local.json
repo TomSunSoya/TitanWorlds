@@ -1,0 +1,465 @@
+{
+  "pluginSha256": "c096469ab4a375a45eb81de81339feb5bd143a09e26ce00aa1a016f89efaabd2",
+  "zipSha256": "11714ba4333f57b99adc226ffd5d158ae2a3fd07385331cf0164ce717d14e346",
+  "runs": [
+    {
+      "build": 29659,
+      "run": "smoke-env-binary-hazard5",
+      "assertions": 101,
+      "screens": 3,
+      "reportSha256": "db60c0e3ff25f72882415fc47ebd42f7b20834552142347b1685ec8140267fe5",
+      "guardSeconds": 120.015
+    },
+    {
+      "build": 29659,
+      "run": "smoke-env-hazard4",
+      "assertions": 109,
+      "screens": 3,
+      "reportSha256": "8c358ff681ea485b63089c243c6a3b1c0d49ef19430f471ad798fd854580b6c2",
+      "guardSeconds": 120.021
+    },
+    {
+      "build": 29659,
+      "run": "smoke-env-cold4",
+      "assertions": 15,
+      "screens": 1,
+      "reportSha256": "879df83728794f768b3fa28682cab49d307f412269e29a6c97c28da987a13c23",
+      "guardSeconds": 120.014
+    },
+    {
+      "build": 29659,
+      "run": "smoke-env-compact-hazard5",
+      "assertions": 69,
+      "screens": 1,
+      "reportSha256": "487315c7178120da783e7e8646f5c2f5b239e88109b05a5fb79d8f18a6a3fdb7",
+      "guardSeconds": 120.016
+    },
+    {
+      "build": 29659,
+      "run": "smoke-off-vege6",
+      "assertions": 24,
+      "screens": 1,
+      "reportSha256": "a4550e7371949448a35bd089fe9429326bd63c3141704606c3a592ca25aed4b8",
+      "guardSeconds": 120.011
+    },
+    {
+      "build": 29659,
+      "run": "smoke-env-live2",
+      "assertions": 24,
+      "screens": 1,
+      "reportSha256": "03a0cd01e26f1dcdf3e7516f39814b2b8a3f735f9db3f15876e03f6da65e737d",
+      "guardSeconds": 120.018
+    },
+    {
+      "build": 29659,
+      "run": "smoke-off-live2",
+      "assertions": 24,
+      "screens": 1,
+      "reportSha256": "048ab415144ef3af31f2a6ffe12ecbb80eb99911218ea3d96fdd095539b876c5",
+      "guardSeconds": 120.012
+    },
+    {
+      "build": 29659,
+      "run": "long113",
+      "assertions": 38,
+      "screens": 3,
+      "reportSha256": "fbc0b1683bfbf78773f13ba45df439050d3ec87680eb11223bd244d24ea3350a",
+      "guardSeconds": 120.007
+    },
+    {
+      "build": 29659,
+      "run": "reload113",
+      "assertions": 22,
+      "screens": 1,
+      "reportSha256": "48bf78c5d153abf2e0991b96ac8b8cb38d18603efac65564b59886e267d262cb",
+      "guardSeconds": 120.01
+    },
+    {
+      "build": 29659,
+      "run": "smoke-legacy",
+      "assertions": 18,
+      "screens": 1,
+      "reportSha256": "f0fb7ab357958b63bd7bea72ddd9fa2c16118b2884651f3523d1529c1bd45895",
+      "guardSeconds": 120.017
+    },
+    {
+      "build": 29659,
+      "run": "smoke-legacy-cold",
+      "assertions": 17,
+      "screens": 1,
+      "reportSha256": "8d8fc47eaea6d64b9304a93f5906220b5fafd86378ab3d7faf038f9fdb721098",
+      "guardSeconds": 120.009
+    },
+    {
+      "build": 29659,
+      "run": "smoke-env-compact-hazard6",
+      "assertions": 107,
+      "screens": 3,
+      "reportSha256": "84cac1465dc05dac38e01befb75450bc456414152a9e088862ce2f47276d79f4",
+      "guardSeconds": 120.019
+    },
+    {
+      "build": 29659,
+      "run": "smoke-off-vege7",
+      "assertions": 62,
+      "screens": 3,
+      "reportSha256": "5cc63c21554c4d8e9d02f49b58b7e48762d09cf33110865faad3c53c66ad3c39",
+      "guardSeconds": 120.015
+    },
+    {
+      "build": 29151,
+      "run": "old-light",
+      "assertions": 15,
+      "screens": 2,
+      "reportSha256": "15bdf28f6eacd21597893d8d6645b89a406c3526df9ed035a4888f2da83af6e1",
+      "guardSeconds": 120.019
+    }
+  ],
+  "version": "1.1.3",
+  "offline": {
+    "29659": {
+      "astrophysical": 21,
+      "central-multi-star": 66,
+      "dark-fog": 107,
+      "default": 459,
+      "dispenser-power": 9,
+      "galactic-central": 86,
+      "master-varied-surface": 79,
+      "natural-layout": 43,
+      "p5-focused": 41,
+      "review-fixes": 19,
+      "size-production-fix": 29,
+      "size-review": 12,
+      "surface-feedback": 160,
+      "ui-redesign": 44
+    },
+    "29151": {
+      "astrophysical": 21,
+      "central-multi-star": 66,
+      "dark-fog": 107,
+      "default": 459,
+      "dispenser-power": 9,
+      "galactic-central": 86,
+      "master-varied-surface": 79,
+      "natural-layout": 43,
+      "p5-focused": 41,
+      "review-fixes": 19,
+      "size-production-fix": 29,
+      "size-review": 12,
+      "surface-feedback": 160,
+      "ui-redesign": 44
+    }
+  },
+  "saves": {
+    "stress-midflight": {
+      "pluginVersion": "1.1.1",
+      "mainSaveBytes": 616097210,
+      "mainSaveSha256": "7c677d2b542f88e6148761e4401fed0fe6cee2201e4d2a04153429ecece978bb",
+      "contractSha256": "ed080189245f7b361ba9151a9b9b44d10a8b5289e2722d0440f30b0940c207b3",
+      "seed": 24681357,
+      "originalBuild": "0.10.35.29151"
+    },
+    "study-long113": {
+      "pluginVersion": "1.1.3",
+      "mainSaveBytes": 616179051,
+      "mainSaveSha256": "ddeaa5475c29ce46a40b2ae77d224a89fb40da63f6c0b8587a63e6586eee2372",
+      "contractSha256": "ed080189245f7b361ba9151a9b9b44d10a8b5289e2722d0440f30b0940c207b3",
+      "seed": 24681357,
+      "originalBuild": "0.10.35.29151"
+    },
+    "fixed-dense": {
+      "pluginVersion": "1.1.1",
+      "mainSaveBytes": 25340838,
+      "mainSaveSha256": "69dc065d56a336c2035ca289687c45048a07d6d8049774cb8186e13925616c96",
+      "contractSha256": "c6653b81f8fe9afae881c5c3499a5c52303b4c98b5403e66031f6ddb21c6f781",
+      "seed": 24681357,
+      "originalBuild": "0.10.35.29659"
+    },
+    "upgraded-112": {
+      "pluginVersion": "1.1.3",
+      "mainSaveBytes": 25514158,
+      "mainSaveSha256": "96fca78adbef28cc388d717ff43eb6edb1cd7ed4284b89f986e5944ea864c0b6",
+      "contractSha256": "c6653b81f8fe9afae881c5c3499a5c52303b4c98b5403e66031f6ddb21c6f781",
+      "seed": 24681357,
+      "originalBuild": "0.10.35.29659"
+    },
+    "smoke-env-hazard4": {
+      "pluginVersion": "1.1.3",
+      "mainSaveBytes": 4577592,
+      "mainSaveSha256": "9a4aa2545704b306eba4d3946c41dbb22278189a5451748ccc61681e1229a63b",
+      "contractSha256": "c6653b81f8fe9afae881c5c3499a5c52303b4c98b5403e66031f6ddb21c6f781",
+      "seed": 24681357,
+      "originalBuild": "0.10.35.29659"
+    },
+    "smoke-off-vege7": {
+      "pluginVersion": "1.1.3",
+      "mainSaveBytes": 4577911,
+      "mainSaveSha256": "c970c19465b9b57ec225493bbf13ce569375d5f687ce1793ea8edf9d86bd3ff5",
+      "contractSha256": "c6653b81f8fe9afae881c5c3499a5c52303b4c98b5403e66031f6ddb21c6f781",
+      "seed": 24681357,
+      "originalBuild": "0.10.35.29659"
+    },
+    "smoke-env-compact-hazard6": {
+      "pluginVersion": "1.1.3",
+      "mainSaveBytes": 4638645,
+      "mainSaveSha256": "d9d7e5ddc071bc01c04f93c09235c728f811b9d7bbde0026a05424367886a944",
+      "contractSha256": "480158a383cced16bb7b25e7eca0e6deae4aa4f44f8a58182af269649ae0afb8",
+      "seed": 24681357,
+      "originalBuild": "0.10.35.29659"
+    },
+    "smoke-env-binary-hazard5": {
+      "pluginVersion": "1.1.3",
+      "mainSaveBytes": 4598008,
+      "mainSaveSha256": "48174b7b99c7c4779d29e476f602e0d58ed0e100e906f6847035ef8cd06f48d6",
+      "contractSha256": "f6f6d697e1379fd6b8b03ae2677a0d2e8f52f195b93cea9e43a3b99a1ce608a3",
+      "seed": 24681357,
+      "originalBuild": "0.10.35.29659"
+    }
+  },
+  "snapshots": {
+    "smoke-env-hazard4": "7490ab4d97168c9076ffbd70649b8d2dc1100664642e72c251d680eb74a6c8c4",
+    "smoke-env-cold4": "7490ab4d97168c9076ffbd70649b8d2dc1100664642e72c251d680eb74a6c8c4",
+    "smoke-off-vege7": "7490ab4d97168c9076ffbd70649b8d2dc1100664642e72c251d680eb74a6c8c4"
+  },
+  "flight": {
+    "smoke-env-live2": [
+      {
+        "i": -1,
+        "inside": false,
+        "on": true,
+        "frames": 27,
+        "first": 35,
+        "expected": 0,
+        "damageCount": 0,
+        "firstDamage": -1,
+        "maxStay": 0,
+        "loss": 0,
+        "wrong": 0
+      },
+      {
+        "i": 0,
+        "inside": false,
+        "on": true,
+        "frames": 27,
+        "first": 62,
+        "expected": 0,
+        "damageCount": 0,
+        "firstDamage": -1,
+        "maxStay": 0,
+        "loss": 0,
+        "wrong": 0
+      },
+      {
+        "i": 0,
+        "inside": true,
+        "on": true,
+        "frames": 27,
+        "first": 89,
+        "expected": 30000,
+        "damageCount": 7,
+        "firstDamage": 21,
+        "maxStay": 27,
+        "loss": 210000,
+        "wrong": 0
+      },
+      {
+        "i": 1,
+        "inside": false,
+        "on": true,
+        "frames": 27,
+        "first": 116,
+        "expected": 0,
+        "damageCount": 0,
+        "firstDamage": -1,
+        "maxStay": 0,
+        "loss": 0,
+        "wrong": 0
+      },
+      {
+        "i": 1,
+        "inside": true,
+        "on": true,
+        "frames": 27,
+        "first": 143,
+        "expected": 16500,
+        "damageCount": 7,
+        "firstDamage": 21,
+        "maxStay": 27,
+        "loss": 115500,
+        "wrong": 0
+      },
+      {
+        "i": 2,
+        "inside": false,
+        "on": true,
+        "frames": 27,
+        "first": 192,
+        "expected": 0,
+        "damageCount": 0,
+        "firstDamage": -1,
+        "maxStay": 0,
+        "loss": 0,
+        "wrong": 0
+      },
+      {
+        "i": 2,
+        "inside": true,
+        "on": true,
+        "frames": 27,
+        "first": 219,
+        "expected": 22000,
+        "damageCount": 7,
+        "firstDamage": 21,
+        "maxStay": 27,
+        "loss": 154000,
+        "wrong": 0
+      }
+    ],
+    "smoke-off-live2": [
+      {
+        "i": -1,
+        "inside": false,
+        "on": false,
+        "frames": 27,
+        "first": 33,
+        "expected": 0,
+        "damageCount": 0,
+        "firstDamage": -1,
+        "maxStay": 0,
+        "loss": 0,
+        "wrong": 0
+      },
+      {
+        "i": 0,
+        "inside": false,
+        "on": false,
+        "frames": 27,
+        "first": 60,
+        "expected": 0,
+        "damageCount": 0,
+        "firstDamage": -1,
+        "maxStay": 0,
+        "loss": 0,
+        "wrong": 0
+      },
+      {
+        "i": 0,
+        "inside": true,
+        "on": false,
+        "frames": 27,
+        "first": 87,
+        "expected": 0,
+        "damageCount": 0,
+        "firstDamage": -1,
+        "maxStay": 0,
+        "loss": 0,
+        "wrong": 0
+      },
+      {
+        "i": 1,
+        "inside": false,
+        "on": false,
+        "frames": 27,
+        "first": 114,
+        "expected": 0,
+        "damageCount": 0,
+        "firstDamage": -1,
+        "maxStay": 0,
+        "loss": 0,
+        "wrong": 0
+      },
+      {
+        "i": 1,
+        "inside": true,
+        "on": false,
+        "frames": 27,
+        "first": 141,
+        "expected": 0,
+        "damageCount": 0,
+        "firstDamage": -1,
+        "maxStay": 0,
+        "loss": 0,
+        "wrong": 0
+      },
+      {
+        "i": 2,
+        "inside": false,
+        "on": false,
+        "frames": 27,
+        "first": 189,
+        "expected": 0,
+        "damageCount": 0,
+        "firstDamage": -1,
+        "maxStay": 0,
+        "loss": 0,
+        "wrong": 0
+      },
+      {
+        "i": 2,
+        "inside": true,
+        "on": false,
+        "frames": 27,
+        "first": 216,
+        "expected": 0,
+        "damageCount": 0,
+        "firstDamage": -1,
+        "maxStay": 0,
+        "loss": 0,
+        "wrong": 0
+      }
+    ]
+  },
+  "performance": {
+    "readySeconds": 9.4815722,
+    "reloadSeconds": 9.062011,
+    "landing": {
+      "targetId": 211,
+      "count": 498808,
+      "invalid": 0,
+      "entities": 498825
+    },
+    "maxTravelFrameMs": 290.6635,
+    "busy": {
+      "elapsed": 24.7794161,
+      "ticks": 717,
+      "frames": 351,
+      "active": 1992602,
+      "made": 31377704,
+      "gc": 0
+    },
+    "travel1": {
+      "elapsed": 21.1928206,
+      "ticks": 758,
+      "frames": 364,
+      "active": 1992602,
+      "made": 21247988,
+      "gc": 2
+    },
+    "destination": {
+      "elapsed": 8.0680473,
+      "ticks": 243,
+      "frames": 121,
+      "active": 1992602,
+      "made": 5347022,
+      "gc": 0
+    },
+    "sustained": {
+      "elapsed": 125.0136756,
+      "ticks": 3741,
+      "frames": 1838,
+      "active": 1992602,
+      "made": 122869580,
+      "gc": 0
+    },
+    "matchedTicks": [
+      10320,
+      10440,
+      10560,
+      10680,
+      10800,
+      10920,
+      11040
+    ],
+    "cyclesBetweenCheckpoints": 23911224
+  }
+}

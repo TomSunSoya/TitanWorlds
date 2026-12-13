@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.3 (2026-12-13)
+
+### 中文
+
+- 适配 DSP 0.10.35.29659，恢复大档加载、跨星系建模、首次落地、单原料冶炼和小地图优化。保留对 0.10.35.29151 的支持。
+- 开启环境伤害时，中心多星按各成员的实际位置、星体类型、光谱和半径判定伤害。飞行阻尼、下沉、致密星边界和残骸吸引跟随移动成员。空的系统重心不再被当作恒星。
+- 新游戏的两个环境选项独立保留，变更后会刷新预览。蓝图开启保留植被时，受地形影响的邻格植被会跟随新高度。
+- 升级前请备份主档和副档。29659 使用新版游戏存档格式，请保留旧版备份以便回退。
+
+### English
+
+- Support DSP 0.10.35.29659 alongside 0.10.35.29151. Restore loading, system modeling, first-landing, smelting and minimap optimizations on the newer build.
+- Environmental damage in central multiple-star systems follows each moving star's position, type, spectrum and radius. Flight drag, sinking, compact-star boundaries and wreckage attraction use the member's frame. Empty space at the barycenter does not inflict stellar damage.
+- Preserve both native environment options and invalidate stale previews. When blueprints retain vegetation, plants on affected adjacent terrain follow the changed height.
+- Back up each save and its sidecar before upgrading. Keep the older pair for rollback because 29659 writes a newer game save format.
+
 ## 1.1.2 (2026-12-13)
 
 ### 中文

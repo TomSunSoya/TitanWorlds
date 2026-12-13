@@ -34,6 +34,11 @@ namespace TitanWorlds.ValidationTests
                     "configured and loaded DSP reference assemblies must match");
                 DescriptorCopy();
             });
+            foreach (bool peace in new[] { false, true })
+            foreach (bool damageEnv in new[] { false, true })
+            foreach (bool envDamage in new[] { false, true })
+                run($"environment preview and save round-trip: peace={peace}, damageEnv={damageEnv}, envDamage={envDamage}",
+                    P5DysonUiTests.WithReferences(() => EnvironmentOptions(peace, damageEnv, envDamage)));
         }
 
         private static void GoalHandoff()
@@ -405,6 +410,81 @@ namespace TitanWorlds.ValidationTests
             GameDesc peaceful = NewGameDescriptor.Freeze(source, settings, 20200403);
             Assert(peaceful.combatSettings.initialLevel == 0f && source.combatSettings.initialLevel == 7f,
                 "peaceful normalization matches ApplySetting without mutating the source");
+        }
+
+        private static void EnvironmentOptions(bool peace, bool damageEnv, bool envDamage)
+        {
+            var module = typeof(GameDesc).Module;
+            var build = AuditedDspBuild.Require(module);
+            bool supported = build == AuditedDspBuild.Build29659;
+            var outward = typeof(GameDesc).GetField("isDamageEnvMode");
+            var inward = typeof(GameDesc).GetField("isEnvDamageMode");
+            Assert((outward != null) == supported && (inward != null) == supported, "unexpected native environment flags");
+            Assert(!NewGameDescriptor.EnvironmentDamage(null), "no environment damage without a descriptor");
+            var original = new GameDesc
+            {
+                isPeaceMode = peace, savedThemeIds = new[] { 1, 2 }, resourceMultiplier = 1f,
+                galaxySeed = 1234, starCount = 20
+            };
+            original.combatSettings.SetDefault();
+            outward?.SetValue(original, damageEnv);
+            inward?.SetValue(original, envDamage);
+
+            void CheckFlags(GameDesc desc)
+            {
+                Assert(desc.isPeaceMode == peace && NewGameDescriptor.EnvironmentDamage(desc) == (supported && envDamage),
+                    "the inbound damage switch must remain independent of combat and the outbound switch");
+                if (supported)
+                    Assert((bool)outward.GetValue(desc) == damageEnv && (bool)inward.GetValue(desc) == envDamage,
+                        "native descriptor lost an environment option");
+            }
+
+            var setup = new GalaxySetupHooks.Setup();
+            var settings = new NewGameSettings { Seed = 24681357, StarCount = 20 }.Freeze();
+            void Preview()
+            {
+                GalaxySetupHooks.GeneratePreview(original, settings, setup, null, working =>
+                {
+                    CheckFlags(working);
+                    var selection = GalaxySetupHooks.PanelPreviewFor(working, GenerationContext.Current);
+                    selection.Preview = new GalaxySnapshot();
+                    return new GalaxyData { stars = Array.Empty<StarData>() };
+                });
+                CheckFlags(setup.PreviewDescriptor);
+                Assert(!setup.InvalidateEnvironmentPreview() && NewGameDescriptor.SameCombatSetup(setup.PreviewDescriptor, original),
+                    "unchanged native settings must keep the preview authorized");
+            }
+
+            Preview();
+            using var stream = new MemoryStream();
+            using var writer = new BinaryWriter(stream);
+            setup.PreviewDescriptor.Export(writer);
+            writer.Flush();
+            stream.Position = 0;
+            using var reader = new BinaryReader(stream);
+            var restored = new GameDesc();
+            restored.Import(reader);
+            CheckFlags(restored);
+            Assert(stream.Position == stream.Length, "native descriptor stream must be fully consumed");
+
+            if (supported)
+            {
+                foreach (var field in new[] { outward, inward })
+                {
+                    bool value = (bool)field.GetValue(original);
+                    field.SetValue(original, !value);
+                    CheckFlags(setup.PreviewDescriptor);
+                    Assert(!NewGameDescriptor.SameCombatSetup(setup.PreviewDescriptor, original),
+                        "start must reject stale " + field.Name);
+                    Assert(setup.InvalidateEnvironmentPreview() && setup.Previewed == null &&
+                        setup.PreviewDescriptor == null && setup.PreviewSource == null && !setup.InvalidateEnvironmentPreview(),
+                        "changing " + field.Name + " must invalidate exactly once");
+                    field.SetValue(original, value);
+                    Preview();
+                }
+            }
+            setup.ForgetPreview();
+            Assert(setup.PreviewSource == null, "clearing the preview released the native source");
         }
 
         private static void Assert(bool condition, string message)

@@ -25,8 +25,9 @@ namespace TitanWorlds.ValidationTests
                     throw new InvalidOperationException("An unverified game assembly acquired loading patches.");
 
                 var game = typeof(PlanetModelingManager).Assembly;
-                if (game.ManifestModule.ModuleVersionId != Guid.Parse(GameBuildIdentity.ExpectedAssemblyMvid))
-                    return;
+                if (game.ManifestModule.ModuleVersionId != Guid.Parse(GameBuildIdentity.ExpectedAssemblyMvid) &&
+                    game.ManifestModule.ModuleVersionId != Guid.Parse(GameBuildIdentity.PreviousAssemblyMvid))
+                    throw new InvalidOperationException("Unaudited loading hooks.");
 
                 // The desktop CLR cannot import the netstandard2.1 Queue<T> local in
                 // ModelingPlanetCoroutine. Read the shipped CIL without resolving it.

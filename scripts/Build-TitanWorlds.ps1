@@ -14,10 +14,11 @@ foreach ($required in @($managed, $core, $referenceDll, (Join-Path $core 'BepInE
     if (-not (Test-Path $required)) { throw "Missing build input: $required" }
 }
 
-$expectedSha = 'ef314425dade51f529f184f07be136cd3c2660a6a81515603c7226fbe7ab1d8c'
+$expectedSha = @('35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c',
+    'ef314425dade51f529f184f07be136cd3c2660a6a81515603c7226fbe7ab1d8c')
 $actualSha = (Get-FileHash $referenceDll -Algorithm SHA256).Hash.ToLowerInvariant()
-if ($actualSha -ne $expectedSha) {
-    $message = "Reference Assembly-CSharp.dll differs from verified DSP 0.10.35.29151 build (expected $expectedSha, got $actualSha)."
+if ($actualSha -notin $expectedSha) {
+    $message = "Reference Assembly-CSharp.dll differs from both verified DSP 29151 and 29659 builds (got $actualSha)."
     if ($StrictReferenceHash) { throw $message }
     Write-Warning $message
 }

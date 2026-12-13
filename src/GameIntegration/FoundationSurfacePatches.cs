@@ -154,6 +154,13 @@ namespace TitanWorlds.GameIntegration
             return gridIds.Contains((column << 16) | row) ? vertex : -1;
         }
 
+        // With keepVeges, 29659 uses this query to move plants and their
+        // planters onto the modified mesh, including support outside the tile.
+        // Removal and vein burial still require a committed foundation tile.
+        internal static int BlueprintVegetationIndex(PlanetRawData data, Vector3 position, BuildTool_BlueprintPaste tool,
+            Dictionary<int, int> levels, HashSet<int> gridIds, bool keepVeges) =>
+            keepVeges ? data.QueryIndex(position) : BlueprintObjectIndex(data, position, tool, levels, gridIds);
+
         internal static void ClearBlueprintPreview(Array preview, int start, int length, BuildTool_BlueprintPaste tool)
         {
             // ClearReformData already clears this array after the two object
@@ -172,10 +179,22 @@ namespace TitanWorlds.GameIntegration
             var query = PatchHelpers.DeclaredMethod(typeof(PlanetRawData), nameof(PlanetRawData.QueryIndex), typeof(Vector3));
             var retain = PatchHelpers.DeclaredMethod(typeof(FoundationSurfacePatches), nameof(ClearBlueprintPreview));
             var lookup = PatchHelpers.DeclaredMethod(typeof(FoundationSurfacePatches), nameof(BlueprintObjectIndex));
-            int clears = 0, objects = 0, cleanups = 0;
+            var vegetation = PatchHelpers.DeclaredMethod(typeof(FoundationSurfacePatches), nameof(BlueprintVegetationIndex));
+            var plantPosition = PatchHelpers.DeclaredField(typeof(VegeData), nameof(VegeData.pos));
+            // This field is absent on 29151. Use the same snapshot as the
+            // native keep/remove branch, without reading live settings per plant.
+            var keep = typeof(BuildTool_Reform).GetField("keepVeges", PatchHelpers.DeclaredFlags);
+            int keepSlot = -1, keptQueries = 0, clears = 0, objects = 0, cleanups = 0;
             for (int i = 0; i < code.Count; i++)
             {
-                if (i >= 6 && code[i].Calls(clear) && code[i - 6].LoadsField(preview) && code[i - 3].LoadsField(preview))
+                if (keep != null && code[i].LoadsField(keep))
+                {
+                    if (keepSlot >= 0 || keep.FieldType != typeof(bool) || i + 1 >= code.Count ||
+                        !PatchHelpers.StoresLocal(code[i + 1]))
+                        throw new InvalidOperationException("Unexpected blueprint keepVeges snapshot.");
+                    keepSlot = PatchHelpers.LocalIndex(code[i + 1]);
+                }
+                else if (i >= 6 && code[i].Calls(clear) && code[i - 6].LoadsField(preview) && code[i - 3].LoadsField(preview))
                 {
                     code[i].opcode = OpCodes.Ldarg_0;
                     code[i].operand = null;
@@ -185,19 +204,32 @@ namespace TitanWorlds.GameIntegration
                 else if (i + 3 < code.Count && code[i].Calls(query) && PatchHelpers.StoresLocal(code[i + 1]) &&
                     code[i + 3].LoadsField(levels) && clears == 1)
                 {
+                    CodeInstruction keepFlag = null;
+                    if (keep != null && code[i - 1].LoadsField(plantPosition))
+                    {
+                        // QueryIndex -> store index -> tmpModLevel.TryGetValue ->
+                        // branch on missing vertex -> branch on keepVeges.
+                        if (keepSlot < 0 || i + 9 >= code.Count || !PatchHelpers.IsBranch(code[i + 7], false) ||
+                            !PatchHelpers.LoadsLocal(code[i + 8], keepSlot) || !PatchHelpers.IsBranch(code[i + 9], false))
+                            throw new InvalidOperationException("Unexpected blueprint keepVeges branch.");
+                        keepFlag = new CodeInstruction(code[i + 8].opcode, code[i + 8].operand);
+                        keptQueries++;
+                    }
                     code[i].opcode = OpCodes.Ldarg_0;
                     code[i].operand = null;
                     code.Insert(++i, new CodeInstruction(OpCodes.Ldarg_0));
                     code.Insert(++i, new CodeInstruction(OpCodes.Ldfld, levels));
                     code.Insert(++i, new CodeInstruction(OpCodes.Ldarg_0));
                     code.Insert(++i, new CodeInstruction(OpCodes.Ldfld, gridIds));
-                    code.Insert(++i, new CodeInstruction(OpCodes.Call, lookup));
+                    if (keepFlag != null) code.Insert(++i, keepFlag);
+                    code.Insert(++i, new CodeInstruction(OpCodes.Call, keepFlag == null ? lookup : vegetation));
                     objects++;
                 }
                 else if (code[i].Calls(cleanup) && objects == 2) cleanups++;
             }
             RequireMatches(clears, 1, "blueprint preview clear");
             RequireMatches(objects, 2, "blueprint vegetation and vein queries");
+            RequireMatches(keptQueries, keep == null ? 0 : 1, "blueprint vegetation retention");
             RequireMatches(cleanups, 1, "blueprint cleanup");
         }
 

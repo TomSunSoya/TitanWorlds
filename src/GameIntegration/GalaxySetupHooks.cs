@@ -19,12 +19,23 @@ namespace TitanWorlds.GameIntegration
             internal GalaxySetupPanel Panel;
             internal FrozenNewGameSettings Previewed;
             internal GameDesc PreviewDescriptor;
+            // UIGalaxySelect owns one mutable descriptor from _OnOpen until close.
+            internal GameDesc PreviewSource;
             internal bool Starting;
+
+            internal bool InvalidateEnvironmentPreview()
+            {
+                if (PreviewDescriptor == null || PreviewSource == null ||
+                    NewGameDescriptor.SameEnvironmentSetup(PreviewDescriptor, PreviewSource)) return false;
+                ForgetPreview();
+                return true;
+            }
 
             internal void ForgetPreview()
             {
                 Previewed = null;
                 PreviewDescriptor = null;
+                PreviewSource = null;
             }
         }
 
@@ -83,7 +94,12 @@ namespace TitanWorlds.GameIntegration
         internal static bool Update(UIGalaxySelect __instance)
         {
             if (!Panels.TryGetValue(__instance, out Setup setup)) return true;
-            try { return !setup.Panel.Tick(); }
+            try
+            {
+                if (setup.Panel.IsOpen && setup.InvalidateEnvironmentPreview())
+                    setup.Panel.RefreshAfterDarkFogChange();
+                return !setup.Panel.Tick();
+            }
             catch (Exception error)
             {
                 Close(__instance);
@@ -213,6 +229,7 @@ namespace TitanWorlds.GameIntegration
                 {
                     authorize.Previewed = settings;
                     authorize.PreviewDescriptor = frozen;
+                    authorize.PreviewSource = original;
                 }
                 return selection.Preview;
             }

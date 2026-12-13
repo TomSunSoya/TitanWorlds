@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace TitanWorlds.GameIntegration
 {
-    // 29151 only. The loading screen waits at GameLoader frame 7 until the entire
+    // Verified 29151 and 29659. The loading screen waits at GameLoader frame 7 until the entire
     // local star has loaded, even when the factory beneath it is already ready.
     internal static class LoadingPerformance
     {
