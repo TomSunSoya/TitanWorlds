@@ -25,6 +25,7 @@ namespace TitanWorlds.Persistence
             internal Kind Kind;
             internal string Reason;
             internal string ContractJson;
+            internal bool LegacyBuildPlane;
             internal P2Contract Contract;
             internal string SettingsJson;
             internal string PreviewFingerprint;
@@ -36,6 +37,8 @@ namespace TitanWorlds.Persistence
         internal static HostWorld Current { get; private set; }
 
         internal static bool IsClient => Current != null;
+
+        internal static bool HostLegacyBuildPlane => Current?.LegacyBuildPlane == true;
 
         internal static P2Contract HostContract => Current?.Kind == Kind.Contract ? Current.Contract : null;
 
@@ -74,7 +77,7 @@ namespace TitanWorlds.Persistence
                 if (VirtualAnchorRuntime.HasRegisteredWorld(galaxy))
                     return Unsupported("the experimental virtual anchor is not synchronized to Nebula clients");
                 if (P2Runtime.ContractFor(galaxy) is P2Contract contract)
-                    return FromContract(contract);
+                    return FromContract(contract, LegacyBeltPlane.HasScaledFactory(data));
                 if (P2Contract.DescriptorIsCustom(data.gameDesc))
                     return Unsupported("the Titan Worlds world has no frozen contract in this session");
             }
@@ -82,10 +85,13 @@ namespace TitanWorlds.Persistence
             return previewed == null ? new HostWorld { Kind = Kind.None } : FromSettings(previewed);
         }
 
-        internal static HostWorld FromContract(P2Contract contract) => new HostWorld
+        /// <summary>The sidecar document of this world, with the build-plane schema the host would save it under.</summary>
+        internal static HostWorld FromContract(P2Contract contract, bool scaledFactory = false) => new HostWorld
         {
             Kind = Kind.Contract,
-            ContractJson = SaveMetadataStore.ToJson(contract, "", 0, TitanWorldsPlugin.PluginVersion).ToJson()
+            ContractJson = scaledFactory
+                ? SaveMetadataStore.SerializeScaledFactory(contract, "", 0, TitanWorldsPlugin.PluginVersion, false)
+                : SaveMetadataStore.ToJson(contract, "", 0, TitanWorldsPlugin.PluginVersion).ToJson()
         };
 
         internal static HostWorld FromSettings(FrozenNewGameSettings frozen)
@@ -148,10 +154,11 @@ namespace TitanWorlds.Persistence
             if (doc.Get("schema").AsString() != SaveMetadataStore.SchemaName)
                 return Unsupported("unsupported contract schema");
             int schema = doc.Get("schemaVersion").AsInt();
-            if (schema != SaveMetadataStore.SchemaVersion && schema != SaveMetadataStore.ScaledBuildPlaneSchema)
+            if (!SaveMetadataStore.IsSupportedSchema(schema))
                 return Unsupported("unsupported contract schema version " + schema);
             P2Contract contract = SaveMetadataStore.ReadContract(doc, out string error);
-            return error != null ? Unsupported(error) : new HostWorld { Kind = Kind.Contract, ContractJson = json, Contract = contract };
+            return error != null ? Unsupported(error) : new HostWorld
+            { Kind = Kind.Contract, ContractJson = json, Contract = contract, LegacyBuildPlane = SaveMetadataStore.IsLegacyBuildPlane(schema) };
         }
 
         private static HostWorld ParseSettings(string json, string fingerprint)

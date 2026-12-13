@@ -21,6 +21,9 @@ namespace TitanWorlds.Persistence
         public const string SchemaName = "titanworlds-p2-savemeta";
         public const int SchemaVersion = 1;
         internal const int ScaledBuildPlaneSchema = 2;
+
+        /// <summary>The one list of sidecar schema versions this build reads.</summary>
+        internal static bool IsSupportedSchema(int version) => version == SchemaVersion || version == ScaledBuildPlaneSchema;
         public const string SidecarSuffix = ".twmeta";
 
         public static string SidecarPath(string savePath) { return savePath + SidecarSuffix; }
@@ -57,8 +60,8 @@ namespace TitanWorlds.Persistence
             return ToJson(contract, mainSaveSha256, mainSaveBytes, pluginVersion).ToJson(true);
         }
 
-        internal static string SerializeScaledFactory(P2Contract contract, string mainSaveSha256, long mainSaveBytes, string pluginVersion) =>
-            ToJson(contract, mainSaveSha256, mainSaveBytes, pluginVersion, ScaledBuildPlaneSchema).ToJson(true);
+        internal static string SerializeScaledFactory(P2Contract contract, string mainSaveSha256, long mainSaveBytes, string pluginVersion, bool indented = true) =>
+            ToJson(contract, mainSaveSha256, mainSaveBytes, pluginVersion, ScaledBuildPlaneSchema).ToJson(indented);
 
         public static void WriteAtomic(string sidecarPath, string content)
         {
@@ -122,13 +125,13 @@ namespace TitanWorlds.Persistence
                     return result;
                 }
                 int version = ReadHeaderField(doc, "schemaVersion", value => value.AsInt());
-                if (version != SchemaVersion && version != ScaledBuildPlaneSchema)
+                if (!IsSupportedSchema(version))
                 {
                     result.Error = "unsupported save metadata schema version " + version + ".";
                     return result;
                 }
                 string storedMainHash = ReadHeaderField(doc, "mainSaveSha256", value => value.AsString());
-                result.LegacyBuildPlane = version == SchemaVersion;
+                result.LegacyBuildPlane = IsLegacyBuildPlane(version);
                 if (expectedMainSha256 != null && storedMainHash != expectedMainSha256)
                 {
                     result.Error = "save metadata does not belong to this save file (SHA-256 mismatch).";
@@ -205,6 +208,8 @@ namespace TitanWorlds.Persistence
             }
             return null;
         }
+
+        internal static bool IsLegacyBuildPlane(int version) => version == SchemaVersion;
 
         private static T ReadHeaderField<T>(JsonValue doc, string field, Func<JsonValue, T> read)
         {

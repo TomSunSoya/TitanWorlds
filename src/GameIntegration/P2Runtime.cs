@@ -206,7 +206,7 @@ namespace TitanWorlds.GameIntegration
             }
             if (HostWorldSync.HostContract is P2Contract hostContract)
             {
-                AdoptContract(input, hostContract, false);
+                AdoptContract(input, hostContract, HostWorldSync.HostLegacyBuildPlane);
                 return;
             }
             if (SelectedProfile == null)

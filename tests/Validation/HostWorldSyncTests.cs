@@ -14,6 +14,7 @@ namespace TitanWorlds.ValidationTests
         internal static void Register(Action<string, Action> run)
         {
             run("nebula sync round-trips a frozen contract bit-exact", ContractRoundTrip);
+            run("nebula sync keeps the build-plane schema of the host's world", BuildPlaneSchema);
             run("nebula sync round-trips previewed settings and fingerprint", SettingsRoundTrip);
             run("nebula sync keeps none and unsupported kinds", SimpleKinds);
             run("nebula sync turns a tampered or truncated payload into unsupported", BadPayloads);
@@ -40,6 +41,24 @@ namespace TitanWorlds.ValidationTests
             Check(read.Contract.ContractSha256 == original.ContractSha256 &&
                 read.Contract.InputFingerprint == original.InputFingerprint, "hashes");
             Check(P2ContractJson.ToCanonicalJson(read.Contract) == P2ContractJson.ToCanonicalJson(original), "canonical json");
+        }
+
+        private static void BuildPlaneSchema()
+        {
+            P2Contract contract = SizeMultiplierTests.CreateContract(P2Profile.CreateNewGeneration(), false, true);
+            Sync.HostWorld legacy = RoundTrip(Sync.FromContract(contract, false));
+            Sync.HostWorld scaled = RoundTrip(Sync.FromContract(contract, true));
+            Check(legacy.Kind == Sync.Kind.Contract && legacy.LegacyBuildPlane, "schema 1 is the legacy plane");
+            Check(scaled.Kind == Sync.Kind.Contract && !scaled.LegacyBuildPlane, "schema 2 is not");
+            Check(scaled.Contract.ContractSha256 == legacy.Contract.ContractSha256, "same contract");
+            try
+            {
+                Sync.Import(legacy);
+                Check(Sync.HostLegacyBuildPlane, "legacy adopted");
+                Sync.Import(scaled);
+                Check(!Sync.HostLegacyBuildPlane, "scaled adopted");
+            }
+            finally { Sync.Clear(); }
         }
 
         private static void SettingsRoundTrip()
