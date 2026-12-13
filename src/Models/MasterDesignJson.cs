@@ -10,7 +10,7 @@ namespace TitanWorlds.Models
     {
         private static readonly string[] DesignFields = { "stars", "orbits" };
         private static readonly string[] CentralDesignFields = { "stars", "orbits", "central" };
-        private static readonly string[] GalacticDesignFields = { "stars", "orbits", "central", "galactic", "autoFitOrbits" };
+        private static readonly string[] GalacticDesignFields = { "stars", "orbits", "central", "galactic", "autoFitOrbits", "wide" };
         private static readonly string[] StarFields = { "id", "massWeight", "spectrum", "layout" };
         private static readonly string[] CentralStarFields = { "id", "massWeight", "spectrum", "layout", "stellarType" };
         private static readonly string[] OrbitFields =
@@ -54,6 +54,8 @@ namespace TitanWorlds.Models
             if (design.IsCentral) result.Add("central", JsonValue.Bool(true));
             if (design.UsesGalaxyMultiplicity)
                 result.Add("galactic", JsonValue.Bool(true)).Add("autoFitOrbits", JsonValue.Bool(design.AutoFitCentralOrbits));
+            // Omitted when off, so designs without the option keep their JSON and hashes.
+            if (design.UsesWideSystems) result.Add("wide", JsonValue.Bool(true));
             return result;
         }
 
@@ -77,8 +79,15 @@ namespace TitanWorlds.Models
                 IsCentral = central,
                 UsesGalaxyMultiplicity = galactic,
                 AutoFitCentralOrbits = galactic && doc.Get("autoFitOrbits").AsBool(),
+                UsesWideSystems = galactic && doc.Has("wide") && ReadWide(doc),
                 UsesVariedSurface = variedSurface
             };
+        }
+
+        private static bool ReadWide(JsonValue doc)
+        {
+            if (!doc.Get("wide").AsBool()) throw new FormatException("master.wide is present only to turn wide systems on.");
+            return true;
         }
 
         private static MasterStar ReadStar(JsonValue data, string path, bool central)

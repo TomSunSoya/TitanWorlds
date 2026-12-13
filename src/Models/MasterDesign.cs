@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using TitanWorlds.Api;
 using TitanWorlds.Validation;
 
 namespace TitanWorlds.Models
@@ -121,6 +122,7 @@ namespace TitanWorlds.Models
         public bool IsCentral;
         public bool UsesGalaxyMultiplicity;
         public bool AutoFitCentralOrbits;
+        public bool UsesWideSystems;
         internal bool UsesVariedSurface;
         internal bool UsesAstrophysicalRules => Stars != null && Stars.Length > 0 && Stars[0].Layout?.UsesAstrophysicalRules == true;
 
@@ -155,6 +157,7 @@ namespace TitanWorlds.Models
                 IsCentral = IsCentral,
                 UsesGalaxyMultiplicity = UsesGalaxyMultiplicity,
                 AutoFitCentralOrbits = AutoFitCentralOrbits,
+                UsesWideSystems = UsesWideSystems,
                 UsesVariedSurface = UsesVariedSurface
             };
         }
@@ -239,6 +242,46 @@ namespace TitanWorlds.Models
             ResolvePeriods(root);
             orbits = copy.Orbits;
             return new OrbitEvaluator(root, seed);
+        }
+
+        /// <summary>
+        /// Wide rule: at every node, separation >= reach(left) + reach(right) + gap, with the suns' rooms as
+        /// leaf reaches. A requested separation above that stays. False when the system's reach cannot fit.
+        /// </summary>
+        internal bool TryResolveWideOrbits(int seed, double[] masses, double[] stellarRadiiAu, double[] roomsAu,
+            double maxReachAu, out OrbitEvaluator evaluator, out MasterOrbit[] orbits, out double stellarEdgeAu,
+            out double roomReachAu, out string reason)
+        {
+            Require(IsCentral && UsesWideSystems && masses != null && roomsAu != null && roomsAu.Length == Stars.Length,
+                "master.wide", "Wide orbits require a central wide design and one room per member.");
+            MasterDesign copy = Clone();
+            HierarchyNode root = copy.BuildHierarchy(masses, UsesGalaxyMultiplicity);
+            copy.ValidateExtents(stellarRadiiAu);
+            roomReachAu = FitWideReach(root, roomsAu);
+            evaluator = null;
+            orbits = null;
+            stellarEdgeAu = 0;
+            reason = null;
+            if (!(WideSystems.PlanetStartAu(roomReachAu) < maxReachAu))
+            {
+                reason = string.Format(CultureInfo.InvariantCulture,
+                    "The suns' rooms reach {0:F3} AU from the barycentre; the envelope allows {1:F3} AU.", roomReachAu, maxReachAu);
+                return false;
+            }
+            stellarEdgeAu = MeasureRadialReach(root, stellarRadiiAu);
+            ResolvePeriods(root);
+            orbits = copy.Orbits;
+            evaluator = new OrbitEvaluator(root, seed);
+            return true;
+        }
+
+        private static double FitWideReach(HierarchyNode node, double[] rooms)
+        {
+            if (node.Orbit == null) return rooms[node.Id - 1];
+            double left = FitWideReach(node.Left, rooms);
+            double right = FitWideReach(node.Right, rooms);
+            node.Orbit.SeparationAu = Math.Max(node.Orbit.SeparationAu, left + right + WideSystems.GapAu);
+            return OccupiedReach(node, left, right);
         }
 
         private static double FitCentralReach(HierarchyNode node, double[] radii, bool automatic, string hostLabel)
@@ -347,6 +390,8 @@ namespace TitanWorlds.Models
                 "Variable rocky sizes require a galaxy-wide multi-star template.");
             Require(!AutoFitCentralOrbits || (UsesGalaxyMultiplicity && IsCentral), "master.orbits",
                 "Automatic central spacing requires a multi-member galactic template.");
+            Require(!UsesWideSystems || (UsesGalaxyMultiplicity && IsCentral), "master.wide",
+                "Wide systems require a multi-member galactic template.");
             Require(evolvedMasses == null || (IsCentral && evolvedMasses.Length == Stars.Length),
                 "master.stars", "Provide one generated mass per central member.");
 

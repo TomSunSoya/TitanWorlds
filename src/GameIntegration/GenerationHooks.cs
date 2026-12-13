@@ -3,6 +3,7 @@ using System.IO;
 using System.Reflection;
 using System.Threading;
 using HarmonyLib;
+using TitanWorlds.Api;
 using TitanWorlds.Diagnostics;
 using TitanWorlds.Models;
 using TitanWorlds.Persistence;
@@ -347,9 +348,10 @@ namespace TitanWorlds.GameIntegration
                 snapshot.UsesNaturalLayout = contract?.UsesNaturalLayout == true;
                 if (contract?.UsesAstrophysicalRules == true)
                     snapshot.AstrophysicalSystems = contract.Stars;
-                snapshot.MasterStartBlockReason = snapshot.Central != null
-                    ? CentralMultiStarRuntime.StartBlockReason(__state.Input.IsPeaceMode, contract.UsesCombatLayout)
-                    : MasterRuntimePolicy.StartBlockReason(group != null, TitanWorldsPlugin.MovingStarSystemsEnabled, __state.Input.IsPeaceMode);
+                snapshot.MasterStartBlockReason = WideSystems.StartBlockReason(contract?.UsesWideSystems == true, contract?.WideProvider) ??
+                    (snapshot.Central != null
+                        ? CentralMultiStarRuntime.StartBlockReason(__state.Input.IsPeaceMode, contract.UsesCombatLayout)
+                        : MasterRuntimePolicy.StartBlockReason(group != null, TitanWorldsPlugin.MovingStarSystemsEnabled, __state.Input.IsPeaceMode));
                 __state.VirtualAnchorContract = VirtualAnchorRuntime.FinishGeneration(__result, snapshot);
             }
             finally

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.CompilerServices;
+using TitanWorlds.Api;
 using TitanWorlds.Compatibility;
 using TitanWorlds.Configuration;
 using TitanWorlds.Generation;
@@ -210,6 +211,9 @@ namespace TitanWorlds.GameIntegration
             SelectedProfile = contract.Profile;
             contract.Input = input;
             contract.UsesCombatLayout = !input.IsPeaceMode;
+            contract.WideProvider = contract.UsesWideSystems ? WideSystems.SunProvider : null;
+            if (context == GenerationContext.NewGame && WideSystems.StartBlockReason(contract.UsesWideSystems, null) is string wideReason)
+                throw new TitanWorldsGenerationException("Central multi-star", "master.wide", wideReason);
             RequireCombatConsumers(input.IsPeaceMode);
             RequireCapacityConsumers(contract);
             contract.EffectiveThemeIds = input.EffectiveThemeIds;
@@ -301,6 +305,8 @@ namespace TitanWorlds.GameIntegration
             RequireCapacityConsumers(contract);
             if (contract.HasCentralMultiStar)
                 CentralMultiStarRuntime.RequireAvailable(input.IsPeaceMode, contract.UsesCombatLayout);
+            if (WideSystems.StartBlockReason(contract.UsesWideSystems, contract.WideProvider) is string wideBlock)
+                throw new TitanWorldsGenerationException("Central multi-star", "master.wide", wideBlock);
             else if (contract.HasMovingHierarchy)
                 MasterRuntimePolicy.RequireAvailable(TitanWorldsPlugin.MovingStarSystemsEnabled, input.IsPeaceMode);
             if (contract.Profile != null && contract.Profile.TerrestrialRadius != 200 &&

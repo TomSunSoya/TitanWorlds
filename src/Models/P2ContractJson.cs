@@ -15,6 +15,7 @@ namespace TitanWorlds.Models
         private const string MotionVersion = "titanworlds-master-motion-1";
         private const string HiveLayoutVersion = CombatHiveOrbitPlanner.Version;
         private const string VeinScreeningVersion = "titanworlds-vein-screening-1";
+        private const string WideLayoutVersion = "titanworlds-wide-1";
         private static readonly HashSet<string> MasterFields = new HashSet<string>(StringComparer.Ordinal)
         {
             "schema", "schemaVersion", "generatorVersion", "layoutVersion", "profile", "input",
@@ -109,6 +110,8 @@ namespace TitanWorlds.Models
             if (contract.NaturalBirthProfile != null)
                 doc.Add("birthLayout", contract.NaturalBirthProfile.ToJson());
             if (contract.UsesCombatLayout) doc.Add("hiveLayout", JsonValue.String(HiveLayoutVersion));
+            if (contract.UsesWideSystems)
+                doc.Add("wideLayout", JsonValue.String(WideLayoutVersion)).Add("wideProvider", JsonValue.String(contract.WideProvider ?? ""));
             if (contract.Master != null) doc.Add("master", MasterDesignJson.ToJson(contract.Master));
             if (contract.HasMovingHierarchy)
                 doc.Add("motionVersion", JsonValue.String(MotionVersion));
@@ -153,7 +156,7 @@ namespace TitanWorlds.Models
                 throw Invalid("schemaVersion",
                 "unsupported contract schema version " + schemaVersion + ".");
             if (!isMaster && (doc.Has("master") || doc.Has("motionVersion") || doc.Has("barycentricDyson") ||
-                doc.Has("central") || doc.Has("galactic")))
+                doc.Has("central") || doc.Has("galactic") || doc.Has("wideLayout") || doc.Has("wideProvider")))
                 throw Invalid("master", "the P2 contract schema cannot contain a Master hierarchy or motion version.");
             var c = new P2Contract { UsesCombatLayout = combat, GeneratorVersion = generator };
             foreach (var field in doc.Members)
@@ -173,9 +176,19 @@ namespace TitanWorlds.Models
                 foreach (var field in doc.Members)
                     if (!MasterFields.Contains(field.Key) && !(central && field.Key == "central") &&
                         !(galactic && field.Key == "galactic") && !(combat && field.Key == "hiveLayout") &&
+                        !(central && (field.Key == "wideLayout" || field.Key == "wideProvider")) &&
                         !(c.UsesUndampedVeinScreening && field.Key == "veinScreening"))
                         throw Invalid(field.Key, "the Master contract contains an unknown field.");
                 c.Master = MasterDesignJson.FromJson(master, central, galactic, variedSurface);
+                if (c.Master.UsesWideSystems != doc.Has("wideLayout") || c.Master.UsesWideSystems != doc.Has("wideProvider"))
+                    throw Invalid("wideLayout", "wide systems need both their layout version and their sun provider.");
+                if (c.Master.UsesWideSystems)
+                {
+                    if (doc.Get("wideLayout").AsString() != WideLayoutVersion)
+                        throw Invalid("wideLayout", "unsupported wide systems layout version.");
+                    c.WideProvider = doc.Get("wideProvider").AsString();
+                    if (c.WideProvider.Length == 0) throw Invalid("wideProvider", "the sun provider is missing.");
+                }
                 if (moving != c.HasMovingHierarchy)
                     throw Invalid("master.stars", "moving hierarchies require the moving Master contract schema.");
                 if (moving)
