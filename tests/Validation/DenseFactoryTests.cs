@@ -12,6 +12,7 @@ namespace TitanWorlds.ValidationTests
             run("dense smelting matches native steps and accounting", P5DysonUiTests.WithReferences(Compare));
             run("landing skips only fully saturated inert terrain", P5DysonUiTests.WithReferences(Terrain));
             run("upload mirror observes reuse and same-length changes", P5DysonUiTests.WithReferences(Mirror));
+            run("managed minimap comparison ignores spare capacity", P5DysonUiTests.WithReferences(ManagedMirror));
             run("growing minimap cursor reuses mirror capacity", P5DysonUiTests.WithReferences(GrowingMap));
         }
 
@@ -78,6 +79,19 @@ namespace TitanWorlds.ValidationTests
             Require(!cache.Matches(input, 3), "shorter cursor");
             cache.Invalidate();
             Require(!cache.Matches(input, 4), "retry after failure");
+        }
+
+        private static void ManagedMirror()
+        {
+            var native = typeof(FactoryUploads.Mirror).GetField("native",
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+            object previous = native.GetValue(null);
+            try
+            {
+                native.SetValue(null, false);
+                Mirror();
+            }
+            finally { native.SetValue(null, previous); }
         }
 
         private static void GrowingMap()

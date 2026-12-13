@@ -48,7 +48,7 @@ namespace TitanWorlds.GameIntegration
                         if (b.IsAllocated) b.Free();
                     }
                 }
-                return bytes.SequenceEqual(last);
+                return bytes.SequenceEqual(last.AsSpan(0, validBytes));
             }
 
             internal void Invalidate() => validBytes = -1;
