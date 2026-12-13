@@ -176,7 +176,7 @@ namespace TitanWorlds.Models
                 foreach (var field in doc.Members)
                     if (!MasterFields.Contains(field.Key) && !(central && field.Key == "central") &&
                         !(galactic && field.Key == "galactic") && !(combat && field.Key == "hiveLayout") &&
-                        !(central && (field.Key == "wideLayout" || field.Key == "wideProvider")) &&
+                        !((central || galactic) && (field.Key == "wideLayout" || field.Key == "wideProvider")) &&
                         !(c.UsesUndampedVeinScreening && field.Key == "veinScreening"))
                         throw Invalid(field.Key, "the Master contract contains an unknown field.");
                 c.Master = MasterDesignJson.FromJson(master, central, galactic, variedSurface);
