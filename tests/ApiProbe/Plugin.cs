@@ -26,6 +26,9 @@ namespace TitanWorlds.ApiProbe
     public class Plugin : BaseUnityPlugin
     {
         private const string Flag = "--tw-api-probe";
+        // Second flag: no TakeOver and no append, to see what TitanWorlds alone triggers.
+        private const string PlainFlag = "--tw-api-probe-plain";
+        private static bool _plain;
         private const int Seed = 4242, Stars = 24;
         private const double SeparationAu = 3.0;
         private const string SaveName = "tw-api-probe";
@@ -41,6 +44,7 @@ namespace TitanWorlds.ApiProbe
         {
             if (!Environment.GetCommandLineArgs().Contains(Flag)) return;
             _self = this;
+            _plain = Environment.GetCommandLineArgs().Contains(PlainFlag);
             _out = Path.Combine(Paths.BepInExRootPath, "apiprobe");
             Directory.CreateDirectory(_out);
             DSPGame.backgroundPause = false;
@@ -137,6 +141,7 @@ namespace TitanWorlds.ApiProbe
             yield return new WaitForSecondsRealtime(10);
 
             Inspect("new game");
+            DumpAbnormal("new game");
             yield return Capture("surface");
             float end = Time.realtimeSinceStartup + PlaySeconds;
             while (Time.realtimeSinceStartup < end)
@@ -153,19 +158,21 @@ namespace TitanWorlds.ApiProbe
             Check(File.Exists(path) && File.Exists(path + ".twmeta"), "the save and its metadata exist");
 
             Log("reloading the save");
-            _append = true;
+            _append = !_plain;
             DSPGame.StartGame(SaveName);
             yield return new WaitForSecondsRealtime(5);
             yield return WaitLoaded(300);
             if (!Loaded()) { Fatal("the save did not load"); yield break; }
             yield return new WaitForSecondsRealtime(10);
             Inspect("reloaded");
+            DumpAbnormal("reloaded");
             for (int i = 0; i < 3; i++)
             {
                 yield return new WaitForSecondsRealtime(10);
                 Compare("reloaded");
             }
             yield return Capture("reloaded");
+            DumpAbnormal("end");
             Log($"done: {_failures} failed checks, {_exceptions} exceptions");
             Quit();
         }
@@ -191,7 +198,7 @@ namespace TitanWorlds.ApiProbe
             original.combatSettings.SetDefault();
 
             // The preview the new-game screen runs; it also stamps the fingerprint the start checks.
-            _append = true;
+            _append = !_plain;
             object setup = Activator.CreateInstance(hooks.GetNestedType("Setup", All), true);
             var create = new Func<GameDesc, GalaxyData>(UniverseGen.CreateGalaxy);
             hooks.GetMethod("GeneratePreview", All).Invoke(null, new object[] { original, frozen, setup, null, create });
@@ -229,8 +236,27 @@ namespace TitanWorlds.ApiProbe
             return (bool)tryGet.Invoke(null, args) ? args[2] : null;
         }
 
+        // Every triggered abnormality of the game's runtime data, with its determinator and parameters.
+        private static void DumpAbnormal(string stage)
+        {
+            var data = GameMain.data.abnormalData;
+            int n = 0;
+            for (int id = 1; id < 100; id++)
+                for (int i = 0; i < 30; i++)
+                {
+                    AbnormalityRuntimeData r = data.runtimeDatas[id * 30 + i];
+                    if (r.protoId <= 0) continue;
+                    n++;
+                    AbnormalityProto proto = LDB.abnormalities.Select(r.protoId);
+                    Log($"{stage}: ABNORMAL proto {r.protoId} {proto?.DeterminatorName} params [{string.Join(",", proto?.DeterminatorParams ?? new long[0])}] " +
+                        $"tick {r.triggerTime} evidences [{string.Join(",", r.evidences ?? new long[0])}]");
+                }
+            Log($"{stage}: {n} abnormalities, checkVersion {data.checkVersion}");
+        }
+
         private static void Inspect(string stage)
         {
+            if (_plain) { Compare(stage); return; }
             GalaxyData galaxy = GameMain.galaxy;
             IReadOnlyList<int> hosts = CentralSystems.HostStarIds(galaxy);
             // The galactic template also draws multi-star systems elsewhere; the birth system is host 1.
