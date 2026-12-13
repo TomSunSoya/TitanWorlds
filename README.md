@@ -50,21 +50,37 @@ For both starmap shots, start with a fresh default setup and select **Master →
 ## 核心特性 / Features
 
 - **图形化星图设计器（Simple / Expert / Master / Profiles）**
+  **Graphical galaxy designer (Simple / Expert / Master / Profiles)**
   - **Simple**：一键预设（Vanilla-like、More planets、Large worlds 等）与随机种子控制。
+    **Simple**: one-click presets (Vanilla-like, More planets, Large worlds and others) and random seed control.
   - **Expert**：自定义每系行星数、巨行星数、卫星容量与亲和度、岩质/巨行星 1×–5× 尺寸分布及权重。
+    **Expert**: customize planets per system, giants, moon capacity and affinity, and the 1×–5× size distributions and weights of rocky planets and giants.
   - **Master**：分别配置出生系与外围星系；支持 **1–4 颗中心多星**（二星、`2+1` 三星、`2+2` 四星层级），支持主序星、蓝巨星、红巨星、白矮星、中子星、黑洞伴星及按成员瞬时方向与通量计算的光伏发电。
+    **Master**: configure the birth system and the outer systems separately; supports **1-4 central stars** (binary, `2+1` triple and `2+2` quadruple hierarchies), main-sequence stars, blue giants, red giants, white dwarfs, neutron stars, black hole companions, and photovoltaic power computed from each member's instantaneous direction and flux.
   - **Profiles**：可浏览已保存的配置，确认加载后才会替换当前编辑内容。
+    **Profiles**: browse saved profiles; the current edits are replaced only after you confirm loading.
 - **1×–5× 天体尺寸扩展**
+  **1×–5× body size expansion**
   - 岩质行星与卫星按 0.5× 步进抽样（半径 200–1,000 米）。出生行星默认 1×，新自然布局可单独指定为 1×–5×。巨行星支持 1×–5×（半径 800–4,000 米）。
+    Rocky planets and moons are sampled in 0.5× steps (radius 200–1,000 m). The birth planet defaults to 1×, and the new natural layout can set it to 1×–5×. Giants support 1×–5× (radius 800–4,000 m).
   - 同步适配放大岩质星球的建造网格（最高 500 段）、地形压平、面积矿区、全球地基露矿高度、传送带建造面与 Gizmo 预览、物流配送器储能与充电上限、行星内物流机泊位渲染、采矿机范围、电磁弹射器遮挡及地面/太空黑雾战斗逻辑。
+    Adapted in step: the build grid of enlarged rocky planets (up to 500 segments), terrain flattening, area vein clusters, exposed-ore height of whole-planet foundations, belt build plane and Gizmo preview, dispenser energy storage and charge limits, in-planet logistics drone docking rendering, miner range, EM rail ejector obstruction, and ground and space Dark Fog combat logic.
   - 放开气态/冰巨星轨道采集器纬度限制（可通过 `[Gameplay] AllowCollectorsOffEquator=false` 恢复原版赤道限制）。
+    Lifts the latitude limit of orbital collectors on gas and ice giants (the vanilla equatorial restriction can be restored with `[Gameplay] AllowCollectorsOffEquator=false`).
 - **天体物理规则与自然布局**
+  **Astrophysical rules and natural layout**
   - 每系最多支持 16 条主轨道、32 个天体、单母体最多 8 颗卫星；结合宿主恒星演化阶段分配主题权重、风能、地热与稀有矿脉。
+    Each system supports up to 16 primary orbits and 32 bodies, with up to 8 moons per parent; theme weights, wind power, geothermal power and rare veins are allocated according to the evolutionary stage of the host star.
 - **可选黑雾与实验模式**
+  **Optional Dark Fog and experimental mode**
   - 所有现行模式均沿用原版黑雾难度设置，可选择开启或和平模式。
+    All current modes keep the vanilla Dark Fog difficulty settings, and Dark Fog can be enabled or set to peaceful mode.
   - **流浪开局（虚拟锚点实验）**：隐藏出生恒星光源并保留原生星图导航与矿脉规则。
+    **Rogue start (virtual anchor experiment)**: hides the light source of the birth star and keeps the native starmap navigation and vein rules.
 - **独立安全的存档契约**
+  **Independent and safe save contract**
   - 为自定义世界写入配对的 `.dsv.twmeta` 契约文件，带事务性保存与自动存档轮换保护（含 `DSPModSave` 的 `.moddsv` 回滚适配）。
+    Writes a paired `.dsv.twmeta` contract file for custom worlds, with transactional saving and autosave rotation protection (including rollback support for the `.moddsv` of `DSPModSave`).
   - 1.0.0–1.0.1 的存档及旧配置按原有 `layout-1` 至 `layout-3` 规则重放。Saves and profiles from earlier layouts replay with their original size rules.
 
 **开局与探索 / Finding a world**
@@ -89,8 +105,11 @@ Install **TitanWorlds** and **xiaoye97-BepInEx 5.4.17** in r2modman, select **St
 See the [1.1.3 test report](docs/release/1.1.3-acceptance.md). The native environment setting controls damage at each moving stellar surface. Back up both save files before upgrading. Do not open a 29659 save in an older version of DSP.
 
 - **适配版本**为 Windows DSP **0.10.35.29659**（Steam build **27202173**）和 **0.10.35.29151**（Steam build **25955035**），Unity `2022.3.62f3c1`。
+  **Supported builds** are Windows DSP **0.10.35.29659** (Steam build **27202173**) and **0.10.35.29151** (Steam build **25955035**), Unity `2022.3.62f3c1`.
 - **大版本系列放行**：同一 DSP **`0.10.*`** / Unity **`2022.*`** 大版本系列内的小版本更新或热修**不会拦截启动或读档**，插件会弹出一次兼容性提示并继续运行；在未验证版本上遇到的任何错误需由玩家自行承担，建议在更新游戏前先备份存档。
+  **Major-series pass-through**: minor updates or hotfixes within the same DSP **`0.10.*`** / Unity **`2022.*`** major series **do not block startup or loading**. The plugin shows a compatibility notice once and keeps running; any error on an unverified build is at the player's own risk, so back up your saves before updating the game.
 - **大版本更新**：当 DSP 升级至跨大版本（如 `0.11.*` / `1.0.*`）或更换 Unity 主版本，以及关键 Harmony 补丁安装失败时，插件会自动安全禁用以保护存档。
+  **Major updates**: when DSP moves to a different major version (such as `0.11.*` / `1.0.*`), the Unity major version changes, or a key Harmony patch fails to install, the plugin disables itself safely to protect saves.
 
 ---
 
@@ -99,14 +118,23 @@ See the [1.1.3 test report](docs/release/1.1.3-acceptance.md). The native enviro
 - 从 1.1.1 起，新建且开启天体物理规则的 `layout-4` 世界会按地形压缩前的高度筛选原油等矿点。旧档沿用原有矿点规则，另存后也不会补矿。新规则写入 `.dsv.twmeta`，请使用 1.1.1 或更新版本读档。
 - New `layout-4` worlds created in 1.1.1 or later with Astrophysical Rules enabled use the original terrain elevation to select oil and other deposits. Older saves keep their previous rules, including after a resave. Load worlds that use the new rule with 1.1.1 or later.
 - 备份扩展存档时，请将 `.dsv` 与同名 `.dsv.twmeta` 成对备份（若使用依赖 `DSPModSave` 的 Mod，还需一并备份 `.moddsv`）。
+  When backing up an expanded save, back up the `.dsv` together with the `.dsv.twmeta` of the same name (and also the `.moddsv` if you use mods that depend on `DSPModSave`).
 - 若使用 `DSPModSave 1.2.2`，请使用根目录存档槽名，避免子目录槽名因该版本路径行为差异导致无法读回其他 Mod 数据。
+  With `DSPModSave 1.2.2`, use root-level slot names, to avoid subdirectory slot names failing to read back other mods' data because of that version's path behavior.
 - **单机兼容性**：
+  **Single-player compatibility**:
   - 兼容 BepInEx Preloader（已实机验证 `CommonAPI 1.6.7 + LDBTool 3.0.2 + DSPModSave 1.2.2`）。
+    Compatible with the BepInEx Preloader (verified in game with `CommonAPI 1.6.7 + LDBTool 3.0.2 + DSPModSave 1.2.2`).
   - 已针对 `BlueprintTweaks`、`LogisticsBotsTweaks 1.1.0`、`CheatEnabler 2.4.8` 与 `UXAssist 1.6.4` 做过补丁适配与实机/字节码回归（含退出时物流提示对象清理）。
+    Patched for and regression-tested in game and at bytecode level against `BlueprintTweaks`, `LogisticsBotsTweaks 1.1.0`, `CheatEnabler 2.4.8` and `UXAssist 1.6.4` (including cleanup of logistics tip objects on exit).
   - 使用 `UXAssist` 载入已有扩展和平存档时，请关闭「和平存档转战斗」。在放大岩星或小卫星上建议用原版手动或蓝图放矿机，不要使用 `UXAssist` 的快速铺矿估算。
+    When loading an existing expanded peaceful save with `UXAssist`, turn off "peaceful save to combat". On enlarged rocky planets or small moons, place miners with the vanilla manual placement or blueprints, and do not use the quick vein-laying estimate of `UXAssist`.
 - **暂不支持 / 不兼容**：
+  **Not supported / incompatible**:
   - 未验证 `Nebula` 多人联机。
+    `Nebula` multiplayer is not verified.
   - 与其他星系生成类 Mod（如 Galactic Scale 2、MultiStarSystems、WanderingPlanetIII）不兼容。
+    Incompatible with other galaxy-generating mods (such as Galactic Scale 2, MultiStarSystems and WanderingPlanetIII).
 
 ---
 
@@ -114,15 +142,23 @@ See the [1.1.3 test report](docs/release/1.1.3-acceptance.md). The native enviro
 
 [assets/blueprints/5x-equatorial/](assets/blueprints/5x-equatorial/README.md) 包含 3 份面向 5× 岩质天体赤道 500 段网格的原版可用大型工厂蓝图（铁齿轮双线 / 384 炉铜锭 / 1152 台铁齿轮阵列）。
 
+[assets/blueprints/5x-equatorial/](assets/blueprints/5x-equatorial/README.md) contains 3 vanilla-usable large factory blueprints for the 500-segment equatorial grid of 5× rocky bodies (iron gear dual line / 384-smelter copper ingot / 1152-assembler iron gear array).
+
 ---
 
 ## 从源码构建与测试 / Building & Testing from Source
 
 合入 `main` 前，GitHub 要求 PR 的最新提交同时通过 `Codex review` 和 `Portable validation`。Codex 必须完成审查且结果为零问题。提交更新后，如果 Codex 尚未审查最新提交，可在 PR 评论中发送 `@codex review`。维护者也可以在 Actions 的 **Sync Codex review** 页面输入 PR 编号，重新同步已有审查结果。
 
+Before merging into `main`, GitHub requires the latest commit of the PR to pass both `Codex review` and `Portable validation`. Codex must finish the review with zero issues. After pushing an update, if Codex has not yet reviewed the latest commit, send `@codex review` in a PR comment. Maintainers can also enter the PR number on the **Sync Codex review** page in Actions to resync an existing review result.
+
 公共 CI 会编译独立于游戏的模型、运行层级恒星系统等回归测试，并检查模组版本、图标和打包说明。完整插件构建和游戏内验收在本地完成。正式发布需单独授权，先验证 GitHub Release 公开附件，再用 Thunderstore CLI 上传同一份 ZIP。详见[发布与复验指南](docs/release/thunderstore-cli.md)。
 
+Public CI compiles the game-independent model, runs regression tests such as the hierarchical star system, and checks the mod version, icon and packaging notes. The full plugin build and in-game acceptance are done locally. An official release needs separate authorization: verify the public GitHub Release attachment first, then upload the same ZIP with the Thunderstore CLI. See the [release and re-verification guide](docs/release/thunderstore-cli.md) for details.
+
 要求：.NET SDK（支持 `netstandard2.1` 插件编译与 `net10.0` 验证测试运行器）、一份本地 DSP 游戏目录以及 `xiaoye97-BepInEx 5.4.17` 的 `BepInEx/core` 目录。
+
+Requirements: the .NET SDK (supporting `netstandard2.1` plugin compilation and the `net10.0` validation test runner), a local DSP game directory, and the `BepInEx/core` directory of `xiaoye97-BepInEx 5.4.17`.
 
 ```powershell
 # 1. 编译插件并打包为 Thunderstore ZIP（输出到 dist/TitanWorlds.zip）
@@ -133,9 +169,13 @@ dotnet build tests/Validation/TitanWorlds.ValidationTests.csproj -c Release -p:G
 dotnet tests/Validation/bin/Release/net10.0/TitanWorlds.ValidationTests.dll
 ```
 
+The comments in the commands above read: 1. build the plugin and package it as a Thunderstore ZIP (output to `dist/TitanWorlds.zip`); 2. build and run the offline regression tests.
+
 ---
 
 ## 开源许可与免责声明 / License & Disclaimer
 
 - 本项目基于 [MIT License](LICENSE) 开源。
+  This project is open source under the [MIT License](LICENSE).
 - Titan Worlds 为独立的第三方开源模组，与《戴森球计划》（Dyson Sphere Program）及 Youthcat Studio 无任何隶属或官方合作关系。本仓库与发行包均不包含任何游戏原生程序集或专有资产。
+  Titan Worlds is an independent third-party open-source mod with no affiliation or official partnership with Dyson Sphere Program or Youthcat Studio. Neither this repository nor the release package contains any native game assemblies or proprietary assets.

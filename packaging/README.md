@@ -72,6 +72,10 @@ Back up each `.dsv` with its matching `.dsv.twmeta` and, for DSPModSave mods, th
 
 If the log reports `TW_PLUGIN_DISABLED`, restore the supported game, plugin and theme set before opening an expanded save. Changing creation-time settings such as resource multiplier blocks overwriting the slot. Older wide-orbit saves need peaceful mode and `EnableMovingStarSystems=true`.
 
+Version 1.0.0 aligns older belts, so rolling back to an early development build requires restoring the backup made before the upgrade. Early `gen-1` saves whose rocky primary planet radius is not 200 m need the original plugin version.
+
 Titan Worlds supports single-player. Compatibility testing covers the mod versions listed above. With UXAssist, turn off peace-to-combat conversion for expanded peaceful saves and use manual or blueprint miner placement on resized rocky worlds. Other galaxy generators are incompatible. Nebula multiplayer is untested.
+
+The mod versions covered are CommonAPI 1.6.7, LDBTool 3.0.2, DSPModSave 1.2.2, BlueprintTweaks, LogisticsBotsTweaks 1.1.0, CheatEnabler 2.4.8 and UXAssist 1.6.4.
 
 以 MIT 许可开源。本模组由社区独立开发。 / Titan Worlds is an independent community mod distributed under the MIT License. [源码与完整说明 / Source and full documentation](https://github.com/TomSunSoya/TitanWorlds)
