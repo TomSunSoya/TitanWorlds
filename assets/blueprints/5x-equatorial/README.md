@@ -2,7 +2,7 @@
 
 三份原创 DSP 蓝图，适用于 Titan Worlds 的 **5× 岩质天体、实际半径 1,000、500 段建造网格**。赤道一格约 2.51 米。每组使用独立进出料带，按实际格距布置建筑、分拣器端口与电塔。可把三个 `.txt` 复制到游戏蓝图目录的同一子文件夹。
 
-Three original DSP blueprints for Titan Worlds, built for a **5× rocky body with an actual radius of 1,000 and a 500-segment build grid**. One equatorial cell is about 2.51 m. Each group uses its own input and output belts, and places buildings, sorter ports and power poles at the actual cell spacing. Copy the three `.txt` files into the same subfolder of the game blueprint directory.
+Three original DSP blueprints for Titan Worlds, built for a **5x rocky body with an actual radius of 1,000 and a 500-segment build grid**. One equatorial cell is about 2.51 m. Each group uses its own input and output belts, and places buildings, sorter ports and power poles at the actual cell spacing. Copy the three `.txt` files into the same subfolder of the game blueprint directory.
 
 选择已铺平的赤道空地，以默认方向沿东西向粘贴，避开建筑、裸露矿物和纬带分界线。有地表矿脉阻挡时可另选空地，或在试验地块使用埋矿地基。蓝图内的电塔需要接入电源。
 

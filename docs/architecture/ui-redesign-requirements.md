@@ -2,7 +2,7 @@
 
 定案 v0.2 · 2026-12-10 · 开发分支 `feat/ui-redesign` · 产品基线 `v1.0.0`（`79db5b7`）
 
-Final v0.2 · 2026-12-10 · development branch `feat/ui-redesign` · product baseline `v1.0.0` (`79db5b7`)
+Final v0.2, 2026-12-10, development branch `feat/ui-redesign`, product baseline `v1.0.0` (`79db5b7`)
 
 ## 一、要解决什么问题 / 1. The Problem to Solve
 

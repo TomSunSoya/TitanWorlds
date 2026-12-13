@@ -54,15 +54,15 @@ For both starmap shots, start with a fresh default setup and select **Master →
   - **Simple**：一键预设（Vanilla-like、More planets、Large worlds 等）与随机种子控制。
     **Simple**: one-click presets (Vanilla-like, More planets, Large worlds and others) and random seed control.
   - **Expert**：自定义每系行星数、巨行星数、卫星容量与亲和度、岩质/巨行星 1×–5× 尺寸分布及权重。
-    **Expert**: customize planets per system, giants, moon capacity and affinity, and the 1×–5× size distributions and weights of rocky planets and giants.
+    **Expert**: customize planets per system, giants, moon capacity and affinity, and the 1x-5x size distributions and weights of rocky planets and giants.
   - **Master**：分别配置出生系与外围星系；支持 **1–4 颗中心多星**（二星、`2+1` 三星、`2+2` 四星层级），支持主序星、蓝巨星、红巨星、白矮星、中子星、黑洞伴星及按成员瞬时方向与通量计算的光伏发电。
     **Master**: configure the birth system and the outer systems separately; supports **1-4 central stars** (binary, `2+1` triple and `2+2` quadruple hierarchies), main-sequence stars, blue giants, red giants, white dwarfs, neutron stars, black hole companions, and photovoltaic power computed from each member's instantaneous direction and flux.
   - **Profiles**：可浏览已保存的配置，确认加载后才会替换当前编辑内容。
     **Profiles**: browse saved profiles; the current edits are replaced only after you confirm loading.
 - **1×–5× 天体尺寸扩展**
-  **1×–5× body size expansion**
+  **1x-5x body size expansion**
   - 岩质行星与卫星按 0.5× 步进抽样（半径 200–1,000 米）。出生行星默认 1×，新自然布局可单独指定为 1×–5×。巨行星支持 1×–5×（半径 800–4,000 米）。
-    Rocky planets and moons are sampled in 0.5× steps (radius 200–1,000 m). The birth planet defaults to 1×, and the new natural layout can set it to 1×–5×. Giants support 1×–5× (radius 800–4,000 m).
+    Rocky planets and moons are sampled in 0.5x steps (radius 200-1,000 m). The birth planet defaults to 1x, and the new natural layout can set it to 1x-5x. Giants support 1x-5x (radius 800-4,000 m).
   - 同步适配放大岩质星球的建造网格（最高 500 段）、地形压平、面积矿区、全球地基露矿高度、传送带建造面与 Gizmo 预览、物流配送器储能与充电上限、行星内物流机泊位渲染、采矿机范围、电磁弹射器遮挡及地面/太空黑雾战斗逻辑。
     Adapted in step: the build grid of enlarged rocky planets (up to 500 segments), terrain flattening, area vein clusters, exposed-ore height of whole-planet foundations, belt build plane and Gizmo preview, dispenser energy storage and charge limits, in-planet logistics drone docking rendering, miner range, EM rail ejector obstruction, and ground and space Dark Fog combat logic.
   - 放开气态/冰巨星轨道采集器纬度限制（可通过 `[Gameplay] AllowCollectorsOffEquator=false` 恢复原版赤道限制）。
@@ -142,7 +142,7 @@ See the [1.1.3 test report](docs/release/1.1.3-acceptance.md). The native enviro
 
 [assets/blueprints/5x-equatorial/](assets/blueprints/5x-equatorial/README.md) 包含 3 份面向 5× 岩质天体赤道 500 段网格的原版可用大型工厂蓝图（铁齿轮双线 / 384 炉铜锭 / 1152 台铁齿轮阵列）。
 
-[assets/blueprints/5x-equatorial/](assets/blueprints/5x-equatorial/README.md) contains 3 vanilla-usable large factory blueprints for the 500-segment equatorial grid of 5× rocky bodies (iron gear dual line / 384-smelter copper ingot / 1152-assembler iron gear array).
+[assets/blueprints/5x-equatorial/](assets/blueprints/5x-equatorial/README.md) contains 3 vanilla-usable large factory blueprints for the 500-segment equatorial grid of 5x rocky bodies (iron gear dual line / 384-smelter copper ingot / 1152-assembler iron gear array).
 
 ---
 
