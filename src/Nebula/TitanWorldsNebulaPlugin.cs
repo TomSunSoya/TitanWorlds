@@ -29,13 +29,11 @@ namespace TitanWorlds.Nebula
 
         private void Awake()
         {
-            NebulaModAPI.OnMultiplayerGameStarted += HostWorldSync.Clear;
             NebulaModAPI.OnMultiplayerGameEnded += HostWorldSync.Clear;
         }
 
         private void OnDestroy()
         {
-            NebulaModAPI.OnMultiplayerGameStarted -= HostWorldSync.Clear;
             NebulaModAPI.OnMultiplayerGameEnded -= HostWorldSync.Clear;
             HostWorldSync.Clear();
         }
