@@ -196,8 +196,13 @@ namespace TitanWorlds.Persistence
                     return false;
                 case Kind.Contract:
                     if (!marked)
-                        throw new TitanWorldsGenerationException("Nebula", "gameDesc.galaxyAlgo",
-                            "the host runs a Titan Worlds world but its descriptor carries no Titan Worlds marker.");
+                    {
+                        // The lobby previews the menu's own descriptor before Nebula's packet replaces it.
+                        if (context == GenerationContext.NewGame)
+                            throw new TitanWorldsGenerationException("Nebula", "gameDesc.galaxyAlgo",
+                                "the host runs a Titan Worlds world but its descriptor carries no Titan Worlds marker.");
+                        return true;
+                    }
                     AdoptHostInput(desc, world.Contract.Input);
                     return true;
                 case Kind.Unsupported:
@@ -227,8 +232,10 @@ namespace TitanWorlds.Persistence
 
         // Nebula's SetForNewGame leaves these three at its own values; the host's decide the galaxy
         // (creationVersion.Build selects a StarGen branch). Everything Nebula does send stays verified.
+        // The lobby's star slider also clamps the count to its own range (32 and up), below Titan Worlds' 20.
         private static void AdoptHostInput(GameDesc desc, GenerationInput host)
         {
+            desc.starCount = host.RequestedStarCount;
             desc.starNameLCID = host.StarNameLcid;
             desc.playerProto = host.PlayerProto;
             var version = new global::Version();

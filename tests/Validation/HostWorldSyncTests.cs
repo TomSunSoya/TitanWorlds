@@ -126,6 +126,11 @@ namespace TitanWorlds.ValidationTests
                 Check(Sync.ResolveClientDescriptor(desc, GenerationContext.NewGame, true), "resolved");
                 Check(desc.starNameLCID == 2052 && desc.creationVersion.ToFullString() == "0.10.35.29151", "adopted");
                 Check(ReferenceEquals(Sync.HostContract, Sync.Current.Contract) && Sync.HostContract != null, "contract");
+                GameDesc lobby = Marked();
+                lobby.starCount = 32;
+                Check(Sync.ResolveClientDescriptor(lobby, GenerationContext.Preview, true) && lobby.starCount == contract.Input.RequestedStarCount,
+                    "the lobby's clamped star count follows the contract");
+                Check(Sync.ResolveClientDescriptor(Marked(20200403), GenerationContext.Preview, false), "unmarked lobby preview stays vanilla");
                 try
                 {
                     Sync.ResolveClientDescriptor(Marked(20200403), GenerationContext.NewGame, false);
