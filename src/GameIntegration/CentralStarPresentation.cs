@@ -88,7 +88,7 @@ namespace TitanWorlds.GameIntegration
             StarData local = GameMain.localStar;
             if (!ReferenceEquals(local?.galaxy, __instance.galaxyData) ||
                 UIRoot.instance?.uiGame?.starmap?.active == true ||
-                !CentralMultiStarRuntime.TryGet(local, out CentralMultiStarSystem system))
+                !CentralMultiStarRuntime.TryGet(local, out CentralMultiStarSystem system) || system.TakenOver)
             {
                 RemoveMembers(__instance);
                 __state = null;
@@ -205,7 +205,7 @@ namespace TitanWorlds.GameIntegration
         {
             if (TryGetHost(simulator, out SceneMembers scene) && ReferenceEquals(scene.System.Host, star))
                 return scene.System.VisualLuminosity(true);
-            return CentralMultiStarRuntime.TryGet(star, out CentralMultiStarSystem system)
+            return CentralMultiStarRuntime.TryGet(star, out CentralMultiStarSystem system) && !system.TakenOver
                 ? system.VisualLuminosity(false)
                 : star.luminosity;
         }

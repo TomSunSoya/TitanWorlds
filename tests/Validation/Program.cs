@@ -86,6 +86,7 @@ namespace TitanWorlds.ValidationTests
                     GalacticCentralContractTests.Register(Run);
                     CentralSpecialStarTests.Register(Run);
                     CentralMultiHostPresentationTests.Register(Run);
+                    CentralApiTests.Register(Run);
                     if (args.Length == 3)
                         Run("archived v5 main save remains birth-only with native member values",
                             P5DysonUiTests.WithReferences(() => GalacticCentralContractTests.LegacyCenterPair(args[2])));
