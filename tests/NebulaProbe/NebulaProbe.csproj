@@ -13,6 +13,9 @@
     <TitanWorldsDll Condition="'$(TitanWorldsDll)' == ''">$(MSBuildThisFileDirectory)..\..\dist\TitanWorlds\TitanWorlds.dll</TitanWorldsDll>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="Solo\**" />
+  </ItemGroup>
+  <ItemGroup>
     <Reference Include="Assembly-CSharp"><HintPath>$(GameCopy)\DSPGAME_Data\Managed\Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine"><HintPath>$(GameCopy)\DSPGAME_Data\Managed\UnityEngine.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(GameCopy)\DSPGAME_Data\Managed\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
