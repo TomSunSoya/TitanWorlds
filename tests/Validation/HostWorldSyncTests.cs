@@ -1,0 +1,142 @@
+using System;
+using System.IO;
+using TitanWorlds.Configuration;
+using TitanWorlds.GameIntegration;
+using TitanWorlds.Models;
+using TitanWorlds.Persistence;
+using TitanWorlds.Validation;
+using Sync = TitanWorlds.Persistence.HostWorldSync;
+
+namespace TitanWorlds.ValidationTests
+{
+    internal static class HostWorldSyncTests
+    {
+        internal static void Register(Action<string, Action> run)
+        {
+            run("nebula sync round-trips a frozen contract bit-exact", ContractRoundTrip);
+            run("nebula sync round-trips previewed settings and fingerprint", SettingsRoundTrip);
+            run("nebula sync keeps none and unsupported kinds", SimpleKinds);
+            run("nebula sync turns a tampered or truncated payload into unsupported", BadPayloads);
+            run("nebula client descriptor follows the host contract and refuses a mismatch", ClientDescriptor);
+            run("nebula client with a vanilla host skips its own profile", VanillaHost);
+            run("nebula sync version is inactive without the plugin", () => Check(Sync.Version == "inactive", "version"));
+        }
+
+        private static Sync.HostWorld RoundTrip(Sync.HostWorld world)
+        {
+            using (var stream = new MemoryStream())
+            {
+                using (var w = new BinaryWriter(stream, new System.Text.UTF8Encoding(false), true)) Sync.Write(w, world);
+                stream.Position = 0;
+                using (var r = new BinaryReader(stream)) return Sync.Read(r);
+            }
+        }
+
+        private static void ContractRoundTrip()
+        {
+            P2Contract original = SizeMultiplierTests.CreateContract(P2Profile.CreateNewGeneration(), true, true);
+            Sync.HostWorld read = RoundTrip(Sync.FromContract(original));
+            Check(read.Kind == Sync.Kind.Contract, "kind " + read.Kind + " " + read.Reason);
+            Check(read.Contract.ContractSha256 == original.ContractSha256 &&
+                read.Contract.InputFingerprint == original.InputFingerprint, "hashes");
+            Check(P2ContractJson.ToCanonicalJson(read.Contract) == P2ContractJson.ToCanonicalJson(original), "canonical json");
+        }
+
+        private static void SettingsRoundTrip()
+        {
+            NewGameSettings settings = NewGameSettings.CreateNaturalGeneration();
+            settings.Seed = 4242;
+            settings.StarCount = 40;
+            FrozenNewGameSettings frozen = settings.Freeze();
+            frozen.CentralPreviewFingerprint = "abc123";
+            Sync.HostWorld read = RoundTrip(Sync.FromSettings(frozen));
+            Check(read.Kind == Sync.Kind.Settings, "kind " + read.Kind + " " + read.Reason);
+            Check(read.Frozen.Seed == 4242 && read.Frozen.StarCount == 40 && read.Frozen.Mode == frozen.Mode &&
+                read.Frozen.UsesAstrophysicalRules == frozen.UsesAstrophysicalRules, "settings");
+            Check(read.Frozen.CentralPreviewFingerprint == "abc123", "fingerprint");
+            Check(UserProfileJson.Serialize(new NewGameSettings
+            {
+                Mode = read.Frozen.Mode, Expanded = read.Frozen.Expanded, AstrophysicalRules = read.Frozen.UsesAstrophysicalRules,
+                Seed = 4242, StarCount = 40, Layout = read.Frozen.CopyLayout()
+            }) == read.SettingsJson, "layout");
+            frozen.CentralPreviewFingerprint = null;
+            Check(RoundTrip(Sync.FromSettings(frozen)).Frozen.CentralPreviewFingerprint == null, "absent fingerprint");
+        }
+
+        private static void SimpleKinds()
+        {
+            Check(RoundTrip(new Sync.HostWorld { Kind = Sync.Kind.None }).Kind == Sync.Kind.None, "none");
+            Sync.HostWorld bad = RoundTrip(new Sync.HostWorld { Kind = Sync.Kind.Unsupported, Reason = "why" });
+            Check(bad.Kind == Sync.Kind.Unsupported && bad.Reason == "why", "unsupported");
+        }
+
+        private static void BadPayloads()
+        {
+            Sync.HostWorld good = Sync.FromContract(SizeMultiplierTests.CreateContract(P2Profile.CreateNewGeneration(), false, true));
+            string seed = "\"seed\":12345678";
+            Check(good.ContractJson.Contains(seed), "fixture");
+            var tampered = new Sync.HostWorld { Kind = Sync.Kind.Contract, ContractJson = good.ContractJson.Replace(seed, "\"seed\":12345679") };
+            Sync.HostWorld read = RoundTrip(tampered);
+            Check(read.Kind == Sync.Kind.Unsupported && read.Reason.Contains("does not match"), "tampered: " + read.Reason);
+
+            using (var stream = new MemoryStream())
+            {
+                using (var w = new BinaryWriter(stream, new System.Text.UTF8Encoding(false), true)) Sync.Write(w, good);
+                stream.SetLength(stream.Length / 2);
+                stream.Position = 0;
+                using (var r = new BinaryReader(stream)) Check(Sync.Read(r).Kind == Sync.Kind.Unsupported, "truncated");
+            }
+            using (var stream = new MemoryStream(new byte[] { 9, 0, 0, 0, 1 }))
+            using (var r = new BinaryReader(stream)) Check(Sync.Read(r).Reason.Contains("format"), "format version");
+        }
+
+        private static GameDesc Marked(int algo = P2Contract.CustomGalaxyAlgorithm) =>
+            new GameDesc { galaxyAlgo = algo, starNameLCID = 0, playerProto = 1, creationVersion = new global::Version(0, 10, 99) };
+
+        private static void ClientDescriptor()
+        {
+            P2Contract contract = SizeMultiplierTests.CreateContract(P2Profile.CreateNewGeneration(), false, true);
+            contract.Input.StarNameLcid = 2052;
+            contract.Input.CreationVersion = "0.10.35.29151";
+            contract.InputFingerprint = P2ContractJson.ComputeInputFingerprint(contract);
+            contract.ContractSha256 = P2ContractJson.ComputeContractSha256(contract);
+            try
+            {
+                Sync.Import(RoundTrip(Sync.FromContract(contract)));
+                GameDesc desc = Marked();
+                Check(Sync.ResolveClientDescriptor(desc, GenerationContext.NewGame, true), "resolved");
+                Check(desc.starNameLCID == 2052 && desc.creationVersion.ToFullString() == "0.10.35.29151", "adopted");
+                Check(ReferenceEquals(Sync.HostContract, Sync.Current.Contract) && Sync.HostContract != null, "contract");
+                try
+                {
+                    Sync.ResolveClientDescriptor(Marked(20200403), GenerationContext.NewGame, false);
+                    throw new InvalidOperationException("unmarked descriptor accepted");
+                }
+                catch (TitanWorldsGenerationException) { }
+            }
+            finally { Sync.Clear(); }
+            Check(!Sync.IsClient && Sync.HostContract == null, "cleared");
+        }
+
+        private static void VanillaHost()
+        {
+            try
+            {
+                Sync.Import(new Sync.HostWorld { Kind = Sync.Kind.None });
+                Check(Sync.ResolveClientDescriptor(Marked(20200403), GenerationContext.NewGame, false), "vanilla skip");
+                try
+                {
+                    Sync.ResolveClientDescriptor(Marked(), GenerationContext.NewGame, true);
+                    throw new InvalidOperationException("marked descriptor accepted without host data");
+                }
+                catch (TitanWorldsGenerationException) { }
+            }
+            finally { Sync.Clear(); }
+        }
+
+        private static void Check(bool value, string message)
+        {
+            if (!value) throw new InvalidOperationException(message);
+        }
+    }
+}

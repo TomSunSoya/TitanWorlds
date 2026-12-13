@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Not shipped. Drives a Titan Worlds new game, save, load and loopback Nebula clients; inert without the probe flag. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>TitanWorlds.NebulaProbe</AssemblyName>
+    <LangVersion>10</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <DebugType>none</DebugType>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <BepInExCore Condition="'$(BepInExCore)' == '' and '$(GameCopy)' != ''">$(GameCopy)\BepInEx\core</BepInExCore>
+    <NebulaApi Condition="'$(NebulaApi)' == '' and '$(GameCopy)' != ''">$(GameCopy)\BepInEx\plugins\nebula-NebulaMultiplayerModApi\NebulaAPI.dll</NebulaApi>
+    <TitanWorldsDll Condition="'$(TitanWorldsDll)' == ''">$(MSBuildThisFileDirectory)..\..\dist\TitanWorlds\TitanWorlds.dll</TitanWorldsDll>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp"><HintPath>$(GameCopy)\DSPGAME_Data\Managed\Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine"><HintPath>$(GameCopy)\DSPGAME_Data\Managed\UnityEngine.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(GameCopy)\DSPGAME_Data\Managed\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="BepInEx"><HintPath>$(BepInExCore)\BepInEx.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="NebulaAPI"><HintPath>$(NebulaApi)</HintPath><Private>false</Private></Reference>
+    <Reference Include="TitanWorlds"><HintPath>$(TitanWorldsDll)</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>

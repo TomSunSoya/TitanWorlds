@@ -66,6 +66,14 @@ namespace TitanWorlds.GameIntegration
             return Selections.TryGetValue(descriptor, out selection);
         }
 
+        // The last completed preview of an open setup panel; the Nebula sync sends it from a lobby.
+        internal static FrozenNewGameSettings PreviewedSettings()
+        {
+            foreach (Setup setup in Panels.Values)
+                if (setup.Previewed != null) return setup.Previewed;
+            return null;
+        }
+
         internal static Selection PanelPreviewFor(GameDesc descriptor, string context)
         {
             return descriptor != null && context == GenerationContext.Preview &&

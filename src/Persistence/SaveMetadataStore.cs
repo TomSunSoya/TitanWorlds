@@ -148,20 +148,10 @@ namespace TitanWorlds.Persistence
                     result.Error = "save metadata does not belong to this save file (length mismatch).";
                     return result;
                 }
-                P2Contract contract = P2ContractJson.FromJson(doc.Get("contract"));
-                if (!contract.UsesSizeMultipliers && !contract.UsesCombatLayout) contract.ValidateStructure();
-                if (contract.HasMovingHierarchy) MasterRuntimePolicy.RequirePeace(contract.Input);
-                string inputFingerprint = P2ContractJson.ComputeInputFingerprint(contract);
-                if (inputFingerprint != contract.InputFingerprint || ((contract.Master != null || contract.UsesSizeMultipliers) &&
-                    inputFingerprint != doc.Get("inputFingerprint").AsString()))
+                P2Contract contract = ReadContract(doc, out string contractError);
+                if (contractError != null)
                 {
-                    result.Error = "save metadata input fingerprint does not match its contract.";
-                    return result;
-                }
-                string contractHash = P2ContractJson.ComputeContractSha256(contract);
-                if (contractHash != contract.ContractSha256 || contractHash != doc.Get("contractSha256").AsString())
-                {
-                    result.Error = "save metadata contract hash does not match its contents.";
+                    result.Error = contractError;
                     return result;
                 }
                 result.PluginVersion = doc.Get("pluginVersion").AsString();
@@ -179,6 +169,41 @@ namespace TitanWorlds.Persistence
                 result.Error = "save metadata contract is invalid (" + e.GetType().Name + ": " + e.Message + ").";
                 return result;
             }
+        }
+
+        /// <summary>Parse and verify the contract of a metadata document; shared by the sidecar and the Nebula sync.</summary>
+        internal static P2Contract ReadContract(JsonValue doc, out string error)
+        {
+            error = null;
+            try
+            {
+                P2Contract contract = P2ContractJson.FromJson(doc.Get("contract"));
+                if (!contract.UsesSizeMultipliers && !contract.UsesCombatLayout) contract.ValidateStructure();
+                if (contract.HasMovingHierarchy) MasterRuntimePolicy.RequirePeace(contract.Input);
+                string inputFingerprint = P2ContractJson.ComputeInputFingerprint(contract);
+                if (inputFingerprint != contract.InputFingerprint || ((contract.Master != null || contract.UsesSizeMultipliers) &&
+                    inputFingerprint != doc.Get("inputFingerprint").AsString()))
+                {
+                    error = "save metadata input fingerprint does not match its contract.";
+                    return null;
+                }
+                string contractHash = P2ContractJson.ComputeContractSha256(contract);
+                if (contractHash != contract.ContractSha256 || contractHash != doc.Get("contractSha256").AsString())
+                {
+                    error = "save metadata contract hash does not match its contents.";
+                    return null;
+                }
+                return contract;
+            }
+            catch (TitanWorldsGenerationException e)
+            {
+                error = "save metadata contract is invalid at " + e.DataPath + ": " + e.Reason;
+            }
+            catch (Exception e)
+            {
+                error = "save metadata contract is invalid (" + e.GetType().Name + ": " + e.Message + ").";
+            }
+            return null;
         }
 
         private static T ReadHeaderField<T>(JsonValue doc, string field, Func<JsonValue, T> read)

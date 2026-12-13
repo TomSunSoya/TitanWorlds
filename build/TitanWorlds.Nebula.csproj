@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Nebula hook in its own assembly, shipped next to TitanWorlds.dll; see src/Nebula. Built by TitanWorlds.Build.csproj after TitanWorlds.dll. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <OutputType>Library</OutputType>
+    <AssemblyName>TitanWorlds.Nebula</AssemblyName>
+    <RootNamespace>TitanWorlds.Nebula</RootNamespace>
+    <LangVersion>9</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <DebugType>none</DebugType>
+    <Optimize>true</Optimize>
+    <Deterministic>true</Deterministic>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <BepInExCore Condition="'$(BepInExCore)' == '' and '$(GameCopy)' != ''">$(GameCopy)\BepInEx\core</BepInExCore>
+    <NebulaApi Condition="'$(NebulaApi)' == '' and '$(GameCopy)' != ''">$(GameCopy)\BepInEx\plugins\nebula-NebulaMultiplayerModApi\NebulaAPI.dll</NebulaApi>
+    <OutputPath>$(MSBuildThisFileDirectory)..\dist\TitanWorlds\</OutputPath>
+    <TitanWorldsDll Condition="'$(TitanWorldsDll)' == ''">$(OutputPath)TitanWorlds.dll</TitanWorldsDll>
+  </PropertyGroup>
+  <Target Name="ValidateBuildInputs" BeforeTargets="ResolveReferences">
+    <Error Condition="'$(GameCopy)' == ''" Text="Pass -p:GameCopy=&lt;path-to-dsp-copy&gt; pointing to a Dyson Sphere Program installation or isolated copy." />
+    <Error Condition="'$(NebulaApi)' == '' or !Exists('$(NebulaApi)')" Text="Could not find NebulaAPI.dll at '$(NebulaApi)'. Pass -p:NebulaApi=&lt;path&gt;." />
+  </Target>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)..\src\Nebula\**\*.cs" />
+    <Reference Include="TitanWorlds">
+      <HintPath>$(TitanWorldsDll)</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="NebulaAPI">
+      <HintPath>$(NebulaApi)</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine">
+      <HintPath>$(GameCopy)\DSPGAME_Data\Managed\UnityEngine.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(GameCopy)\DSPGAME_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="BepInEx">
+      <HintPath>$(BepInExCore)\BepInEx.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>
