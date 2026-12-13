@@ -18,6 +18,7 @@ $files = [ordered]@{
     'README.md' = Join-Path $root 'packaging/README.md'
     'icon.png' = Join-Path $root 'icon.png'
     'BepInEx/plugins/TitanWorlds.dll' = $product
+    'BepInEx/plugins/TitanWorlds.Nebula.dll' = Join-Path $dist 'TitanWorlds/TitanWorlds.Nebula.dll'
 }
 $manifest = Get-Content -LiteralPath $files['manifest.json'] -Raw -Encoding UTF8 | ConvertFrom-Json
 $version = [Diagnostics.FileVersionInfo]::GetVersionInfo($product).FileVersion
