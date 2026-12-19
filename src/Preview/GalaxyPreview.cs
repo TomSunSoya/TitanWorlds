@@ -154,6 +154,9 @@ namespace TitanWorlds.Preview
         {
             StarId = star.Id;
             NativeSeed = star.Seed;
+            Mass = star.Mass;
+            Temperature = star.Temperature;
+            StellarRadius = star.Radius;
             Name = star.DisplayName ?? "";
             X = star.X; Y = star.Y; Z = star.Z;
             StarType = star.Type ?? string.Empty;
@@ -182,6 +185,9 @@ namespace TitanWorlds.Preview
         }
 
         internal int NativeSeed { get; }
+        internal double Mass { get; }
+        internal double Temperature { get; }
+        internal double StellarRadius { get; }
         internal string Name { get; }
         internal double X { get; }
         internal double Y { get; }
@@ -206,6 +212,9 @@ namespace TitanWorlds.Preview
         internal OrbitPreview(PlanetSnapshot body, int birthPlanetId, BodyContract frozen)
         {
             Id = body.Id;
+            Seed = body.Seed;
+            InfoSeed = body.InfoSeed;
+            Period = body.OrbitalPeriod;
             OrbitIndex = body.OrbitIndex;
             ParentId = body.ParentPlanetId;
             PlanetType = body.Type ?? string.Empty;
@@ -231,6 +240,9 @@ namespace TitanWorlds.Preview
 
         public int Id { get; }
         public int OrbitIndex { get; }
+        internal int Seed { get; }
+        internal int InfoSeed { get; }
+        internal double Period { get; }
         public int ParentId { get; }
         public bool IsGas { get; }
         public bool IsMoon { get; }

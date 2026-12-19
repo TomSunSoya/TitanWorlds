@@ -8,19 +8,22 @@ namespace TitanWorlds.Models
     // Zero preserves the actual native primary, or delegates an automatic companion to its host.
     internal enum StarChoice
     {
-        Auto, M, K, G, F, A, B, O, RedGiant, BlueGiant, WhiteDwarf, NeutronStar, BlackHole
+        Auto, M, K, G, F, A, B, O, RedGiant, BlueGiant, WhiteDwarf, NeutronStar, BlackHole,
+        RandomMainSequence, AnyGiant
     }
 
     internal sealed class HostEdit
     {
         internal int HostId;
         internal int NativeSeed;
+        internal PlanetTree Planets;
         internal StarChoice[] Members = Array.Empty<StarChoice>();
         internal int[] Rolls = Array.Empty<int>();
 
         internal HostEdit Clone()
         {
             var copy = (HostEdit)MemberwiseClone();
+            copy.Planets = Planets?.Clone();
             copy.Members = (StarChoice[])Members.Clone();
             copy.Rolls = (int[])Rolls.Clone();
             return copy;
@@ -38,6 +41,7 @@ namespace TitanWorlds.Models
             target.Spectrum = choice <= StarChoice.O ? (MasterSpectrum)choice : MasterSpectrum.Vanilla;
             target.StellarType = choice switch
             {
+                StarChoice.AnyGiant => MasterStellarType.Giant,
                 StarChoice.RedGiant => MasterStellarType.RedGiant,
                 StarChoice.BlueGiant => MasterStellarType.BlueGiant,
                 StarChoice.WhiteDwarf => MasterStellarType.WhiteDwarf,
@@ -48,16 +52,17 @@ namespace TitanWorlds.Models
         }
 
         internal bool HasPrimary => Members.Length > 0 && Members[0] != StarChoice.Auto;
-        internal bool HasAutomaticCompanion => Array.IndexOf(Members, StarChoice.Auto, 1, Members.Length - 1) >= 0;
+        internal bool HasAutomaticCompanion => Members.Length > 1 && Array.IndexOf(Members, StarChoice.Auto, 1, Members.Length - 1) >= 0;
 
         internal void Validate(int hostCount)
         {
             P2Profile.Require(HostId >= 1 && HostId <= hostCount && NativeSeed != int.MinValue &&
-                Members.Length >= 1 && Members.Length <= MasterDesign.MaxStars && Rolls.Length == Members.Length,
+                (Members.Length >= 1 || Planets != null) && Members.Length <= MasterDesign.MaxStars && Rolls.Length == Members.Length,
                 "designer.host", "Invalid host or stellar member count.");
+            Planets?.Validate(HostId == 1);
             for (int i = 0; i < Members.Length; i++)
                 P2Profile.Require(Enum.IsDefined(typeof(StarChoice), Members[i]) && Rolls[i] >= 0 &&
-                    (Members[i] != StarChoice.Auto || Rolls[i] == 0), "designer.members",
+                    (i != 0 || Members[i] <= StarChoice.BlackHole) && (Members[i] != StarChoice.Auto || Rolls[i] == 0), "designer.members",
                     "Invalid star type or reroll counter.");
         }
 
@@ -67,16 +72,20 @@ namespace TitanWorlds.Models
             for (int i = 0; i < Members.Length; i++)
                 members.Items.Add(JsonValue.Object(null).Add("choice", JsonValue.String(Members[i].ToString()))
                     .Add("roll", JsonValue.Number(Rolls[i])));
-            return JsonValue.Object(null).Add("host", JsonValue.Number(HostId))
+            var doc = JsonValue.Object(null).Add("host", JsonValue.Number(HostId))
                 .Add("nativeSeed", JsonValue.Number(NativeSeed)).Add("members", members);
+            if (Planets != null) doc.Add("planets", Planets.ToJson());
+            return doc;
         }
 
         internal static HostEdit Read(JsonValue data)
         {
-            PlanetaryLayout.RequireFields(data, "designer.host", "host", "nativeSeed", "members");
+            if (data.Has("planets")) PlanetaryLayout.RequireFields(data, "designer.host", "host", "nativeSeed", "members", "planets");
+            else PlanetaryLayout.RequireFields(data, "designer.host", "host", "nativeSeed", "members");
             var edit = new HostEdit { HostId = data.Get("host").AsInt(), NativeSeed = data.Get("nativeSeed").AsInt() };
             var items = data.Get("members").AsArray();
-            edit.Resize(items.Count);
+            if (data.Has("planets")) edit.Planets = PlanetTree.Read(data.Get("planets"));
+            if (items.Count != 0) edit.Resize(items.Count);
             for (int i = 0; i < items.Count; i++)
             {
                 PlanetaryLayout.RequireFields(items[i], "designer.member", "choice", "roll");
@@ -107,6 +116,8 @@ namespace TitanWorlds.Models
         }
 
         internal HostEdit For(int id) => Hosts.TryGetValue(id, out HostEdit edit) ? edit : null;
+
+        internal HostEdit Stellar(int id) => For(id) is HostEdit edit && edit.Members.Length > 0 ? edit : null;
 
         internal bool HasMultiple
         {

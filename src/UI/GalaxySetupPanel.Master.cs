@@ -210,7 +210,7 @@ namespace TitanWorlds.UI
             {
                 int maximum = design.Stars.Length;
                 Paragraph(templateCard, _draft.Edits != null ?
-                    L($"Default cap {maximum}. Edited systems use their own star counts.", $"默认上限 {maximum} 星，已编辑星系使用各自的恒星数。") :
+                    L($"Default cap {maximum}. Stellar overrides take priority.", $"默认上限 {maximum} 星，单独指定的恒星数量优先生效。") :
                     maximum == 1 ? L("Every system has one star.", "全银河均为单星系。") :
                     _zh
                         ? $"出生系有 {maximum} 颗恒星，其他星系有 1–{maximum} 颗。"
@@ -254,7 +254,7 @@ namespace TitanWorlds.UI
                 L("Outside layout", "其余恒星布局") + "  " + _draft.Layout.BodiesPerSystem +
                 L(" bodies per system", " 天体／星系"));
 
-            if (_draft.Edits?.For(1) == null)
+            if (_draft.Edits?.Stellar(1) == null)
             {
                 if (design.IsCentral || design.Stars.Length == 1) RenderCentralMembers(content, design);
                 if (design.IsCentral) RenderMasterOrbits(content, design);
@@ -263,7 +263,9 @@ namespace TitanWorlds.UI
 
             RectTransform birth = _controls.Card(content, "Starting system planets card", L("Starting system's planets", "出生星系行星"),
                 paddingH: 7);
-            if (planetary) RenderPlanetaryLayout(birth, design.Stars[0].Layout.PlanetaryLayout, birth: true);
+            if (_draft.Edits?.For(1)?.Planets != null)
+                Paragraph(birth, L("Edit these planets in the galaxy designer.", "出生系行星已由星图设计器接管。"));
+            else if (planetary) RenderPlanetaryLayout(birth, design.Stars[0].Layout.PlanetaryLayout, birth: true);
             else RenderMasterLayout(birth, "star.1.", design.Stars[0].Layout, ShowsOutsideLayout);
             if (ShowsOutsideLayout)
             {

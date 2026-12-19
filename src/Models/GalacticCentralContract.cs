@@ -58,7 +58,7 @@ namespace TitanWorlds.Models
                     row.NativeSeed == world.Stars[index].Seed, "galactic.systems[" + index + "]",
                     "The physical host record is missing, duplicated or in the wrong slot.");
                 row.CheckDraw(world.Input.Seed, Maximum);
-                row.CheckEdit(world.Edits?.For(row.HostId));
+                row.CheckEdit(world.Edits?.Stellar(row.HostId));
                 if (world.UsesAstrophysicalRules)
                     P2Contract.Require(row.Evolution == world.Stars[index].Evolution, row.Path + ".evolution",
                         "Frozen resource evolution must match A and all central companions.");
@@ -109,7 +109,10 @@ namespace TitanWorlds.Models
             PrimarySpectrum = spectrum;
             PrimaryMass = mass;
             PrimaryDysonLumino = dysonLumino;
-            Edit = edit;
+            // Keep an independent snapshot of the stellar instructions for structural checks.
+            if (edit != null)
+                Edit = new HostEdit { HostId = edit.HostId, NativeSeed = edit.NativeSeed,
+                    Members = (StarChoice[])edit.Members.Clone(), Rolls = (int[])edit.Rolls.Clone() };
             PrimarySource = source;
             Count = edit?.Members.Length ?? (IsBirth ? maximum :
                 GalacticMultiplicity.SampleCount(galaxySeed, hostId, type, spectrum, mass, maximum));
@@ -132,7 +135,8 @@ namespace TitanWorlds.Models
         {
             P2Contract.Require((edit == null) == (Edit == null) && (edit == null ||
                 edit.HostId == HostId && edit.NativeSeed == NativeSeed && Count == edit.Members.Length &&
-                edit.ToJson().ToJson() == Edit.ToJson().ToJson()), Path, "The selected star belongs to a different galaxy.");
+                SameChoices(edit) && edit.Rolls.AsSpan().SequenceEqual(Edit.Rolls)),
+                Path, "The selected star belongs to a different galaxy.");
             P2Contract.Require(CustomPrimary == PrimarySource.HasValue, Path, "Missing or unexpected primary source.");
             if (!CustomPrimary) return;
             var spec = new MasterStar { Id = 1 };
@@ -143,14 +147,22 @@ namespace TitanWorlds.Models
                 source.Mass == PrimaryMass && source.DysonLumino == PrimaryDysonLumino, Path,
                 "The resulting primary differs from the requested star.");
         }
+        private bool SameChoices(HostEdit edit)
+        {
+            for (int i = 0; i < Count; i++)
+                if (edit.Members[i] != Edit.Members[i]) return false;
+            return true;
+        }
+
         internal int PairingAttempt { get; set; }
         internal string Path => "galactic.host[" + HostId + "]";
         internal CentralMultiStarContract Central { get; set; }
         internal StellarEvolution Evolution => StellarEvolutionRules.ForHost(PrimaryType, Central);
-        internal bool AutoFit(P2Contract world) => Edit != null || !IsBirth || world.Master.AutoFitCentralOrbits;
+        internal bool AutoFit(P2Contract world) => !IsBirth || Count != world.Master.Stars.Length || world.Master.AutoFitCentralOrbits;
         internal int PhaseSeed => Seed(GalacticMultiplicity.PhaseStream);
         internal int StellarSeed(int ordinal) => Edit != null && Edit.Members[ordinal] != StarChoice.Auto
-            ? ContractFactory.MixSeed(Seed(GalacticMultiplicity.StellarStream, ordinal), Edit.Rolls[ordinal], 1501)
+            ? Edit.Rolls[ordinal] == 0 ? Seed(GalacticMultiplicity.StellarStream, ordinal)
+                : ContractFactory.MixSeed(Seed(GalacticMultiplicity.StellarStream, ordinal), Edit.Rolls[ordinal], 1501)
             : Seed(GalacticMultiplicity.StellarStream, PairingOrdinal(ordinal));
         private int PairingOrdinal(int ordinal) => PairingAttempt * MasterDesign.MaxStars + ordinal;
 
@@ -158,12 +170,13 @@ namespace TitanWorlds.Models
 
         internal static GalacticSystemContract Sample(StarData host, P2Contract world, CentralStarMember? source = null) => new GalacticSystemContract(
             world.Input.Seed, host.id, host.seed, host.type, host.spectr, host.mass, host.dysonLumino,
-            world.Master.Stars.Length, world.UsesAstrophysicalRules, world.Edits?.For(host.id), source);
+            world.Master.Stars.Length, world.UsesAstrophysicalRules, world.Edits?.Stellar(host.id), source);
 
         internal MasterDesign CreateDesign(P2Contract world)
         {
             if (IsBirth && Edit == null) return world.Master;
-            MasterDesign design = MasterDesign.CreateGalacticTemplate(Count);
+            MasterDesign design = IsBirth && Count == world.Master.Stars.Length
+                ? world.Master.Clone() : MasterDesign.CreateGalacticTemplate(Count);
             design.UsesWideSystems = world.Master.UsesWideSystems;
             foreach (MasterStar member in design.Stars) member.Layout = world.Profile;
             for (int i = 1; i < Count; i++)
@@ -238,7 +251,7 @@ namespace TitanWorlds.Models
             var row = new GalacticSystemContract(world.Input.Seed, id, doc.Get("nativeSeed").AsInt(),
                 (EStarType)doc.Get("primaryType").AsInt(), (ESpectrType)doc.Get("primarySpectrum").AsInt(),
                 (float)doc.Get("primaryMass").AsDouble(), (float)doc.Get("primaryDysonLumino").AsDouble(),
-                world.Master.Stars.Length, world.UsesAstrophysicalRules, world.Edits?.For(id),
+                world.Master.Stars.Length, world.UsesAstrophysicalRules, world.Edits?.Stellar(id),
                 doc.Has("primarySource") ? CentralStarMember.FromJson(doc.Get("primarySource"), true) : (CentralStarMember?)null);
             P2Contract.Require(row.Count == doc.Get("initialCount").AsInt(), row.Path,
                 "The frozen count differs from the recorded draw.");

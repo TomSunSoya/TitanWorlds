@@ -286,9 +286,10 @@ namespace TitanWorlds.ValidationTests
             }
         }
 
-        internal static StarContract SettlePlanetFixture(P2Profile layout, StarData host, CentralMultiStarContract group)
+        internal static StarContract SettlePlanetFixture(P2Profile layout, StarData host, CentralMultiStarContract group,
+            StarContract planned = null)
         {
-            StarContract star = ContractFactory.CreateStar(host.index, host.seed, layout);
+            StarContract star = planned ?? ContractFactory.CreateStar(host.index, host.seed, layout);
             var inputs = new SizeOrbitBody[star.Bodies.Length];
             foreach (BodyContract body in star.Bodies)
             {

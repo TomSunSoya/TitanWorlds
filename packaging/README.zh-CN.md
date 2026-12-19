@@ -2,6 +2,8 @@
 
 [English](README.md) · **简体中文**
 
+**1.2.0 开发版** · 在 Master 的星图设计器中点选星系，编辑主星、伴星和行星布局。手工设计限已核验的 29151、29659，尚待实机验收。仅限隔离测试。旧插件无法加载新设计世界。
+
 在《戴森球计划》中设计星系，自选 1×–5× 出生行星，在开局前刷种寻找目标。进入游戏后用星图检索行星、设置导航。Master 可配置中心双星、三星或四星，黑雾沿用新游戏难度设置。
 
 **1.1.6** 集成公开 `CentralSystems` API、可选的宽距多星系统接口（`WideSystems` / `ISunProvider` 与 `.dsv.twmeta` 的 `sunProvider` 校验）以及随包附带的可选 `TitanWorlds.Nebula.dll` 联机同步桥接插件（详见 [CHANGELOG](https://github.com/TomSunSoya/TitanWorlds/blob/main/CHANGELOG.md)）。未安装 Nebula 时单机行为不变（BepInEx 仅记录一次因缺少依赖而跳过加载）；安装 Nebula 后，主机与客户端须同时安装 Titan Worlds。未注册 `ISunProvider` 模组时，单星与紧凑多星世界保持不变。

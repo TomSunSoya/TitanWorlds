@@ -178,7 +178,7 @@ namespace TitanWorlds.GameIntegration
             if (!virtualAnchor)
                 RequireNoResidualBlock();
             RequireDesignerBuild(_selectedSettings?.HasEdits == true);
-            if (P2Contract.DesignNeedsCentralMultiStar(_selectedMaster) || _selectedSettings?.AddsMultipleStars == true)
+            if (P2Contract.DesignNeedsCentralMultiStar(_selectedMaster) || _selectedSettings?.RequiresDesignedPhysics == true)
                 RequireCentralCompatibility();
             if (!profile.UsesSizeMultipliers)
                 throw new TitanWorldsGenerationException("Profile", "profile.generatorVersion",
@@ -229,7 +229,7 @@ namespace TitanWorlds.GameIntegration
             if (contract == null) return;
             RequireDesignerBuild(contract.Edits != null);
             RequireNoResidualBlock();
-            if (contract.NeedsCentralMultiStar)
+            if (contract.NeedsCentralMultiStar || contract.Edits?.For(1)?.HasPrimary == true)
                 RequireCentralCompatibility();
         }
 
@@ -264,7 +264,7 @@ namespace TitanWorlds.GameIntegration
                     "the expanded descriptor has no selected profile to build from.");
             }
             var contract = PrepareNewSurfaceContract(SelectedProfile, master, settings?.UsesAstrophysicalRules == true);
-            contract.Edits = settings?.CopyEdits();
+            contract.AttachEdits(settings?.CopyEdits());
             SelectedProfile = contract.Profile;
             contract.Input = input;
             contract.UsesCombatLayout = !input.IsPeaceMode;
@@ -506,8 +506,7 @@ namespace TitanWorlds.GameIntegration
             {
                 if (BuildingContract == null) throw new TitanWorldsGenerationException("Persistence", "contract",
                     "the expanded contract was not initialized.");
-                StarContract star = ContractFactory.CreateStar(starIndex, starSeed, BuildingContract.LayoutFor(starIndex),
-                    BuildingContract.Input.Seed);
+                StarContract star = ContractFactory.CreateForWorld(BuildingContract, starIndex, starSeed);
                 _buildingStars.Add(star);
                 return star;
             }

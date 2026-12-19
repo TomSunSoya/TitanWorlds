@@ -2,6 +2,8 @@
 
 **English** · [简体中文](https://github.com/TomSunSoya/TitanWorlds/blob/main/packaging/README.zh-CN.md)
 
+**1.2.0 Development build** · Select a system on the Master designer map and edit its primary, companions and planetary layout. Custom designs require verified build 29151 or 29659. In-game validation is pending. Use disposable test saves only. Older plugins cannot load designed worlds.
+
 Design your galaxy, choose a 1×–5× birth world, and hunt for a seed before landing. After landing, find planets and set waypoints from the starmap. Master supports central binaries, triples and quadruples. Dark Fog follows the new-game difficulty settings.
 
 **1.1.6** adds the public `CentralSystems` API, opt-in wide multi-star system support (`WideSystems` / `ISunProvider` with `.dsv.twmeta` `sunProvider` validation), and the optional `TitanWorlds.Nebula.dll` multiplayer sync bridge (see [CHANGELOG](https://github.com/TomSunSoya/TitanWorlds/blob/main/CHANGELOG.md)). Without Nebula, single-player behavior is unchanged (BepInEx logs once that the bridge is skipped for its missing dependency); with Nebula installed, both host and client must have Titan Worlds. Without a registered `ISunProvider` mod, single-star and compact multi-star worlds remain unchanged.

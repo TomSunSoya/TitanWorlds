@@ -300,6 +300,8 @@ namespace TitanWorlds.UI
             _hasRenderedPreview = false;
             _designing = false;
             _designSource = null;
+            _changes = null;
+            _previewedEdits = null;
             _overlay.gameObject.SetActive(false);
         }
 
@@ -564,7 +566,7 @@ namespace TitanWorlds.UI
                 try { result = GalaxyPreview.FromSnapshot(snapshot); }
                 finally { if (work != null) displayTicks = Stopwatch.GetTimestamp() - displayStarted; }
                 succeeded = _previews.Complete(request, result);
-                if (succeeded && _designing) _designSource = result;
+                if (succeeded && _designing) AcceptDesignerPreview(result);
             }
             catch (Exception error)
             {
@@ -819,15 +821,21 @@ namespace TitanWorlds.UI
                 return;
             }
 
-            if (BirthLayout(settings) is PlanetaryLayout chosen && chosen.UsesBirthSize && chosen.BirthSizeSteps > SizeChoices.MinimumHalfSteps)
+            PlanetTree tree = settings.Edits?.For(1)?.Planets;
+            if (settings.Edits != null)
+                Paragraph(content, L("Designed systems · ", "独立设计的星系 · ") + string.Join(", ", settings.Edits.Hosts.Keys), DspTheme.Cyan);
+            if (tree != null)
+                Paragraph(content, L("Birth size · ", "出生尺寸 · ") + BirthSizeValue(tree.Find(tree.BirthKey).Steps), DspTheme.Cyan);
+            else if (BirthLayout(settings) is PlanetaryLayout chosen && chosen.UsesBirthSize && chosen.BirthSizeSteps > SizeChoices.MinimumHalfSteps)
                 Paragraph(content, L("Birth world size · ", "出生行星尺寸 · ") + BirthSizeValue(chosen.BirthSizeSteps), DspTheme.Cyan);
 
             if (settings.Mode == GenerationMode.Master)
             {
-                int members = settings.Master?.Stars?.Length ?? 0;
+                int members = settings.Edits?.Stellar(1)?.Members.Length ?? settings.Master?.Stars?.Length ?? 0;
                 Paragraph(content, L($"Starting system: {members} stellar members", $"出生系：{members} 个恒星成员"));
                 PlanetaryLayout birth = settings.Master?.Stars[0].Layout.PlanetaryLayout;
-                if (birth != null) RenderSimplePlanetarySummary(content, birth);
+                if (tree != null) Paragraph(content, L($"Designed bodies · {tree.Nodes.Count}", $"手工设计天体 · {tree.Nodes.Count}"));
+                else if (birth != null) RenderSimplePlanetarySummary(content, birth);
             }
             if (!settings.Expanded && settings.Mode != GenerationMode.Master)
                 Paragraph(content, L("Vanilla-equivalent body layout", "原版等价天体布局"));
@@ -1089,7 +1097,14 @@ namespace TitanWorlds.UI
 
         private void Ask(string prompt, Action action)
         {
-            _confirmedAction = action;
+            var edits = _draft.Edits;
+            int host = _designHost;
+            bool designing = _designing;
+            _confirmedAction = () =>
+            {
+                if (!ReferenceEquals(edits, _draft.Edits) || host != _designHost || designing != _designing) return;
+                action();
+            };
             _confirmPrompt.text = prompt;
             _confirm.gameObject.SetActive(true);
             _confirmButton.interactable = true;

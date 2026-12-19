@@ -2,6 +2,10 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
+**1.2.0 development branch** · Open the galaxy designer in Master during new game setup. Rotate the map, select a host and edit its stars, planets and moons. Manual designs are limited to verified builds 29151 and 29659. In-game validation is pending. Use isolated copies and disposable saves. Older plugins cannot load designed worlds.
+
+## Previous release
+
 Design a galaxy in Dyson Sphere Program. Choose a 1×–5× birth world, search seeds before landing and press `Ctrl+F` to find planets in game.
 
 **1.1.6** adds the public `CentralSystems` API, opt-in wide multi-star systems (`WideSystems` / `ISunProvider`), and the optional `TitanWorlds.Nebula.dll` multiplayer sync bridge, building on 1.1.5's smelting, save-lock, orbital-period precision and **Compatibility** panel improvements.
