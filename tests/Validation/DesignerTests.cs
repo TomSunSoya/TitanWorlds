@@ -6,6 +6,7 @@ using TitanWorlds.Diagnostics;
 using TitanWorlds.GameIntegration;
 using TitanWorlds.Generation;
 using TitanWorlds.Models;
+using TitanWorlds.Preview;
 using TitanWorlds.Validation;
 
 namespace TitanWorlds.ValidationTests
@@ -14,6 +15,7 @@ namespace TitanWorlds.ValidationTests
     {
         internal static void Register(Action<string, Action> run)
         {
+            run("designer map rotation preserves every host and cycles overlapping projections", Map);
             run("designer v14 freezes host identity, rejects invalid targets and preserves v13", Profile);
             run("designer uses all 12 native types in A slots with identity retained", P5DysonUiTests.WithReferences(Primaries));
             run("designer single black hole and isolated outer quadruple round-trip with single-star defaults",
@@ -32,6 +34,30 @@ namespace TitanWorlds.ValidationTests
             s.Master = MasterDesign.CreateGalacticTemplate(maximum);
             s.Master.Stars[0].Layout = P2Profile.CreateNewGeneration(PlanetaryLayout.CreateBirth());
             return s;
+        }
+
+        private static void Map()
+        {
+            var snapshot = new GalaxySnapshot
+            {
+                StarCount = 3, BirthStarId = 1, Stars = new[] {
+                    new StarSnapshot { Id = 1, Seed = 123 },
+                    new StarSnapshot { Id = 2, Y = 3, X = 5, Seed = 234 },
+                    new StarSnapshot { Id = 3, Y = -3, X = 5, Seed = 345 } }
+            };
+            var preview = GalaxyPreview.FromSnapshot(snapshot);
+            var map = new DesignerMap(preview.Systems);
+            Require(map.Pick(0, 0, 0.01, 0, 0, 1) == 1);
+            Require(map.Pick(5 / map.Radius, 0, 0.01, 0, 0, 1) == 2);
+            Require(map.Pick(5 / map.Radius, 0, 0.01, 0, 0, 2) == 3);
+            Require(map.Pick(-3, 0, 0.02, 0, 0, 3) == 0);
+            foreach (var star in preview.Systems)
+            {
+                var p = map.Project(star, 1.7, 0.42);
+                Require(p.X * p.X + p.Y * p.Y <= 1.00001);
+                Require(map.Pick(p.X, p.Y, 0.02, 1.7, 0.42, 1) == star.StarId);
+            }
+            Require(preview.Systems[2].NativeSeed == 345);
         }
 
         private static void Profile()

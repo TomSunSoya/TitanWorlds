@@ -298,6 +298,8 @@ namespace TitanWorlds.UI
             ClearChildren(_rightBar);
             ClearChildren(_rightScroll.content);
             _hasRenderedPreview = false;
+            _designing = false;
+            _designSource = null;
             _overlay.gameObject.SetActive(false);
         }
 
@@ -483,6 +485,17 @@ namespace TitanWorlds.UI
         {
             if (_draft.VirtualAnchor && mode != GenerationMode.Simple) return;
             CancelHunt();
+            if (_draft.Edits != null && _draft.Mode != mode)
+            {
+                Ask(L("Switch modes and discard this draft's system edits?", "切换模式并放弃当前草稿的逐系设计？"), () =>
+                {
+                    _draft.Edits = null;
+                    ClearDesigner();
+                    ChangeMode(mode);
+                });
+                return;
+            }
+            if (_draft.Mode != mode) ClearDesigner();
             if (_draft.Mode == mode)
             {
                 ShowProfiles(false);
@@ -551,12 +564,13 @@ namespace TitanWorlds.UI
                 try { result = GalaxyPreview.FromSnapshot(snapshot); }
                 finally { if (work != null) displayTicks = Stopwatch.GetTimestamp() - displayStarted; }
                 succeeded = _previews.Complete(request, result);
+                if (succeeded && _designing) _designSource = result;
             }
             catch (Exception error)
             {
                 TitanWorldsPlugin.SafeLogWarning("TW_SETUP_PREVIEW_FAILED " + error);
                 string reason = request.Settings.Mode == GenerationMode.Master && error is TitanWorldsGenerationException validation &&
-                    (validation.Stage == "Master design" || request.Settings.CopyMaster()?.IsCentral == true)
+                    (validation.Stage == "Master design" || request.Settings.HasEdits || request.Settings.CopyMaster()?.IsCentral == true)
                     ? validation.Reason
                     : L("Preview failed. Change settings or retry.", "预览失败。请调整设置或重试。");
                 _previews.Fail(request, reason);
@@ -579,6 +593,7 @@ namespace TitanWorlds.UI
                     }
                 }
                 else RebuildPreview();
+                if (_designing && succeeded && !_showProfiles) RenderTab();
                 _pendingHuntJump = null;
                 RenderStatus();
                 refreshed = true;
@@ -891,6 +906,7 @@ namespace TitanWorlds.UI
                 _controls.StyledButton(builtIn, PresetName(preset), () =>
                 {
                     var settings = _draft.Clone();
+                    settings.Edits = null;
                     settings.Mode = settings.Mode == GenerationMode.Expert ? GenerationMode.Expert : GenerationMode.Simple;
                     settings.VirtualAnchor = false;
                     GenerationPresets.Apply(settings, preset);
@@ -979,6 +995,7 @@ namespace TitanWorlds.UI
         {
             CancelHunt();
             RefuseLegacyDesign(settings);
+            ClearDesigner();
             _draft = settings;
             _showMasterDetails = false;
             _variedOutsideLayout = null;

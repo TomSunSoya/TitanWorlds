@@ -174,8 +174,19 @@ namespace TitanWorlds.UI
         private void RenderMasterSettings(Transform content)
         {
             MasterDesign design = _draft.Master;
+            if (CanDesign)
+            {
+                if (_designing)
+                {
+                    RenderDesigner(content);
+                    return;
+                }
+                _controls.StyledButton(content, L("Open galaxy designer", "打开星图设计器") +
+                    L($"   ·   {_draft.Edits?.Hosts.Count ?? 0} edited", $"   ·   已编辑 {_draft.Edits?.Hosts.Count ?? 0} 系"),
+                    ToggleDesigner, height: 40, primary: true);
+            }
             RectTransform templateCard = _controls.Card(content, "Starting system template card",
-                L("Starting system template", "出生星系模板"));
+                _draft.Edits == null ? L("Starting system template", "出生星系模板") : L("Default template", "默认规则模板"));
             RectTransform templates = null;
             string[] labels = { L("Single star", "单星"), L("Central binary", "中心双星"),
                 L("Central triple", "中心三星"), L("Central quadruple (2+2)", "中心四星（2+2）") };
@@ -198,7 +209,9 @@ namespace TitanWorlds.UI
             if (design.UsesGalaxyMultiplicity)
             {
                 int maximum = design.Stars.Length;
-                Paragraph(templateCard, maximum == 1 ? L("Every system has one star.", "全银河均为单星系。") :
+                Paragraph(templateCard, _draft.Edits != null ?
+                    L($"Default cap {maximum}. Edited systems use their own star counts.", $"默认上限 {maximum} 星，已编辑星系使用各自的恒星数。") :
+                    maximum == 1 ? L("Every system has one star.", "全银河均为单星系。") :
                     _zh
                         ? $"出生系有 {maximum} 颗恒星，其他星系有 1–{maximum} 颗。"
                         : $"{maximum} stars in the starting system, 1–{maximum} in other systems.");
@@ -212,7 +225,18 @@ namespace TitanWorlds.UI
             }
 
             RectTransform seeds = _controls.Card(content, "Master seed and scale card", L("Seed & scale", "种子与星系数量"));
-            RenderSeedAndStarFields(seeds, L("Number of systems", "星系数量"));
+            if (_draft.Edits == null) RenderSeedAndStarFields(seeds, L("Number of systems", "星系数量"));
+            else
+            {
+                Paragraph(seeds, L($"Seed {_draft.Seed} · {_draft.StarCount} systems. Clear edits to change galaxy or hunt seeds.",
+                    $"种子 {_draft.Seed} · {_draft.StarCount} 系。清除逐系设计后可更改银河或刷种。"));
+                _controls.StyledButton(seeds, L("Clear all designs", "清除全部逐系设计"), () =>
+                    Ask(L("Discard all system designs in this draft?", "清除当前草稿中的全部逐系设计？"), () =>
+                    {
+                        ClearDesigner();
+                        ApplyDesign(null, false);
+                    }));
+            }
             RectTransform details = _controls.Card(content, "Master advanced card");
             _controls.StyledButton(details, _showMasterDetails ? L("▾ Detailed settings", "▾ 详细设置") : L("▸ Detailed settings", "▸ 详细设置"), () =>
             {
@@ -230,8 +254,12 @@ namespace TitanWorlds.UI
                 L("Outside layout", "其余恒星布局") + "  " + _draft.Layout.BodiesPerSystem +
                 L(" bodies per system", " 天体／星系"));
 
-            if (design.IsCentral || design.Stars.Length == 1) RenderCentralMembers(content, design);
-            if (design.IsCentral) RenderMasterOrbits(content, design);
+            if (_draft.Edits?.For(1) == null)
+            {
+                if (design.IsCentral || design.Stars.Length == 1) RenderCentralMembers(content, design);
+                if (design.IsCentral) RenderMasterOrbits(content, design);
+            }
+            else Paragraph(content, L("Edit the starting stars in the galaxy designer.", "出生系恒星已由星图设计器接管。"));
 
             RectTransform birth = _controls.Card(content, "Starting system planets card", L("Starting system's planets", "出生星系行星"),
                 paddingH: 7);

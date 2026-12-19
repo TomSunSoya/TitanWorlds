@@ -80,6 +80,12 @@ namespace TitanWorlds.UI
 
             _nav.ClampSystems(preview.Systems.Count);
             _hasRenderedPreview = true;
+            if (_designing && CanDesign)
+            {
+                RenderDesignerMap(content, preview);
+                if (resetScroll) ResetPreviewScroll();
+                return;
+            }
             bool showHighlights = _nav.SubView == PreviewSubView.Overview;
             _rightHighlights.gameObject.SetActive(showHighlights);
             _rightBar.gameObject.SetActive(true);

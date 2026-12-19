@@ -113,6 +113,7 @@ namespace TitanWorlds.GameIntegration
                 Id = star.id,
                 Index = star.index,
                 Seed = star.seed,
+                DisplayName = star.displayName,
                 GalaxyBackReferenceValid = ReferenceEquals(star.galaxy, galaxy),
                 AstroId = star.astroId,
                 Type = NameOf(names.StarType, star.type),

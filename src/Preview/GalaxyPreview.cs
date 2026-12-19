@@ -153,6 +153,9 @@ namespace TitanWorlds.Preview
             StarContract astrophysical, StarmapStarFeatureFlags features, int memberCount)
         {
             StarId = star.Id;
+            NativeSeed = star.Seed;
+            Name = star.DisplayName ?? "";
+            X = star.X; Y = star.Y; Z = star.Z;
             StarType = star.Type ?? string.Empty;
             Spectrum = star.SpectralType ?? string.Empty;
             Luminosity = star.Luminosity;
@@ -178,6 +181,11 @@ namespace TitanWorlds.Preview
             }
         }
 
+        internal int NativeSeed { get; }
+        internal string Name { get; }
+        internal double X { get; }
+        internal double Y { get; }
+        internal double Z { get; }
         public int StarId { get; }
         public string StarType { get; }
         public string Spectrum { get; }
