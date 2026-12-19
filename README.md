@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-**1.2.0 development branch** · Open the galaxy designer in Master during new game setup. Rotate the map, select a host and edit its stars, planets and moons. Manual designs are limited to verified builds 29151 and 29659. In-game validation is pending. Use isolated copies and disposable saves. Older plugins cannot load designed worlds.
+**1.2.0 development branch** · Open the galaxy designer in Master during new game setup. Rotate the map, select a host and edit its stars, planets and moons. Manual designs are limited to verified builds 29151 and 29659. See the [isolated Player results and limits](docs/release/1.2.0-player.md). Use isolated copies and disposable saves during development. Older plugins cannot load designed worlds.
 
 ## Previous release
 

@@ -14,6 +14,8 @@
 
 ## 1.2.0 设计器开发分支
 
+[双版隔离实机记录](docs/release/1.2.0-player.md)绑定本地 cc6e92f 代码及验收 ZIP。保留快移引起的位移告警与无快移对照，禁止据此声称自然跨星航行或长期性能通过。新包需按新字节复验。
+
 仅新 Master 自然布局第 4 版的手工设计使用用户配置 v14 与 Master 内层契约 v10。未编辑的配置、存档及旧生成分支保持原格式。要复验 29151 和 29659 的 Validation `--designer`、`--galactic-central <DLL SHA-256>`、`--natural-layout`、`--ui-redesign` 和正常回归。见 [设计器开发记录](docs/architecture/system-designer.md)。离线恒星生成和受控轨道样例不能代替真实游戏开局、存档冷载与视觉验收。
 
 ## 精简验收流程（默认执行，适用于后续所有版本）

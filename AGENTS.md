@@ -14,6 +14,8 @@ When changing the release logic, run `python -B -m unittest discover -s .github/
 
 ## 1.2.0 system designer development
 
+The [two-build Player report](docs/release/1.2.0-player.md) applies to local cc6e92f and its accepted ZIP. Keep the teleport displacement warnings and the control without teleportation. These runs do not establish natural interstellar flight or long-term performance. Revalidate new packages against their own bytes.
+
 Only manual designs in new Master natural layout 4 worlds use profile v14 and inner Master contract v10. Preserve the original formats for unedited profiles, saves and legacy generation paths. The 29151 and 29659 regression matrix covers Validation `--designer`, `--galactic-central <DLL SHA-256>`, `--natural-layout`, `--ui-redesign` and normal regressions. Apply the current stable-build policy below. See the [designer development notes](docs/architecture/system-designer.md). Offline star generation and controlled orbit fixtures cannot replace a real new game, cold save load and visual acceptance.
 
 ## Default verification for all future versions
