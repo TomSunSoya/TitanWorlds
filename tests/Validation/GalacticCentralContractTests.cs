@@ -286,7 +286,7 @@ namespace TitanWorlds.ValidationTests
             }
         }
 
-        private static StarContract SettlePlanetFixture(P2Profile layout, StarData host, CentralMultiStarContract group)
+        internal static StarContract SettlePlanetFixture(P2Profile layout, StarData host, CentralMultiStarContract group)
         {
             StarContract star = ContractFactory.CreateStar(host.index, host.seed, layout);
             var inputs = new SizeOrbitBody[star.Bodies.Length];
@@ -309,7 +309,7 @@ namespace TitanWorlds.ValidationTests
             return star;
         }
 
-        private static GalaxyData NativeHosts(GameDesc desc)
+        internal static GalaxyData NativeHosts(GameDesc desc)
         {
             var random = new DotNet35Random(desc.galaxySeed);
             const BindingFlags privateStatic = BindingFlags.NonPublic | BindingFlags.Static;

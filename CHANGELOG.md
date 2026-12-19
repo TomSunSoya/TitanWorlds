@@ -2,6 +2,10 @@
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
+## 1.2.0 (in development)
+
+- Per-system Master designs support 1–4 stars and primary and companion choices. Edited systems preserve host identity and use versioned profiles and save contracts. In-game validation is pending.
+
 ## 1.1.6 (2026-12-23)
 
 - Thanks to [sp00ktober](https://github.com/sp00ktober) for [#9](https://github.com/TomSunSoya/TitanWorlds/pull/9), [#10](https://github.com/TomSunSoya/TitanWorlds/pull/10), [#11](https://github.com/TomSunSoya/TitanWorlds/pull/11), and the regression case from [#13](https://github.com/TomSunSoya/TitanWorlds/pull/13) (the rounding fix itself was superseded by `ToStorageJson` in 1.1.5).

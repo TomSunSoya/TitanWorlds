@@ -30,6 +30,8 @@ namespace TitanWorlds.Models
         public const int CombatMasterSchemaVersion = 7;
         public const int AstrophysicalMasterSchemaVersion = 8;
         public const int NaturalMasterLayoutSchemaVersion = 9;
+        internal const int DesignerSchemaVersion = 10;
+        internal GalaxyEdits Edits;
         /// <summary>
         /// Custom identity marker stored in GameDesc.galaxyAlgo. Vanilla only range-checks
         /// this field (20200101..20591231) and always writes 20200403 itself, so an
@@ -67,7 +69,7 @@ namespace TitanWorlds.Models
             get { return Input != null && Input.AlgorithmVersion == CustomGalaxyAlgorithm; }
         }
 
-        internal bool HasCentralMultiStar => Master?.IsCentral == true;
+        internal bool HasCentralMultiStar => Edits?.For(1) is HostEdit birth ? birth.Members.Length > 1 : Master?.IsCentral == true;
         internal bool HasGalacticMultiplicity => Master?.UsesGalaxyMultiplicity == true;
         internal bool UsesWideSystems => Master?.UsesWideSystems == true;
 
@@ -98,7 +100,7 @@ namespace TitanWorlds.Models
                             if (row != null && row.Count > 1) return true;
                         return false;
                     }
-                    return Master.Stars != null && Master.Stars.Length > 1;
+                    return Edits?.HasMultiple == true || Master.Stars != null && Master.Stars.Length > 1;
                 }
                 return Master.IsCentral && Master.Stars != null && Master.Stars.Length > 1;
             }
@@ -138,7 +140,7 @@ namespace TitanWorlds.Models
         {
             if (starIndex == 0 && NaturalBirthProfile != null) return NaturalBirthProfile;
             MasterStar[] hosts = Master?.Stars;
-            if (HasCentralMultiStar && starIndex != 0) return Profile;
+            if ((Master?.IsCentral == true || HasCentralMultiStar) && starIndex != 0) return Profile;
             return hosts != null && (uint)starIndex < (uint)hosts.Length ? hosts[starIndex].Layout : Profile;
         }
 
@@ -148,6 +150,7 @@ namespace TitanWorlds.Models
         {
             P2Profile.Validate(Profile);
             P2Contract.Require(Input != null, "input", "contract descriptor snapshot is missing.");
+            Edits?.Validate(Input.Seed, Input.RequestedStarCount, Master, Profile);
             P2Contract.Require(Input.AlgorithmVersion == CustomGalaxyAlgorithm, "input.algorithmVersion",
                 "the custom identity marker is missing.");
             P2Contract.Require(Input.Seed != int.MinValue, "input.seed", "invalid seed.");

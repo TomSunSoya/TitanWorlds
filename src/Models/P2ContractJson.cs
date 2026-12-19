@@ -91,6 +91,7 @@ namespace TitanWorlds.Models
 
         private static int SchemaVersionOf(P2Contract c)
         {
+            if (c.Edits != null) return P2Contract.DesignerSchemaVersion;
             if (c.UsesNaturalLayout)
                 return c.Master == null ? P2Contract.NaturalLayoutSchemaVersion : P2Contract.NaturalMasterLayoutSchemaVersion;
             if (c.UsesAstrophysicalRules)
@@ -143,6 +144,7 @@ namespace TitanWorlds.Models
             doc.Add("stars", StarsArrayJson(contract));
             // Omit the field for old saves so both canonical hashes stay unchanged.
             if (contract.UsesUndampedVeinScreening) doc.Add("veinScreening", JsonValue.String(VeinScreeningVersion));
+            if (contract.Edits != null) doc.Add("designer", contract.Edits.ToJson());
             if (contract.NaturalBirthProfile != null)
                 doc.Add("birthLayout", contract.NaturalBirthProfile.ToJson());
             if (contract.UsesCombatLayout) doc.Add("hiveLayout", JsonValue.String(HiveLayoutVersion));
@@ -164,7 +166,9 @@ namespace TitanWorlds.Models
             int schemaVersion = doc.Get("schemaVersion").AsInt();
             if (isMaster && schemaVersion == 4)
                 throw Invalid("schemaVersion", "The unpublished shared Dyson design has been retired.");
-            bool natural = schemaVersion == (isMaster ? P2Contract.NaturalMasterLayoutSchemaVersion : P2Contract.NaturalLayoutSchemaVersion);
+            bool designer = isMaster && schemaVersion == P2Contract.DesignerSchemaVersion;
+            if (doc.Has("designer") != designer) throw Invalid("designer", "The design and Master revision must match.");
+            bool natural = designer || schemaVersion == (isMaster ? P2Contract.NaturalMasterLayoutSchemaVersion : P2Contract.NaturalLayoutSchemaVersion);
             bool astrophysicalSchema = schemaVersion == (isMaster ? P2Contract.AstrophysicalMasterSchemaVersion : P2Contract.AstrophysicalSchemaVersion);
             bool combat = schemaVersion == (isMaster ? P2Contract.CombatMasterSchemaVersion : P2Contract.CombatSchemaVersion) ||
                 (astrophysicalSchema || natural) && doc.Has("hiveLayout");
@@ -210,7 +214,7 @@ namespace TitanWorlds.Models
             if (isMaster)
             {
                 foreach (var field in doc.Members)
-                    if (!MasterFields.Contains(field.Key) && !(central && field.Key == "central") &&
+                    if (!MasterFields.Contains(field.Key) && !(designer && field.Key == "designer") && !(central && field.Key == "central") &&
                         !(galactic && field.Key == "galactic") && !(combat && field.Key == "hiveLayout") &&
                         !((central || galactic) && field.Key == "wideLayout") &&
                         !(c.UsesUndampedVeinScreening && field.Key == "veinScreening"))
@@ -239,6 +243,11 @@ namespace TitanWorlds.Models
             c.LayoutVersion = doc.Get("layoutVersion").AsInt();
             c.Profile = P2Profile.FromJson(doc.Get("profile"));
             c.Input = InputFromJson(doc.Get("input"));
+            if (designer)
+            {
+                c.Edits = GalaxyEdits.Read(doc.Get("designer"));
+                c.Edits.Validate(c.Input.Seed, c.Input.RequestedStarCount, c.Master, c.Profile);
+            }
             c.EffectiveThemeIds = IntArrayFrom(doc.Get("effectiveThemeIds"));
             c.Input.EffectiveThemeIds = c.EffectiveThemeIds;
             c.BirthStarId = doc.Get("birthStarId").AsInt();

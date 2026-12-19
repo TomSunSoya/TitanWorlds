@@ -243,7 +243,8 @@ namespace TitanWorlds.GameIntegration
             if (!restoring && world.Galactic == null)
                 world.Galactic = new GalacticCentralContract(world.Master.Stars.Length, galaxy.starCount,
                     world.UsesAstrophysicalRules);
-            GalacticSystemContract draw = GalacticSystemContract.Sample(host, world);
+            CentralStarMember? source = CentralStarFactory.ApplyPrimary(galaxy, host, desc, world.Edits?.For(host.id));
+            GalacticSystemContract draw = GalacticSystemContract.Sample(host, world, source);
             if (restoring)
             {
                 GalacticSystemContract storedDraw = world.Galactic.ForHost(host.id);
@@ -278,7 +279,7 @@ namespace TitanWorlds.GameIntegration
                         stars[i] = CentralStarFactory.GenerateCompanion(galaxy, host, desc, design.Stars[i], draw.StellarSeed(i));
                     var contract = new CentralMultiStarContract(design, draw.PhaseSeed,
                         Array.ConvertAll(stars, star => new CentralStarMember(star)), draw.AutoFit(world), draw.Path,
-                        externalHost: !draw.IsBirth);
+                        externalHost: !draw.IsBirth, designedPrimary: draw.CustomPrimary);
                     // The new coeval distribution can draw stars whose luminosity
                     // would overflow a native Dyson frame at its minimum usable
                     // radius. Retry only automatic pairings; keep the member count.
@@ -287,7 +288,7 @@ namespace TitanWorlds.GameIntegration
                 }
                 catch (TitanWorldsGenerationException error) { failure = error; }
             }
-            string count = draw.IsBirth ? "selected" : "drew";
+            string count = draw.IsBirth || draw.Edit != null ? "selected" : "drew";
             throw new TitanWorldsGenerationException(failure.Stage, failure.DataPath,
                 $"Host {host.id} ({host.displayName}) {count} {draw.Count} stars. {failure.Reason}", failure);
         }

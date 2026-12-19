@@ -374,7 +374,7 @@ namespace TitanWorlds.GameIntegration
                 if (contract?.UsesAstrophysicalRules == true)
                     snapshot.AstrophysicalSystems = contract.Stars;
                 snapshot.MasterStartBlockReason = WideSystems.NewGameBlockReason(contract?.UsesWideSystems == true) ??
-                    (snapshot.Central != null
+                    (snapshot.Central != null || contract?.NeedsCentralMultiStar == true
                         ? CentralMultiStarRuntime.StartBlockReason(__state.Input.IsPeaceMode, contract.UsesCombatLayout)
                         : MasterRuntimePolicy.StartBlockReason(group != null, TitanWorldsPlugin.MovingStarSystemsEnabled, __state.Input.IsPeaceMode));
                 __state.VirtualAnchorContract = VirtualAnchorRuntime.FinishGeneration(__result, snapshot);

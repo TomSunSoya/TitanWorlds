@@ -2,6 +2,10 @@
 
 [English](CHANGELOG.md) · **简体中文**
 
+## 1.2.0 (in development)
+
+- Master 逐系恒星设计支持单独设置 1–4 星及主星、伴星类型。手工设计使用独立配置与存档版本，保留宿主身份。仍待隔离实机验收。
+
 ## 1.1.6 (2026-12-23)
 
 - 感谢 [sp00ktober](https://github.com/sp00ktober) 贡献 [#9](https://github.com/TomSunSoya/TitanWorlds/pull/9)、[#10](https://github.com/TomSunSoya/TitanWorlds/pull/10)、[#11](https://github.com/TomSunSoya/TitanWorlds/pull/11) 和 [#13](https://github.com/TomSunSoya/TitanWorlds/pull/13) 中的回归用例（#13 的浮点往返修复已由 1.1.5 的 `ToStorageJson` 方案覆盖）。

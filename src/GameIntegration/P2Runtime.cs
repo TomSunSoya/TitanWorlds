@@ -177,7 +177,8 @@ namespace TitanWorlds.GameIntegration
             P2Profile.Validate(profile);
             if (!virtualAnchor)
                 RequireNoResidualBlock();
-            if (P2Contract.DesignNeedsCentralMultiStar(_selectedMaster))
+            RequireDesignerBuild(_selectedSettings?.HasEdits == true);
+            if (P2Contract.DesignNeedsCentralMultiStar(_selectedMaster) || _selectedSettings?.AddsMultipleStars == true)
                 RequireCentralCompatibility();
             if (!profile.UsesSizeMultipliers)
                 throw new TitanWorldsGenerationException("Profile", "profile.generatorVersion",
@@ -205,6 +206,13 @@ namespace TitanWorlds.GameIntegration
                 OptionalPatchGroups.ResidualReason ?? "optional patch cleanup could not be verified.");
         }
 
+        private static void RequireDesignerBuild(bool designed)
+        {
+            if (designed && TitanWorldsPlugin.Identity?.ExactBuildMatched != true)
+                throw new TitanWorldsGenerationException("Compatibility", "designer",
+                    "System designs require a verified DSP build (29151 or 29659).");
+        }
+
         private static void RequireCentralCompatibility()
         {
             if (TitanWorldsPlugin.CentralPhysicsAvailable) return;
@@ -219,6 +227,7 @@ namespace TitanWorlds.GameIntegration
         internal static void RequireCompatibilityForWorld(P2Contract contract)
         {
             if (contract == null) return;
+            RequireDesignerBuild(contract.Edits != null);
             RequireNoResidualBlock();
             if (contract.NeedsCentralMultiStar)
                 RequireCentralCompatibility();
@@ -255,6 +264,7 @@ namespace TitanWorlds.GameIntegration
                     "the expanded descriptor has no selected profile to build from.");
             }
             var contract = PrepareNewSurfaceContract(SelectedProfile, master, settings?.UsesAstrophysicalRules == true);
+            contract.Edits = settings?.CopyEdits();
             SelectedProfile = contract.Profile;
             contract.Input = input;
             contract.UsesCombatLayout = !input.IsPeaceMode;

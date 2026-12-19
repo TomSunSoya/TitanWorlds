@@ -154,7 +154,7 @@ namespace TitanWorlds.Models
         internal float DefaultDysonRadius => (float)Math.Min(MaximumDysonAu, Math.Max(MinimumDysonAu, NominalDysonRadius));
 
         internal CentralMultiStarContract(MasterDesign design, int seed, CentralStarMember[] members,
-            bool adaptOrbits = false, string hostLabel = null, bool externalHost = false)
+            bool adaptOrbits = false, string hostLabel = null, bool externalHost = false, bool designedPrimary = false)
         {
             P2Contract.Require(design?.IsCentral == true && members != null && members.Length == design.Stars.Length,
                 "central.members", "Provide one frozen stellar record per central member.");
@@ -171,7 +171,7 @@ namespace TitanWorlds.Models
             for (int i = 0; i < members.Length; i++)
             {
                 CentralStarMember member = members[i];
-                if (UsesGalacticGeometry) ValidateNativeMember(design.Stars[i], member, i, externalHost);
+                if (UsesGalacticGeometry) ValidateNativeMember(design.Stars[i], member, i, externalHost || designedPrimary, _hostLabel);
                 else ValidateMember(design.Stars[i], member, i);
                 _masses[i] = member.Mass;
                 _radii[i] = member.OccupiedRadiusAu;
@@ -274,11 +274,14 @@ namespace TitanWorlds.Models
             return Math.Min(8, radius * 0.99 / SizeOrbitPlanner.UnitsPerAu);
         }
 
-        private void ValidateNativeMember(MasterStar spec, CentralStarMember member, int index, bool externalHost)
+        internal static void ValidateDesignedStar(MasterStar spec, CentralStarMember member, string label) =>
+            ValidateNativeMember(spec, member, 0, false, label, true);
+
+        private static void ValidateNativeMember(MasterStar spec, CentralStarMember member, int index, bool externalHost, string label, bool matchPrimary = false)
         {
-            string path = _hostLabel + " central.members[" + index + "]";
+            string path = label + " central.members[" + index + "]";
             bool compact = member.Type >= EStarType.WhiteDwarf;
-            bool typeMatches = index == 0
+            bool typeMatches = index == 0 && !matchPrimary
                 ? externalHost || member.Type == EStarType.MainSeqStar : member.Matches(spec);
             P2Contract.Require(member.Seed != int.MinValue && Enum.IsDefined(typeof(EStarType), member.Type) &&
                 Enum.IsDefined(typeof(ESpectrType), member.Spectr) && typeMatches &&
@@ -415,7 +418,7 @@ namespace TitanWorlds.Models
         }
 
         internal static CentralMultiStarContract FromJson(JsonValue doc, MasterDesign design, int seed,
-            bool adaptOrbits = false, string hostLabel = null, bool externalHost = false)
+            bool adaptOrbits = false, string hostLabel = null, bool externalHost = false, bool designedPrimary = false)
         {
             string frozen = doc.Get("version").AsString();
             bool wide = frozen == WideVersion;
@@ -432,7 +435,7 @@ namespace TitanWorlds.Models
             P2Contract.Require(items.Count == design.Stars.Length, "central.members", "The member count differs from the design.");
             var members = new CentralStarMember[items.Count];
             for (int i = 0; i < items.Count; i++) members[i] = CentralStarMember.FromJson(items[i], design.UsesGalaxyMultiplicity);
-            var result = new CentralMultiStarContract(design, seed, members, adaptOrbits, hostLabel, externalHost);
+            var result = new CentralMultiStarContract(design, seed, members, adaptOrbits, hostLabel, externalHost, designedPrimary);
             result.SetPlanetLimits(doc.Get("innermostOrbitAu").AsDouble(), doc.Get("innermostEdgeAu").AsDouble());
             P2Contract.Require(result.ToJson().ToJson() == doc.ToJson(), "central", "The frozen central quantities differ from the validated model.");
             return result;

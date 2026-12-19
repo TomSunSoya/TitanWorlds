@@ -49,6 +49,8 @@ namespace TitanWorlds.Configuration
         public const int OrderedSizeSchemaVersion = 12;
         public const int BirthSizeSchemaVersion = 13;
         public const int MaximumLength = 16 * 1024;
+        internal const int DesignerVersion = 14;
+        internal const int MaximumDesignLength = 512 * 1024;
 
         private static readonly HashSet<string> Fields = new HashSet<string>(StringComparer.Ordinal)
         {
@@ -62,6 +64,8 @@ namespace TitanWorlds.Configuration
         {
             "astrophysicalRules", "variedSurface"
         };
+
+        private static readonly HashSet<string> DesignerFields = new HashSet<string>(AstrophysicalFields, StringComparer.Ordinal) { "designer" };
 
         public static string Serialize(NewGameSettings settings)
         {
@@ -88,17 +92,22 @@ namespace TitanWorlds.Configuration
                 if (settings.Layout.PlanetaryLayout == null && settings.Master?.UsesVariedSurface == true && isMaster)
                     doc.Add("variedSurface", JsonValue.Bool(true));
             }
-            return doc.ToJson(true);
+            if (settings.Edits != null) doc.Add("designer", settings.Edits.ToJson());
+            string result = doc.ToJson(settings.Edits == null);
+            if (result.Length > (settings.Edits == null ? MaximumLength : MaximumDesignLength))
+                throw new UserProfileFormatException(UserProfileFormatError.TooLarge, "The configuration is too large to import.");
+            return result;
         }
 
         private static int PlanetarySchemaVersion(PlanetaryLayout layout) => layout.UsesBirthSize ? BirthSizeSchemaVersion :
             layout.OrderParentSizes ? OrderedSizeSchemaVersion : layout.RandomizeAllSizes ? RandomSizeSchemaVersion : NaturalLayoutSchemaVersion;
 
         private static bool IsNaturalSchemaVersion(double version) => version == NaturalLayoutSchemaVersion ||
-            version == RandomSizeSchemaVersion || version == OrderedSizeSchemaVersion || version == BirthSizeSchemaVersion;
+            version == DesignerVersion || version == RandomSizeSchemaVersion || version == OrderedSizeSchemaVersion || version == BirthSizeSchemaVersion;
 
         private static int ComputeSchemaVersion(NewGameSettings settings, bool isMaster)
         {
+            if (settings.Edits != null) return DesignerVersion;
             if (settings.Layout.PlanetaryLayout != null)
                 return PlanetarySchemaVersion(settings.Layout.PlanetaryLayout);
             if (settings.AstrophysicalRules.HasValue) return AstrophysicalSchemaVersion;
@@ -114,7 +123,8 @@ namespace TitanWorlds.Configuration
 
         public static NewGameSettings Parse(string json)
         {
-            if (json != null && json.Length > MaximumLength)
+            if (json != null && (json.Length > MaximumDesignLength ||
+                json.Length > MaximumLength && string.IsNullOrWhiteSpace(json)))
                 throw new UserProfileFormatException(UserProfileFormatError.TooLarge,
                     "The configuration is too large. Copy a JSON export from Titan Worlds.");
             if (!string.IsNullOrEmpty(json) && json[0] == '\uFEFF') json = json.Substring(1);
@@ -139,6 +149,8 @@ namespace TitanWorlds.Configuration
                 throw new UserProfileFormatException(UserProfileFormatError.WrongSchema,
                     "The JSON is not a Titan Worlds user configuration. Copy a JSON export from Titan Worlds.");
             int version = Read(doc, "schemaVersion", value => value.AsInt());
+            bool designer = version == DesignerVersion;
+            if (!designer && json.Length > MaximumLength) throw new UserProfileFormatException(UserProfileFormatError.TooLarge, "The configuration is too large.");
             bool natural = IsNaturalSchemaVersion(version);
             bool astrophysical = natural || version == AstrophysicalSchemaVersion;
             JsonValue design = astrophysical && doc.Has("master") ? doc.Get("master") : null;
@@ -153,7 +165,7 @@ namespace TitanWorlds.Configuration
             bool multipliers = galactic || central || version == MultiplierSchemaVersion || version == MultiplierMasterSchemaVersion;
             if (!astrophysical && !isMaster && version != SchemaVersion && version != MultiplierSchemaVersion)
                 throw UnsupportedVersion("schemaVersion");
-            RequireKnownFields(doc, astrophysical ? AstrophysicalFields : isMaster ? MasterFields : Fields, null);
+            RequireKnownFields(doc, designer ? DesignerFields : astrophysical ? AstrophysicalFields : isMaster ? MasterFields : Fields, null);
             if (astrophysical && doc.Has("variedSurface") && (!variedSurface || !galactic))
                 throw InvalidField("variedSurface");
 
@@ -180,8 +192,9 @@ namespace TitanWorlds.Configuration
                 Layout = Read(doc, "layout", ReadLayout)
             };
             if (natural != (settings.Layout.PlanetaryLayout != null) ||
-                natural && version != PlanetarySchemaVersion(settings.Layout.PlanetaryLayout))
+                natural && !designer && version != PlanetarySchemaVersion(settings.Layout.PlanetaryLayout))
                 throw UnsupportedVersion("layout.schemaVersion");
+            if (designer) settings.Edits = Read(doc, "designer", GalaxyEdits.Read);
             if (isMaster)
             {
                 settings.Master = Read(doc, "master", value => MasterDesignJson.FromJson(value, central, galactic, variedSurface));

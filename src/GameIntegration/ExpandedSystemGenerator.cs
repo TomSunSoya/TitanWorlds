@@ -85,7 +85,9 @@ namespace TitanWorlds.GameIntegration
 
             if (useSizeMultipliers)
             {
-                double stellarBoundary = central == null ? star.physicsRadius :
+                double singleBoundary = world.Edits?.For(star.id)?.HasPrimary == true
+                    ? Math.Max(star.physicsRadius, (double)star.acdiskRadius * 800) : star.physicsRadius;
+                double stellarBoundary = central == null ? singleBoundary :
                     central.PlanetaryBoundaryAu * SizeOrbitPlanner.UnitsPerAu;
                 double outerLimit = world.UsesNaturalLayout
                     ? PlanetaryOuterLimit(galaxy, star, world.UsesCombatLayout && !wide) : double.PositiveInfinity;

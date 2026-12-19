@@ -12,6 +12,10 @@
 
 修改发布逻辑时执行 `python -B -m unittest discover -s .github/scripts`。测试只用模拟服务，禁止用正式上传测试脚本。
 
+## 1.2.0 设计器开发分支
+
+仅新 Master 自然布局第 4 版的手工设计使用用户配置 v14 与 Master 内层契约 v10。未编辑的配置、存档及旧生成分支保持原格式。要复验 29151 和 29659 的 Validation `--designer`、`--galactic-central <DLL SHA-256>`、`--natural-layout`、`--ui-redesign` 和正常回归。见 [设计器开发记录](docs/architecture/system-designer.md)。离线恒星生成和受控轨道样例不能代替真实游戏开局、存档冷载与视觉验收。
+
 ## 精简验收流程（默认执行，适用于后续所有版本）
 
 **日常性能迭代以 20–40 分钟为预算，能提前结束就提前结束。** 同一问题的多次改码、重编译、换 DLL 和补测共用一次预算。下列专项清单和历史 NEXT.md 用于选取用例，不自动触发全量验收。

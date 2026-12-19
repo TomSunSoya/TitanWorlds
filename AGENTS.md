@@ -12,6 +12,10 @@ These apply to every official release of `TomSunSoya/TitanWorlds`. **Publish the
 
 When changing the release logic, run `python -B -m unittest discover -s .github/scripts`. The tests use only mock services; testing the script with an official upload is forbidden.
 
+## 1.2.0 system designer development
+
+Only manual designs in new Master natural layout 4 worlds use profile v14 and inner Master contract v10. Preserve the original formats for unedited profiles, saves and legacy generation paths. The 29151 and 29659 regression matrix covers Validation `--designer`, `--galactic-central <DLL SHA-256>`, `--natural-layout`, `--ui-redesign` and normal regressions. Apply the current stable-build policy below. See the [designer development notes](docs/architecture/system-designer.md). Offline star generation and controlled orbit fixtures cannot replace a real new game, cold save load and visual acceptance.
+
 ## Default verification for all future versions
 
 **Budget 20–40 minutes for routine performance iterations and finish early when possible.** All edits, rebuilds, DLL swaps and follow-up tests for the same issue share this budget. Use the specialized lists below and historical NEXT.md files to select cases. They do not automatically trigger full acceptance.
