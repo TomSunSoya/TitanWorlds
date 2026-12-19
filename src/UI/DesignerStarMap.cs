@@ -61,7 +61,7 @@ namespace TitanWorlds.UI
             Vector2 center = rectTransform.rect.center;
             float scale = Scale;
             var grid = new Color(0.2f, 0.57f, 0.75f, 0.22f);
-            for (int i = 1; i <= 4; i++) Ring(mesh, center, scale * i / 4, 0.8f, grid, 96);
+            for (int i = 1; i <= 4; i++) Ring(mesh, center, scale * i / 4, 1.35f, grid, 96);
             foreach (SystemPreview system in _map.Systems)
             {
                 var p = _map.Project(system, _view.Yaw, _view.Tilt);
@@ -70,9 +70,19 @@ namespace TitanWorlds.UI
                 float r = (float)(3.8 + p.Depth + Math.Min(2.1, Math.Sqrt(system.Luminosity) * 0.5));
                 Ring(mesh, v, r + 4, r + 4, new Color(color.r, color.g, color.b, 0.13f), 20);
                 Ring(mesh, v, r, r, color, 20);
-                if (system.StarId == 1) Ring(mesh, v, 8, 1.4f, DspTheme.Amber, 24);
-                if (_edits?.For(system.StarId) != null)
-                    Ring(mesh, v + new Vector2(7, 7), 3.8f, 3.8f, new Color(0.42f, 1, 0.62f), 4);
+            }
+            // Draw markers above the complete star field, including stars later in the host array.
+            foreach (var system in _map.Systems)
+            {
+                bool edited = _edits?.For(system.StarId) != null;
+                if (system.StarId != 1 && !edited) continue;
+                var p = _map.Project(system, _view.Yaw, _view.Tilt);
+                Vector2 v = center + new Vector2((float)p.X, (float)p.Y) * scale;
+                if (system.StarId == 1) Ring(mesh, v, 8, 1.7f, DspTheme.Amber, 24);
+                if (!edited) continue;
+                Vector2 badge = v + new Vector2(6, 6);
+                Ring(mesh, badge, 5.1f, 5.1f, new Color(0.02f, 0.09f, 0.1f), 4);
+                Ring(mesh, badge, 3.8f, 3.8f, new Color(0.42f, 1, 0.62f), 4);
             }
             foreach (var system in _map.Systems)
                 if (system.StarId == _selected)

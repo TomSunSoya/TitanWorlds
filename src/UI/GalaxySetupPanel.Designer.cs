@@ -115,7 +115,7 @@ namespace TitanWorlds.UI
             Paragraph(card, L("Drag to rotate · click again to cycle overlaps · gold ring = home · green diamond = edited",
                 "拖动旋转 · 重复点选切换重叠星点 · 金环为出生系 · 绿色菱形为已编辑"));
             Paragraph(card, SystemSpectrum(preview, system) + "  ·  " +
-                L($"{system.MemberCount} stars / {system.Bodies.Count} bodies", $"{system.MemberCount} 颗恒星 / {system.Bodies.Count} 个行星天体"), DspTheme.Cyan);
+                L(system.Bodies.Count == 1 ? "1 body" : $"{system.Bodies.Count} bodies", $"{system.Bodies.Count} 个行星天体"), DspTheme.Cyan);
             var members = preview.Galactic?.ForHost(system.StarId)?.Central?.Members;
             int active = Math.Min(system.MemberCount - 1, _designMember);
             double mass = members?[active].Mass ?? system.Mass;
