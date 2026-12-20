@@ -4,6 +4,9 @@
 
 ## 1.2.0 (in development)
 
+- Preserve orbital periods that Unity Mono used to round differently on reload. Verify the save pair and contract through the loader, then check the written bytes before committing. Roll back on failure and retain orphaned metadata after an interrupted autosave rotation.
+- Reserve room for the innermost planet and all of its moons when setting layer and swarm limits in newly edited systems. Existing worlds retain their original orbit rules.
+- Keep global rules and the selected profile available after map edits. Show the designed birth size when a planet tree controls it. Reject invalid rules before restoring a design and report the flyby protection required by a chosen starting star.
 - Rotate the Master preview map, pick a system and edit its stars with undo and reset controls.
 - Edit planet and moon sizes, add or remove bodies, reorder them, move moons, reroll sizes and lock groups. Compare orbits, themes and seeds after preview.
 - Per-system Master designs support 1–4 stars and primary and companion choices. Edited systems preserve host identity and use versioned profiles and save contracts. Tested selected scenarios on both verified DSP builds. Fixed repeated star counts and overlapping map markers.
