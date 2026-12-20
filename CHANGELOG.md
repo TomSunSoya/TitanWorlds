@@ -4,6 +4,7 @@
 
 ## 1.2.0 (in development)
 
+- Dense previews verify detached snapshots and prepare display data in the background after native generation finishes. Long system lists and tied rocky-body results render only nearby rows. Only the latest valid request can enable Start.
 - Preserve orbital periods that Unity Mono used to round differently on reload. Verify the save pair and contract through the loader, then check the written bytes before committing. Roll back on failure and retain orphaned metadata after an interrupted autosave rotation.
 - Reserve room for the innermost planet and all of its moons when setting layer and swarm limits in newly edited systems. Existing worlds retain their original orbit rules.
 - Keep global rules and the selected profile available after map edits. Show the designed birth size when a planet tree controls it. Reject invalid rules before restoring a design and report the flyby protection required by a chosen starting star.
