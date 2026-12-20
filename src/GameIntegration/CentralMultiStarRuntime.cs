@@ -304,7 +304,7 @@ namespace TitanWorlds.GameIntegration
             P2Contract world, bool restoring)
         {
             if (system == null) return;
-            system.Contract.SetPlanetLimits(planets);
+            system.Contract.SetPlanetLimits(planets, world.UsesDesignerDysonLimitsFor(system.Host.id));
             if (restoring)
             {
                 CentralMultiStarContract saved = system.Draw == null ? world.Central :

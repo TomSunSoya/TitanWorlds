@@ -16,10 +16,14 @@ using TitanWorlds.Validation;
 
 namespace TitanWorlds.ValidationTests
 {
-    internal static class DesignerTests
+    internal static partial class DesignerTests
     {
         internal static void Register(Action<string, Action> run)
         {
+            run("designer Dyson limits clear deferred moons, single giants and the native initial orbits",
+                P5DysonUiTests.WithReferences(DesignerDysonGeometry));
+            run("designer Dyson marker and combat fields are strict, unmarked worlds replay unchanged",
+                P5DysonUiTests.WithReferences(DesignerDysonPersistence));
             run("designer restores history only after visible rule errors are fixed",
                 P5DysonUiTests.WithReferences(HistoryRules));
             run("designer astronomical layouts with hive slots reload under both save envelopes",
@@ -527,7 +531,8 @@ namespace TitanWorlds.ValidationTests
         }
 
         // Native stellar generation, controlled orbital fixtures. No Player or terrain is simulated here.
-        private static P2Contract Generate(NewGameSettings s, P2Contract restored, bool combat = false)
+        private static P2Contract Generate(NewGameSettings s, P2Contract restored, bool combat = false,
+            bool legacyDyson = false, Action<GalaxyData, P2Contract> inspect = null)
         {
             var desc = Desc(s);
             GalaxyData galaxy = GalacticCentralContractTests.NativeHosts(desc);
@@ -536,6 +541,7 @@ namespace TitanWorlds.ValidationTests
             if (restored == null)
             {
                 world.AttachEdits(s.Freeze().CopyEdits());
+                if (legacyDyson) world.UsesDesignerDysonLimits = false;
                 world.Input = new GenerationInput { AlgorithmVersion = P2Contract.CustomGalaxyAlgorithm,
                     Seed = s.Seed, RequestedStarCount = s.StarCount, ResourceMultiplier = 1, IsPeaceMode = !combat,
                     Combat = combat ? new CombatSnapshot() : null };
@@ -552,7 +558,8 @@ namespace TitanWorlds.ValidationTests
                     var group = CentralMultiStarRuntime.Prepare(galaxy, host, desc, world, restored != null);
                     int i = host.index;
                     if (restored == null) world.Stars[i] = GalacticCentralContractTests.SettlePlanetFixture(
-                        world.LayoutFor(i), host, group?.Contract, ContractFactory.CreateForWorld(world, i, host.seed));
+                        world.LayoutFor(i), host, group?.Contract, ContractFactory.CreateForWorld(world, i, host.seed),
+                        world.UsesDesignerDysonLimitsFor(host.id));
                     StarContract row = world.Stars[i];
                     if (restored == null && world.UsesAstrophysicalRules)
                     {
@@ -572,6 +579,7 @@ namespace TitanWorlds.ValidationTests
                 CentralMultiStarRuntime.ValidateGalaxy(galaxy, world);
                 world.InputFingerprint = P2ContractJson.ComputeInputFingerprint(world);
                 world.ContractSha256 = P2ContractJson.ComputeContractSha256(world);
+                inspect?.Invoke(galaxy, world);
                 return world;
             }
             finally { CentralMultiStarRuntime.Unregister(galaxy); }

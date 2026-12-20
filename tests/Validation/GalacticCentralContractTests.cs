@@ -287,7 +287,7 @@ namespace TitanWorlds.ValidationTests
         }
 
         internal static StarContract SettlePlanetFixture(P2Profile layout, StarData host, CentralMultiStarContract group,
-            StarContract planned = null)
+            StarContract planned = null, bool designerDyson = false)
         {
             StarContract star = planned ?? ContractFactory.CreateStar(host.index, host.seed, layout);
             var inputs = new SizeOrbitBody[star.Bodies.Length];
@@ -299,8 +299,9 @@ namespace TitanWorlds.ValidationTests
                 inputs[body.Index] = new SizeOrbitBody(host.id * 100 + body.Index + 1, body.IsMoon ? body.ParentIndex : -1,
                     body.ActualRadius, initial);
             }
-            float[] resolved = SizeOrbitPlanner.Settle(host.id, group == null ? host.physicsRadius :
-                group.PlanetaryBoundaryAu * SizeOrbitPlanner.UnitsPerAu, inputs, restore: false);
+            double boundary = group != null ? group.PlanetaryBoundaryAu * SizeOrbitPlanner.UnitsPerAu :
+                designerDyson ? CentralDysonIntegration.SinglePlanetBoundary(host) : host.physicsRadius;
+            float[] resolved = SizeOrbitPlanner.Settle(host.id, boundary, inputs, restore: false);
             foreach (BodyContract body in star.Bodies)
             {
                 body.OrbitRadiusAu = resolved[body.Index];

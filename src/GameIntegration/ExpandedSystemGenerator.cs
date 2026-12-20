@@ -87,6 +87,8 @@ namespace TitanWorlds.GameIntegration
             {
                 double singleBoundary = world.Edits?.For(star.id)?.HasPrimary == true
                     ? Math.Max(star.physicsRadius, (double)star.acdiskRadius * 800) : star.physicsRadius;
+                bool designedSingle = central == null && world.UsesDesignerDysonLimitsFor(star.id);
+                if (designedSingle) singleBoundary = CentralDysonIntegration.SinglePlanetBoundary(star);
                 double stellarBoundary = central == null ? singleBoundary :
                     central.PlanetaryBoundaryAu * SizeOrbitPlanner.UnitsPerAu;
                 double outerLimit = world.UsesNaturalLayout
@@ -99,6 +101,8 @@ namespace TitanWorlds.GameIntegration
                 {
                     throw CentralMultiStarContract.WideRefusal(HostName(star), error.Reason, StarPath(star));
                 }
+                // Reject an impossible design in the preview, before Init needs a default layer.
+                if (designedSingle) CentralDysonIntegration.SingleOrbitLimits(star, contract);
             }
             if (wide)
             {

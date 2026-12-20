@@ -112,7 +112,8 @@ namespace TitanWorlds.Models
         internal const string GalacticVersion = "titanworlds-central-2";
         internal const string WideVersion = "titanworlds-central-4";
         private const double PlanetAvoidanceAu = 2200.0 / SizeOrbitPlanner.UnitsPerAu;
-        private const double RequiredDysonIntervalAu = 1000.0 / SizeOrbitPlanner.UnitsPerAu;
+        internal const double RequiredDysonInterval = 1000.0;
+        private const double RequiredDysonIntervalAu = RequiredDysonInterval / SizeOrbitPlanner.UnitsPerAu;
         private readonly MasterDesign _design;
         private readonly int _seed;
         private readonly bool _adaptOrbits;
@@ -329,7 +330,7 @@ namespace TitanWorlds.Models
 
         private static bool Positive(float value) => value > 0 && float.IsFinite(value);
 
-        internal void SetPlanetLimits(double orbitAu, double innerEdgeAu)
+        internal void SetPlanetLimits(double orbitAu, double innerEdgeAu, bool completeGroup = false)
         {
             P2Contract.Require(double.IsFinite(orbitAu) && double.IsFinite(innerEdgeAu) && orbitAu >= innerEdgeAu &&
                 orbitAu >= CriticalRadiusAu && innerEdgeAu > StellarEdgeAu,
@@ -338,8 +339,9 @@ namespace TitanWorlds.Models
                 "central.innermostOrbitAu", "The first planet starts inside the suns' rooms.");
             InnermostOrbitAu = orbitAu;
             InnermostEdgeAu = innerEdgeAu;
+            double clearEdge = completeGroup ? innerEdgeAu - SizeOrbitPlanner.SurfaceGap / SizeOrbitPlanner.UnitsPerAu : innerEdgeAu;
             MaximumDysonAu = Math.Min(_energyRadiusAu, Math.Min(NominalDysonRadius * 2.0,
-                Math.Min(innerEdgeAu, orbitAu - PlanetAvoidanceAu)));
+                Math.Min(clearEdge, orbitAu - PlanetAvoidanceAu)));
             P2Contract.Require(MaximumDysonAu - MinimumDysonAu >= RequiredDysonIntervalAu,
                 UsesGalacticGeometry ? _hostLabel + " central.dyson" : "central.dyson",
                 "No usable Dyson interval. Decrease the stellar separation or move the inside planet outward.");
@@ -354,28 +356,34 @@ namespace TitanWorlds.Models
             return positions;
         }
 
-        internal void SetPlanetLimits(StarContract birth)
+        internal void SetPlanetLimits(StarContract host, bool completeGroup = false)
         {
-            ReadPlanetLimits(birth, out double orbit, out double edge);
-            SetPlanetLimits(orbit, edge);
+            ReadPlanetLimits(host, completeGroup, out double orbit, out double edge);
+            SetPlanetLimits(orbit, edge, completeGroup);
         }
 
-        internal void ValidatePlanetLimits(StarContract birth)
+        internal void ValidatePlanetLimits(StarContract host, bool completeGroup = false)
         {
-            ReadPlanetLimits(birth, out double orbit, out double edge);
+            ReadPlanetLimits(host, completeGroup, out double orbit, out double edge);
             P2Contract.Require(orbit == InnermostOrbitAu && edge == InnermostEdgeAu,
                 "central.innermostOrbitAu", "The Dyson boundary does not match the first frozen planetary orbit.");
         }
 
-        private static void ReadPlanetLimits(StarContract birth, out double orbit, out double edge)
+        internal static void ReadPlanetLimits(StarContract host, bool completeGroup, out double orbit, out double edge)
         {
             orbit = 0;
             double extent = 0;
-            foreach (BodyContract body in birth.Bodies)
+            foreach (BodyContract body in host.Bodies)
             {
                 if (!body.IsMoon)
                 {
-                    if (orbit != 0) break;
+                    // PlanetTree emits the first primary's moons after the birth
+                    // moon to keep planet 103. Legacy contracts stopped early.
+                    if (orbit != 0)
+                    {
+                        if (completeGroup) continue;
+                        break;
+                    }
                     orbit = body.OrbitRadiusAu;
                     extent = body.ActualRadius / SizeOrbitPlanner.UnitsPerAu;
                 }
@@ -418,7 +426,8 @@ namespace TitanWorlds.Models
         }
 
         internal static CentralMultiStarContract FromJson(JsonValue doc, MasterDesign design, int seed,
-            bool adaptOrbits = false, string hostLabel = null, bool externalHost = false, bool designedPrimary = false)
+            bool adaptOrbits = false, string hostLabel = null, bool externalHost = false, bool designedPrimary = false,
+            bool completeGroup = false)
         {
             string frozen = doc.Get("version").AsString();
             bool wide = frozen == WideVersion;
@@ -436,7 +445,7 @@ namespace TitanWorlds.Models
             var members = new CentralStarMember[items.Count];
             for (int i = 0; i < items.Count; i++) members[i] = CentralStarMember.FromJson(items[i], design.UsesGalaxyMultiplicity);
             var result = new CentralMultiStarContract(design, seed, members, adaptOrbits, hostLabel, externalHost, designedPrimary);
-            result.SetPlanetLimits(doc.Get("innermostOrbitAu").AsDouble(), doc.Get("innermostEdgeAu").AsDouble());
+            result.SetPlanetLimits(doc.Get("innermostOrbitAu").AsDouble(), doc.Get("innermostEdgeAu").AsDouble(), completeGroup);
             P2Contract.Require(result.ToJson().ToJson() == doc.ToJson(), "central", "The frozen central quantities differ from the validated model.");
             return result;
         }

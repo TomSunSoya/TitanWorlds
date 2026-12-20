@@ -62,7 +62,7 @@ namespace TitanWorlds.Models
                 if (world.UsesAstrophysicalRules)
                     P2Contract.Require(row.Evolution == world.Stars[index].Evolution, row.Path + ".evolution",
                         "Frozen resource evolution must match A and all central companions.");
-                row.Central?.ValidatePlanetLimits(world.Stars[index]);
+                row.Central?.ValidatePlanetLimits(world.Stars[index], world.UsesDesignerDysonLimitsFor(row.HostId));
             }
         }
 
@@ -263,7 +263,8 @@ namespace TitanWorlds.Models
             }
             if (row.Count > 1)
                 row.Central = CentralMultiStarContract.FromJson(doc.Get("central"), row.CreateDesign(world),
-                    row.PhaseSeed, row.AutoFit(world), row.Path, externalHost: !row.IsBirth, designedPrimary: row.CustomPrimary);
+                    row.PhaseSeed, row.AutoFit(world), row.Path, externalHost: !row.IsBirth, designedPrimary: row.CustomPrimary,
+                    completeGroup: world.UsesDesignerDysonLimitsFor(id));
             row.CheckDraw(world.Input.Seed, world.Master.Stars.Length);
             P2Contract.Require(row.ToJson().ToJson() == doc.ToJson(), row.Path,
                 "The frozen seeds or fields differ from the recorded draw.");

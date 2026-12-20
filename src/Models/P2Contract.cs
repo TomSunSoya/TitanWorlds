@@ -32,6 +32,11 @@ namespace TitanWorlds.Models
         public const int NaturalMasterLayoutSchemaVersion = 9;
         internal const int DesignerSchemaVersion = 10;
         internal GalaxyEdits Edits;
+        // Unmarked designer saves retain their original planet and Dyson intervals.
+        internal bool UsesDesignerDysonLimits;
+        internal bool UsesDesignerDysonLimitsFor(int hostId) =>
+            UsesDesignerDysonLimits && Edits?.For(hostId) != null;
+
         /// <summary>
         /// Custom identity marker stored in GameDesc.galaxyAlgo. Vanilla only range-checks
         /// this field (20200101..20591231) and always writes 20200403 itself, so an
@@ -153,6 +158,7 @@ namespace TitanWorlds.Models
         internal void AttachEdits(GalaxyEdits edits)
         {
             Edits = edits;
+            UsesDesignerDysonLimits = edits != null;
             if (edits?.For(1)?.Planets is PlanetTree tree)
             {
                 int size = tree.Find(tree.BirthKey).Steps;
@@ -175,8 +181,14 @@ namespace TitanWorlds.Models
                 "star count is outside the validated 20..80 range.");
             P2Contract.Require(Stars != null && Stars.Length > 0 && Stars.Length <= Input.RequestedStarCount, "stars",
                 "the contract layout must cover 1..requested stars (vanilla may reduce the actual count).");
+            Require(!UsesDesignerDysonLimits || Edits != null, "dysonClearance",
+                "The designer Dyson rule requires a system design.");
             if (Edits != null)
             {
+                Require(UsesCombatLayout == !Input.IsPeaceMode, "hiveLayout",
+                    "The designer combat layout must match the saved game mode.");
+                Require(UsesUndampedVeinScreening == UsesAstrophysicalRules, "veinScreening",
+                    "An astrophysical designer world requires its original vein screening rule.");
                 foreach (int id in Edits.Hosts.Keys)
                     Require(id <= Stars.Length, "designer.host", "An edited host is missing from the actual galaxy.");
                 if (Edits.For(1)?.Planets is PlanetTree tree)
