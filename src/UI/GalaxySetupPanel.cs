@@ -47,7 +47,7 @@ namespace TitanWorlds.UI
         private readonly UIGalaxySelect _owner;
         private readonly SetupControls _controls;
         private readonly Func<NewGameSettings> _initialSettings;
-        private readonly Func<FrozenNewGameSettings, PreviewWork, GalaxySnapshot> _generate;
+        private readonly Func<PreviewRequest, PreviewWork, GalaxySnapshot> _generate;
         private readonly Func<FrozenNewGameSettings, GalaxySnapshot> _probe;
         private readonly Func<FrozenNewGameSettings, bool> _start;
         private readonly UserProfileStore _profiles;
@@ -98,13 +98,13 @@ namespace TitanWorlds.UI
         private int _inputCancelledFrame = -1;
 
         internal GalaxySetupPanel(UIGalaxySelect owner, Func<NewGameSettings> initialSettings,
-            Func<FrozenNewGameSettings, PreviewWork, GalaxySnapshot> generate, Func<FrozenNewGameSettings, bool> start,
-            Func<FrozenNewGameSettings, GalaxySnapshot> probe = null)
+            Func<PreviewRequest, PreviewWork, GalaxySnapshot> generate, Func<FrozenNewGameSettings, bool> start,
+            Func<FrozenNewGameSettings, GalaxySnapshot> probe)
         {
             _owner = owner;
             _initialSettings = initialSettings;
             _generate = generate;
-            _probe = probe ?? (settings => _generate(settings, null));
+            _probe = probe ?? throw new ArgumentNullException(nameof(probe));
             _start = start;
             _zh = Localization.CurrentLanguageLCID == 2052;
             _controls = new SetupControls(owner);
@@ -139,6 +139,7 @@ namespace TitanWorlds.UI
                 _rightHighlights = SetupControls.Column(right, "Pinned seed highlights", 0);
                 _rightBar = SetupControls.Column(right, "Preview navigation", 10);
                 _rightScroll = SetupControls.Scroll(right);
+                _rightScroll.onValueChanged.AddListener(_ => RefreshSystemRows());
                 _previewContentState = _rightScroll.content.gameObject.AddComponent<CanvasGroup>();
 
                 _profilePanes = BuildSplit("User profiles");
@@ -248,6 +249,7 @@ namespace TitanWorlds.UI
             }
 
             UpdateWindowSize();
+            RefreshSystemRows();
             ReflowHunter();
             if (_hunt.IsRunning)
             {
@@ -259,6 +261,7 @@ namespace TitanWorlds.UI
             if (_requestForNextFrame != null)
             {
                 PreviewRequest request = _requestForNextFrame;
+                if (request.Analysis?.Ready == false) return true;
                 _requestForNextFrame = null;
                 ComputePreview(request);
             }
@@ -267,7 +270,8 @@ namespace TitanWorlds.UI
                 _requestForNextFrame = request;
                 if (_previewScheduledAt.HasValue) _previewDequeuedAt = Stopwatch.GetTimestamp();
                 RenderStatus();
-                RebuildPreview();
+                // A previous-result banner is identical for Pending and Computing.
+                if (!_hasRenderedPreview) RebuildPreview();
             }
             return true;
         }
@@ -288,6 +292,7 @@ namespace TitanWorlds.UI
             Closed?.Invoke();
             CancelHunt();
             _pendingHuntJump = null;
+            _revealOnReturn = false;
             ClearSelection(_overlay);
             ClearConfirmation();
             _requestForNextFrame = null;
@@ -296,6 +301,7 @@ namespace TitanWorlds.UI
             _nav.ClearTarget();
             ClearChildren(_rightHighlights);
             ClearChildren(_rightBar);
+            _systemRows = null;
             ClearChildren(_rightScroll.content);
             _hasRenderedPreview = false;
             _designing = false;
@@ -310,6 +316,10 @@ namespace TitanWorlds.UI
             try { Close(); }
             finally
             {
+                // Close can return early if the native selector already hid its overlay.
+                _previews.Cancel();
+                _requestForNextFrame = null;
+                _systemRows = null;
                 LogPreviewTimings(null);
                 Destroy(_launcher);
                 Destroy(_overlay);
@@ -384,7 +394,11 @@ namespace TitanWorlds.UI
             _splitPanes.gameObject.SetActive(!shown);
             _profilePanes.gameObject.SetActive(shown);
             RenderTab();
-            if (!shown) RebuildPreview();
+            if (!shown)
+            {
+                RebuildPreview(resetScroll: _revealOnReturn);
+                _revealOnReturn = false;
+            }
             RenderStatus();
         }
 
@@ -417,8 +431,13 @@ namespace TitanWorlds.UI
 
         private static void RestoreScroll(ScrollRect scroll, float offset)
         {
-            Canvas.ForceUpdateCanvases();
             scroll.StopMovement();
+            if (offset <= 0)
+            {
+                scroll.content.anchoredPosition = Vector2.zero;
+                return;
+            }
+            Canvas.ForceUpdateCanvases();
             float max = Mathf.Max(0, scroll.content.rect.height - scroll.viewport.rect.height);
             scroll.content.anchoredPosition = new Vector2(0, Mathf.Clamp(offset, 0, max));
         }
@@ -536,6 +555,7 @@ namespace TitanWorlds.UI
         private void ResetPreviewRequest()
         {
             _pendingHuntJump = null;
+            _revealOnReturn = false;
             _nav.OnPresetOrSeedChanged();
             _requestForNextFrame = null;
             _previewFailure = null;
@@ -552,21 +572,57 @@ namespace TitanWorlds.UI
 
         private void ComputePreview(PreviewRequest request)
         {
-            long? scheduledAt = _previewScheduledAt;
-            _previewScheduledAt = null;
-            var work = scheduledAt.HasValue ? new PreviewWork() : null;
-            long startedAt = work == null ? 0 : Stopwatch.GetTimestamp();
+            if (!_previews.IsComputing(request)) return;
+            if (_previewScheduledAt.HasValue)
+            {
+                request.Timing = new PreviewWork { ScheduledAt = _previewScheduledAt.Value, StartedAt = Stopwatch.GetTimestamp() };
+                _previewScheduledAt = null;
+            }
+            PreviewWork work = request.Timing;
             long displayTicks = 0;
             bool succeeded = false;
+            bool refreshDesigner = false;
             try
             {
-                GalaxySnapshot snapshot = _generate(request.Settings, work);
-                long displayStarted = work == null ? 0 : Stopwatch.GetTimestamp();
-                GalaxyPreview result;
-                try { result = GalaxyPreview.FromSnapshot(snapshot); }
-                finally { if (work != null) displayTicks = Stopwatch.GetTimestamp() - displayStarted; }
-                succeeded = _previews.Complete(request, result);
-                if (succeeded && _designing) AcceptDesignerPreview(result);
+                if (request.Analysis != null)
+                {
+                    if (work != null)
+                    {
+                        work.SuspendedTicks = Stopwatch.GetTimestamp() - work.SuspendedAt;
+                        work.BackgroundVerificationTicks = request.Analysis.VerificationTicks;
+                        displayTicks = request.Analysis.DisplayTicks;
+                    }
+                    succeeded = _previews.CompleteAnalysis(request);
+                }
+                else
+                {
+                    GalaxySnapshot snapshot = _generate(request, work);
+                    if (!_previews.IsComputing(request))
+                    {
+                        request.Release();
+                        return;
+                    }
+                    if (request.Analysis != null)
+                    {
+                        if (work != null) work.SuspendedAt = Stopwatch.GetTimestamp();
+                        _requestForNextFrame = request;
+                        return;
+                    }
+                    long displayStarted = work == null ? 0 : Stopwatch.GetTimestamp();
+                    GalaxyPreview result;
+                    try { result = GalaxyPreview.FromSnapshot(snapshot); }
+                    finally { if (work != null) displayTicks = Stopwatch.GetTimestamp() - displayStarted; }
+                    succeeded = _previews.Complete(request, result);
+                }
+                if (succeeded && _designing)
+                {
+                    // ApplyDesign already rendered explicit choices. Inherited
+                    // controls and the copy-from-preview button need fresh data.
+                    refreshDesigner = _designSource == null || (_planetTab
+                        ? _draft.Edits?.For(_designHost)?.Planets == null
+                        : _draft.Edits?.Stellar(_designHost) == null);
+                    AcceptDesignerPreview(_previews.Result);
+                }
             }
             catch (Exception error)
             {
@@ -595,7 +651,7 @@ namespace TitanWorlds.UI
                     }
                 }
                 else RebuildPreview();
-                if (_designing && succeeded && !_showProfiles) RenderTab();
+                if (refreshDesigner && !_showProfiles) RenderTab();
                 _pendingHuntJump = null;
                 RenderStatus();
                 refreshed = true;
@@ -606,7 +662,7 @@ namespace TitanWorlds.UI
                 {
                     try
                     {
-                        RecordPreviewTimings(request, scheduledAt.Value, startedAt, work, displayTicks, controlsStarted,
+                        RecordPreviewTimings(request, work, displayTicks, controlsStarted,
                             succeeded && refreshed);
                     }
                     catch (Exception timingError)
@@ -619,15 +675,22 @@ namespace TitanWorlds.UI
             }
         }
 
-        private void RecordPreviewTimings(PreviewRequest request, long scheduledAt, long startedAt,
-            PreviewWork work, long displayTicks, long controlsStarted, bool succeeded)
+        private void RecordPreviewTimings(PreviewRequest request, PreviewWork work,
+            long displayTicks, long controlsStarted, bool succeeded)
         {
             long finishedAt = Stopwatch.GetTimestamp();
-            _timingsToLog = PreviewTimings.Measure(scheduledAt, _previewDequeuedAt, startedAt,
+            _timingsToLog = PreviewTimings.MeasurePhases(work.ScheduledAt, _previewDequeuedAt, work.StartedAt,
                 work.TopologyTicks, work.ValidationTicks, displayTicks, finishedAt - controlsStarted,
-                finishedAt, Stopwatch.Frequency);
+                finishedAt, Stopwatch.Frequency, work.SuspendedTicks);
             _previewFrame = Time.frameCount;
             _timingContext = FormattableString.Invariant($"frame={_previewFrame} status={(succeeded ? "success" : "failed")} seed={request.Settings.Seed} stars={request.Settings.StarCount} actualStars={_previews.Result?.StarCount ?? 0} expanded={request.Settings.Expanded} tab={(_showProfiles ? "Profiles" : _nav.SubView.ToString())}");
+            if (work.SuspendedTicks != 0)
+            {
+                double scale = 1000.0 / Stopwatch.Frequency;
+                double generate = (work.SuspendedAt - work.StartedAt) * scale;
+                double apply = (finishedAt - work.SuspendedAt - work.SuspendedTicks) * scale;
+                _timingContext += FormattableString.Invariant($" generationMainMs={generate:F3} applyMainMs={apply:F3} backgroundVerifyMs={work.BackgroundVerificationTicks * scale:F3} suspendedMs={work.SuspendedTicks * scale:F3}");
+            }
         }
 
         private void LogPreviewTimings(double? frameMilliseconds)

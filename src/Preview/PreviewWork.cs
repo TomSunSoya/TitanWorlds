@@ -6,6 +6,7 @@ namespace TitanWorlds.Preview
     internal sealed class PreviewWork
     {
         private long? _topologyStarted;
+        internal long ScheduledAt, StartedAt, SuspendedAt, SuspendedTicks, BackgroundVerificationTicks;
         internal long TopologyTicks { get; private set; }
         internal long ValidationTicks { get; set; }
 

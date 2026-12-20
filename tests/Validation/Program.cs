@@ -38,6 +38,11 @@ namespace TitanWorlds.ValidationTests
             bool galacticCentral = args.Length > 0 && args[0] == "--galactic-central";
             bool darkFog = args.Length > 0 && args[0] == "--dark-fog";
             bool masterSurface = args.Length > 0 && args[0] == "--master-varied-surface";
+            if (args.Length == 1 && args[0] == "--preview-performance")
+            {
+                RegisterPreviewPerformance();
+                return Report();
+            }
             if (args.Length == 1 && args[0] == "--designer")
             {
                 DesignerTests.Register(Run);
@@ -300,6 +305,7 @@ namespace TitanWorlds.ValidationTests
             UiRedesignTests.Register(Run);
             SunMappingTests.Register(Run);
             SunProviderRunTests.Register(Run);
+            RegisterPreviewPerformance();
             P4NavigationTests.Register(Run);
             P4RuntimeTests.Register(Run);
             GameMainTeardownTests.Register(Run);

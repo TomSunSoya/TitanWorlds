@@ -81,16 +81,16 @@ namespace TitanWorlds.ValidationTests
             Throws<TitanWorldsGenerationException>(reload.ValidateStructure);
         }
 
-        private static void PopulateNaturalContract(P2Contract world)
+        private static void PopulateNaturalContract(P2Contract world, int hostCount = 20)
         {
             world.Input = new GenerationInput
             {
-                Seed = 12, RequestedStarCount = 20, IsPeaceMode = true,
+                Seed = 12, RequestedStarCount = hostCount, IsPeaceMode = true,
                 AlgorithmVersion = P2Contract.CustomGalaxyAlgorithm, EffectiveThemeIds = new[] { 1, 2, 11 }
             };
             world.EffectiveThemeIds = world.Input.EffectiveThemeIds;
             world.BirthStarId = 1;
-            world.Stars = Enumerable.Range(0, 20).Select(index =>
+            world.Stars = Enumerable.Range(0, hostCount).Select(index =>
                 ContractFactory.CreateStar(index, 8101 + index, world.LayoutFor(index), world.Input.Seed)).ToArray();
             foreach (StarContract system in world.Stars)
             foreach (BodyContract body in system.Bodies)

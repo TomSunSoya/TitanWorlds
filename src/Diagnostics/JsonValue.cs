@@ -28,6 +28,7 @@ namespace TitanWorlds.Diagnostics
         public static JsonValue Number(double value) { return new JsonValue { Type = Kind.Number, NumberValue = value }; }
         public static JsonValue String(string value) { return new JsonValue { Type = Kind.String, StringValue = value ?? "" }; }
         public static JsonValue Array(List<JsonValue> items) { return new JsonValue { Type = Kind.Array, Items = items ?? new List<JsonValue>() }; }
+        internal static JsonValue Object(int capacity) => Object(new List<KeyValuePair<string, JsonValue>>(capacity));
         public static JsonValue Object(List<KeyValuePair<string, JsonValue>> members)
         {
             return new JsonValue { Type = Kind.Object, Members = members ?? new List<KeyValuePair<string, JsonValue>>() };
@@ -312,6 +313,7 @@ namespace TitanWorlds.Diagnostics
         // persisted numbers need a spelling verified against this runtime's parser.
         internal string ToStorageJson(bool indented = false) => Encode(indented, Numbers.Storage);
         internal string ToVerifiedCanonicalJson() => Encode(false, Numbers.VerifiedCanonical);
+        internal void AppendVerifiedCanonical(StringBuilder target) => Write(target, false, 0, Numbers.VerifiedCanonical);
 
         // Encode the last member first, at its normal nesting depth. The header
         // is only available after an independent I/O operation completes.

@@ -48,15 +48,19 @@ namespace TitanWorlds.GameIntegration
 
         internal sealed class Selection
         {
-            internal Selection(FrozenNewGameSettings settings, PreviewWork work = null, bool fastProbe = false)
+            internal Selection(FrozenNewGameSettings settings, PreviewWork work = null, bool fastProbe = false,
+                bool allowDeferredAnalysis = false)
             {
                 Settings = settings;
                 Work = work;
                 FastProbe = fastProbe;
+                AllowDeferredAnalysis = allowDeferredAnalysis;
             }
             internal readonly FrozenNewGameSettings Settings;
             internal readonly PreviewWork Work;
             internal readonly bool FastProbe;
+            internal readonly bool AllowDeferredAnalysis;
+            internal P2Contract DeferredContract;
             internal GalaxySnapshot Preview;
         }
 
@@ -100,7 +104,7 @@ namespace TitanWorlds.GameIntegration
                 var setup = new Setup();
                 setup.Panel = new GalaxySetupPanel(__instance,
                     () => InitialSettings(ReadDescriptor(__instance)),
-                    (settings, work) => Preview(__instance, setup, settings, work),
+                    (request, work) => Preview(__instance, setup, request, work),
                     settings => Start(__instance, setup, settings),
                     settings => Probe(__instance, settings));
                 setup.PanelStart = () => setup.Panel.TryGetStart(out FrozenNewGameSettings start) ? start : null;
@@ -230,15 +234,15 @@ namespace TitanWorlds.GameIntegration
             return settings;
         }
 
-        private static GalaxySnapshot Preview(UIGalaxySelect owner, Setup setup, FrozenNewGameSettings settings,
+        private static GalaxySnapshot Preview(UIGalaxySelect owner, Setup setup, PreviewRequest request,
             PreviewWork work) =>
-            GeneratePreview(ReadDescriptor(owner), settings, setup, work, UniverseGen.CreateGalaxy);
+            GeneratePreview(ReadDescriptor(owner), request.Settings, setup, work, UniverseGen.CreateGalaxy, request);
 
         internal static GalaxySnapshot Probe(UIGalaxySelect owner, FrozenNewGameSettings settings) =>
             GeneratePreview(ReadDescriptor(owner), settings, null, null, UniverseGen.CreateGalaxy);
 
         internal static GalaxySnapshot GeneratePreview(GameDesc original, FrozenNewGameSettings settings,
-            Setup authorize, PreviewWork work, Func<GameDesc, GalaxyData> createGalaxy)
+            Setup authorize, PreviewWork work, Func<GameDesc, GalaxyData> createGalaxy, PreviewRequest request = null)
         {
             authorize?.ForgetPreview();
             GameDesc frozen = NewGameDescriptor.Freeze(original, settings, UniverseGen.algoVersion);
@@ -246,7 +250,8 @@ namespace TitanWorlds.GameIntegration
             var working = new GameDesc();
             frozen.CopyTo(working);
             working.galaxySeed = frozen.galaxySeed;
-            var selection = new Selection(settings, work, fastProbe: authorize == null);
+            var selection = new Selection(settings, work, fastProbe: authorize == null,
+                allowDeferredAnalysis: authorize != null && request != null);
             Selections.Add(working, selection);
             int scope = GenerationContext.Push(GenerationContext.Preview);
             try
@@ -254,19 +259,29 @@ namespace TitanWorlds.GameIntegration
                 GalaxyData galaxy = createGalaxy(working);
                 galaxy.Free();
                 if (selection.Preview == null) throw new InvalidOperationException("The preview could not be validated.");
-                if (authorize != null)
-                {
-                    authorize.Previewed = settings;
-                    authorize.PreviewDescriptor = frozen;
-                    authorize.PreviewSource = original;
-                }
-                return selection.Preview;
             }
             finally
             {
                 GenerationContext.Pop(scope);
                 Selections.Remove(working);
             }
+
+            if (authorize != null)
+            {
+                // Track environmental changes during verification, but do not
+                // grant the goal-picker handoff until the UI accepts this request.
+                authorize.PreviewDescriptor = frozen;
+                authorize.PreviewSource = original;
+                if (selection.DeferredContract == null) authorize.Previewed = settings;
+                else request.BeginAnalysis(selection.Preview, selection.DeferredContract, () =>
+                {
+                    if (!ReferenceEquals(authorize.PreviewDescriptor, frozen) ||
+                        !NewGameDescriptor.SameCombatSetup(frozen, original))
+                        throw new InvalidOperationException("The native settings changed while previewing.");
+                    authorize.Previewed = settings;
+                });
+            }
+            return selection.Preview;
         }
 
         /// <summary>Records the start for Nebula clients and lets the native start through; any failure forgets the record.</summary>

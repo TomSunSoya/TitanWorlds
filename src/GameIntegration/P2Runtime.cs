@@ -10,6 +10,7 @@ using TitanWorlds.Generation;
 using TitanWorlds.Models;
 using TitanWorlds.Persistence;
 using TitanWorlds.Plugin;
+using TitanWorlds.Preview;
 using TitanWorlds.Validation;
 
 namespace TitanWorlds.GameIntegration
@@ -516,7 +517,8 @@ namespace TitanWorlds.GameIntegration
         }
 
         /// <summary>Finalize the new contract or verify the restored one.</summary>
-        internal static P2Contract FinishGeneration(GalaxyData galaxy, bool fastProbe)
+        internal static P2Contract FinishGeneration(GalaxyData galaxy, bool fastProbe,
+            GalaxySetupHooks.Selection panel = null)
         {
             if (!IsExpanded) return null;
             if (Mode == ModeExpandedLoad)
@@ -538,6 +540,12 @@ namespace TitanWorlds.GameIntegration
             CentralMultiStarRuntime.ValidateGalaxy(galaxy, BuildingContract);
             ExpandedSystemGenerator.ValidateCombatNeighbors(galaxy, BuildingContract);
             if (fastProbe) return BuildingContract;
+            if (panel?.AllowDeferredAnalysis == true && Mode == ModeExpandedPreview &&
+                BuildingContract.UsesNaturalLayout && BuildingContract.TotalBodies >= PreviewAnalysis.MinimumBodies)
+            {
+                panel.DeferredContract = BuildingContract;
+                return BuildingContract;
+            }
             BuildingContract.InputFingerprint = P2ContractJson.ComputeInputFingerprint(BuildingContract);
             BuildingContract.ContractSha256 = P2ContractJson.ComputeNewWorldHash(BuildingContract);
             if ((BuildingContract.HasCentralMultiStar || BuildingContract.HasGalacticMultiplicity ||

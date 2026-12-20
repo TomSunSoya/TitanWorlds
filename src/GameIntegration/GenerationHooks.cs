@@ -360,12 +360,13 @@ namespace TitanWorlds.GameIntegration
             long validationStart = work == null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
             try
             {
-                contract = P2Runtime.FinishGeneration(__result, fastProbe);
+                contract = P2Runtime.FinishGeneration(__result, fastProbe, __state.PanelPreview);
                 __state.Contract = contract;
                 group = MasterGalaxyAdapter.CreateGroup(__result, contract);
                 if (group != null) MasterGalaxyAdapter.Initialize(__result, group);
                 snapshot = VanillaSnapshotAdapter.CaptureResult(__result, __state.Input);
-                if (!fastProbe) GalaxyValidator.Validate(snapshot, contract);
+                if (!fastProbe && __state.PanelPreview?.DeferredContract == null)
+                    GalaxyValidator.Validate(snapshot, contract);
                 snapshot.Master = contract?.Master;
                 snapshot.Central = contract?.BirthCentral;
                 snapshot.Galactic = contract?.Galactic;
@@ -385,7 +386,8 @@ namespace TitanWorlds.GameIntegration
             }
             if (__state.PanelPreview != null)
             {
-                if (!fastProbe && (snapshot.Central != null || snapshot.Galactic != null || contract?.UsesNaturalLayout == true))
+                if (!fastProbe && __state.PanelPreview.DeferredContract == null &&
+                    (snapshot.Central != null || snapshot.Galactic != null || contract?.UsesNaturalLayout == true))
                     __state.PanelPreview.Settings.CentralPreviewFingerprint = contract.InputFingerprint;
                 __state.PanelPreview.Preview = snapshot;
                 __state.Completed = true;

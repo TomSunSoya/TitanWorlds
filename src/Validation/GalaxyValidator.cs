@@ -29,7 +29,17 @@ namespace TitanWorlds.Validation
         public static void Validate(GalaxySnapshot galaxy, P2Contract contract)
         {
             ValidateCore(galaxy);
-            if (contract != null) ValidateExpanded(galaxy, contract);
+            if (contract == null) return;
+            contract.ValidateStructure();
+            ValidateExpanded(galaxy, contract);
+        }
+
+        // Only for a detached snapshot from P2Runtime.FinishGeneration, which
+        // has already validated this exact contract before releasing the galaxy.
+        internal static void ValidatePreparedPreview(GalaxySnapshot galaxy, P2Contract contract)
+        {
+            ValidateCore(galaxy);
+            ValidateExpanded(galaxy, contract);
         }
 
         private static void ValidateCore(GalaxySnapshot galaxy)
@@ -117,92 +127,92 @@ namespace TitanWorlds.Validation
                     string pp = sp + ".planets[" + j + "]";
                     Require(p != null, pp, "null planet slot.");
                     long expectedId = (long)star.Id * 100L + j + 1L;
-                    Require(p.Id > 0 && p.Id < MaximumAstroIdExclusive, pp + ".id",
+                    Require(p.Id > 0 && p.Id < MaximumAstroIdExclusive, pp, ".id",
                         "planet astro address exceeds a vanilla CPU/GPU buffer.");
-                    Require(expectedId < MaximumAstroIdExclusive && p.Id == expectedId, pp + ".id",
+                    Require(expectedId < MaximumAstroIdExclusive && p.Id == expectedId, pp, ".id",
                         "planet id must encode the host star and the contiguous array index.");
-                    Require(p.Index == j, pp + ".index", "planet index must match its host array index.");
-                    Require(planetIds.Add(p.Id), pp + ".id", "duplicate planet id.");
-                    Require(p.HostStarId == star.Id, pp + ".hostStarId", "planet host differs from its containing star.");
-                    Require(p.HostStarBackReferenceValid, pp + ".hostStar", "planet.star does not point at the containing star.");
-                    Require(p.GalaxyBackReferenceValid, pp + ".galaxy", "planet.galaxy does not point at the generated galaxy.");
-                    Require(p.Number > 0 && p.OrbitIndex > 0 && p.OrbitAround >= 0, pp + ".orbit",
+                    Require(p.Index == j, pp, ".index", "planet index must match its host array index.");
+                    Require(planetIds.Add(p.Id), pp, ".id", "duplicate planet id.");
+                    Require(p.HostStarId == star.Id, pp, ".hostStarId", "planet host differs from its containing star.");
+                    Require(p.HostStarBackReferenceValid, pp, ".hostStar", "planet.star does not point at the containing star.");
+                    Require(p.GalaxyBackReferenceValid, pp, ".galaxy", "planet.galaxy does not point at the generated galaxy.");
+                    Require(p.Number > 0 && p.OrbitIndex > 0 && p.OrbitAround >= 0, pp, ".orbit",
                         "planet number/orbit index/orbit-around values are not usable.");
 
                     if (p.OrbitAround == 0)
                     {
-                        Require(p.ParentPlanetId == 0, pp + ".parentPlanetId", "a primary planet must not have a moon parent.");
-                        Require(p.ParentPlanetReferenceNull, pp + ".orbitAroundPlanet",
+                        Require(p.ParentPlanetId == 0, pp, ".parentPlanetId", "a primary planet must not have a moon parent.");
+                        Require(p.ParentPlanetReferenceNull, pp, ".orbitAroundPlanet",
                             "a primary planet has a live moon-parent reference.");
-                        Require(mainNumbers.Add(p.Number), pp + ".number", "duplicate primary planet number.");
+                        Require(mainNumbers.Add(p.Number), pp, ".number", "duplicate primary planet number.");
                     }
                     else
                     {
                         int parentIndex = p.ParentPlanetId - star.Id * 100 - 1;
-                        Require(parentIndex >= 0 && parentIndex < j, pp + ".parentPlanetId",
+                        Require(parentIndex >= 0 && parentIndex < j, pp, ".parentPlanetId",
                             "moon parent must exist earlier in the same star's planet array.");
                         PlanetSnapshot parent = star.Planets[parentIndex];
-                        Require(parent.OrbitAround == 0, pp + ".orbitAround",
+                        Require(parent.OrbitAround == 0, pp, ".orbitAround",
                             "moon parent must itself be a primary planet.");
-                        Require(parent.Number == p.OrbitAround, pp + ".orbitAround",
+                        Require(parent.Number == p.OrbitAround, pp, ".orbitAround",
                             "moon orbitAround must equal the parent planet number.");
-                        Require(parent.Id < p.Id, pp + ".parentPlanetId", "moon parent must precede the moon.");
-                        Require(childNumbers.Add((p.ParentPlanetId, p.Number)), pp + ".number",
+                        Require(parent.Id < p.Id, pp, ".parentPlanetId", "moon parent must precede the moon.");
+                        Require(childNumbers.Add((p.ParentPlanetId, p.Number)), pp, ".number",
                             "duplicate moon number for the same parent planet.");
-                        Require(!p.ParentPlanetReferenceNull, pp + ".orbitAroundPlanet",
+                        Require(!p.ParentPlanetReferenceNull, pp, ".orbitAroundPlanet",
                             "a moon has no live parent-planet reference.");
-                        Require(p.ParentPlanetBackReferenceValid, pp + ".orbitAroundPlanet",
+                        Require(p.ParentPlanetBackReferenceValid, pp, ".orbitAroundPlanet",
                             "moon parent is not the earlier primary-planet instance in its host star array.");
                     }
 
-                    Require(p.ThemeResolvable, pp + ".theme", "planet theme is not present in the theme database.");
-                    Require(p.Theme > 0, pp + ".theme", "planet theme id is not positive.");
+                    Require(p.ThemeResolvable, pp, ".theme", "planet theme is not present in the theme database.");
+                    Require(p.Theme > 0, pp, ".theme", "planet theme id is not positive.");
                     if (requestedThemes != null)
                     {
-                        Require(requestedThemes.Contains(p.Theme), pp + ".theme",
+                        Require(requestedThemes.Contains(p.Theme), pp, ".theme",
                             "planet theme is outside the saved generation theme set.");
                     }
                     else
                     {
-                        Require(effectiveThemes.Contains(p.Theme), pp + ".theme",
+                        Require(effectiveThemes.Contains(p.Theme), pp, ".theme",
                             "planet theme is outside the current LDB theme order used by the vanilla fallback.");
                     }
-                    Require(!string.IsNullOrEmpty(p.Type), pp + ".type", "planet classification is missing.");
-                    Positive(p.Radius, pp + ".radius");
-                    Positive(p.Scale, pp + ".scale");
-                    Positive(p.RealRadius, pp + ".realRadius");
-                    Require(p.Precision > 0 && p.Segment > 0, pp + ".precision/segment",
+                    Require(!string.IsNullOrEmpty(p.Type), pp, ".type", "planet classification is missing.");
+                    Positive(p.Radius, pp, ".radius");
+                    Positive(p.Scale, pp, ".scale");
+                    Positive(p.RealRadius, pp, ".realRadius");
+                    Require(p.Precision > 0 && p.Segment > 0, pp, ".precision/segment",
                         "planet raw/grid dimensions must be positive.");
-                    Positive(p.OrbitRadius, pp + ".orbitRadius");
-                    Positive(p.OrbitalPeriod, pp + ".orbitalPeriod");
-                    Finite(p.RotationPeriod, pp + ".rotationPeriod");
-                    Require(p.RotationPeriod != 0, pp + ".rotationPeriod",
+                    Positive(p.OrbitRadius, pp, ".orbitRadius");
+                    Positive(p.OrbitalPeriod, pp, ".orbitalPeriod");
+                    Finite(p.RotationPeriod, pp, ".rotationPeriod");
+                    Require(p.RotationPeriod != 0, pp, ".rotationPeriod",
                         "rotation period cannot be zero; negative retrograde periods are valid.");
-                    Finite(p.OrbitInclination, pp + ".orbitInclination");
-                    Finite(p.OrbitLongitude, pp + ".orbitLongitude");
-                    Finite(p.OrbitPhase, pp + ".orbitPhase");
-                    Finite(p.Obliquity, pp + ".obliquity");
-                    Finite(p.RotationPhase, pp + ".rotationPhase");
-                    Positive(p.SunDistance, pp + ".sunDistance");
-                    Finite(p.ModX, pp + ".modX");
-                    Finite(p.ModY, pp + ".modY");
-                    Finite(p.WindStrength, pp + ".windStrength");
-                    Finite(p.Luminosity, pp + ".luminosity");
-                    Finite(p.WaterHeight, pp + ".waterHeight");
-                    Finite(p.GasTotalHeat, pp + ".gasTotalHeat");
+                    Finite(p.OrbitInclination, pp, ".orbitInclination");
+                    Finite(p.OrbitLongitude, pp, ".orbitLongitude");
+                    Finite(p.OrbitPhase, pp, ".orbitPhase");
+                    Finite(p.Obliquity, pp, ".obliquity");
+                    Finite(p.RotationPhase, pp, ".rotationPhase");
+                    Positive(p.SunDistance, pp, ".sunDistance");
+                    Finite(p.ModX, pp, ".modX");
+                    Finite(p.ModY, pp, ".modY");
+                    Finite(p.WindStrength, pp, ".windStrength");
+                    Finite(p.Luminosity, pp, ".luminosity");
+                    Finite(p.WaterHeight, pp, ".waterHeight");
+                    Finite(p.GasTotalHeat, pp, ".gasTotalHeat");
                     ValidateGas(p, pp);
 
-                    Require(p.AstroPresent, pp + ".astro", "the planet has no record in the galaxy astro buffer.");
+                    Require(p.AstroPresent, pp, ".astro", "the planet has no record in the galaxy astro buffer.");
                     Require(p.AstroRecordId > 0 && p.AstroRecordId < MaximumAstroIdExclusive,
-                        pp + ".astro.id", "planet astro record exceeds a vanilla CPU/GPU buffer.");
-                    Require(p.AstroRecordId == p.Id, pp + ".astro.id",
+                        pp, ".astro.id", "planet astro record exceeds a vanilla CPU/GPU buffer.");
+                    Require(p.AstroRecordId == p.Id, pp, ".astro.id",
                         "the planet astro record id does not match the planet id.");
-                    Require(p.AstroType == "Planet", pp + ".astro.type", "the planet astro record is not a planet.");
-                    Require(p.AstroParentId == star.Id * 100, pp + ".astro.parentId",
+                    Require(p.AstroType == "Planet", pp, ".astro.type", "the planet astro record is not a planet.");
+                    Require(p.AstroParentId == star.Id * 100, pp, ".astro.parentId",
                         "the planet astro parent must be its host star astro record.");
-                    Positive(p.AstroRadius, pp + ".astro.radius");
+                    Positive(p.AstroRadius, pp, ".astro.radius");
                     Require(Math.Abs(p.AstroRadius - p.RealRadius) <= 1e-5 * Math.Max(1.0, Math.Abs(p.RealRadius)),
-                        pp + ".astro.radius", "the planet astro radius differs from the planet real radius.");
+                        pp, ".astro.radius", "the planet astro radius differs from the planet real radius.");
 
                     if (p.Id == galaxy.BirthPlanetId)
                     {
@@ -229,7 +239,6 @@ namespace TitanWorlds.Validation
         /// </summary>
         private static void ValidateExpanded(GalaxySnapshot galaxy, P2Contract contract)
         {
-            contract.ValidateStructure();
             bool useSizeMultipliers = contract.UsesSizeMultipliers;
             bool usesBirthSize = P2Profile.IsBirthSizeGenerator(contract.GeneratorVersion);
             Require(galaxy.StarCount == contract.Stars.Length, "p2.starCount",
@@ -251,78 +260,78 @@ namespace TitanWorlds.Validation
                     BodyContract body = sc.Bodies[j];
                     string pp = sp + ".bodies[" + j + "]";
                     total++;
-                    Require(p.InfoSeed == body.InfoSeed && p.Seed == body.GenSeed, pp + ".seeds",
+                    Require(p.InfoSeed == body.InfoSeed && p.Seed == body.GenSeed, pp, ".seeds",
                         "regenerated body seeds differ from the contract.");
-                    Require(p.Index == body.Index && p.Id == star.Id * 100 + j + 1, pp + ".id",
+                    Require(p.Index == body.Index && p.Id == star.Id * 100 + j + 1, pp, ".id",
                         "regenerated body identity differs from the contract.");
-                    Require(p.OrbitIndex == body.OrbitIndex, pp + ".orbitIndex",
+                    Require(p.OrbitIndex == body.OrbitIndex, pp, ".orbitIndex",
                         "regenerated main/moon orbit index differs from the contract.");
                     if (body.IsMoon)
                     {
-                        Require(p.OrbitAround == body.ParentOrdinal && p.Number == body.MoonSlot, pp + ".parent",
+                        Require(p.OrbitAround == body.ParentOrdinal && p.Number == body.MoonSlot, pp, ".parent",
                             "regenerated moon parent/slot differs from the contract.");
-                        Require(p.ParentPlanetId == star.Id * 100 + body.ParentIndex + 1, pp + ".parentPlanetId",
+                        Require(p.ParentPlanetId == star.Id * 100 + body.ParentIndex + 1, pp, ".parentPlanetId",
                             "regenerated moon parent identity differs from the contract.");
                     }
                     else
                     {
-                        Require(p.OrbitAround == 0 && p.Number == body.PrimaryOrdinal, pp + ".number",
+                        Require(p.OrbitAround == 0 && p.Number == body.PrimaryOrdinal, pp, ".number",
                             "regenerated primary ordinal differs from the contract.");
                     }
                     if (useSizeMultipliers)
                     {
-                        Require(p.Theme == body.ThemeId, pp + ".theme", "the regenerated theme differs from the frozen theme.");
+                        Require(p.Theme == body.ThemeId, pp, ".theme", "the regenerated theme differs from the frozen theme.");
                         if (contract.UsesAstrophysicalRules)
-                            Require(p.WindStrength == body.Surface.WindStrength, pp + ".windStrength",
+                            Require(p.WindStrength == body.Surface.WindStrength, pp, ".windStrength",
                                 "the regenerated wind strength differs from the frozen surface contract.");
-                        Require(SizeChoices.Classify(p.Type, p.GasItems) == body.SizeCategory, pp + ".sizeCategory",
+                        Require(SizeChoices.Classify(p.Type, p.GasItems) == body.SizeCategory, pp, ".sizeCategory",
                             "the regenerated size category differs from the frozen category.");
-                        Require(p.RealRadius == body.ActualRadius, pp + ".realRadius",
+                        Require(p.RealRadius == body.ActualRadius, pp, ".realRadius",
                             "the regenerated effective radius differs from the frozen radius.");
                         Require(p.OrbitRadius == body.OrbitRadiusAu && p.OrbitalPeriod == body.OrbitalPeriodSeconds,
-                            pp + ".orbit", "the regenerated orbit differs from the frozen radius or period.");
+                            pp, ".orbit", "the regenerated orbit differs from the frozen radius or period.");
                     }
                     if (body.Gas)
                     {
-                        Require(p.Type == "Gas", pp + ".type", "a contracted gas giant is not a gas planet.");
-                        Require(Math.Abs(p.Radius - 80.0) < 1e-4, pp + ".radius",
+                        Require(p.Type == "Gas", pp, ".type", "a contracted gas giant is not a gas planet.");
+                        Require(Math.Abs(p.Radius - 80.0) < 1e-4, pp, ".radius",
                             "gas-giant base radius differs from the audited 80.");
-                        Require(Math.Abs(p.Scale - body.GasScale) < 1e-6, pp + ".scale",
+                        Require(Math.Abs(p.Scale - body.GasScale) < 1e-6, pp, ".scale",
                             "gas-giant effective scale differs from the contract.");
-                        Require(p.Precision == 64 && p.Segment == 2, pp + ".precision/segment",
+                        Require(p.Precision == 64 && p.Segment == 2, pp, ".precision/segment",
                             "gas-giant sampling differs from the audited combination.");
                     }
                     else
                     {
-                        Require(p.Type != "Gas", pp + ".type", "a contracted terrestrial body is a gas planet.");
+                        Require(p.Type != "Gas", pp, ".type", "a contracted terrestrial body is a gas planet.");
                         Require(Math.Abs(p.RealRadius - body.Radius) <= 1e-3 * Math.Max(1.0, body.Radius),
-                            pp + ".realRadius", "terrestrial effective radius differs from the contract.");
+                            pp, ".realRadius", "terrestrial effective radius differs from the contract.");
                         int samplingRadius = contract.UsesGenOneTerrain ? body.Radius : 200;
                         Require(Math.Abs(p.Radius - samplingRadius) < 1e-4 &&
                             Math.Abs(p.Scale - body.Radius / (double)samplingRadius) < 1e-6,
-                            pp + ".radius/scale", "the terrestrial radius/scale differs from the contracted base grid.");
-                        Require(p.Precision == samplingRadius && p.Segment == 5, pp + ".precision/segment",
+                            pp, ".radius/scale", "the terrestrial radius/scale differs from the contracted base grid.");
+                        Require(p.Precision == samplingRadius && p.Segment == 5, pp, ".precision/segment",
                             "the terrestrial precision and segment differ from the contracted sampling.");
                     }
                     if (defersInnerMoons && body.IsMoon && body.ParentOrdinal == 1)
                     {
                         // The varied layout emits these moons after the giant's
                         // birth-moon block so the first slot-one moon is the birth.
-                        Require(p.SunDistance == star.Planets[body.ParentIndex].SunDistance, pp + ".sunDistance",
+                        Require(p.SunDistance == star.Planets[body.ParentIndex].SunDistance, pp, ".sunDistance",
                             "the deferred inner moon must keep its parent's heliocentric distance.");
                     }
                     else
                     {
-                        Require(p.SunDistance >= previousSunDistance - 1e-6, pp + ".sunDistance",
+                        Require(p.SunDistance >= previousSunDistance - 1e-6, pp, ".sunDistance",
                             "planet order breaks the StarData.systemRadius last-body assumption.");
                         previousSunDistance = p.SunDistance;
                     }
                     if (body.Birth)
                     {
-                        Require(p.Id == contract.BirthPlanetId, pp + ".birth",
+                        Require(p.Id == contract.BirthPlanetId, pp, ".birth",
                             "the regenerated birth planet id differs from the contract.");
                         double birthRadius = usesBirthSize ? body.ActualRadius : SizeChoices.RockyBaselineRadius;
-                        Require(Math.Abs(p.RealRadius - birthRadius) < 1e-4, pp + ".birth.radius",
+                        Require(Math.Abs(p.RealRadius - birthRadius) < 1e-4, pp, ".birth.radius",
                             "the birth world's effective radius differs from the contracted birth size.");
                     }
                 }
@@ -427,6 +436,13 @@ namespace TitanWorlds.Validation
             return set;
         }
 
+        // A dense preview checks over 100,000 body fields. Construct a full
+        // diagnostic path only on failure, including for finite/positive checks.
+        private static void Require(bool condition, string path, string field, string reason)
+        {
+            if (!condition) throw new TitanWorldsGenerationException("Validation", path + field, reason);
+        }
+
         private static void Require(bool condition, string path, string reason)
         {
             if (!condition)
@@ -435,15 +451,15 @@ namespace TitanWorlds.Validation
             }
         }
 
-        private static void Positive(double value, string path)
+        private static void Positive(double value, string path, string field = null)
         {
-            Finite(value, path);
-            Require(value > 0, path, "value must be positive.");
+            Finite(value, path, field);
+            Require(value > 0, path, field, "value must be positive.");
         }
 
-        private static void Finite(double value, string path)
+        private static void Finite(double value, string path, string field = null)
         {
-            Require(!double.IsNaN(value) && !double.IsInfinity(value), path, "value must be finite.");
+            Require(!double.IsNaN(value) && !double.IsInfinity(value), path, field, "value must be finite.");
         }
     }
 }
