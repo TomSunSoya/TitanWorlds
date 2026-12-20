@@ -268,14 +268,19 @@ namespace TitanWorlds.GameIntegration
             UIGoalSetting goal = owner.GoalSetting;
             try
             {
-                owner.ApplySetting();
-                if (!goal.active)
-                    throw new InvalidOperationException("The game could not open the goal selection screen.");
-
-                var handoff = new GoalDescriptorHandoff<GameDesc>(goal.gameDesc, descriptor);
                 Selections.Add(descriptor, new Selection(settings));
-                GoalHandoffs.Add(goal, handoff);
-                goal.gameDesc = descriptor;
+                // Nebula's lobby opens no goal screen: ApplySetting starts the game at once, from the selector's descriptor.
+                NativeDescriptor.SetValue(owner, descriptor);
+                owner.ApplySetting();
+                if (goal.active)
+                {
+                    GoalHandoffs.Add(goal, new GoalDescriptorHandoff<GameDesc>(goal.gameDesc, descriptor));
+                    goal.gameDesc = descriptor;
+                }
+                else if (!ReferenceEquals(DSPGame.GameDesc, descriptor))
+                {
+                    throw new InvalidOperationException("The game could not open the goal selection screen.");
+                }
             }
             catch
             {
@@ -283,7 +288,11 @@ namespace TitanWorlds.GameIntegration
                 if (goal.active) goal._Close();
                 throw;
             }
-            finally { setup.Starting = false; }
+            finally
+            {
+                NativeDescriptor.SetValue(owner, current);
+                setup.Starting = false;
+            }
             setup.ForgetPreview();
             return true;
         }
