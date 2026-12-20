@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
@@ -87,21 +88,26 @@ namespace TitanWorlds.Models
             contractHash = Sha256("{" + ContractHeader(world).CanonicalMembers() + "," + shared + "}");
         }
 
-        // Both canonical documents end in the same stars and generation fields.
-        // Encode and check this large suffix once, retaining only one star's JSON
-        // tree at a time. The normal save and new-game writers remain independent.
+        // The input and contract headers differ, but both end in exactly the
+        // same stars and generation fields. Keep UTF-8 blocks for the two hashes
+        // instead of materializing the entire galaxy as another UTF-16 string.
         internal static void ComputePreviewDigests(P2Contract world, CancellationToken cancellation)
         {
+            cancellation.ThrowIfCancellationRequested();
+            var blocks = new ArraySegment<byte>[world.Stars.Length + 1];
             try
             {
-                cancellation.ThrowIfCancellationRequested();
-                var text = new StringBuilder(",\"stars\":[");
+                var verified = new JsonValue.VerifiedNumbers();
+                var text = new StringBuilder(",\"stars\":[", 20 * 1024);
                 for (int i = 0; i < world.Stars.Length; i++)
                 {
                     cancellation.ThrowIfCancellationRequested();
                     if (i != 0) text.Append(',');
-                    StarJson(world.Stars[i], world).AppendVerifiedCanonical(text);
+                    StarJson(world.Stars[i], world).AppendVerifiedCanonical(text, verified);
+                    blocks[i] = EncodeBlock(text);
+                    text.Clear();
                 }
+                cancellation.ThrowIfCancellationRequested();
                 text.Append(']');
                 var fields = JsonValue.Object(null);
                 AddGenerationFields(fields, world);
@@ -111,11 +117,9 @@ namespace TitanWorlds.Models
                     text.Append(',').Append(rest, 1, rest.Length - 2);
                 }
                 text.Append('}');
-                cancellation.ThrowIfCancellationRequested();
-                byte[] suffix = SnapshotJson.Utf8NoBom.GetBytes(text.ToString());
-                string input = HashWithSuffix(InputHeader(world), suffix);
-                cancellation.ThrowIfCancellationRequested();
-                string digest = HashWithSuffix(ContractHeader(world, input), suffix);
+                blocks[blocks.Length - 1] = EncodeBlock(text);
+                string input = HashWithSuffix(InputHeader(world), blocks, cancellation);
+                string digest = HashWithSuffix(ContractHeader(world, input), blocks, cancellation);
                 cancellation.ThrowIfCancellationRequested();
                 world.InputFingerprint = input;
                 world.ContractSha256 = digest;
@@ -125,16 +129,47 @@ namespace TitanWorlds.Models
                 throw new TitanWorldsGenerationException("Persistence", "contract.numbers",
                     "A generated quantity cannot be saved and restored exactly.", error);
             }
+            finally
+            {
+                foreach (var block in blocks)
+                    if (block.Array != null) ArrayPool<byte>.Shared.Return(block.Array, clearArray: true);
+            }
         }
 
-        private static string HashWithSuffix(JsonValue header, byte[] suffix)
+        private static ArraySegment<byte> EncodeBlock(StringBuilder text)
         {
-            // Drop only the final closing brace of this non-empty header.
+            char[] chars = ArrayPool<char>.Shared.Rent(text.Length);
+            try
+            {
+                text.CopyTo(0, chars, 0, text.Length);
+                var utf8 = SnapshotJson.Utf8NoBom;
+                byte[] bytes = ArrayPool<byte>.Shared.Rent(utf8.GetByteCount(chars, 0, text.Length));
+                try
+                {
+                    int written = utf8.GetBytes(chars, 0, text.Length, bytes, 0);
+                    return new ArraySegment<byte>(bytes, 0, written);
+                }
+                catch
+                {
+                    ArrayPool<byte>.Shared.Return(bytes, clearArray: true);
+                    throw;
+                }
+            }
+            finally { ArrayPool<char>.Shared.Return(chars, clearArray: true); }
+        }
+
+        private static string HashWithSuffix(JsonValue header, ArraySegment<byte>[] blocks, CancellationToken cancellation)
+        {
+            // Omit just the closing brace. The first block supplies the comma.
             byte[] prefix = SnapshotJson.Utf8NoBom.GetBytes(header.ToVerifiedCanonicalJson());
             using (var sha = SHA256.Create())
             {
                 sha.TransformBlock(prefix, 0, prefix.Length - 1, null, 0);
-                sha.TransformBlock(suffix, 0, suffix.Length, null, 0);
+                foreach (var block in blocks)
+                {
+                    cancellation.ThrowIfCancellationRequested();
+                    sha.TransformBlock(block.Array, block.Offset, block.Count, null, 0);
+                }
                 sha.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
                 return SnapshotJson.ToHex(sha.Hash);
             }

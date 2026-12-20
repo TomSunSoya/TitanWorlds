@@ -313,7 +313,24 @@ namespace TitanWorlds.Diagnostics
         // persisted numbers need a spelling verified against this runtime's parser.
         internal string ToStorageJson(bool indented = false) => Encode(indented, Numbers.Storage);
         internal string ToVerifiedCanonicalJson() => Encode(false, Numbers.VerifiedCanonical);
-        internal void AppendVerifiedCanonical(StringBuilder target) => Write(target, false, 0, Numbers.VerifiedCanonical);
+        // Owned by a single preview. Only a successful exact round trip can add
+        // a spelling. Never reuse this cache in the storage or legacy hash writers.
+        internal sealed class VerifiedNumbers
+        {
+            private const int Limit = 256;
+            private readonly Dictionary<double, string> _text = new Dictionary<double, string>(Limit);
+
+            internal string Format(double value)
+            {
+                if (_text.TryGetValue(value, out string formatted)) return formatted;
+                formatted = FormatNumber(value, Numbers.VerifiedCanonical);
+                if (_text.Count < Limit) _text.Add(value, formatted);
+                return formatted;
+            }
+        }
+
+        internal void AppendVerifiedCanonical(StringBuilder target, VerifiedNumbers verified) =>
+            Write(target, false, 0, Numbers.VerifiedCanonical, verified);
 
         // Encode the last member first, at its normal nesting depth. The header
         // is only available after an independent I/O operation completes.
@@ -371,35 +388,38 @@ namespace TitanWorlds.Diagnostics
             return sb.ToString();
         }
 
-        private void Write(StringBuilder sb, bool indented, int depth, Numbers numbers)
+        private void Write(StringBuilder sb, bool indented, int depth, Numbers numbers, VerifiedNumbers verified = null)
         {
             switch (Type)
             {
                 case Kind.Null: sb.Append("null"); return;
                 case Kind.Bool: sb.Append(BoolValue ? "true" : "false"); return;
                 case Kind.String: WriteString(sb, StringValue); return;
-                case Kind.Number: sb.Append(FormatNumber(NumberValue, numbers)); return;
+                case Kind.Number:
+                    sb.Append(verified != null && numbers == Numbers.VerifiedCanonical
+                        ? verified.Format(NumberValue) : FormatNumber(NumberValue, numbers));
+                    return;
                 case Kind.Array:
                     sb.Append('[');
                     for (int i = 0; i < Items.Count; i++)
                     {
                         if (i > 0) sb.Append(',');
                         NewLine(sb, indented, depth + 1);
-                        Items[i].Write(sb, indented, depth + 1, numbers);
+                        Items[i].Write(sb, indented, depth + 1, numbers, verified);
                     }
                     if (Items.Count > 0) NewLine(sb, indented, depth);
                     sb.Append(']');
                     return;
                 default:
                     sb.Append('{');
-                    WriteMembers(sb, indented, depth, numbers);
+                    WriteMembers(sb, indented, depth, numbers, verified);
                     if (Members.Count > 0) NewLine(sb, indented, depth);
                     sb.Append('}');
                     return;
             }
         }
 
-        private void WriteMembers(StringBuilder sb, bool indented, int depth, Numbers numbers)
+        private void WriteMembers(StringBuilder sb, bool indented, int depth, Numbers numbers, VerifiedNumbers verified = null)
         {
             for (int i = 0; i < Members.Count; i++)
             {
@@ -408,7 +428,7 @@ namespace TitanWorlds.Diagnostics
                 WriteString(sb, Members[i].Key);
                 sb.Append(':');
                 if (indented) sb.Append(' ');
-                Members[i].Value.Write(sb, indented, depth + 1, numbers);
+                Members[i].Value.Write(sb, indented, depth + 1, numbers, verified);
             }
         }
 

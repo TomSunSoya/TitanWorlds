@@ -192,8 +192,8 @@ namespace TitanWorlds.GameIntegration
                 double reachAu = ExpandedSystemGenerator.EnvelopeAu(
                     row.Central?.StellarEdgeAu ?? host.physicsRadius / SizeOrbitPlanner.UnitsPerAu, world.Stars[i].Bodies);
                 occupied[i] = reachAu;
-                if (row.Count > 1)
-                    P2Contract.Require(ExpandedSystemGenerator.FitsEnvelope(reachAu), row.Path, FormattableString.Invariant(
+                if (row.Count > 1 && !ExpandedSystemGenerator.FitsEnvelope(reachAu))
+                    P2Contract.Require(false, row.Path, FormattableString.Invariant(
                         $"The stellar and planetary envelope needs {reachAu + gapAu:F3} AU; native local flight supports {CombatHiveOrbitPlanner.NativeLocalReachAu:F3} AU. Reduce the orbital separation or planet sizes."));
             }
             for (int i = 0; i < occupied.Length; i++)
@@ -203,8 +203,9 @@ namespace TitanWorlds.GameIntegration
                     double available = (galaxy.stars[i].uPosition - galaxy.stars[j].uPosition).magnitude /
                         SizeOrbitPlanner.UnitsPerAu;
                     double needed = occupied[i] + occupied[j] + gapAu;
-                    P2Contract.Require(available > needed, world.Galactic.Systems[i].Path, FormattableString.Invariant(
-                        $"Host {i + 1} and host {j + 1} need {needed:F3} AU including their planets; only {available:F3} AU is available. Reduce the system envelope by at least {needed - available:F3} AU."));
+                    if (!(available > needed))
+                        P2Contract.Require(false, world.Galactic.Systems[i].Path, FormattableString.Invariant(
+                            $"Host {i + 1} and host {j + 1} need {needed:F3} AU including their planets; only {available:F3} AU is available. Reduce the system envelope by at least {needed - available:F3} AU."));
                 }
         }
 

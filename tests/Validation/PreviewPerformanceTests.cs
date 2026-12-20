@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
+using TitanWorlds.Diagnostics;
 using TitanWorlds.GameIntegration;
 using TitanWorlds.Generation;
 using TitanWorlds.Models;
@@ -26,6 +27,9 @@ namespace TitanWorlds.ValidationTests
             Run("preview lists preserve all system and tied-body targets at every scroll extent",
                 P5DysonUiTests.WithReferences(PreviewRows));
             Run("preview timing excludes background waits from synchronous work", PreviewWaitTiming);
+            Run("disposable panel scope keeps grid checks and cannot suppress gameplay registration",
+                P5DysonUiTests.WithReferences(PreviewSurfaceLifetime));
+            Run("verified number cache preserves canonical text on hits and after saturation", PreviewNumberCache);
             Run("edited and combat preview digests keep their generation fields",
                 P5DysonUiTests.WithReferences(DesignerTests.PreviewDigests));
         }
@@ -52,7 +56,7 @@ namespace TitanWorlds.ValidationTests
             foreach (bool astro in new[] { false, true })
             {
                 var world = DenseWorld(80, astro);
-                world.GameVersion = "preview \"版本\"\n\\";
+                world.GameVersion = "preview \U0001F680 \"版本\"\n\\";
                 world.Stars[14].Bodies[12].OrbitalPeriodSeconds = BitConverter.Int64BitsToDouble(0x40D4EDC0D746A353);
                 void Original()
                 {
@@ -80,9 +84,21 @@ namespace TitanWorlds.ValidationTests
                 var stop = new CancellationToken(true);
                 Throws<OperationCanceledException>(() => P2ContractJson.ComputePreviewDigests(world, stop));
                 Assert(world.InputFingerprint == fingerprint && world.ContractSha256 == digest, "cancelled writer changed world");
-                world.Stars[0].Bodies[0].OrbitalPeriodSeconds = double.PositiveInfinity;
+                var last = world.Stars.Last().Bodies.Last();
+                double period = last.OrbitalPeriodSeconds;
+                last.OrbitalPeriodSeconds = double.PositiveInfinity;
                 Throws<TitanWorldsGenerationException>(() => P2ContractJson.ComputePreviewDigests(world, CancellationToken.None));
                 Assert(world.InputFingerprint == fingerprint && world.ContractSha256 == digest, "partial digest");
+                last.OrbitalPeriodSeconds = period;
+                Shared();
+
+                // Codec-only stress for the trailing block. Real profile names
+                // remain ASCII and are checked separately on import.
+                world.NaturalBirthProfile.Name = "测试 \U0001F680 \"A\"";
+                Original();
+                fingerprint = world.InputFingerprint;
+                digest = world.ContractSha256;
+                Shared();
             }
         }
 
@@ -232,6 +248,68 @@ namespace TitanWorlds.ValidationTests
                         "scrolling dropped a target");
                 }
             }
+        }
+
+        private static void PreviewNumberCache()
+        {
+            var numbers = new JsonValue.VerifiedNumbers();
+            foreach (double value in new[] { 0.0, -0.0, 1.5, BitConverter.Int64BitsToDouble(0x40D4EDC0D746A353L) })
+            {
+                string expected = JsonValue.Number(value).ToVerifiedCanonicalJson();
+                Assert(numbers.Format(value) == expected && numbers.Format(value) == expected, "cache hit changed spelling");
+            }
+            for (int i = 0; i < 400; i++)
+                Assert(numbers.Format(i / 11.0) == JsonValue.Number(i / 11.0).ToVerifiedCanonicalJson(),
+                    "cache capacity changed spelling");
+            Throws<FormatException>(() => numbers.Format(double.NaN));
+            Throws<FormatException>(() => numbers.Format(double.NegativeInfinity));
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void PreviewSurfaceLifetime()
+        {
+            var mode = P2Runtime.Mode;
+            var source = new GameDesc { galaxySeed = 1, isPeaceMode = true, savedThemeIds = new[] { 1, 2 } };
+            try
+            {
+                P2Runtime.Mode = P2Runtime.ModeExpandedPreview;
+                var settings = NewGameSettings.CreateNaturalGeneration();
+                settings.Expanded = true;
+                var request = new PreviewRequests().BeginImmediate(settings.Freeze());
+                foreach (bool panel in new[] { false, true })
+                {
+                    GalaxySetupHooks.GeneratePreview(source, request.Settings, new GalaxySetupHooks.Setup(), null, scratch =>
+                    {
+                        var selected = GalaxySetupHooks.PanelPreviewFor(scratch, GenerationContext.Current);
+                        Assert(ExpandedSystemGenerator.CanSkipRegistration(scratch, StellarEvolution.None) == panel &&
+                            !ExpandedSystemGenerator.CanSkipRegistration(source, StellarEvolution.None), "descriptor-specific panel scope");
+                        foreach (var flag in new[] { StellarEvolution.Remnant, StellarEvolution.WhiteDwarfCompanion,
+                            StellarEvolution.GiantCompanion, StellarEvolution.Exposed | StellarEvolution.WhiteDwarfCompanion })
+                            Assert(!ExpandedSystemGenerator.CanSkipRegistration(scratch, flag),
+                                "terrain probe must retain registration for " + flag);
+                        P2Runtime.Mode = P2Runtime.ModeExpandedNew;
+                        Assert(!ExpandedSystemGenerator.CanSkipRegistration(scratch, StellarEvolution.None), "new game must register");
+                        P2Runtime.Mode = P2Runtime.ModeExpandedLoad;
+                        Assert(!ExpandedSystemGenerator.CanSkipRegistration(scratch, StellarEvolution.None), "load must register");
+                        P2Runtime.Mode = P2Runtime.ModeExpandedPreview;
+                        selected.Preview = new GalaxySnapshot();
+                        return new GalaxyData { stars = Array.Empty<StarData>() };
+                    }, panel ? request : null);
+                }
+
+                var planet = (PlanetData)RuntimeHelpers.GetUninitializedObject(typeof(PlanetData));
+                planet.type = EPlanetType.Desert;
+                planet.radius = 200;
+                planet.scale = 1.1f;
+                Throws<TitanWorldsGenerationException>(() =>
+                    RockyBuildGridPatches.Register(planet, allowMoon: true, validateOnly: true));
+                planet.scale = 1.5f;
+                RockyBuildGridPatches.Register(planet, allowMoon: true, validateOnly: true);
+                Assert(!RockyBuildGridPatches.UsesRefinedGrid(planet), "temporary planet still registered");
+                RockyBuildGridPatches.Register(planet, allowMoon: true);
+                Assert(RockyBuildGridPatches.UsesRefinedGrid(planet), "runtime grid not registered");
+            }
+            finally { P2Runtime.Mode = mode; }
         }
 
         private static void PreviewWaitTiming()
