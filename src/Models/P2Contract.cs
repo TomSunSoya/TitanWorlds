@@ -106,6 +106,10 @@ namespace TitanWorlds.Models
             }
         }
 
+        // A manually chosen birth primary uses the guide flyby patch even if
+        // the entire galaxy contains only single-star systems.
+        internal bool RequiresCentralPhysics => NeedsCentralMultiStar || Edits?.RequiresBirthFlyby == true;
+
         internal static bool DesignNeedsCentralMultiStar(MasterDesign design)
         {
             if (design == null) return false;

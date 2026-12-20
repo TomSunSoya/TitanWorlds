@@ -119,6 +119,8 @@ namespace TitanWorlds.Models
 
         internal HostEdit Stellar(int id) => For(id) is HostEdit edit && edit.Members.Length > 0 ? edit : null;
 
+        internal bool RequiresBirthFlyby => For(1)?.HasPrimary == true;
+
         internal bool HasMultiple
         {
             get

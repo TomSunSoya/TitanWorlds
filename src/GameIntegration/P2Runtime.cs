@@ -179,7 +179,7 @@ namespace TitanWorlds.GameIntegration
                 RequireNoResidualBlock();
             RequireDesignerBuild(_selectedSettings?.HasEdits == true);
             if (P2Contract.DesignNeedsCentralMultiStar(_selectedMaster) || _selectedSettings?.RequiresDesignedPhysics == true)
-                RequireCentralCompatibility();
+                RequireCentralCompatibility(_selectedSettings?.RequiresBirthFlyby == true);
             if (!profile.UsesSizeMultipliers)
                 throw new TitanWorldsGenerationException("Profile", "profile.generatorVersion",
                     "For a new game, choose an effective-radius multiplier profile. " +
@@ -213,15 +213,17 @@ namespace TitanWorlds.GameIntegration
                     "System designs require a verified DSP build (29151 or 29659).");
         }
 
-        private static void RequireCentralCompatibility()
+        private static void RequireCentralCompatibility(bool birthFlyby)
         {
             if (TitanWorldsPlugin.CentralPhysicsAvailable) return;
             string reason = TitanWorldsPlugin.CentralUnavailableReason;
             if (string.IsNullOrEmpty(reason))
                 reason = "the central multi-star physical dependency group matched no audited profile.";
+            string blocked = birthFlyby
+                ? "The chosen starting star is blocked because its guide flyby protection could not be verified for this DSP build ("
+                : "Central multi-star worlds are blocked because their physical behaviour could not be verified for this DSP build (";
             throw new TitanWorldsGenerationException("Compatibility", "master.central",
-                "Central multi-star worlds are blocked because their physical behaviour could not be verified for this DSP build (" +
-                reason + "). Existing single-star and virtual-anchor worlds remain available.");
+                blocked + reason + "). Ordinary single-star and virtual-anchor worlds remain available.");
         }
 
         internal static void RequireCompatibilityForWorld(P2Contract contract)
@@ -229,8 +231,8 @@ namespace TitanWorlds.GameIntegration
             if (contract == null) return;
             RequireDesignerBuild(contract.Edits != null);
             RequireNoResidualBlock();
-            if (contract.NeedsCentralMultiStar || contract.Edits?.For(1)?.HasPrimary == true)
-                RequireCentralCompatibility();
+            if (contract.RequiresCentralPhysics)
+                RequireCentralCompatibility(contract.Edits?.RequiresBirthFlyby == true);
         }
 
         internal static void BeginGeneration(GameDesc desc, GenerationInput input, string context)

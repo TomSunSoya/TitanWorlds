@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using TitanWorlds.Models;
 using TitanWorlds.Preview;
+using TitanWorlds.Validation;
 using UnityEngine;
 
 namespace TitanWorlds.UI
@@ -59,9 +60,34 @@ namespace TitanWorlds.UI
             _redo.Clear();
         }
 
+        // The rules page owns unfinished text and template constraints. Keep it
+        // reachable until both are valid. A failed generation preview can still be
+        // repaired in the designer when the underlying settings are valid.
+        internal static string DesignRulesError(NewGameSettings draft, GalaxyEdits edits, string inputError)
+        {
+            if (inputError != null) return inputError;
+            try
+            {
+                var candidate = draft.Clone();
+                candidate.Edits = edits;
+                candidate.Validate();
+                return null;
+            }
+            catch (TitanWorldsGenerationException error) { return error.Reason; }
+        }
+
+        private bool CheckDesignRules(GalaxyEdits edits)
+        {
+            string error = DesignRulesError(_draft, edits, ActiveInputError());
+            if (error == null) return true;
+            SetNotice(L("Correct the rules first. ", "请先修正规则中的设置。") + FriendlyValidation(error), true);
+            return false;
+        }
+
         private void ToggleDesigner()
         {
             if (!CanDesign || _hunt.IsRunning) return;
+            if (!_designing && !CheckDesignRules(_draft.Edits)) return;
             BindDesignHistory();
             CancelConfirmation();
             if (!_designing)
@@ -166,7 +192,6 @@ namespace TitanWorlds.UI
                 _redo.Clear();
             }
             _draft.Edits = next?.Hosts.Count > 0 ? next : null;
-            _selectedProfile = null;
             _transferMoon = false;
             SetNotice(null);
             SchedulePreview();
@@ -177,9 +202,7 @@ namespace TitanWorlds.UI
         {
             BindDesignHistory();
             if (source.Count == 0) return;
-            target.Add(_draft.Edits);
             GalaxyEdits next = source[source.Count - 1];
-            source.RemoveAt(source.Count - 1);
             if (next != null && (next.Seed != _draft.Seed || next.StarCount != _draft.StarCount))
             {
                 ClearDesigner();
@@ -187,6 +210,9 @@ namespace TitanWorlds.UI
                 RebuildPreview();
                 return;
             }
+            if (!CheckDesignRules(next)) return;
+            target.Add(_draft.Edits);
+            source.RemoveAt(source.Count - 1);
             ApplyDesign(next, false);
         }
 

@@ -11,6 +11,7 @@ using TitanWorlds.GameIntegration;
 using TitanWorlds.Generation;
 using TitanWorlds.Models;
 using TitanWorlds.Preview;
+using TitanWorlds.UI;
 using TitanWorlds.Validation;
 
 namespace TitanWorlds.ValidationTests
@@ -19,6 +20,8 @@ namespace TitanWorlds.ValidationTests
     {
         internal static void Register(Action<string, Action> run)
         {
+            run("designer restores history only after visible rule errors are fixed",
+                P5DysonUiTests.WithReferences(HistoryRules));
             run("designer astronomical layouts with hive slots reload under both save envelopes",
                 P5DysonUiTests.WithReferences(Envelopes));
             run("designer birth star changes preserve explicit orbit and unedited companion", P5DysonUiTests.WithReferences(PreserveTemplate));
@@ -49,6 +52,31 @@ namespace TitanWorlds.ValidationTests
             s.Master = MasterDesign.CreateGalacticTemplate(maximum);
             s.Master.Stars[0].Layout = P2Profile.CreateNewGeneration(PlanetaryLayout.CreateBirth());
             return s;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void HistoryRules()
+        {
+            var draft = Draft();
+            var edits = draft.Edits = new GalaxyEdits(draft.Seed, draft.StarCount);
+            edits.Hosts.Add(17, new HostEdit { HostId = 17, Members = new[] { StarChoice.K }, Rolls = new int[1] });
+            var redo = edits.Clone();
+            redo.Hosts.Add(1, new HostEdit { HostId = 1, Planets = Home() });
+            Require(GalaxySetupPanel.DesignRulesError(draft, redo, "invalid input") == "invalid input");
+            var layout = draft.Master.Stars[0].Layout.PlanetaryLayout;
+            var primaries = layout.Primaries;
+            var giants = layout.Giants;
+            layout.Primaries = new WeightedCount(2, 2);
+            layout.Giants = new WeightedCount(2, 2);
+            Require(GalaxySetupPanel.DesignRulesError(draft, edits, null) != null);
+            Require(GalaxySetupPanel.DesignRulesError(draft, redo, null) != null);
+            layout.Primaries = primaries;
+            layout.Giants = giants;
+            Require(GalaxySetupPanel.DesignRulesError(draft, redo, null) == null);
+            Require(GalaxySetupPanel.DesignRulesError(draft, null, null) == null);
+            Require(ReferenceEquals(edits, draft.Edits) && edits.For(1) == null && redo.For(1).Planets != null);
+            redo.For(1).Planets.BirthKey = 0;
+            Require(GalaxySetupPanel.DesignRulesError(draft, redo, null) != null);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -131,7 +159,17 @@ namespace TitanWorlds.ValidationTests
             {
                 TitanWorldsPlugin.Identity = new BuildIdentity { ExactAssemblyMatched = true, ExactGameVersionMatched = true };
                 TitanWorldsPlugin.SetCentralCompatibility(false, "", "test");
-                Reject(() => P2Runtime.RequireCompatibilityForWorld(world));
+                Require(world.RequiresCentralPhysics && !world.NeedsCentralMultiStar);
+                try
+                {
+                    P2Runtime.RequireCompatibilityForWorld(world);
+                    throw new Exception("Missing flyby protection accepted.");
+                }
+                catch (TitanWorldsGenerationException e)
+                {
+                    Require(e.Stage == "Compatibility" && e.DataPath == "master.central" &&
+                        e.Reason.Contains("flyby") && e.Reason.Contains("test"));
+                }
                 var normal = Generate(Draft(), null);
                 P2Runtime.RequireCompatibilityForWorld(normal);
             }

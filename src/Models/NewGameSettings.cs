@@ -112,7 +112,8 @@ namespace TitanWorlds.Models
         private readonly GalaxyEdits _edits;
         internal GalaxyEdits CopyEdits() => _edits?.Clone();
         internal bool HasEdits => _edits != null;
-        internal bool RequiresDesignedPhysics => _edits?.HasMultiple == true || _edits?.For(1)?.HasPrimary == true;
+        internal bool RequiresBirthFlyby => _edits?.RequiresBirthFlyby == true;
+        internal bool RequiresDesignedPhysics => _edits?.HasMultiple == true || RequiresBirthFlyby;
 
         internal FrozenNewGameSettings(NewGameSettings settings)
         {

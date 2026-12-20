@@ -236,6 +236,8 @@ namespace TitanWorlds.UI
                         ClearDesigner();
                         ApplyDesign(null, false);
                     }));
+                RenderAstrophysicalRules(seeds);
+                RenderBirthSize(seeds);
             }
             RectTransform details = _controls.Card(content, "Master advanced card");
             _controls.StyledButton(details, _showMasterDetails ? L("▾ Detailed settings", "▾ 详细设置") : L("▸ Detailed settings", "▸ 详细设置"), () =>
