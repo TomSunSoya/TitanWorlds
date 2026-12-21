@@ -4,6 +4,10 @@
 
 Design a galaxy in Dyson Sphere Program. Choose a 1×–5× birth world, search seeds before landing and press `Ctrl+F` to find planets in game. Version 1.1.3 supports environmental damage around multiple stars and restores loading and factory optimizations on DSP 29659.
 
+**1.1.4** 补充了安装说明、5× 赤道蓝图指南和开发文档的英文翻译。感谢 [sp00ktober](https://github.com/TomSunSoya/TitanWorlds/pull/8) 的贡献。游戏功能与存档格式沿用 1.1.3，无需重新开局。
+
+**1.1.4** adds English translations to the installation notes, 5× equatorial blueprint guide and developer documentation. Thanks to [sp00ktober](https://github.com/TomSunSoya/TitanWorlds/pull/8) for the contribution. Gameplay and save formats are unchanged from 1.1.3. You can continue your existing world.
+
 ## 实机预览 / Screenshots
 
 在浏览器中操作分栏式星系设置面板，试用行星徽标工作台。 Try the split-pane galaxy setup UI and planet badge workbench in your browser. [交互预览 / Interactive preview](https://tomsunsoya.github.io/TitanWorlds/)

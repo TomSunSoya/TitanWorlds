@@ -4,7 +4,11 @@
 
 Design your galaxy, choose a 1×–5× birth world, and hunt for a seed before landing. After landing, find planets and set waypoints from the starmap. Master supports central binaries, triples and quadruples. Dark Fog follows the new-game difficulty settings.
 
-**1.1.3**  支持 DSP 0.10.35.29659，恢复加载与密集工厂优化。开启环境伤害后，中心多星系统按各颗恒星的实际位置和类型结算伤害。升级前请备份主档和副档，不要用旧版 DSP 覆盖新版存档。
+**1.1.4** 补充了安装说明、5× 赤道蓝图指南和开发文档的英文翻译。感谢 [sp00ktober](https://github.com/TomSunSoya/TitanWorlds/pull/8) 的贡献。游戏功能与存档格式沿用 1.1.3，无需重新开局。
+
+**1.1.4** adds English translations to the installation notes, 5× equatorial blueprint guide and developer documentation. Thanks to [sp00ktober](https://github.com/TomSunSoya/TitanWorlds/pull/8) for the contribution. Gameplay and save formats are unchanged from 1.1.3. You can continue your existing world.
+
+**1.1.3** 支持 DSP 0.10.35.29659，恢复加载与密集工厂优化。开启环境伤害后，中心多星系统按各颗恒星的实际位置和类型结算伤害。升级前请备份主档和副档，不要用旧版 DSP 覆盖新版存档。
 
 **1.1.3** restores loading and factory optimizations on DSP 0.10.35.29659. Environmental damage follows each moving star and its type in central multi-star systems. Back up your save and sidecar before upgrading. Keep saves written by the newer game on that version or later.
 

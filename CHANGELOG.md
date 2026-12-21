@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.4 (2026-12-21)
+
+### 中文
+
+- 感谢 [sp00ktober](https://github.com/sp00ktober) 在 [#8](https://github.com/TomSunSoya/TitanWorlds/pull/8) 中为安装说明、5× 赤道蓝图指南、界面设计文档、开发规范和历次验收记录补充英文，保留原有中文。
+- 本次更新仅涉及文档和版本标识。游戏功能、星系生成规则、存档格式和支持的 DSP 版本与 1.1.3 相同。现有世界可继续使用。
+
+### English
+
+- Thanks to [sp00ktober](https://github.com/sp00ktober) for adding English alongside the original Chinese in the installation notes, 5× equatorial blueprint guide, UI design, contributor instructions and release test reports in [#8](https://github.com/TomSunSoya/TitanWorlds/pull/8).
+- This release updates documentation and version identifiers only. Gameplay, galaxy generation, save formats and supported DSP builds are unchanged from 1.1.3. You can continue playing existing worlds.
+
 ## 1.1.3 (2026-12-13)
 
 ### 中文
