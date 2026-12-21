@@ -22,6 +22,12 @@ namespace TitanWorlds.GameIntegration
             // UIGalaxySelect owns one mutable descriptor from _OnOpen until close.
             internal GameDesc PreviewSource;
             internal bool Starting;
+            // The preview the panel would start now; null while the draft is edited or the panel is closed.
+            internal Func<FrozenNewGameSettings> PanelStart;
+
+            /// <summary>The one validity check of export and start: this setup's preview is the panel's current one.</summary>
+            internal bool PreviewIsCurrent => Previewed != null && PreviewDescriptor != null &&
+                ReferenceEquals(PanelStart?.Invoke(), Previewed);
 
             internal bool InvalidateEnvironmentPreview()
             {
@@ -66,11 +72,13 @@ namespace TitanWorlds.GameIntegration
             return Selections.TryGetValue(descriptor, out selection);
         }
 
-        // The open setup panel with a completed preview; the Nebula sync sends it from a lobby.
-        internal static Setup PreviewedSetup()
+        // The open setup panel with a current preview; the Nebula sync sends it from a lobby.
+        internal static Setup PreviewedSetup() => PreviewedSetup(Panels.Values);
+
+        internal static Setup PreviewedSetup(IEnumerable<Setup> setups)
         {
-            foreach (Setup setup in Panels.Values)
-                if (setup.Previewed != null) return setup;
+            foreach (Setup setup in setups)
+                if (setup.PreviewIsCurrent) return setup;
             return null;
         }
 
@@ -91,6 +99,8 @@ namespace TitanWorlds.GameIntegration
                     (settings, work) => Preview(__instance, setup, settings, work),
                     settings => Start(__instance, setup, settings),
                     settings => Probe(__instance, settings));
+                setup.PanelStart = () => setup.Panel.TryGetStart(out FrozenNewGameSettings start) ? start : null;
+                setup.Panel.Closed = setup.ForgetPreview;
                 Panels.Add(__instance, setup);
             }
             catch (Exception error)
@@ -250,7 +260,8 @@ namespace TitanWorlds.GameIntegration
 
         private static bool Start(UIGalaxySelect owner, Setup setup, FrozenNewGameSettings settings)
         {
-            if (!ReferenceEquals(settings, setup.Previewed) || setup.PreviewDescriptor == null ||
+            // The press adds the dialog checks, which only matter at this moment.
+            if (!ReferenceEquals(settings, setup.Previewed) || !setup.PreviewIsCurrent ||
                 !owner.active || owner.uiCombat.active || owner.GoalSetting.active)
             {
                 throw new InvalidOperationException("Preview the current settings before starting a new game.");

@@ -85,7 +85,11 @@ namespace TitanWorlds.Persistence
                 if (P2Contract.DescriptorIsCustom(data.gameDesc))
                     return Unsupported("the Titan Worlds world has no frozen contract in this session");
             }
-            GalaxySetupHooks.Setup previewed = GalaxySetupHooks.PreviewedSetup();
+            return CaptureLobby(GalaxySetupHooks.PreviewedSetup());
+        }
+
+        internal static HostWorld CaptureLobby(GalaxySetupHooks.Setup previewed)
+        {
             return previewed == null ? new HostWorld { Kind = Kind.None } : FromSettings(previewed.Previewed, previewed.PreviewDescriptor);
         }
 

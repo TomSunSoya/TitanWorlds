@@ -272,9 +272,20 @@ namespace TitanWorlds.UI
             return true;
         }
 
+        /// <summary>Raised when the panel closes, so its owner forgets the preview.</summary>
+        internal Action Closed;
+
+        /// <summary>The settings a press of Start would use now; null while closed, computing or failed.</summary>
+        internal bool TryGetStart(out FrozenNewGameSettings settings)
+        {
+            settings = null;
+            return IsOpen && _previews.TryGetStart(out settings);
+        }
+
         internal void Close()
         {
             if (!IsOpen) return;
+            Closed?.Invoke();
             CancelHunt();
             _pendingHuntJump = null;
             ClearSelection(_overlay);

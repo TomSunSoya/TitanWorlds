@@ -20,6 +20,7 @@ namespace TitanWorlds.ValidationTests
             run("nebula sync turns a tampered or truncated payload into unsupported", BadPayloads);
             run("nebula sync consumes exactly its own bytes in every branch", ConsumesOwnBytes);
             run("nebula sync exports an oversized world as unsupported", OversizedExport);
+            run("nebula lobby export needs a current preview", LobbyExport);
             run("nebula client descriptor follows the host contract and refuses a mismatch", ClientDescriptor);
             run("nebula lobby client takes the descriptor fields of the host's preview", LobbyDescriptor);
             run("nebula client with a vanilla host skips its own profile", VanillaHost);
@@ -186,6 +187,23 @@ namespace TitanWorlds.ValidationTests
             Check(written.Length < 1024, "the oversized payload is not sent: " + written.Length);
             Sync.HostWorld read = ReadBlob(written);
             Check(read.Kind == Sync.Kind.Unsupported && read.Reason.Contains("too large"), "oversized export " + read.Reason);
+        }
+
+        private static void LobbyExport()
+        {
+            FrozenNewGameSettings previewed = NewGameSettings.CreateNaturalGeneration().Freeze();
+            FrozenNewGameSettings panelStart = previewed; // what the open panel would start now
+            var setup = new GalaxySetupHooks.Setup { Previewed = previewed, PreviewDescriptor = HostPreview(), PanelStart = () => panelStart };
+            Sync.HostWorld Export() => Sync.CaptureLobby(GalaxySetupHooks.PreviewedSetup(new[] { setup }));
+            Check(Export().Kind == Sync.Kind.Settings, "current preview");
+            panelStart = NewGameSettings.CreateNaturalGeneration().Freeze();
+            Check(Export().Kind == Sync.Kind.None, "draft changed since the preview");
+            panelStart = null;
+            Check(Export().Kind == Sync.Kind.None, "preview computing or failed");
+            panelStart = previewed;
+            Check(Export().Kind == Sync.Kind.Settings, "current again");
+            setup.ForgetPreview(); // what closing the panel does
+            Check(Export().Kind == Sync.Kind.None, "panel closed");
         }
 
         // The galaxy screen sets the player's language for star names; Nebula's lobby leaves a client at 0.
