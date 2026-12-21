@@ -281,6 +281,7 @@ namespace TitanWorlds.GameIntegration
             if (settings.RequiresMovingStars)
                 MasterRuntimePolicy.RequireAvailable(TitanWorldsPlugin.MovingStarSystemsEnabled, descriptor.isPeaceMode);
             setup.Starting = true;
+            HostWorldSync.NoteStart(settings, descriptor);
             UIGoalSetting goal = owner.GoalSetting;
             try
             {
@@ -300,6 +301,7 @@ namespace TitanWorlds.GameIntegration
             }
             catch
             {
+                HostWorldSync.CancelStart();
                 Selections.Remove(descriptor);
                 if (goal.active) goal._Close();
                 throw;

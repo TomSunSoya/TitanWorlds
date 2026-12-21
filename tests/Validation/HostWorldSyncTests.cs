@@ -25,6 +25,11 @@ namespace TitanWorlds.ValidationTests
             run("nebula client descriptor follows the host contract and refuses a mismatch", ClientDescriptor);
             run("nebula lobby client takes the descriptor fields of the host's preview", LobbyDescriptor);
             run("nebula client with a vanilla host skips its own profile", VanillaHost);
+            run("nebula world id is stable and follows every deciding field", IdentityFields);
+            run("nebula world id of none, unsupported and a contract", IdentityKinds);
+            run("nebula started game accepts its own preview only", StartedFrom);
+            run("nebula lobby start check starts as is or adopts the host world", StartDecision);
+            run("nebula reply ids split from their text", IdsText);
             run("nebula sync version is inactive without the plugin", () => Check(Sync.Version == "inactive", "version"));
             run("nebula handshake version carries the sync format", () =>
                 Check(Sync.ActiveVersion == TitanWorlds.Plugin.TitanWorldsPlugin.PluginVersion + "+sync" + Sync.FormatVersion, Sync.ActiveVersion));
@@ -240,6 +245,117 @@ namespace TitanWorlds.ValidationTests
                     "descriptor fields " + lobby.starNameLCID + " " + lobby.creationVersion.ToFullString());
             }
             finally { Sync.Clear(); }
+        }
+
+        private static Sync.HostWorld Preview(int seed, string fingerprint = "fp", GameDesc input = null)
+        {
+            NewGameSettings settings = NewGameSettings.CreateNaturalGeneration();
+            settings.Seed = seed;
+            FrozenNewGameSettings frozen = settings.Freeze();
+            frozen.CentralPreviewFingerprint = fingerprint;
+            return Sync.FromSettings(frozen, input ?? HostPreview());
+        }
+
+        private static void IdentityFields()
+        {
+            string id = Sync.Identity(Preview(4242));
+            Check(id == Sync.Identity(Preview(4242)), "same payload");
+            Check(id == Sync.Identity(RoundTrip(Preview(4242))), "same after the wire");
+            Check(id != Sync.Identity(Preview(4243)), "setting");
+            Check(id != Sync.Identity(Preview(4242, "other")), "fingerprint");
+            GameDesc lcid = HostPreview();
+            lcid.starNameLCID = 2052;
+            Check(id != Sync.Identity(Preview(4242, "fp", lcid)), "star name language");
+            GameDesc proto = HostPreview();
+            proto.playerProto = 2;
+            Check(id != Sync.Identity(Preview(4242, "fp", proto)), "player proto");
+            GameDesc build = HostPreview();
+            build.creationVersion = new global::Version(0, 10, 35) { Build = 1 };
+            Check(id != Sync.Identity(Preview(4242, "fp", build)), "creation version");
+        }
+
+        private static void IdentityKinds()
+        {
+            Check(Sync.Identity(new Sync.HostWorld { Kind = Sync.Kind.None }) == "none", "none");
+            Check(Sync.Identity(new Sync.HostWorld { Kind = Sync.Kind.Unsupported, Reason = "r" }) == "unsupported", "unsupported");
+            Check(Sync.Identity(Preview(1)) != "none", "settings differ from none");
+            Sync.HostWorld contract = Sync.FromContract(SizeMultiplierTests.CreateContract(P2Profile.CreateNewGeneration(), false, true));
+            Check(Sync.Identity(contract).StartsWith("contract:") && Sync.Identity(contract) == Sync.Identity(RoundTrip(contract)), "contract");
+        }
+
+        private static readonly Sync.HostWorld NoWorld = new Sync.HostWorld { Kind = Sync.Kind.None };
+
+        private static bool Refresh(Sync.HostWorld client, string ids) => Sync.NeedsRefresh(client, Sync.SplitIds(ids));
+
+        private static Sync.HostWorld Adopted(byte[] world)
+        {
+            try
+            {
+                Sync.Import(world);
+                return Sync.Current;
+            }
+            finally { Sync.Clear(); }
+        }
+
+        private static void StartedFrom()
+        {
+            P2Contract running = SizeMultiplierTests.CreateContract(P2Profile.CreateNewGeneration(), false, true);
+            Sync.HostWorld current = Sync.FromContract(running);
+            Sync.HostWorld p = Preview(1), q = Preview(2);
+            try
+            {
+                Sync.Reply(current, running, out string ids, out byte[] world);
+                Check(Refresh(p, ids), "no start remembered");
+                Check(Sync.Identity(Adopted(world)) == Sync.Identity(current), "then the host's contract");
+                NewGameSettings settings = NewGameSettings.CreateNaturalGeneration();
+                settings.Seed = 1;
+                FrozenNewGameSettings frozen = settings.Freeze();
+                frozen.CentralPreviewFingerprint = "fp";
+                Sync.NoteStart(frozen, HostPreview());
+                Sync.NoteWorld(running, GenerationContext.NewGame);
+                Sync.Reply(current, running, out ids, out world);
+                Check(!Refresh(p, ids), "the preview it started from");
+                Check(Refresh(q, ids) && Refresh(NoWorld, ids), "another preview or none");
+                Check(Sync.Identity(Adopted(world)) == Sync.Identity(p), "adopts the started-from preview");
+                Sync.Reply(current, SizeMultiplierTests.CreateContract(P2Profile.CreateNewGeneration(), false, true), out ids, out world);
+                Check(Refresh(p, ids), "another game is running");
+                Sync.Clear();
+                Sync.Reply(current, running, out ids, out world);
+                Check(Refresh(p, ids), "session ended");
+                Sync.NoteStart(frozen, HostPreview());
+                Sync.CancelStart();
+                Sync.NoteWorld(running, GenerationContext.NewGame);
+                Sync.Reply(current, running, out ids, out world);
+                Check(Refresh(p, ids), "start failed");
+                Sync.NoteStart(frozen, HostPreview());
+                Sync.NoteWorld(running, GenerationContext.Load);
+                Sync.Reply(current, running, out ids, out world);
+                Check(Refresh(p, ids), "a load is not the start");
+            }
+            finally { Sync.Clear(); }
+        }
+
+        private static void StartDecision()
+        {
+            Sync.HostWorld contract = Sync.FromContract(SizeMultiplierTests.CreateContract(P2Profile.CreateNewGeneration(), false, true));
+            Sync.Reply(Preview(1), null, out string lobby, out byte[] lobbyWorld);
+            Sync.Reply(NoWorld, null, out string vanilla, out byte[] vanillaWorld);
+            Check(!Sync.NeedsRefresh(contract, new string[0]), "a contract is final");
+            Check(!Sync.NeedsRefresh(null, new string[0]), "not a client");
+            Check(!Refresh(Preview(1), lobby), "matching");
+            Check(Refresh(Preview(2), lobby), "stale settings");
+            Check(Sync.Identity(Adopted(lobbyWorld)) == Sync.Identity(Preview(1)), "adopts the host's preview");
+            Check(Refresh(NoWorld, lobby), "client holds none, host previews");
+            Check(!Refresh(NoWorld, vanilla), "none matches none");
+            Check(Refresh(Preview(1), vanilla), "client holds settings, host is vanilla");
+            Check(Adopted(vanillaWorld).Kind == Sync.Kind.None, "adopts none");
+            Check(Refresh(Preview(1), ""), "empty reply");
+        }
+
+        private static void IdsText()
+        {
+            Check(Sync.SplitIds("a;none;contract:AB").Length == 3, "split");
+            Check(Sync.SplitIds("").Length == 0 && Sync.SplitIds(null).Length == 0, "empty");
         }
 
         private static GameDesc Marked(int algo = P2Contract.CustomGalaxyAlgorithm) =>

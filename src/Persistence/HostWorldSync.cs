@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Security.Cryptography;
+using System.Text;
 using TitanWorlds.Configuration;
 using TitanWorlds.Diagnostics;
 using TitanWorlds.GameIntegration;
@@ -15,7 +18,7 @@ namespace TitanWorlds.Persistence
     /// </summary>
     internal static class HostWorldSync
     {
-        internal const int FormatVersion = 2;
+        internal const int FormatVersion = 3;
         internal const int MaximumPayload = 32 * 1024 * 1024;
 
         internal enum Kind : byte { None = 0, Contract = 1, Settings = 2, Unsupported = 3 }
@@ -53,19 +56,23 @@ namespace TitanWorlds.Persistence
 
         internal static void Export(BinaryWriter w)
         {
-            HostWorld world;
+            HostWorld world = CurrentExport();
+            TitanWorldsPlugin.SafeLogInfo("TW_NEBULA_EXPORT kind=" + world.Kind);
+            Write(w, world);
+        }
+
+        private static HostWorld CurrentExport()
+        {
             try
             {
-                world = TitanWorldsPlugin.IsActive ? Capture() : new HostWorld { Kind = Kind.None };
+                return TitanWorldsPlugin.IsActive ? Capture() : new HostWorld { Kind = Kind.None };
             }
             catch (Exception e)
             {
                 // The host must still answer the join; the client reports why it cannot follow.
                 TitanWorldsPlugin.SafeLogError("TW_NEBULA_EXPORT_FAILED " + e);
-                world = Unsupported("the host could not export its Titan Worlds world (" + e.GetType().Name + ")");
+                return Unsupported("the host could not export its Titan Worlds world (" + e.GetType().Name + ")");
             }
-            TitanWorldsPlugin.SafeLogInfo("TW_NEBULA_EXPORT kind=" + world.Kind);
-            Write(w, world);
         }
 
         internal static void Import(BinaryReader r) => Import(Read(r));
@@ -237,6 +244,101 @@ namespace TitanWorlds.Persistence
             { Kind = Kind.Settings, SettingsJson = json, PreviewFingerprint = fingerprint, HostInput = hostInput, Frozen = frozen };
         }
 
+        // ---- world identity ----
+
+        private static HostWorld _startingWorld;
+        private static HostWorld _startedWorld;
+        private static P2Contract _startedContract;
+
+        /// <summary>What a client holding this world generates: equal ids, equal galaxy.</summary>
+        internal static string Identity(HostWorld world)
+        {
+            switch (world.Kind)
+            {
+                case Kind.Settings:
+                    return Hash(world.SettingsJson, world.PreviewFingerprint, world.HostInput.StarNameLcid.ToString(),
+                        world.HostInput.PlayerProto.ToString(), world.HostInput.CreationVersion);
+                case Kind.Contract: return "contract:" + Hash(world.ContractJson);
+                case Kind.Unsupported: return "unsupported";
+                default: return "none";
+            }
+        }
+
+        private static string Hash(params string[] parts)
+        {
+            using (var stream = new MemoryStream())
+            {
+                using (var w = new BinaryWriter(stream, new UTF8Encoding(false), true))
+                    foreach (string part in parts) w.Write(part ?? "");
+                using (SHA256 sha = SHA256.Create())
+                    return BitConverter.ToString(sha.ComputeHash(stream.ToArray())).Replace("-", "");
+            }
+        }
+
+        /// <summary>The host is about to start a new game from this preview.</summary>
+        internal static void NoteStart(FrozenNewGameSettings settings, GameDesc previewDescriptor) =>
+            _startingWorld = FromSettings(settings, previewDescriptor);
+
+        internal static void CancelStart() => _startingWorld = null;
+
+        /// <summary>A new game's world exists: remember which preview it came from, for as long as it runs.</summary>
+        internal static void NoteWorld(P2Contract contract, string context)
+        {
+            HostWorld from = _startingWorld;
+            _startingWorld = null;
+            if (context != GenerationContext.NewGame || contract == null || from == null) return;
+            _startedWorld = from;
+            _startedContract = contract;
+        }
+
+        /// <summary>
+        /// A lobby client's answer: the ids it may hold and still start, and the world it should hold otherwise
+        /// (the preview the running game came from, else the host's current export), as Write produces it.
+        /// </summary>
+        internal static void Reply(out string ids, out byte[] world)
+        {
+            Reply(CurrentExport(), P2Runtime.ContractFor(GameMain.data?.galaxy), out ids, out world);
+        }
+
+        internal static void Reply(HostWorld current, P2Contract running, out string ids, out byte[] world)
+        {
+            HostWorld started = _startedWorld != null && running != null && ReferenceEquals(running, _startedContract)
+                ? _startedWorld : null;
+            var list = new List<string> { Identity(current) };
+            if (started != null) list.Add(Identity(started));
+            ids = string.Join(";", list);
+            world = Encoded(started ?? current);
+        }
+
+        internal static string[] SplitIds(string joined) =>
+            string.IsNullOrEmpty(joined) ? new string[0] : joined.Split(';');
+
+        /// <summary>True when the client's imported world is not one the host accepts; a running host's contract is final.</summary>
+        internal static bool NeedsRefresh(HostWorld imported, IEnumerable<string> hostIds)
+        {
+            if (imported == null || imported.Kind == Kind.Contract) return false;
+            string id = Identity(imported);
+            foreach (string host in hostIds)
+                if (host == id) return false;
+            return true;
+        }
+
+        private static byte[] Encoded(HostWorld world)
+        {
+            using (var stream = new MemoryStream())
+            {
+                using (var w = new BinaryWriter(stream, new UTF8Encoding(false), true)) Write(w, world);
+                return stream.ToArray();
+            }
+        }
+
+        /// <summary>Import the world the host sent in place of the one from the join.</summary>
+        internal static void Import(byte[] world)
+        {
+            using (var r = new BinaryReader(new MemoryStream(world ?? new byte[0])))
+                Import(Read(r));
+        }
+
         // ---- client ----
 
         internal static void Import(HostWorld world)
@@ -248,7 +350,13 @@ namespace TitanWorlds.Persistence
                 TitanWorldsRuntime.Enqueue("Titan Worlds cannot join this Nebula game: " + world.Reason + ".");
         }
 
-        internal static void Clear() => Current = null;
+        internal static void Clear()
+        {
+            Current = null;
+            _startingWorld = null;
+            _startedWorld = null;
+            _startedContract = null;
+        }
 
         /// <summary>
         /// Called before the client's descriptor is captured. True when the host's world fully decides the

@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using BepInEx;
+using HarmonyLib;
 using NebulaAPI;
 using NebulaAPI.Interfaces;
 using TitanWorlds.Persistence;
@@ -27,14 +28,23 @@ namespace TitanWorlds.Nebula
 
         public void Import(BinaryReader r) => HostWorldSync.Import(r);
 
+        private Harmony _harmony;
+
         private void Awake()
         {
+            NebulaModAPI.RegisterPackets(typeof(TitanWorldsNebulaPlugin).Assembly);
             NebulaModAPI.OnMultiplayerGameEnded += HostWorldSync.Clear;
+            NebulaModAPI.OnMultiplayerGameEnded += LobbyStartCheck.Reset;
+            _harmony = new Harmony(Guid);
+            LobbyStartCheck.Install(_harmony);
         }
 
         private void OnDestroy()
         {
             NebulaModAPI.OnMultiplayerGameEnded -= HostWorldSync.Clear;
+            NebulaModAPI.OnMultiplayerGameEnded -= LobbyStartCheck.Reset;
+            _harmony?.UnpatchSelf();
+            LobbyStartCheck.Reset();
             HostWorldSync.Clear();
         }
     }

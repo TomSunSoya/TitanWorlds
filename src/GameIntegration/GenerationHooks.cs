@@ -439,7 +439,10 @@ namespace TitanWorlds.GameIntegration
                 }
             }
             if (!failed && GenerationContext.PublishesActiveWorld(__state.Context))
+            {
                 P2Runtime.RegisterWorld(__result, __state.Contract);
+                HostWorldSync.NoteWorld(__state.Contract, __state.Context);
+            }
             return __exception;
         }
     }
