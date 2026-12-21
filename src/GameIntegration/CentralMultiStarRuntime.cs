@@ -158,24 +158,18 @@ namespace TitanWorlds.GameIntegration
             P2Contract.Require(galaxy.starCount == world.Input.RequestedStarCount && MatchesContract(galaxy, world),
                 "galactic.systems", "The generated logical count or registered groups differ from the world contract.");
 
-            const double nativeReachAu = 45;
             double gapAu = SizeOrbitPlanner.SurfaceGap / SizeOrbitPlanner.UnitsPerAu;
             var occupied = new double[galaxy.starCount];
             for (int i = 0; i < occupied.Length; i++)
             {
                 StarData host = galaxy.stars[i];
                 GalacticSystemContract row = world.Galactic.Systems[i];
-                double reachAu = row.Central?.StellarEdgeAu ?? host.physicsRadius / SizeOrbitPlanner.UnitsPerAu;
-                BodyContract[] bodies = world.Stars[i].Bodies;
-                foreach (BodyContract body in bodies)
-                {
-                    double parent = body.IsMoon ? bodies[body.ParentIndex].OrbitRadiusAu : 0;
-                    reachAu = Math.Max(reachAu, parent + body.OrbitRadiusAu + body.ActualRadius / SizeOrbitPlanner.UnitsPerAu);
-                }
+                double reachAu = ExpandedSystemGenerator.EnvelopeAu(
+                    row.Central?.StellarEdgeAu ?? host.physicsRadius / SizeOrbitPlanner.UnitsPerAu, world.Stars[i].Bodies);
                 occupied[i] = reachAu;
                 if (row.Count > 1)
-                    P2Contract.Require(reachAu + gapAu < nativeReachAu, row.Path, FormattableString.Invariant(
-                        $"The stellar and planetary envelope needs {reachAu + gapAu:F3} AU; native local flight supports {nativeReachAu:F3} AU. Reduce the orbital separation or planet sizes."));
+                    P2Contract.Require(ExpandedSystemGenerator.FitsEnvelope(reachAu), row.Path, FormattableString.Invariant(
+                        $"The stellar and planetary envelope needs {reachAu + gapAu:F3} AU; native local flight supports {CombatHiveOrbitPlanner.NativeLocalReachAu:F3} AU. Reduce the orbital separation or planet sizes."));
             }
             for (int i = 0; i < occupied.Length; i++)
                 for (int j = i + 1; j < occupied.Length; j++)
