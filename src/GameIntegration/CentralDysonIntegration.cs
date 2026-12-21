@@ -46,9 +46,14 @@ namespace TitanWorlds.GameIntegration
                 __result = (float)system.Contract.DysonLumino;
         }
 
+        internal static CentralMultiStarSystem SphereSystem(DysonSphere sphere) =>
+            CentralMultiStarRuntime.TryGet(sphere.starData, out CentralMultiStarSystem system) && !system.TakenOver
+                ? system : null;
+
         private static void FinishInitialization(DysonSphere __instance)
         {
-            if (!CentralMultiStarRuntime.TryGet(__instance.starData, out CentralMultiStarSystem system) || system.TakenOver) return;
+            CentralMultiStarSystem system = SphereSystem(__instance);
+            if (system == null) return;
             ModeConfig mode = Configs.freeMode;
             ApplySystem(__instance, system.Contract, mode.solarSailEnergyPerTick, mode.dysonNodeEnergyPerTick,
                 mode.dysonFrameEnergyPerTick, mode.dysonShellEnergyPerTick);

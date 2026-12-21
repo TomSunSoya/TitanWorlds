@@ -9,6 +9,10 @@ namespace TitanWorlds.Api
     /// <summary>
     /// Central multi-star systems for a mod that turns their members into real galaxy stars.
     /// A host is the galaxy star at the barycenter; its members are visual copies outside the galaxy.
+    /// A provider must append after Titan Worlds' CreateGalaxy postfix (HarmonyAfter "net.titanworlds.plugin"),
+    /// or its stars fail the hive clearance check. Titan Worlds' physics for a system (member gravity,
+    /// environment damage, sail assist) runs only while the local star is the host: the provider's nearest-star
+    /// lookup must keep returning the host while the player is in the system.
     /// </summary>
     public static class CentralSystems
     {
@@ -19,8 +23,10 @@ namespace TitanWorlds.Api
 
         /// <summary>
         /// The live member records, visual primary first; empty when the host has no system.
-        /// A provider may rewrite galaxy, index, id, position, uPosition, planets and hiveAstroOrbits on them;
-        /// TitanWorlds keeps writing uPosition of every member but the host, and reads the stellar fields.
+        /// A provider may rewrite galaxy, index, id, position, uPosition, planetCount, planets and hiveAstroOrbits
+        /// on a member. Every other field and the whole host record are read-only: Titan Worlds reads them live.
+        /// Titan Worlds writes uPosition of every member but the host at each game tick; keep the member's
+        /// astrosData entry in step with that tick.
         /// </summary>
         public static IReadOnlyList<StarData> Members(GalaxyData galaxy, int hostStarId) =>
             Find(galaxy, hostStarId)?.Members ?? Array.Empty<StarData>();
@@ -28,7 +34,7 @@ namespace TitanWorlds.Api
         /// <summary>
         /// Universe positions of the members at a tick, in member order: the host position plus the contract
         /// offset in AU, using the host position captured at registration. Same values as TitanWorlds' own
-        /// kinematics. Safe from any thread once the galaxy is published; main thread only during generation.
+        /// kinematics. Safe from any thread after CreateGalaxy returned; main thread only during generation.
         /// </summary>
         public static void Positions(GalaxyData galaxy, int hostStarId, long tick, VectorLF3[] into)
         {
@@ -40,22 +46,32 @@ namespace TitanWorlds.Api
         }
 
         /// <summary>
-        /// Stops TitanWorlds' member presentation, starmap members and centered sphere for this system.
-        /// Kinematics, physics, environment damage, panels, Dark Fog obstacles, fleets and vessels stay.
-        /// Per galaxy, not saved; call it after every generation and load, on the main thread in the CreateGalaxy
-        /// postfix, before any Dyson sphere of that host is initialised (TitanWorlds checks the flag when it
-        /// initialises a sphere). It cannot be undone: a provider that aborts simply does not call it.
+        /// Stops TitanWorlds' member presentation, starmap members, badge, system card, finder entry and centered
+        /// sphere for this system. Kinematics, physics, environment damage, panels, Dark Fog obstacles, fleets
+        /// and vessels stay. Per galaxy, not saved: call it after every generation and load, on the main thread
+        /// in the CreateGalaxy postfix. Idempotent. Throws InvalidOperationException once a Dyson sphere of this
+        /// host exists in the live game, because Titan Worlds checks the flag when it initialises a sphere.
         /// </summary>
-        public static void TakeOver(GalaxyData galaxy, int hostStarId)
+        public static void TakeOver(GalaxyData galaxy, int hostStarId) => SetTakenOver(galaxy, hostStarId, true);
+
+        /// <summary>
+        /// Undoes TakeOver: Titan Worlds draws the system again. Call it when a provider fails after taking
+        /// over some hosts. Idempotent, same guard and exceptions as TakeOver.
+        /// </summary>
+        public static void Release(GalaxyData galaxy, int hostStarId) => SetTakenOver(galaxy, hostStarId, false);
+
+        private static void SetTakenOver(GalaxyData galaxy, int hostStarId, bool value)
         {
             CentralMultiStarSystem system = Find(galaxy, hostStarId) ??
                 throw new ArgumentException("No central system at host " + hostStarId + ".", nameof(hostStarId));
-            system.TakenOver = true;
+            if (CentralMultiStarRuntime.HasDysonSphere(galaxy, system.Host))
+                throw new InvalidOperationException("A Dyson sphere of host " + hostStarId + " already exists.");
+            system.TakenOver = value;
         }
 
         public static bool IsTakenOver(GalaxyData galaxy, int hostStarId) => Find(galaxy, hostStarId)?.TakenOver == true;
 
-        /// <summary>Stars TitanWorlds generated, before any mod appended to the galaxy.</summary>
+        /// <summary>Stars TitanWorlds generated, before any mod appended to the galaxy; recorded for every Titan Worlds galaxy.</summary>
         public static int GeneratedStarCount(GalaxyData galaxy) => CentralMultiStarRuntime.GeneratedStarCount(galaxy);
 
         // The published snapshot has no lock; the table behind TryGet takes a monitor.

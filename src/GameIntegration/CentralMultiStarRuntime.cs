@@ -11,8 +11,8 @@ namespace TitanWorlds.GameIntegration
     internal sealed class CentralMultiStarSystem
     {
         internal StarData Host { get; }
-        /// <summary>Host position captured at registration; central hosts never move.</summary>
-        internal VectorLF3 HostPosition { get; set; }
+        /// <summary>Host position captured at creation, the one source for poses; central hosts never move.</summary>
+        internal VectorLF3 HostPosition { get; }
         internal StarData[] VisualMembers { get; }
         internal CentralMultiStarContract Contract { get; }
         internal CentralStarKinematics Kinematics { get; }
@@ -28,6 +28,7 @@ namespace TitanWorlds.GameIntegration
             GalacticSystemContract draw = null)
         {
             Host = host;
+            HostPosition = host.uPosition;
             VisualMembers = visualMembers;
             Members = Array.AsReadOnly(visualMembers);
             Contract = contract;
@@ -95,6 +96,13 @@ namespace TitanWorlds.GameIntegration
         internal static int GeneratedStarCount(GalaxyData galaxy) =>
             galaxy == null ? 0 : GeneratedCounts.TryGetValue(galaxy, out StrongBox<int> count) ? count.Value : galaxy.starCount;
 
+        /// <summary>True once a Dyson sphere of the host exists in the live game for this galaxy.</summary>
+        internal static bool HasDysonSphere(GalaxyData galaxy, StarData host)
+        {
+            DysonSphere[] spheres = ReferenceEquals(GameMain.data?.galaxy, galaxy) ? GameMain.data.dysonSpheres : null;
+            return spheres != null && (uint)host.index < (uint)spheres.Length && spheres[host.index] != null;
+        }
+
         internal static bool TryGet(GalaxyData galaxy, int hostId, out CentralMultiStarSystem system)
         {
             system = null;
@@ -130,7 +138,6 @@ namespace TitanWorlds.GameIntegration
             if (publication != null && ReferenceEquals(publication.Galaxy, __instance))
                 Interlocked.CompareExchange(ref _simulationHosts, null, publication);
             Systems.Remove(__instance);
-            GeneratedCounts.Remove(__instance);
         }
 
         internal static void Unregister(GalaxyData galaxy) => Detach(galaxy);
@@ -315,11 +322,14 @@ namespace TitanWorlds.GameIntegration
             Register(galaxy, system);
         }
 
-        // The galaxy is complete here: native generation sets its star count before the first star.
+        /// <summary>Records the generated count; call right after native generation, before any mod appends.</summary>
+        internal static void RecordGeneratedCount(GalaxyData galaxy)
+        {
+            if (galaxy != null) GeneratedCounts.GetValue(galaxy, g => new StrongBox<int>(g.starCount));
+        }
+
         internal static void Register(GalaxyData galaxy, CentralMultiStarSystem system)
         {
-            GeneratedCounts.GetValue(galaxy, g => new StrongBox<int>(g.starCount));
-            system.HostPosition = system.Host.uPosition;
             Systems.GetOrCreateValue(galaxy).Add(system.Host.id, system);
         }
 

@@ -84,7 +84,7 @@ namespace TitanWorlds.GameIntegration
                 _system.Contract.WritePositions(tick, _now);
                 _system.Contract.WritePositions(tick + 1, _next);
             }
-            VectorLF3 center = _system.Host.uPosition;
+            VectorLF3 center = _system.HostPosition;
             double extent = 0, reach = 0, arrivalReach = 0;
             for (int i = 0; i < Count; i++)
             {
