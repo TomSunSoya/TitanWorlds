@@ -16,6 +16,7 @@ namespace TitanWorlds.ValidationTests
         {
             run("api positions equal the kinematics at every tick and clamp negative ticks",
                 P5DysonUiTests.WithReferences(Positions));
+            run("api positions use the host position captured at registration", P5DysonUiTests.WithReferences(CapturedHostPosition));
             run("api lists hosts and the live member records, and takes over one system only",
                 P5DysonUiTests.WithReferences(Listing));
             run("api generated count ignores stars appended after generation",
@@ -36,6 +37,18 @@ namespace TitanWorlds.ValidationTests
             CentralMultiStarRuntime.Register(galaxy, second);
             CentralMultiStarRuntime.Register(galaxy, first);
             return (galaxy, first, second);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void CapturedHostPosition()
+        {
+            var (galaxy, a, _) = Galaxy();
+            var before = new VectorLF3[2];
+            CentralSystems.Positions(galaxy, 2, 900, before);
+            a.Host.uPosition = new VectorLF3(1e7, 2e7, 3e7);
+            var after = new VectorLF3[2];
+            CentralSystems.Positions(galaxy, 2, 900, after);
+            Check(after[0] == before[0] && after[1] == before[1], "moving the host record afterwards changes nothing");
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]

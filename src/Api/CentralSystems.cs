@@ -17,13 +17,18 @@ namespace TitanWorlds.Api
             Array.AsReadOnly(CentralMultiStarRuntime.Enumerate(galaxy).Select(system => system.Host.id)
                 .OrderBy(id => id).ToArray());
 
-        /// <summary>The live member records, visual primary first; empty when the host has no system.</summary>
+        /// <summary>
+        /// The live member records, visual primary first; empty when the host has no system.
+        /// A provider may rewrite galaxy, index, id, position, uPosition, planets and hiveAstroOrbits on them;
+        /// TitanWorlds keeps writing uPosition of every member but the host, and reads the stellar fields.
+        /// </summary>
         public static IReadOnlyList<StarData> Members(GalaxyData galaxy, int hostStarId) =>
             Find(galaxy, hostStarId)?.Members ?? Array.Empty<StarData>();
 
         /// <summary>
         /// Universe positions of the members at a tick, in member order: the host position plus the contract
-        /// offset in AU. Same values as TitanWorlds' own kinematics; safe from any thread.
+        /// offset in AU, using the host position captured at registration. Same values as TitanWorlds' own
+        /// kinematics. Safe from any thread once the galaxy is published; main thread only during generation.
         /// </summary>
         public static void Positions(GalaxyData galaxy, int hostStarId, long tick, VectorLF3[] into)
         {
@@ -37,7 +42,9 @@ namespace TitanWorlds.Api
         /// <summary>
         /// Stops TitanWorlds' member presentation, starmap members and centered sphere for this system.
         /// Kinematics, physics, environment damage, panels, Dark Fog obstacles, fleets and vessels stay.
-        /// Per galaxy, not saved; call it after every generation and load.
+        /// Per galaxy, not saved; call it after every generation and load, on the main thread in the CreateGalaxy
+        /// postfix, before any Dyson sphere of that host is initialised (TitanWorlds checks the flag when it
+        /// initialises a sphere). It cannot be undone: a provider that aborts simply does not call it.
         /// </summary>
         public static void TakeOver(GalaxyData galaxy, int hostStarId)
         {
@@ -64,7 +71,7 @@ namespace TitanWorlds.Api
         {
             Span<MasterVector> offsets = stackalloc MasterVector[system.VisualMembers.Length];
             system.Contract.WritePositions(Math.Max(tick, 0), offsets);
-            VectorLF3 center = system.Host.uPosition;
+            VectorLF3 center = system.HostPosition;
             for (int i = 0; i < offsets.Length; i++)
                 into[i] = center + new VectorLF3(offsets[i].X, offsets[i].Y, offsets[i].Z) * CentralStarKinematics.UnitsPerAu;
         }

@@ -11,6 +11,8 @@ namespace TitanWorlds.GameIntegration
     internal sealed class CentralMultiStarSystem
     {
         internal StarData Host { get; }
+        /// <summary>Host position captured at registration; central hosts never move.</summary>
+        internal VectorLF3 HostPosition { get; set; }
         internal StarData[] VisualMembers { get; }
         internal CentralMultiStarContract Contract { get; }
         internal CentralStarKinematics Kinematics { get; }
@@ -317,6 +319,7 @@ namespace TitanWorlds.GameIntegration
         internal static void Register(GalaxyData galaxy, CentralMultiStarSystem system)
         {
             GeneratedCounts.GetValue(galaxy, g => new StrongBox<int>(g.starCount));
+            system.HostPosition = system.Host.uPosition;
             Systems.GetOrCreateValue(galaxy).Add(system.Host.id, system);
         }
 
