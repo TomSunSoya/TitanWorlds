@@ -9,9 +9,10 @@ using UnityEngine.UI;
 namespace TitanWorlds.Nebula
 {
     /// <summary>
-    /// A lobby client's Start asks the host first: its imported world may predate a later preview, and the host
-    /// answers with the world to adopt. The check sits on the start button, because Nebula's ApplySetting prefix
-    /// ignores a skipped original.
+    /// A lobby client's Start also asks the host for its world: the imported one may predate a later preview. The
+    /// request goes out right before Nebula's start request on the same connection, so the host answers it first and
+    /// the client holds the host's world before it generates; Start itself stays immediate. The check sits on the
+    /// start button, because Nebula's ApplySetting prefix ignores a skipped original.
     /// </summary>
     internal static class LobbyStartCheck
     {
@@ -60,28 +61,24 @@ namespace TitanWorlds.Nebula
         {
             UIGalaxySelect owner = _owner;
             if (owner == null) return;
-            if (!InClientLobby(owner) || HostWorldSync.Current.Kind == HostWorldSync.Kind.Contract)
+            if (InClientLobby(owner) && HostWorldSync.Current.Kind != HostWorldSync.Kind.Contract)
             {
-                owner.ApplySetting();
-                return;
+                _awaiting = owner;
+                NebulaModAPI.MultiplayerSession.Network.SendPacket(new WorldCheckRequest());
             }
-            _awaiting = owner; // a new press replaces a request whose reply never came
-            NebulaModAPI.MultiplayerSession.Network.SendPacket(new WorldCheckRequest());
+            owner.ApplySetting();
         }
 
+        // Arrives before the host's answer to the start; an unsupported world shows its reason and the generation refuses it.
         internal static void OnReply(string ids, byte[] world)
         {
             UIGalaxySelect owner = _awaiting;
             _awaiting = null;
-            if (!InClientLobby(owner) || !ReferenceEquals(owner, _owner)) return;
-            if (HostWorldSync.NeedsRefresh(HostWorldSync.Current, HostWorldSync.SplitIds(ids)))
-            {
-                TitanWorldsPlugin.SafeLogInfo("TW_NEBULA_LOBBY_REFRESH");
-                HostWorldSync.Import(world);
-                // An unsupported world has shown its reason; no start follows.
-                if (HostWorldSync.Current?.Kind == HostWorldSync.Kind.Unsupported) return;
-            }
-            owner.ApplySetting();
+            if (owner == null || !ReferenceEquals(owner, _owner) || !HostWorldSync.IsClient ||
+                NebulaModAPI.MultiplayerSession?.IsGameLoaded != false) return;
+            if (!HostWorldSync.NeedsRefresh(HostWorldSync.Current, HostWorldSync.SplitIds(ids))) return;
+            TitanWorldsPlugin.SafeLogInfo("TW_NEBULA_LOBBY_REFRESH");
+            HostWorldSync.Import(world);
         }
 
         internal static void Reset()
