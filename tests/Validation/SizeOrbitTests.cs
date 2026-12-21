@@ -27,6 +27,7 @@ namespace TitanWorlds.ValidationTests
             run("wide design that does not fit is refused with the wide reason, not rebuilt compact", WideRefusedNotCompact);
             run("wide refusal names the host, keeps the reason and tells the player what to change", WideRefusalMessage);
             run("wide planets past the envelope are refused with the host named, not rebuilt compact", WidePlanetsRefused);
+            run("wide host keeps the native energy cap for its Dyson interval", WideEnergyCap);
             run("heightmap far clip clears scaled terrain and raised foundations and preserves stock capture",
                 P5DysonUiTests.WithReferences(HeightmapCaptureBounds));
             run("both gameplay heightmap captures install and emit exact cubemap replacements on shipped CIL",
@@ -289,6 +290,39 @@ namespace TitanWorlds.ValidationTests
                 return;
             }
             throw new InvalidOperationException("a wide design that does not fit produced a contract");
+        }
+
+        // An O primary with two blue giants: the three luminosities sum far past what a native sphere can carry.
+        private static CentralMultiStarContract BlueGiantTrio(bool wide)
+        {
+            MasterDesign design = MasterDesign.CreateGalacticTemplate(3);
+            design.UsesWideSystems = wide;
+            for (int i = 1; i < 3; i++)
+            {
+                design.Stars[i].StellarType = MasterStellarType.BlueGiant;
+                design.Stars[i].Spectrum = MasterSpectrum.Vanilla;
+            }
+            var desc = new GameDesc { starNameLCID = 2052 };
+            var galaxy = new GalaxyData { starCount = 20, stars = new StarData[20] };
+            StarData primary = StarGen.CreateStar(galaxy, new VectorLF3(10, 0, 0), desc, 1, 47062, EStarType.MainSeqStar, ESpectrType.O);
+            galaxy.stars[0] = primary;
+            var members = new CentralStarMember[design.Stars.Length];
+            members[0] = new CentralStarMember(CentralStarFactory.CopyPrimary(primary));
+            for (int i = 1; i < members.Length; i++)
+                members[i] = new CentralStarMember(CentralStarFactory.GenerateCompanion(galaxy, primary, desc, design.Stars[i], 2468 + i));
+            return new CentralMultiStarContract(design, 12345678, members, adaptOrbits: false, "test host", externalHost: true);
+        }
+
+        private static void WideEnergyCap()
+        {
+            CentralMultiStarContract contract = BlueGiantTrio(wide: true);
+            Check(contract.IsWide, "the trio is spaced wide");
+            double orbit = contract.PlanetaryBoundaryAu + 2;
+            contract.SetPlanetLimits(orbit, orbit - 0.1);
+            double limit = CentralMultiStarContract.NativeEnergyRadiusLimitAu((int)Math.Round(contract.DysonLumino * 1000));
+            Check(contract.NominalDysonRadius * 2 > limit, "without the cap the interval would pass the native limit");
+            Check(contract.MaximumDysonAu <= limit, "the wide interval stays inside the native energy limit: " + contract.MaximumDysonAu);
+            Check(contract.ToJson().Get("version").AsString() == CentralMultiStarContract.WideVersion, "the frozen version guards the cap");
         }
 
         private static void WidePlanetsRefused()

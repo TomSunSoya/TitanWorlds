@@ -16,6 +16,9 @@ namespace TitanWorlds.GameIntegration
         internal CentralStarKinematics Kinematics { get; }
         internal GalacticSystemContract Draw { get; }
 
+        /// <summary>False for a wide host: its sphere stays native and belongs to the sun provider.</summary>
+        internal bool SharesSphere => !Contract.IsWide;
+
         internal float VisualLuminosity(bool showMembers) =>
             showMembers ? VisualMembers[0].luminosity : Contract.TotalLuminosity;
 

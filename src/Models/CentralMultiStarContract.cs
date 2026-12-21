@@ -101,7 +101,7 @@ namespace TitanWorlds.Models
     {
         internal const string Version = "titanworlds-central-1";
         internal const string GalacticVersion = "titanworlds-central-2";
-        internal const string WideVersion = "titanworlds-central-3";
+        internal const string WideVersion = "titanworlds-central-4";
         private const double PlanetAvoidanceAu = 2200.0 / SizeOrbitPlanner.UnitsPerAu;
         private const double RequiredDysonIntervalAu = 1000.0 / SizeOrbitPlanner.UnitsPerAu;
         private readonly MasterDesign _design;
@@ -194,7 +194,7 @@ namespace TitanWorlds.Models
                 "central.system", "The combined stellar quantities exceed native precision.");
         }
 
-        // Everything that depends on the separations. Wide systems have no critical radius and no centred-sphere limits.
+        // Everything that depends on the separations. Wide systems have no critical radius; they keep the native energy cap.
         private void ResolveOrbits(bool wide)
         {
             IsWide = false;
@@ -233,7 +233,7 @@ namespace TitanWorlds.Models
 
             double nativeMinimum = Math.Max(4000f, _nativeDysonMinimum) / SizeOrbitPlanner.UnitsPerAu;
             MinimumDysonAu = IsWide ? nativeMinimum : Math.Max(nativeMinimum, StellarEdgeAu + MasterDesign.CentralMemberClearanceAu);
-            _energyRadiusAu = UsesGalacticGeometry && !IsWide ? NativeEnergyRadiusLimitAu(_dysonMilli) : double.PositiveInfinity;
+            _energyRadiusAu = UsesGalacticGeometry ? NativeEnergyRadiusLimitAu(_dysonMilli) : double.PositiveInfinity;
             double minimumOuter = MinimumDysonAu + RequiredDysonIntervalAu;
             if (!(minimumOuter <= _energyRadiusAu))
                 P2Contract.Require(false, _hostLabel + " central.dyson", string.Format(CultureInfo.InvariantCulture,

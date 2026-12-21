@@ -40,15 +40,16 @@ namespace TitanWorlds.GameIntegration
             EditorViews.Clear();
         }
 
-        private static void FinishLuminosity(StarData __instance, ref float __result)
+        internal static void FinishLuminosity(StarData __instance, ref float __result)
         {
-            if (CentralMultiStarRuntime.TryGet(__instance, out CentralMultiStarSystem system))
+            if (CentralMultiStarRuntime.TryGet(__instance, out CentralMultiStarSystem system) && system.SharesSphere)
                 __result = (float)system.Contract.DysonLumino;
         }
 
-        private static void FinishInitialization(DysonSphere __instance)
+        internal static void FinishInitialization(DysonSphere __instance)
         {
-            if (!CentralMultiStarRuntime.TryGet(__instance.starData, out CentralMultiStarSystem system)) return;
+            if (!CentralMultiStarRuntime.TryGet(__instance.starData, out CentralMultiStarSystem system) ||
+                !system.SharesSphere) return;
             ModeConfig mode = Configs.freeMode;
             ApplySystem(__instance, system.Contract, mode.solarSailEnergyPerTick, mode.dysonNodeEnergyPerTick,
                 mode.dysonFrameEnergyPerTick, mode.dysonShellEnergyPerTick);
