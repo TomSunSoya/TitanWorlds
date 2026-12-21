@@ -15,8 +15,8 @@ namespace TitanWorlds.Persistence
     /// </summary>
     internal static class HostWorldSync
     {
-        internal const int FormatVersion = 1;
-        private const int MaximumPayload = 32 * 1024 * 1024;
+        internal const int FormatVersion = 2;
+        internal const int MaximumPayload = 32 * 1024 * 1024;
 
         internal enum Kind : byte { None = 0, Contract = 1, Settings = 2, Unsupported = 3 }
 
@@ -115,52 +115,102 @@ namespace TitanWorlds.Persistence
 
         private static HostWorld Unsupported(string reason) => new HostWorld { Kind = Kind.Unsupported, Reason = reason };
 
+        /// <summary>One length-prefixed blob, so a reader consumes exactly TitanWorlds' bytes whatever it understands.</summary>
         internal static void Write(BinaryWriter w, HostWorld world)
         {
-            w.Write(FormatVersion);
-            w.Write((byte)world.Kind);
-            switch (world.Kind)
+            byte[] blob = Encode(world);
+            if (blob.Length > MaximumPayload) blob = Encode(Unsupported("the host's Titan Worlds world is too large to synchronize"));
+            w.Write(blob.Length);
+            w.Write(blob);
+        }
+
+        private static byte[] Encode(HostWorld world)
+        {
+            using (var stream = new MemoryStream())
             {
-                case Kind.Contract: w.Write(world.ContractJson); break;
-                case Kind.Settings:
-                    w.Write(world.SettingsJson);
-                    w.Write(world.PreviewFingerprint ?? "");
-                    w.Write(world.HostInput.StarNameLcid);
-                    w.Write(world.HostInput.PlayerProto);
-                    w.Write(world.HostInput.CreationVersion ?? "");
-                    break;
-                case Kind.Unsupported: w.Write(world.Reason ?? ""); break;
+                using (var w = new BinaryWriter(stream, new System.Text.UTF8Encoding(false), true))
+                {
+                    w.Write(FormatVersion);
+                    w.Write((byte)world.Kind);
+                    switch (world.Kind)
+                    {
+                        case Kind.Contract: w.Write(world.ContractJson); break;
+                        case Kind.Settings:
+                            w.Write(world.SettingsJson);
+                            w.Write(world.PreviewFingerprint ?? "");
+                            w.Write(world.HostInput.StarNameLcid);
+                            w.Write(world.HostInput.PlayerProto);
+                            w.Write(world.HostInput.CreationVersion ?? "");
+                            break;
+                        case Kind.Unsupported: w.Write(world.Reason ?? ""); break;
+                    }
+                }
+                return stream.ToArray();
             }
         }
 
         /// <summary>Read a payload; a malformed or unverifiable one becomes Unsupported with the reason, never an exception.</summary>
         internal static HostWorld Read(BinaryReader r)
         {
+            byte[] blob;
             try
             {
-                int version = r.ReadInt32();
-                if (version != FormatVersion) return Unsupported("unsupported sync format " + version);
-                var kind = (Kind)r.ReadByte();
-                switch (kind)
+                int length = r.ReadInt32();
+                if (length < 0) return Unsupported("the host's world data has an invalid length");
+                if (length > MaximumPayload)
                 {
-                    case Kind.None: return new HostWorld { Kind = Kind.None };
-                    case Kind.Unsupported: return Unsupported(r.ReadString());
-                    case Kind.Contract: return ParseContract(r.ReadString());
-                    case Kind.Settings:
-                        return ParseSettings(r.ReadString(), r.ReadString(), new GenerationInput
-                            { StarNameLcid = r.ReadInt32(), PlayerProto = r.ReadInt32(), CreationVersion = r.ReadString() });
-                    default: return Unsupported("unknown sync kind " + (int)kind);
+                    Skip(r, length);
+                    return Unsupported("the host's world data is too large");
                 }
+                blob = r.ReadBytes(length);
+                if (blob.Length != length) return Unsupported("the host's world data is truncated");
             }
-            catch (Exception e) when (e is IOException || e is FormatException || e is TitanWorldsGenerationException)
+            catch (Exception e)
+            {
+                return Unsupported("the host's world data is unreadable (" + e.GetType().Name + ")");
+            }
+            try
+            {
+                using (var inner = new BinaryReader(new MemoryStream(blob)))
+                    return Decode(inner);
+            }
+            catch (Exception e)
             {
                 return Unsupported("the host's world data is invalid (" + e.GetType().Name + ": " + e.Message + ")");
             }
         }
 
+        // Drains an oversized blob in chunks, so the reader still ends on the next mod's bytes.
+        private static void Skip(BinaryReader r, int length)
+        {
+            var buffer = new byte[64 * 1024];
+            while (length > 0)
+            {
+                int read = r.Read(buffer, 0, Math.Min(buffer.Length, length));
+                if (read <= 0) return;
+                length -= read;
+            }
+        }
+
+        private static HostWorld Decode(BinaryReader r)
+        {
+            int version = r.ReadInt32();
+            if (version != FormatVersion) return Unsupported("unsupported sync format " + version);
+            var kind = (Kind)r.ReadByte();
+            switch (kind)
+            {
+                case Kind.None: return new HostWorld { Kind = Kind.None };
+                case Kind.Unsupported: return Unsupported(r.ReadString());
+                case Kind.Contract: return ParseContract(r.ReadString());
+                case Kind.Settings:
+                    return ParseSettings(r.ReadString(), r.ReadString(), new GenerationInput
+                        { StarNameLcid = r.ReadInt32(), PlayerProto = r.ReadInt32(), CreationVersion = r.ReadString() });
+                default: return Unsupported("unknown sync kind " + (int)kind);
+            }
+        }
+
         private static HostWorld ParseContract(string json)
         {
-            if (json.Length > MaximumPayload) return Unsupported("the host's contract is too large");
             JsonValue doc = JsonValue.Parse(json);
             if (doc.Get("schema").AsString() != SaveMetadataStore.SchemaName)
                 return Unsupported("unsupported contract schema");

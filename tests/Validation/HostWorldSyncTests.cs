@@ -18,6 +18,8 @@ namespace TitanWorlds.ValidationTests
             run("nebula sync round-trips previewed settings and fingerprint", SettingsRoundTrip);
             run("nebula sync keeps none and unsupported kinds", SimpleKinds);
             run("nebula sync turns a tampered or truncated payload into unsupported", BadPayloads);
+            run("nebula sync consumes exactly its own bytes in every branch", ConsumesOwnBytes);
+            run("nebula sync exports an oversized world as unsupported", OversizedExport);
             run("nebula client descriptor follows the host contract and refuses a mismatch", ClientDescriptor);
             run("nebula lobby client takes the descriptor fields of the host's preview", LobbyDescriptor);
             run("nebula client with a vanilla host skips its own profile", VanillaHost);
@@ -108,8 +110,80 @@ namespace TitanWorlds.ValidationTests
                 stream.Position = 0;
                 using (var r = new BinaryReader(stream)) Check(Sync.Read(r).Kind == Sync.Kind.Unsupported, "truncated");
             }
-            using (var stream = new MemoryStream(new byte[] { 9, 0, 0, 0, 1 }))
-            using (var r = new BinaryReader(stream)) Check(Sync.Read(r).Reason.Contains("format"), "format version");
+            Check(ReadBlob(Blob(9, 1, 7, 7, 7)).Reason.Contains("format"), "format version");
+        }
+
+        private const int Trailer = 0x5EC0DE;
+
+        private static byte[] Blob(params byte[] inner)
+        {
+            var bytes = new byte[inner.Length + 4];
+            BitConverter.GetBytes(inner.Length).CopyTo(bytes, 0);
+            inner.CopyTo(bytes, 4);
+            return bytes;
+        }
+
+        // Reads the payload from a stream followed by another mod's int; asserts that int is still next.
+        private static Sync.HostWorld ReadBlob(byte[] payload, bool complete = true)
+        {
+            var bytes = new byte[payload.Length + 4];
+            payload.CopyTo(bytes, 0);
+            BitConverter.GetBytes(Trailer).CopyTo(bytes, payload.Length);
+            using (var stream = new MemoryStream(bytes))
+            using (var r = new BinaryReader(stream))
+            {
+                Sync.HostWorld world = Sync.Read(r);
+                if (complete)
+                {
+                    Check(stream.Position == payload.Length, "position " + stream.Position + " vs " + payload.Length);
+                    Check(r.ReadInt32() == Trailer, "next mod's bytes");
+                }
+                return world;
+            }
+        }
+
+        private static byte[] Written(Sync.HostWorld world)
+        {
+            using (var stream = new MemoryStream())
+            {
+                using (var w = new BinaryWriter(stream, new System.Text.UTF8Encoding(false), true)) Sync.Write(w, world);
+                return stream.ToArray();
+            }
+        }
+
+        private static void ConsumesOwnBytes()
+        {
+            P2Contract contract = SizeMultiplierTests.CreateContract(P2Profile.CreateNewGeneration(), false, true);
+            NewGameSettings settings = NewGameSettings.CreateNaturalGeneration();
+            Check(ReadBlob(Written(Sync.FromContract(contract))).Kind == Sync.Kind.Contract, "contract");
+            Check(ReadBlob(Written(Sync.FromSettings(settings.Freeze(), HostPreview()))).Kind == Sync.Kind.Settings, "settings");
+            Check(ReadBlob(Written(new Sync.HostWorld { Kind = Sync.Kind.None })).Kind == Sync.Kind.None, "none");
+            Check(ReadBlob(Written(new Sync.HostWorld { Kind = Sync.Kind.Unsupported, Reason = "r" })).Reason == "r", "unsupported");
+            Check(ReadBlob(Blob(9, 0, 0, 0, 1, 5, 5, 5)).Kind == Sync.Kind.Unsupported, "unknown version");
+            Check(ReadBlob(Blob(Sync.FormatVersion, 0, 0, 0, 77)).Reason.Contains("kind"), "unknown kind");
+            Check(ReadBlob(Blob(Sync.FormatVersion, 0, 0, 0, 2, 200)).Kind == Sync.Kind.Unsupported, "garbage inside the blob");
+            byte[] good = Written(Sync.FromContract(contract));
+            var cut = new byte[good.Length / 2];
+            Array.Copy(good, cut, cut.Length);
+            using (var stream = new MemoryStream(cut))
+            using (var r = new BinaryReader(stream))
+            {
+                Check(Sync.Read(r).Kind == Sync.Kind.Unsupported && stream.Position == cut.Length, "truncated");
+            }
+            // The blob claims more than the cap: skipped, not parsed, and the next mod's bytes follow.
+            var big = new byte[4 + Sync.MaximumPayload + 1];
+            BitConverter.GetBytes(big.Length - 4).CopyTo(big, 0);
+            Check(ReadBlob(big).Reason.Contains("too large"), "oversized");
+            Check(ReadBlob(BitConverter.GetBytes(-5)).Kind == Sync.Kind.Unsupported, "negative length");
+        }
+
+        private static void OversizedExport()
+        {
+            var world = new Sync.HostWorld { Kind = Sync.Kind.Contract, ContractJson = new string('x', Sync.MaximumPayload + 1) };
+            byte[] written = Written(world);
+            Check(written.Length < 1024, "the oversized payload is not sent: " + written.Length);
+            Sync.HostWorld read = ReadBlob(written);
+            Check(read.Kind == Sync.Kind.Unsupported && read.Reason.Contains("too large"), "oversized export " + read.Reason);
         }
 
         // The galaxy screen sets the player's language for star names; Nebula's lobby leaves a client at 0.
