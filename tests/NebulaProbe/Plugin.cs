@@ -14,6 +14,7 @@ namespace TitanWorlds.NebulaProbe;
 
 // With --nebula-probe: a Titan Worlds new game, save, load, then loopback Nebula clients that import what the host
 // exported and start the way Nebula's client does (SetForNewGame from the host packet, StartGameSkipPrologue).
+// --nebula-probe-roundtrip runs only the bit-exact contract round trip instead.
 // Results: PROBE lines in the BepInEx log and BepInEx/nebula-probe.txt; the game quits itself.
 [BepInPlugin("titanworlds.nebulaprobe", "Titan Worlds Nebula Probe", "0.0.1")]
 public class Plugin : BaseUnityPlugin
@@ -21,6 +22,9 @@ public class Plugin : BaseUnityPlugin
     private const string Flag = "--nebula-probe";
     private const int Seed = 4711, Stars = 20;
     private const string SaveName = "nebulaprobe";
+    private const string RoundTripFlag = "--nebula-probe-roundtrip";
+    private const int RoundTripSeed = 4645, RoundTripStars = 20, WatchedPlanet = 311;
+    private const int PayloadKind = 8; // after the blob's length and format version
     private const string Bridge = "net.titanworlds.plugin.nebula";
     private const BindingFlags Any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;
 
@@ -30,10 +34,11 @@ public class Plugin : BaseUnityPlugin
 
     private void Awake()
     {
-        if (!Array.Exists(Environment.GetCommandLineArgs(), a => a == Flag)) return;
+        bool roundTrip = Array.Exists(Environment.GetCommandLineArgs(), a => a == RoundTripFlag);
+        if (!roundTrip && !Array.Exists(Environment.GetCommandLineArgs(), a => a == Flag)) return;
         _out = new StreamWriter(Path.Combine(Paths.BepInExRootPath, "nebula-probe.txt")) { AutoFlush = true };
         DSPGame.backgroundPause = false;
-        StartCoroutine(Run());
+        StartCoroutine(roundTrip ? RunRoundTrip() : Run());
     }
 
     private void Say(string line)
@@ -69,6 +74,20 @@ public class Plugin : BaseUnityPlugin
     private (string Context, string Snapshot, string Contract, bool Expanded) Last() =>
         (TitanWorldsPlugin.LastContext, TitanWorldsPlugin.LastSnapshotHash, TitanWorldsPlugin.LastContractSha256, TitanWorldsPlugin.LastGenerationExpanded);
 
+    // The panel's preview of a frozen setting, registered as the selection its start would carry.
+    private GameDesc PreviewAndRegister(FrozenNewGameSettings frozen, GameDesc original)
+    {
+        var hooks = _tw.GetType("TitanWorlds.GameIntegration.GalaxySetupHooks");
+        var setup = Activator.CreateInstance(hooks.GetNestedType("Setup", Any));
+        Func<GameDesc, GalaxyData> create = UniverseGen.CreateGalaxy;
+        hooks.GetMethod("GeneratePreview", Any).Invoke(null, new object[] { original, frozen, setup, null, create });
+        var descriptor = (GameDesc)setup.GetType().GetField("PreviewDescriptor", Any).GetValue(setup);
+        var selection = Activator.CreateInstance(hooks.GetNestedType("Selection", Any), Any, null, new object[] { frozen, null, false }, null);
+        var selections = hooks.GetField("Selections", Any).GetValue(null);
+        selections.GetType().GetMethod("Add").Invoke(selections, new[] { descriptor, selection });
+        return descriptor;
+    }
+
     private IEnumerator Run()
     {
         yield return new WaitUntil(() => VFPreload.done && UIRoot.instance != null && UIRoot.instance.uiMainMenu != null && UIRoot.instance.uiMainMenu.active);
@@ -76,7 +95,7 @@ public class Plugin : BaseUnityPlugin
         var bridge = Chainloader.PluginInfos.TryGetValue(Bridge, out var info) ? info.Instance as IMultiplayerModWithSettings : null;
         Check("bridge plugin loaded and implements the Nebula interface", bridge != null);
         if (bridge == null) { Quit(); yield break; }
-        var format = _tw.GetType("TitanWorlds.Persistence.HostWorldSync").GetField("FormatVersion", Any).GetRawConstantValue();
+        var format = (int)_tw.GetType("TitanWorlds.Persistence.HostWorldSync").GetField("FormatVersion", Any).GetRawConstantValue();
         Check("bridge version", bridge.Version == TitanWorldsPlugin.PluginVersion + "+sync" + format && bridge.CheckVersion(bridge.Version, bridge.Version), bridge.Version);
 
         // The panel's path: preview with a setup (which records the fingerprint), then start with the previewed descriptor.
@@ -88,16 +107,7 @@ public class Plugin : BaseUnityPlugin
         var original = new GameDesc();
         original.SetForNewGame(UniverseGen.algoVersion, Seed, Stars, 1, 1f);
         original.starNameLCID = Localization.CurrentLanguageLCID; // as the galaxy screen sets it; Nebula's lobby leaves a client at 0
-        var hooks = _tw.GetType("TitanWorlds.GameIntegration.GalaxySetupHooks");
-        var setup = Activator.CreateInstance(hooks.GetNestedType("Setup", Any));
-        var preview = hooks.GetMethod("GeneratePreview", Any);
-        Func<GameDesc, GalaxyData> create = UniverseGen.CreateGalaxy;
-        preview.Invoke(null, new object[] { original, frozen, setup, null, create });
-        var descriptor = (GameDesc)setup.GetType().GetField("PreviewDescriptor", Any).GetValue(setup);
-        var selectionType = hooks.GetNestedType("Selection", Any);
-        var selection = Activator.CreateInstance(selectionType, Any, null, new object[] { frozen, null, false }, null);
-        var selections = hooks.GetField("Selections", Any).GetValue(null);
-        selections.GetType().GetMethod("Add").Invoke(selections, new[] { descriptor, selection });
+        var descriptor = PreviewAndRegister(frozen, original);
         var sync = _tw.GetType("TitanWorlds.Persistence.HostWorldSync");
         Check("host previews with its own star-name language", descriptor.starNameLCID != 0, descriptor.starNameLCID.ToString());
         byte[] lobby = Export(sync, () => sync.GetMethod("FromSettings", Any).Invoke(null, new object[] { frozen, descriptor }));
@@ -111,8 +121,8 @@ public class Plugin : BaseUnityPlugin
         Check("host new game is a Titan Worlds world", host.Context == "NewGame" && host.Expanded && host.Contract != null, host.Context);
         Say("host snapshot=" + host.Snapshot + " contract=" + host.Contract);
         byte[] running = Export(bridge);
-        Say("running payload bytes=" + running.Length + " kind=" + running[4]);
-        Check("running host exports a contract", running[4] == 1);
+        Say("running payload bytes=" + running.Length + " kind=" + running[PayloadKind]);
+        Check("running host exports a contract", running[PayloadKind] == 1);
 
         // 2 save
         bool saved = GameSave.SaveCurrentGame(SaveName);
@@ -147,7 +157,7 @@ public class Plugin : BaseUnityPlugin
         NebulaModAPI.OnMultiplayerGameEnded?.Invoke();
 
         // 6 client of a vanilla host
-        Import(bridge, new byte[] { 1, 0, 0, 0, 0 }); // format 1, kind None
+        Import(bridge, Blob(format, 0)); // kind None
         var vanilla = new GameDesc();
         vanilla.SetForNewGame(UniverseGen.algoVersion, Seed, Stars, 1, 1f);
         before = Generations;
@@ -164,6 +174,151 @@ public class Plugin : BaseUnityPlugin
         Quit();
     }
 
+    // A Master natural-layout world exported through HostWorldSync and read back must match bit for bit,
+    // and a client generating from it must reproduce the host's planet orbit.
+    private IEnumerator RunRoundTrip()
+    {
+        yield return new WaitUntil(() => VFPreload.done && UIRoot.instance != null && UIRoot.instance.uiMainMenu != null && UIRoot.instance.uiMainMenu.active);
+        yield return new WaitForSecondsRealtime(2);
+        var bridge = Chainloader.PluginInfos.TryGetValue(Bridge, out var info) ? info.Instance as IMultiplayerModWithSettings : null;
+        Check("bridge plugin loaded", bridge != null);
+        if (bridge == null) { Quit(); yield break; }
+
+        var settings = NewGameSettings.CreateNaturalGeneration();
+        settings.Mode = GenerationMode.Master;
+        settings.Expanded = true;
+        settings.Seed = RoundTripSeed;
+        settings.StarCount = RoundTripStars;
+        settings.Master = MasterDesign.CreateGalacticTemplate(1); // single-star limit
+        _tw.GetType("TitanWorlds.UI.GalaxySetupPanel").GetMethod("PrepareMasterBirthLayout", Any).Invoke(null, new object[] { settings, settings.Master });
+        var frozen = settings.Freeze();
+        var original = new GameDesc();
+        original.SetForNewGame(UniverseGen.algoVersion, RoundTripSeed, RoundTripStars, 1, 1f);
+        original.starNameLCID = Localization.CurrentLanguageLCID;
+        original.isPeaceMode = false;
+        original.combatSettings.SetDefault();
+        var descriptor = PreviewAndRegister(frozen, original);
+
+        int before = Generations;
+        yield return Started(before, () => DSPGame.StartGameSkipPrologue(descriptor));
+        var host = Last();
+        var hostDesc = GameMain.data.gameDesc;
+        Check("host new game is a Master natural Titan Worlds world", host.Context == "NewGame" && host.Expanded && host.Contract != null, host.Context);
+        PlanetData hostPlanet = GameMain.galaxy.PlanetById(WatchedPlanet);
+        Check("host has the watched planet", hostPlanet != null, WatchedPlanet.ToString());
+        if (hostPlanet == null) { Quit(); yield break; }
+        double hostPeriod = hostPlanet.orbitalPeriod;
+
+        var sync = _tw.GetType("TitanWorlds.Persistence.HostWorldSync");
+        var runtime = _tw.GetType("TitanWorlds.GameIntegration.P2Runtime");
+        object contract = runtime.GetMethod("ContractFor", Any).Invoke(null, new object[] { GameMain.data.galaxy });
+        Check("host runs a frozen contract", contract != null);
+        if (contract == null) { Quit(); yield break; }
+        byte[] payload = Export(sync, () => sync.GetMethod("FromContract", Any).Invoke(null, new[] { contract, false }));
+        Say("payload bytes=" + payload.Length);
+        object read;
+        using (var r = new BinaryReader(new MemoryStream(payload))) read = sync.GetMethod("Read", Any).Invoke(null, new object[] { r });
+        var kind = read.GetType().GetField("Kind", Any).GetValue(read).ToString();
+        Check("payload reads back as a contract", kind == "Contract", kind + " " + read.GetType().GetField("Reason", Any).GetValue(read));
+        object back = read.GetType().GetField("Contract", Any).GetValue(read);
+        if (back != null)
+        {
+            Check("input fingerprint is identical", Text(contract, "InputFingerprint") == Text(back, "InputFingerprint"),
+                Text(contract, "InputFingerprint") + " vs " + Text(back, "InputFingerprint"));
+            Check("contract hash is identical", Text(contract, "ContractSha256") == Text(back, "ContractSha256"));
+            var walk = new BitWalk(Say);
+            walk.Compare(contract, back, "contract");
+            Check("every double and float is bit-identical", walk.Mismatches == 0, walk.Compared + " compared, " + walk.Mismatches + " differ");
+        }
+
+        Import(bridge, payload);
+        before = Generations;
+        yield return Started(before, () => DSPGame.StartGameSkipPrologue(NebulaClientDesc(hostDesc, hostDesc.galaxyAlgo)));
+        PlanetData clientPlanet = GameMain.galaxy?.PlanetById(WatchedPlanet);
+        Check("client generated the watched planet", clientPlanet != null);
+        if (clientPlanet != null)
+            Check("planet " + WatchedPlanet + " orbitalPeriod is bit-identical",
+                BitConverter.DoubleToInt64Bits(hostPeriod) == BitConverter.DoubleToInt64Bits(clientPlanet.orbitalPeriod),
+                BitWalk.Show(hostPeriod) + " vs " + BitWalk.Show(clientPlanet.orbitalPeriod));
+        NebulaModAPI.OnMultiplayerGameEnded?.Invoke();
+
+        Say(_failures == 0 ? "RESULT all checks passed" : "RESULT " + _failures + " checks failed");
+        Quit();
+    }
+
+    private static string Text(object target, string name)
+    {
+        var type = target.GetType();
+        return (type.GetField(name, Any)?.GetValue(target) ?? type.GetProperty(name, Any)?.GetValue(target))?.ToString() ?? "";
+    }
+
+    // Walks two object graphs of the same shape and reports every double or float whose bits differ.
+    private sealed class BitWalk
+    {
+        private readonly Action<string> _say;
+        private readonly System.Collections.Generic.HashSet<(object, object)> _seen = new(new PairComparer());
+        internal int Compared, Mismatches;
+
+        internal BitWalk(Action<string> say) { _say = say; }
+
+        internal static string Show(double v) => v.ToString("R") + " (0x" + BitConverter.DoubleToInt64Bits(v).ToString("X16") + ")";
+
+        internal void Compare(object a, object b, string path)
+        {
+            if (a == null || b == null)
+            {
+                if (a != b) _say("  shape " + path + ": " + (a == null ? "null" : "set") + " vs " + (b == null ? "null" : "set"));
+                return;
+            }
+            Type type = a.GetType();
+            if (type != b.GetType()) { _say("  shape " + path + ": " + type.Name + " vs " + b.GetType().Name); return; }
+            if (a is double da)
+            {
+                Compared++;
+                if (BitConverter.DoubleToInt64Bits(da) != BitConverter.DoubleToInt64Bits((double)b)) Mismatch(path, Show(da), Show((double)b));
+                return;
+            }
+            if (a is float fa)
+            {
+                Compared++;
+                float fb = (float)b;
+                if (BitConverter.SingleToInt32Bits(fa) != BitConverter.SingleToInt32Bits(fb))
+                    Mismatch(path, fa.ToString("R") + " (0x" + BitConverter.SingleToInt32Bits(fa).ToString("X8") + ")",
+                        fb.ToString("R") + " (0x" + BitConverter.SingleToInt32Bits(fb).ToString("X8") + ")");
+                return;
+            }
+            if (type.IsPrimitive || type.IsEnum || a is string) return;
+            if (!type.IsValueType && !_seen.Add((a, b))) return;
+            if (a is System.Collections.IDictionary || type.Namespace != null && type.Namespace.StartsWith("UnityEngine") && !type.IsValueType) return;
+            if (a is System.Collections.IEnumerable listA)
+            {
+                var itemsA = new System.Collections.Generic.List<object>();
+                var itemsB = new System.Collections.Generic.List<object>();
+                foreach (object item in listA) itemsA.Add(item);
+                foreach (object item in (System.Collections.IEnumerable)b) itemsB.Add(item);
+                if (itemsA.Count != itemsB.Count) { _say("  shape " + path + ": length " + itemsA.Count + " vs " + itemsB.Count); return; }
+                for (int i = 0; i < itemsA.Count; i++) Compare(itemsA[i], itemsB[i], path + "[" + i + "]");
+                return;
+            }
+            for (Type t = type; t != null && t != typeof(object); t = t.BaseType)
+                foreach (FieldInfo field in t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                    if (!field.IsStatic) Compare(field.GetValue(a), field.GetValue(b), path + "." + field.Name);
+        }
+
+        private void Mismatch(string path, string left, string right)
+        {
+            Mismatches++;
+            _say("  MISMATCH " + path + ": " + left + " vs " + right);
+        }
+
+        private sealed class PairComparer : System.Collections.Generic.IEqualityComparer<(object, object)>
+        {
+            public bool Equals((object, object) x, (object, object) y) => ReferenceEquals(x.Item1, y.Item1) && ReferenceEquals(x.Item2, y.Item2);
+            public int GetHashCode((object, object) p) =>
+                System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(p.Item1) * 31 + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(p.Item2);
+        }
+    }
+
     // What Nebula's HandshakeResponseProcessor / LobbyResponseProcessor build on a client.
     private static GameDesc NebulaClientDesc(GameDesc host, int algo, int seed = -1, int stars = -1)
     {
@@ -175,6 +330,19 @@ public class Plugin : BaseUnityPlugin
         desc.savedThemeIds = (int[])host.savedThemeIds.Clone();
         desc.combatSettings = host.combatSettings;
         return desc;
+    }
+
+    // A payload of the given sync format and bytes, length-prefixed as HostWorldSync writes it.
+    private static byte[] Blob(int format, params byte[] rest)
+    {
+        using var stream = new MemoryStream();
+        using (var w = new BinaryWriter(stream))
+        {
+            w.Write(4 + rest.Length);
+            w.Write(format);
+            w.Write(rest);
+        }
+        return stream.ToArray();
     }
 
     private static byte[] Export(IMultiplayerModWithSettings bridge)
