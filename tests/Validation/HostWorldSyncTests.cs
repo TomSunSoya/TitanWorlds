@@ -192,14 +192,14 @@ namespace TitanWorlds.ValidationTests
 
         private static void ClientNeverStarts()
         {
-            Check(!GalaxySetupHooks.HostStartsGame, "single player starts itself");
+            Check(!GalaxySetupHooks.StartsThroughLobby, "single player starts itself");
             try
             {
                 Sync.Import(new Sync.HostWorld { Kind = Sync.Kind.None });
-                Check(GalaxySetupHooks.HostStartsGame, "a client leaves the start to the host");
+                Check(GalaxySetupHooks.StartsThroughLobby, "a client starts through the lobby");
             }
             finally { Sync.Clear(); }
-            Check(!GalaxySetupHooks.HostStartsGame, "cleared after the game");
+            Check(!GalaxySetupHooks.StartsThroughLobby, "cleared after the game");
         }
 
         private static void LobbyExport()
