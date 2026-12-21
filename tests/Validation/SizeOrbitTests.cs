@@ -24,7 +24,8 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(LegacyPairedContract));
             run("orbit planner rejects invalid stellar boundaries and NaN bodies", InvalidOrbitInputs);
             run("5x giant per-host layout can exceed minimum P4 binary separation", MasterHostClearance);
-            run("wide fallback undoes the attempt's ocean-world count", RollbackCount);
+            run("wide design that does not fit is refused with the wide reason, not rebuilt compact", WideRefusedNotCompact);
+            run("wide refusal names the host, keeps the reason and tells the player what to change", WideRefusalMessage);
             run("heightmap far clip clears scaled terrain and raised foundations and preserves stock capture",
                 P5DysonUiTests.WithReferences(HeightmapCaptureBounds));
             run("both gameplay heightmap captures install and emit exact cubemap replacements on shipped CIL",
@@ -263,17 +264,48 @@ namespace TitanWorlds.ValidationTests
             if (!value) throw new InvalidOperationException(message);
         }
 
-        // The compact rebuild and a later load count the host's ocean worlds once; the failed wide attempt must not add to them.
-        private static void RollbackCount()
+        private static void WideRefusedNotCompact()
         {
-            var galaxy = new GalaxyData { habitableCount = 3 };
-            var star = new StarData { galaxy = galaxy, planets = new PlanetData[0] };
-            var contract = new StarContract { Bodies = new BodyContract[0] };
-            var before = ExpandedSystemGenerator.HostState.Capture(star, contract);
-            galaxy.habitableCount = 5;
-            before.Restore(star, contract);
-            Check(galaxy.habitableCount == 3, "count after the rollback: " + galaxy.habitableCount);
+            // An O star with three B companions, two pairs 16 AU apart: the suns' rooms reach 46.1 AU, past the 45 AU envelope.
+            MasterDesign design = MasterDesign.CreateGalacticTemplate(4);
+            design.UsesWideSystems = true;
+            foreach (MasterOrbit orbit in design.Orbits) orbit.SeparationAu = 16;
+            for (int i = 1; i < design.Stars.Length; i++) design.Stars[i].Spectrum = MasterSpectrum.B;
+            var desc = new GameDesc { starNameLCID = 2052 };
+            var galaxy = new GalaxyData { starCount = 20, stars = new StarData[20] };
+            StarData primary = StarGen.CreateStar(galaxy, new VectorLF3(10, 0, 0), desc, 1, 47062, EStarType.MainSeqStar, ESpectrType.O);
+            galaxy.stars[0] = primary;
+            var members = new CentralStarMember[design.Stars.Length];
+            members[0] = new CentralStarMember(CentralStarFactory.CopyPrimary(primary));
+            for (int i = 1; i < members.Length; i++)
+                members[i] = new CentralStarMember(CentralStarFactory.GenerateCompanion(galaxy, primary, desc, design.Stars[i], 2468 + i));
+            try { new CentralMultiStarContract(design, 12345678, members, adaptOrbits: false, "test host", externalHost: true); }
+            catch (TitanWorldsGenerationException error)
+            {
+                Check(error.Stage == "Wide layout" && error.Reason.Contains("The suns' rooms reach") &&
+                    error.Reason.Contains("the envelope allows 45.000 AU") && error.Reason.Contains("Change the seed") &&
+                    !error.Reason.Contains("native energy"), error.Message);
+                return;
+            }
+            throw new InvalidOperationException("a wide design that does not fit produced a contract");
         }
+
+        private static void WideRefusalMessage()
+        {
+            var error = CentralMultiStarContract.WideRefusal("Aldebaran (host 7)", "The planets reach 50.000 AU; the envelope allows 45.000 AU.",
+                "stars[6].bodies");
+            Check(error.Stage == "Wide layout" && error.DataPath == "stars[6].bodies", "stage and path");
+            Check(error.Reason == "The wide layout of Aldebaran (host 7) does not fit: The planets reach 50.000 AU; " +
+                "the envelope allows 45.000 AU. Change the seed or reduce the layout.", error.Reason);
+            Check(!ExpandedSystemGenerator.FitsEnvelope(45.0001) && ExpandedSystemGenerator.FitsEnvelope(44.9), "envelope");
+        }
+
+        private static CentralStarMember Member(int seed, ESpectrType spectrum, float radius, float mass, float luminosity) =>
+            new CentralStarMember(new StarData
+            {
+                seed = seed + 73, type = EStarType.MainSeqStar, spectr = spectrum, radius = radius, mass = mass, luminosity = luminosity,
+                lightBalanceRadius = 1, habitableRadius = 1, orbitScaler = spectrum == ESpectrType.M ? 0.8f : 1f, dysonRadius = 0.28f
+            });
 
         private static void MasterHostClearance()
         {

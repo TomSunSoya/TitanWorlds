@@ -25,7 +25,7 @@ namespace TitanWorlds.ValidationTests
             run("wide three and four suns: every node adds its children's reaches and the gap", ThreeAndFourSuns);
             run("wide planets start at the reach plus the gap", PlanetStart);
             run("wide exact birth spacing stays when large enough and is raised otherwise", ExactSpacing);
-            run("wide fallback to compact when the reach leaves no room for planets", FallsBack);
+            run("wide rooms that leave no room for planets do not fit", DoesNotFit);
             run("wide design JSON round-trips and is absent without the option", DesignJson);
             run("wide off keeps the 1.1.3 design JSON hashes", UnchangedHashes);
         }
@@ -85,7 +85,7 @@ namespace TitanWorlds.ValidationTests
             Near(5.5, Resolve(design, new[] { G, G }, out _)[0], "raised to the minimum");
         }
 
-        private static void FallsBack()
+        private static void DoesNotFit()
         {
             MasterDesign design = Wide(2);
             bool fits = design.TryResolveWideOrbits(1, Ones(2), Radii(2), new[] { G, G }, 6.5,

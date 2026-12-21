@@ -1,8 +1,6 @@
 using System;
-using System.Reflection;
 using TitanWorlds.Generation;
 using TitanWorlds.Models;
-using TitanWorlds.Plugin;
 using TitanWorlds.Validation;
 using UnityEngine;
 
@@ -18,93 +16,11 @@ namespace TitanWorlds.GameIntegration
     /// </summary>
     internal static class ExpandedSystemGenerator
     {
+        private static string HostName(StarData star) => star.displayName + " (host " + star.id + ")";
+        private static string StarPath(StarData star) => "stars[" + star.index + "].bodies";
+
         internal static void Build(GalaxyData galaxy, StarData star, GameDesc gameDesc, StarContract contract,
             P2Contract world, bool restoring, CentralMultiStarContract central = null)
-        {
-            if (central?.IsWide != true)
-            {
-                if (central?.WideFallbackReason != null && !restoring) LogCompact(star, central.WideFallbackReason);
-                BuildHost(galaxy, star, gameDesc, contract, world, restoring, central);
-                return;
-            }
-            if (restoring)
-            {
-                bool frozenWide = world.Galactic?.ForHost(star.id).Central?.IsWide == true;
-                if (!frozenWide) central.FallBackToCompact("frozen compact");
-                BuildHost(galaxy, star, gameDesc, contract, world, restoring, central);
-                return;
-            }
-
-            // A wide system whose planets do not fit stays compact: undo the attempt and build it again.
-            HostState before = HostState.Capture(star, contract);
-            try
-            {
-                BuildHost(galaxy, star, gameDesc, contract, world, restoring, central);
-                return;
-            }
-            catch (WideDoesNotFit error)
-            {
-                before.Restore(star, contract);
-                central.FallBackToCompact(error.Message);
-                LogCompact(star, error.Message);
-            }
-            BuildHost(galaxy, star, gameDesc, contract, world, restoring, central);
-        }
-
-        private static void LogCompact(StarData star, string reason) =>
-            TitanWorldsPlugin.SafeLogInfo("TW_WIDE_COMPACT host=" + star.id + " reason=" + reason);
-
-        private sealed class WideDoesNotFit : Exception
-        {
-            internal WideDoesNotFit(string message) : base(message) { }
-        }
-
-        // What BuildHost writes outside the planets it creates, and the galaxy's ocean-world count: the native planet
-        // factory raises it, and later systems' planets depend on it.
-        internal sealed class HostState
-        {
-            private static readonly FieldInfo[] BodyFields =
-                typeof(BodyContract).GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-            private BodyContract[] _bodies;
-            private CombatHiveOrbit[] _hiveOrbits;
-            private AstroOrbitData[] _hiveAstroOrbits;
-            private PlanetData[] _planets;
-            private int _planetCount, _initialHives, _maxHives, _habitableCount;
-
-            internal static HostState Capture(StarData star, StarContract contract)
-            {
-                var state = new HostState
-                {
-                    _bodies = Array.ConvertAll(contract.Bodies, body => Copy(body, new BodyContract())),
-                    _hiveOrbits = contract.HiveOrbits, _hiveAstroOrbits = star.hiveAstroOrbits,
-                    _planets = star.planets, _planetCount = star.planetCount,
-                    _initialHives = star.initialHiveCount, _maxHives = star.maxHiveCount,
-                    _habitableCount = star.galaxy.habitableCount
-                };
-                return state;
-            }
-
-            internal void Restore(StarData star, StarContract contract)
-            {
-                for (int i = 0; i < _bodies.Length; i++) Copy(_bodies[i], contract.Bodies[i]);
-                contract.HiveOrbits = _hiveOrbits;
-                star.hiveAstroOrbits = _hiveAstroOrbits;
-                star.planets = _planets;
-                star.planetCount = _planetCount;
-                star.initialHiveCount = _initialHives;
-                star.maxHiveCount = _maxHives;
-                star.galaxy.habitableCount = _habitableCount;
-            }
-
-            private static BodyContract Copy(BodyContract from, BodyContract to)
-            {
-                foreach (FieldInfo field in BodyFields) field.SetValue(to, field.GetValue(from));
-                return to;
-            }
-        }
-
-        private static void BuildHost(GalaxyData galaxy, StarData star, GameDesc gameDesc, StarContract contract,
-            P2Contract world, bool restoring, CentralMultiStarContract central)
         {
             bool wide = central?.IsWide == true;
             if (contract == null) throw new TitanWorlds.Validation.TitanWorldsGenerationException(
@@ -179,15 +95,15 @@ namespace TitanWorlds.GameIntegration
                 }
                 catch (TitanWorldsGenerationException error) when (wide && !restoring && error.Stage == "Orbit clearance")
                 {
-                    throw new WideDoesNotFit(error.Reason);
+                    throw CentralMultiStarContract.WideRefusal(HostName(star), error.Reason, StarPath(star));
                 }
             }
             if (wide)
             {
                 double reach = EnvelopeAu(central.StellarEdgeAu, contract.Bodies);
                 if (!restoring && !FitsEnvelope(reach))
-                    throw new WideDoesNotFit(FormattableString.Invariant(
-                        $"The planets reach {reach:F3} AU; the envelope allows {CombatHiveOrbitPlanner.NativeLocalReachAu:F3} AU."));
+                    throw CentralMultiStarContract.WideRefusal(HostName(star), FormattableString.Invariant(
+                        $"The planets reach {reach:F3} AU; the envelope allows {CombatHiveOrbitPlanner.NativeLocalReachAu:F3} AU."), StarPath(star));
                 if (world.UsesAstrophysicalRules)
                     CompanionRareVeinEnricher.PrepareHost(star, contract, world, evolution, restoring);
             }

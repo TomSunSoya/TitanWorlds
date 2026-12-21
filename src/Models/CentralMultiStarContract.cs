@@ -3,6 +3,7 @@ using System.Globalization;
 using TitanWorlds.Api;
 using TitanWorlds.Diagnostics;
 using TitanWorlds.Generation;
+using TitanWorlds.Validation;
 
 namespace TitanWorlds.Models
 {
@@ -116,10 +117,8 @@ namespace TitanWorlds.Models
         private double _energyRadiusAu;
 
         internal bool UsesGalacticGeometry { get; }
-        /// <summary>Spaced by the wide rule; false for a wide request that fell back to compact.</summary>
+        /// <summary>Spaced by the wide rule; false for a compact design or a save frozen compact.</summary>
         internal bool IsWide { get; private set; }
-        /// <summary>Why a wide request is compact here, for the log; null otherwise.</summary>
-        internal string WideFallbackReason { get; private set; }
         internal double[] RoomsAu { get; private set; }
         internal double RoomReachAu { get; private set; }
         internal CentralStarMember[] Members { get; }
@@ -189,17 +188,16 @@ namespace TitanWorlds.Models
             _nativeDysonMinimum = nativeDysonMinimum;
             _nominalDyson = primary.DysonRadius * factor;
 
-            ResolveOrbits(design.UsesWideSystems, null);
+            ResolveOrbits(design.UsesWideSystems);
             P2Contract.Require(float.IsFinite(TotalMass) && float.IsFinite(TotalLuminosity) && float.IsFinite(OrbitScaler) &&
                 float.IsFinite(NominalDysonRadius) && float.IsFinite(LightBalanceRadius) && float.IsFinite(HabitableRadius),
                 "central.system", "The combined stellar quantities exceed native precision.");
         }
 
         // Everything that depends on the separations. Wide systems have no critical radius and no centred-sphere limits.
-        private void ResolveOrbits(bool wide, string fallbackReason)
+        private void ResolveOrbits(bool wide)
         {
             IsWide = false;
-            WideFallbackReason = fallbackReason;
             RoomsAu = null;
             RoomReachAu = 0;
             double stellarEdge = 0;
@@ -211,14 +209,13 @@ namespace TitanWorlds.Models
                         out double roomReach, out string reason))
                 {
                     IsWide = true;
-                    WideFallbackReason = null;
                     RoomsAu = rooms;
                     RoomReachAu = roomReach;
                     _positions = evaluator;
                     Orbits = wideOrbits;
                     CriticalRadiusAu = 0;
                 }
-                else WideFallbackReason = reason;
+                else throw WideRefusal(null, reason, _hostLabel + " central.wide");
             }
             if (!IsWide)
             {
@@ -247,11 +244,11 @@ namespace TitanWorlds.Models
                 ? Math.Min(_energyRadiusAu, Math.Max(_nominalDyson, minimumOuter)) : _nominalDyson);
         }
 
-        /// <summary>Re-space a wide system as compact, in place; the members stay.</summary>
-        internal void FallBackToCompact(string reason)
-        {
-            if (IsWide) ResolveOrbits(false, reason);
-        }
+        /// <summary>A wide design that does not fit is refused, never rebuilt compact: the sun provider needs the wide rooms.</summary>
+        internal static TitanWorldsGenerationException WideRefusal(string host, string reason, string path) =>
+            new TitanWorldsGenerationException("Wide layout", path,
+                (host == null ? "The wide layout does not fit: " : "The wide layout of " + host + " does not fit: ") +
+                reason + " Change the seed or reduce the layout.");
 
         // Native node and frame units are both 1600 before luminosity scaling.
         // Use the stock 238 incident-frame bound and the 0.518-chord limit.
@@ -418,7 +415,7 @@ namespace TitanWorlds.Models
                 "Unsupported central system revision.");
             if (design.UsesWideSystems && !wide)
             {
-                // A wide world's system that fell back to compact.
+                // A system frozen compact in a wide world: keep loading it.
                 design = design.Clone();
                 design.UsesWideSystems = false;
             }

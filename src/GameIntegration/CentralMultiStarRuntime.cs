@@ -247,6 +247,12 @@ namespace TitanWorlds.GameIntegration
                 try
                 {
                     MasterDesign design = draw.CreateDesign(world);
+                    if (restoring && design.UsesWideSystems && world.Galactic.ForHost(host.id).Central?.IsWide != true)
+                    {
+                        // A save from before the wide-only rule can hold a host frozen compact: keep loading it.
+                        design = design.Clone();
+                        design.UsesWideSystems = false;
+                    }
                     var stars = new StarData[draw.Count];
                     stars[0] = CentralStarFactory.CopyPrimary(host);
                     for (int i = 1; i < stars.Length; i++)

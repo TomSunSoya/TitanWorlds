@@ -341,8 +341,8 @@ namespace TitanWorlds.UI
                 MasterChoice(wide, L("Compact multi-star systems", "紧凑多星系统"), !design.UsesWideSystems,
                     () => design.UsesWideSystems = false);
                 Paragraph(content, design.UsesWideSystems
-                    ? L("Each star gets its own room for a Dyson sphere and Dark Fog hives; spacing is the smallest the rooms allow. A system whose planets do not fit stays compact.",
-                        "每颗恒星保留自己的空间，用于戴森球和黑雾巢穴；间距取空间所允许的最小值。行星放不下的星系保持紧凑。")
+                    ? L("Each star gets its own room for a Dyson sphere and Dark Fog hives; spacing is the smallest the rooms allow. A system that does not fit is refused; change the seed or the layout.",
+                        "每颗恒星保留自己的空间，用于戴森球和黑雾巢穴；间距取空间所允许的最小值。放不下的星系将被拒绝；请更换种子或调整布局。")
                     : L("Stars of a system sit close together and share one Dyson sphere.", "同一星系的恒星彼此靠近，共用一个戴森球。"));
             }
             if (design.UsesGalaxyMultiplicity)

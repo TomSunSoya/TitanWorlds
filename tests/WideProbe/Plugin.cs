@@ -204,14 +204,13 @@ namespace WideProbe
                 string note = Check(system, central, host, orbits, rooms, mass, isWide, out double reach, out double start);
                 if (note != "") { _failures++; Logger.LogError("WIDEPROBE_FAIL host " + host.id + ": " + note); }
                 PlanetData first = host.planetCount > 0 ? host.planets[0] : null;
-                string reason = (string)Get(central, "WideFallbackReason");
                 rows.Append(host.id).Append('\t').Append(members.Length).Append('\t')
                     .Append(string.Join("+", members.Select(m => Get(m, "Spectr") + "/" + Get(m, "Type")).ToArray())).Append('\t')
                     .Append(string.Join(",", rooms.Select(F).ToArray())).Append('\t')
                     .Append(string.Join(",", orbits.Select(o => F(o.SeparationAu)).ToArray())).Append('\t')
                     .Append(F(reach)).Append('\t').Append(F(start)).Append('\t')
                     .Append(first == null ? "" : F(first.orbitRadius)).Append('\t').Append(first == null ? "" : F(first.luminosity)).Append('\t')
-                    .Append(isWide ? "wide" : "compact").Append('\t').Append(note).Append(reason == null ? "" : " " + reason).Append('\n');
+                    .Append(isWide ? "wide" : "compact").Append('\t').Append(note).Append('\n');
             }
             Logger.LogInfo($"WIDEPROBE {label} central hosts={systems.Count} wide={wide} compact={compact} failures={_failures}");
             File.WriteAllText(Path.Combine(_out, "hosts-" + label + ".tsv"), rows.ToString());
