@@ -46,7 +46,14 @@ namespace WideProbe
         }
 
         // Own methods: a 1.1.3 build has no WideSystems, and the baseline run must not load it.
-        private static void RegisterProvider() => WideSystems.RegisterSunProvider("tw.wide.probe");
+        private static void RegisterProvider() => WideSystems.RegisterSunProvider("tw.wide.probe", 1, new NoSuns());
+
+        private sealed class NoSuns : ISunProvider
+        {
+            public IReadOnlyList<SunSpan> CreateSuns(GalaxyData galaxy, IReadOnlyList<int> wideHostIds) => new SunSpan[0];
+            public void Discard(GalaxyData galaxy) { }
+        }
+
         private static void SetWide(MasterDesign master) => master.UsesWideSystems = true;
         private static bool ProviderRegistered() => WideSystems.HasSunProvider;
 

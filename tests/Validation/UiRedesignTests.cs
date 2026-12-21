@@ -227,7 +227,7 @@ namespace TitanWorlds.ValidationTests
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void WideOptInOnTemplateSwitch()
         {
-            WideSystems.RegisterSunProvider("test.provider");
+            WideSystems.RegisterSunProvider("test.provider", 1, new NoSuns());
             try
             {
                 MasterDesign wide = MasterDesign.CreateGalacticTemplate(2);
@@ -238,7 +238,17 @@ namespace TitanWorlds.ValidationTests
                 True(!GalaxySetupPanel.KeepsWideSpacing(null), "no previous design stays compact with a provider");
                 True(!GalaxySetupPanel.KeepsWideSpacing(MasterDesign.CreateVariedSurfaceTemplate(1)), "a single star stays compact");
             }
-            finally { typeof(WideSystems).GetField("_provider", BindingFlags.NonPublic | BindingFlags.Static).SetValue(null, null); }
+            finally
+            {
+                foreach (string field in new[] { "_provider", "_instance" })
+                    typeof(WideSystems).GetField(field, BindingFlags.NonPublic | BindingFlags.Static).SetValue(null, null);
+            }
+        }
+
+        private sealed class NoSuns : ISunProvider
+        {
+            public IReadOnlyList<SunSpan> CreateSuns(GalaxyData galaxy, IReadOnlyList<int> wideHostIds) => new SunSpan[0];
+            public void Discard(GalaxyData galaxy) { }
         }
 
         private static void SharedLuminosityLine()
