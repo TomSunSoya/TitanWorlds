@@ -2,6 +2,7 @@ param(
     [Parameter(Mandatory = $true)][string]$GameCopy,
     [string]$OutputDirectory = "",
     [string]$BepInExCore = "",
+    [string]$NebulaApi = "",
     [switch]$StrictReferenceHash
 )
 $ErrorActionPreference = 'Stop'
@@ -33,7 +34,9 @@ $project = Join-Path $root 'build\TitanWorlds.Build.csproj'
 if (-not (Test-Path $project)) { throw "Build project not found: $project" }
 
 $outputArg = '-p:OutputPath=' + $output + [IO.Path]::DirectorySeparatorChar
-& dotnet build $project -c Release --nologo -p:GameCopy=$GameCopy "-p:BepInExCore=$core" $outputArg -clp:ErrorsOnly
+# The release ships the Nebula bridge, so it builds it (the core project alone does not).
+$nebulaApi = if ($NebulaApi) { @("-p:NebulaApi=$([IO.Path]::GetFullPath($NebulaApi))") } else { @() }
+& dotnet build $project -c Release --nologo -p:GameCopy=$GameCopy "-p:BepInExCore=$core" -p:BuildNebulaHook=true @nebulaApi $outputArg -clp:ErrorsOnly
 if ($LASTEXITCODE -ne 0) { throw "Roslyn build failed with exit code $LASTEXITCODE" }
 
 $target = Join-Path $output 'TitanWorlds.dll'

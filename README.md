@@ -133,6 +133,8 @@ dotnet build tests/Validation/TitanWorlds.ValidationTests.csproj -c Release -p:G
 dotnet tests/Validation/bin/Release/net10.0/TitanWorlds.ValidationTests.dll
 ```
 
+`build/TitanWorlds.Build.csproj` 默认只编译核心插件，不需要 NebulaAPI.dll。要同时编译 Nebula 桥接插件，加 `-p:BuildNebulaHook=true`（可用 `-p:NebulaApi=<NebulaAPI.dll 路径>` 指定）；`Package-TitanWorlds.ps1` 已自动启用。
+
 ---
 
 ## 开源许可与免责声明 / License & Disclaimer

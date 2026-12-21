@@ -14,6 +14,7 @@
     <Deterministic>true</Deterministic>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <BepInExCore Condition="'$(BepInExCore)' == '' and '$(GameCopy)' != ''">$(GameCopy)\BepInEx\core</BepInExCore>
+    <NebulaApi Condition="'$(NebulaApi)' == '' and '$(GameCopy)' != ''">$(GameCopy)\BepInEx\plugins\nebula-NebulaMultiplayerModApi\NebulaAPI.dll</NebulaApi>
     <OutputPath>$(MSBuildThisFileDirectory)..\dist\TitanWorlds\</OutputPath>
   </PropertyGroup>
   <Target Name="ValidateBuildInputs" BeforeTargets="ResolveReferences">
@@ -68,10 +69,10 @@
       <Private>false</Private>
     </Reference>
   </ItemGroup>
-  <!-- TitanWorlds.Nebula.dll needs TitanWorlds.dll first, and Restore in its own evaluation. -->
-  <Target Name="BuildNebulaHook" AfterTargets="Build">
+  <!-- Opt in with -p:BuildNebulaHook=true (needs NebulaAPI.dll); the core build alone does not. TitanWorlds.Nebula.dll needs TitanWorlds.dll first, and Restore in its own evaluation. -->
+  <Target Name="BuildNebulaHook" AfterTargets="Build" Condition="'$(BuildNebulaHook)' == 'true'">
     <PropertyGroup>
-      <NebulaHookProperties>GameCopy=$(GameCopy);BepInExCore=$(BepInExCore);OutputPath=$(OutputPath);TitanWorldsDll=$(OutputPath)TitanWorlds.dll</NebulaHookProperties>
+      <NebulaHookProperties>GameCopy=$(GameCopy);BepInExCore=$(BepInExCore);NebulaApi=$(NebulaApi);OutputPath=$(OutputPath);TitanWorldsDll=$(OutputPath)TitanWorlds.dll</NebulaHookProperties>
     </PropertyGroup>
     <MSBuild Projects="$(MSBuildThisFileDirectory)TitanWorlds.Nebula.csproj" Targets="Restore" Properties="$(NebulaHookProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" />
     <MSBuild Projects="$(MSBuildThisFileDirectory)TitanWorlds.Nebula.csproj" Targets="Build" Properties="$(NebulaHookProperties)" />
