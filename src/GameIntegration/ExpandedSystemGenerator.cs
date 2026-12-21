@@ -100,10 +100,7 @@ namespace TitanWorlds.GameIntegration
             }
             if (wide)
             {
-                double reach = EnvelopeAu(central.StellarEdgeAu, contract.Bodies);
-                if (!restoring && !FitsEnvelope(reach))
-                    throw CentralMultiStarContract.WideRefusal(HostName(star), FormattableString.Invariant(
-                        $"The planets reach {reach:F3} AU; the envelope allows {CombatHiveOrbitPlanner.NativeLocalReachAu:F3} AU."), StarPath(star));
+                if (!restoring) RequireWideEnvelope(HostName(star), StarPath(star), central.StellarEdgeAu, contract.Bodies);
                 if (world.UsesAstrophysicalRules)
                     CompanionRareVeinEnricher.PrepareHost(star, contract, world, evolution, restoring);
             }
@@ -137,6 +134,15 @@ namespace TitanWorlds.GameIntegration
                 reach = Math.Max(reach, parent + body.OrbitRadiusAu + body.ActualRadius / SizeOrbitPlanner.UnitsPerAu);
             }
             return reach;
+        }
+
+        /// <summary>Refuses a wide host whose planets reach past the envelope; a wide layout is never rebuilt compact.</summary>
+        internal static void RequireWideEnvelope(string host, string path, double stellarEdgeAu, BodyContract[] bodies)
+        {
+            double reach = EnvelopeAu(stellarEdgeAu, bodies);
+            if (!FitsEnvelope(reach))
+                throw CentralMultiStarContract.WideRefusal(host, FormattableString.Invariant(
+                    $"The planets reach {reach:F3} AU; the envelope allows {CombatHiveOrbitPlanner.NativeLocalReachAu:F3} AU."), path);
         }
 
         internal static bool FitsEnvelope(double reachAu) =>

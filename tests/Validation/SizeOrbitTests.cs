@@ -26,6 +26,7 @@ namespace TitanWorlds.ValidationTests
             run("5x giant per-host layout can exceed minimum P4 binary separation", MasterHostClearance);
             run("wide design that does not fit is refused with the wide reason, not rebuilt compact", WideRefusedNotCompact);
             run("wide refusal names the host, keeps the reason and tells the player what to change", WideRefusalMessage);
+            run("wide planets past the envelope are refused with the host named, not rebuilt compact", WidePlanetsRefused);
             run("heightmap far clip clears scaled terrain and raised foundations and preserves stock capture",
                 P5DysonUiTests.WithReferences(HeightmapCaptureBounds));
             run("both gameplay heightmap captures install and emit exact cubemap replacements on shipped CIL",
@@ -288,6 +289,25 @@ namespace TitanWorlds.ValidationTests
                 return;
             }
             throw new InvalidOperationException("a wide design that does not fit produced a contract");
+        }
+
+        private static void WidePlanetsRefused()
+        {
+            StarContract star = ContractFactory.CreateStar(6, 99, P2Profile.CreateNewGeneration());
+            BodyContract outer = star.Bodies[star.Bodies.Length - 1];
+            outer.OrbitRadiusAu = 44;
+            outer.ActualRadius = 400;
+            ExpandedSystemGenerator.RequireWideEnvelope("Aldebaran (host 7)", "stars[6].bodies", 6, star.Bodies);
+            outer.OrbitRadiusAu = 46;
+            try { ExpandedSystemGenerator.RequireWideEnvelope("Aldebaran (host 7)", "stars[6].bodies", 6, star.Bodies); }
+            catch (TitanWorldsGenerationException error)
+            {
+                Check(error.Stage == "Wide layout" && error.DataPath == "stars[6].bodies" && error.Reason ==
+                    "The wide layout of Aldebaran (host 7) does not fit: The planets reach 46.010 AU; the envelope allows 45.000 AU. " +
+                    "Change the seed or reduce the layout.", error.Reason);
+                return;
+            }
+            throw new InvalidOperationException("planets past the envelope were accepted");
         }
 
         private static void WideRefusalMessage()
