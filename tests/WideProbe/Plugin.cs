@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text;
 using BepInEx;
 using TitanWorlds.Api;
@@ -113,7 +114,7 @@ namespace WideProbe
             Analyse("reload");
             string after = Fingerprint();
             if (before != after) Fail("hosts differ after reload:\n" + before + "\n" + after);
-            else Logger.LogInfo("WIDEPROBE reload matches the new game, " + before.Split('\n').Length + " hosts");
+            else Logger.LogInfo("WIDEPROBE reload matches the new game: " + before.Replace('\n', ';'));
             yield return new WaitForSecondsRealtime(20);
             yield return Capture("reload");
             Logger.LogInfo($"WIDEPROBE exceptions={_exceptions} failures={_failures}");
@@ -279,7 +280,15 @@ namespace WideProbe
                     .Append(string.Join(",", ((MasterOrbit[])Get(central, "Orbits")).Select(o => F(o.SeparationAu)).ToArray())).Append(' ')
                     .Append(F((double)Get(central, "InnermostOrbitAu"))).Append('\n');
             }
-            return text.ToString().TrimEnd('\n');
+            // A host's discarded wide attempt must not change the ocean-world count, which steers later systems' planets.
+            GalaxyData galaxy = GameMain.galaxy;
+            var themes = new StringBuilder();
+            foreach (StarData star in galaxy.stars)
+                foreach (PlanetData planet in star.planets) themes.Append(planet.theme).Append(',');
+            using (SHA256 sha = SHA256.Create())
+                text.Append("habitable ").Append(galaxy.habitableCount).Append(" themes ")
+                    .Append(BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(themes.ToString())), 0, 6));
+            return text.ToString();
         }
 
         private IEnumerator Capture(string name, bool openStarmap = false, double zoomAu = 0)

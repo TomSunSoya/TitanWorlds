@@ -59,8 +59,9 @@ namespace TitanWorlds.GameIntegration
             internal WideDoesNotFit(string message) : base(message) { }
         }
 
-        // What BuildHost writes outside the planets it creates.
-        private sealed class HostState
+        // What BuildHost writes outside the planets it creates, and the galaxy's ocean-world count: the native planet
+        // factory raises it, and later systems' planets depend on it.
+        internal sealed class HostState
         {
             private static readonly FieldInfo[] BodyFields =
                 typeof(BodyContract).GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
@@ -68,7 +69,7 @@ namespace TitanWorlds.GameIntegration
             private CombatHiveOrbit[] _hiveOrbits;
             private AstroOrbitData[] _hiveAstroOrbits;
             private PlanetData[] _planets;
-            private int _planetCount, _initialHives, _maxHives;
+            private int _planetCount, _initialHives, _maxHives, _habitableCount;
 
             internal static HostState Capture(StarData star, StarContract contract)
             {
@@ -77,7 +78,8 @@ namespace TitanWorlds.GameIntegration
                     _bodies = Array.ConvertAll(contract.Bodies, body => Copy(body, new BodyContract())),
                     _hiveOrbits = contract.HiveOrbits, _hiveAstroOrbits = star.hiveAstroOrbits,
                     _planets = star.planets, _planetCount = star.planetCount,
-                    _initialHives = star.initialHiveCount, _maxHives = star.maxHiveCount
+                    _initialHives = star.initialHiveCount, _maxHives = star.maxHiveCount,
+                    _habitableCount = star.galaxy.habitableCount
                 };
                 return state;
             }
@@ -91,6 +93,7 @@ namespace TitanWorlds.GameIntegration
                 star.planetCount = _planetCount;
                 star.initialHiveCount = _initialHives;
                 star.maxHiveCount = _maxHives;
+                star.galaxy.habitableCount = _habitableCount;
             }
 
             private static BodyContract Copy(BodyContract from, BodyContract to)

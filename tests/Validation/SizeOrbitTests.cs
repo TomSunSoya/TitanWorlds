@@ -24,6 +24,7 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(LegacyPairedContract));
             run("orbit planner rejects invalid stellar boundaries and NaN bodies", InvalidOrbitInputs);
             run("5x giant per-host layout can exceed minimum P4 binary separation", MasterHostClearance);
+            run("wide fallback undoes the attempt's ocean-world count", RollbackCount);
             run("heightmap far clip clears scaled terrain and raised foundations and preserves stock capture",
                 P5DysonUiTests.WithReferences(HeightmapCaptureBounds));
             run("both gameplay heightmap captures install and emit exact cubemap replacements on shipped CIL",
@@ -260,6 +261,18 @@ namespace TitanWorlds.ValidationTests
         private static void Check(bool value, string message)
         {
             if (!value) throw new InvalidOperationException(message);
+        }
+
+        // The compact rebuild and a later load count the host's ocean worlds once; the failed wide attempt must not add to them.
+        private static void RollbackCount()
+        {
+            var galaxy = new GalaxyData { habitableCount = 3 };
+            var star = new StarData { galaxy = galaxy, planets = new PlanetData[0] };
+            var contract = new StarContract { Bodies = new BodyContract[0] };
+            var before = ExpandedSystemGenerator.HostState.Capture(star, contract);
+            galaxy.habitableCount = 5;
+            before.Restore(star, contract);
+            Check(galaxy.habitableCount == 3, "count after the rollback: " + galaxy.habitableCount);
         }
 
         private static void MasterHostClearance()
