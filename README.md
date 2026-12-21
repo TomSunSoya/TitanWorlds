@@ -137,6 +137,8 @@ See the [1.1.3 test report](docs/release/1.1.3-acceptance.md). The native enviro
   **Not supported / incompatible**:
   - 未验证 `Nebula` 多人联机。
     `Nebula` multiplayer is not verified.
+  - 安装 `Nebula` 后，未安装本 Mod 的主机无法被本 Mod 的客户端加入（`Nebula` 会拒绝缺少 Mod 的一方）。未安装 `Nebula` 时本 Mod 的行为不变，BepInEx 只会记录一次 Titan Worlds Nebula 因缺少依赖而未加载。
+    With `Nebula` installed, a Titan Worlds client cannot join a host without Titan Worlds (Nebula refuses a client with a mod the host lacks). Without `Nebula` nothing changes; BepInEx logs once that Titan Worlds Nebula is skipped for its missing dependency.
   - 与其他星系生成类 Mod（如 Galactic Scale 2、MultiStarSystems、WanderingPlanetIII）不兼容。
     Incompatible with other galaxy-generating mods (such as Galactic Scale 2, MultiStarSystems and WanderingPlanetIII).
 
