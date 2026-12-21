@@ -21,6 +21,7 @@ namespace TitanWorlds.ValidationTests
             run("nebula sync consumes exactly its own bytes in every branch", ConsumesOwnBytes);
             run("nebula sync exports an oversized world as unsupported", OversizedExport);
             run("nebula lobby export needs a current preview", LobbyExport);
+            run("nebula client never starts its own game", ClientNeverStarts);
             run("nebula client descriptor follows the host contract and refuses a mismatch", ClientDescriptor);
             run("nebula lobby client takes the descriptor fields of the host's preview", LobbyDescriptor);
             run("nebula client with a vanilla host skips its own profile", VanillaHost);
@@ -187,6 +188,18 @@ namespace TitanWorlds.ValidationTests
             Check(written.Length < 1024, "the oversized payload is not sent: " + written.Length);
             Sync.HostWorld read = ReadBlob(written);
             Check(read.Kind == Sync.Kind.Unsupported && read.Reason.Contains("too large"), "oversized export " + read.Reason);
+        }
+
+        private static void ClientNeverStarts()
+        {
+            Check(!GalaxySetupHooks.HostStartsGame, "single player starts itself");
+            try
+            {
+                Sync.Import(new Sync.HostWorld { Kind = Sync.Kind.None });
+                Check(GalaxySetupHooks.HostStartsGame, "a client leaves the start to the host");
+            }
+            finally { Sync.Clear(); }
+            Check(!GalaxySetupHooks.HostStartsGame, "cleared after the game");
         }
 
         private static void LobbyExport()

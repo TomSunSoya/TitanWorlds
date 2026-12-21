@@ -623,7 +623,7 @@ namespace TitanWorlds.UI
 
         private void Start()
         {
-            if (_hunt.IsRunning || _starting || _confirmedAction != null || _showProfiles ||
+            if (_hunt.IsRunning || _starting || _confirmedAction != null || _showProfiles || GalaxySetupHooks.HostStartsGame ||
                 !_previews.TryGetStart(out FrozenNewGameSettings frozen)) return;
             LegacyGlobalProfileSelection legacy = LegacyGlobalProfileSelectionPatch.ForSelector(_owner);
             if (legacy != null && !legacy.AllowsPanelStart(frozen)) return;
@@ -668,7 +668,8 @@ namespace TitanWorlds.UI
             bool canStart = _previews.TryGetStart(out FrozenNewGameSettings frozen);
             LegacyGlobalProfileSelection legacy = canStart ? LegacyGlobalProfileSelectionPatch.ForSelector(_owner) : null;
             bool needsLegacyChoice = legacy != null && !legacy.AllowsPanelStart(frozen);
-            _startButton.interactable = !_starting && _confirmedAction == null && canStart && !needsLegacyChoice;
+            _startButton.interactable = !_starting && _confirmedAction == null && canStart && !needsLegacyChoice &&
+                !GalaxySetupHooks.HostStartsGame;
             string inputError = ActiveInputError();
             _status.color = DspTheme.Muted;
             _retryButton.gameObject.SetActive(inputError == null &&
@@ -678,6 +679,11 @@ namespace TitanWorlds.UI
                 _startButton.interactable = false;
                 _retryButton.gameObject.SetActive(false);
                 _status.text = L("Return to the editor to preview your draft and start.", "返回编辑即可预览当前草稿并开局。");
+                return;
+            }
+            if (GalaxySetupHooks.HostStartsGame)
+            {
+                _status.text = L("In a Nebula lobby the host starts the game.", "在 Nebula 大厅中由主机开始游戏。");
                 return;
             }
             if (inputError != null)

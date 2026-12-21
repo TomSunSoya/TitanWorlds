@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using TitanWorlds.Models;
+using TitanWorlds.Persistence;
 using TitanWorlds.Plugin;
 using TitanWorlds.Preview;
 using TitanWorlds.UI;
@@ -81,6 +82,9 @@ namespace TitanWorlds.GameIntegration
                 if (setup.PreviewIsCurrent) return setup;
             return null;
         }
+
+        /// <summary>True on a Nebula client: the host starts the game from the lobby, so the panel never starts one itself.</summary>
+        internal static bool HostStartsGame => HostWorldSync.IsClient;
 
         internal static Selection PanelPreviewFor(GameDesc descriptor, string context)
         {
@@ -260,6 +264,7 @@ namespace TitanWorlds.GameIntegration
 
         private static bool Start(UIGalaxySelect owner, Setup setup, FrozenNewGameSettings settings)
         {
+            if (HostStartsGame) return false;
             // The press adds the dialog checks, which only matter at this moment.
             if (!ReferenceEquals(settings, setup.Previewed) || !setup.PreviewIsCurrent ||
                 !owner.active || owner.uiCombat.active || owner.GoalSetting.active)
