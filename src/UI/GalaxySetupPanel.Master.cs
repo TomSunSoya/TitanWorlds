@@ -36,6 +36,12 @@ namespace TitanWorlds.UI
         internal static bool ShowsOutsideLayoutFor(NewGameSettings draft) =>
             draft?.Layout?.PlanetaryLayout != null || draft?.AstrophysicalRules == true || draft?.Master?.UsesVariedSurface == true;
 
+        // Wide spacing is opt-in: only a previous central wide design carries it over.
+        internal static bool KeepsWideSpacing(MasterDesign previous) => previous?.IsCentral == true && previous.UsesWideSystems;
+
+        // The shared luminosity line applies only to a central system that did not resolve as wide.
+        internal static bool ShowsSharedLuminosity(CentralMultiStarContract central) => central != null && !central.IsWide;
+
         private string MasterStartMessage(GalaxyPreview preview)
         {
             string reason = preview.MasterStartBlockReason;
@@ -244,7 +250,7 @@ namespace TitanWorlds.UI
         {
             MasterDesign previous = _draft.Master;
             MasterDesign replacement = MasterDesign.CreateVariedSurfaceTemplate(count);
-            replacement.UsesWideSystems = replacement.IsCentral && (previous?.IsCentral == true ? previous.UsesWideSystems : WideSystems.HasSunProvider);
+            replacement.UsesWideSystems = replacement.IsCentral && KeepsWideSpacing(previous);
             SwitchVariedOutsideLayout(replacement.UsesVariedSurface);
             if (previous?.Stars[0].Layout is P2Profile birth && birth.UsesSizeMultipliers)
             {
@@ -635,8 +641,9 @@ namespace TitanWorlds.UI
             MasterDesign requested = null)
         {
             var card = _controls.Card(content, "Preview stellar members card", title);
-            Paragraph(card, L("Shared Dyson luminosity ", "共享戴森光度 ") +
-                central.DysonLumino.ToString("0.000", CultureInfo.InvariantCulture), DspTheme.Cyan);
+            if (ShowsSharedLuminosity(central))
+                Paragraph(card, L("Shared Dyson luminosity ", "共享戴森光度 ") +
+                    central.DysonLumino.ToString("0.000", CultureInfo.InvariantCulture), DspTheme.Cyan);
             for (int i = 0; i < central.Members.Length; i++)
             {
                 CentralStarMember member = central.Members[i];
