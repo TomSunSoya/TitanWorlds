@@ -293,6 +293,9 @@ namespace TitanWorlds.ApiProbe
             GalaxyData galaxy = GameMain.galaxy;
             int host = 1;
             long tick = GameMain.gameTick;
+            // Read the member record first: Update below would write it and make the check below vacuous.
+            StarData member = CentralSystems.Members(galaxy, host)[1];
+            VectorLF3 recorded = member.uPosition;
             object system = System(galaxy, host);
             Type type = system.GetType();
             object contract = type.GetProperty("Contract", All).GetValue(system);
@@ -314,7 +317,10 @@ namespace TitanWorlds.ApiProbe
             }
             Check(exact && same, $"{stage}: Positions equal host + offset * 40000 and the kinematics at tick {tick}");
 
-            // Any thread: a worker reads the same values at another tick.
+            // Any thread, once the galaxy is published: a worker reads the same values at another tick.
+            Type runtime = typeof(CentralSystems).Assembly.GetType("TitanWorlds.GameIntegration.CentralMultiStarRuntime", true);
+            var published = (Array)runtime.GetMethod("SimulationSystems", All).Invoke(null, new object[] { galaxy });
+            Check(published != null && published.GetValue(host - 1) == system, $"{stage}: the galaxy is published, the worker read takes the lock-free path");
             long later = tick + 12345;
             var fromWorker = new VectorLF3[offsets.Length];
             var fromMain = new VectorLF3[offsets.Length];
@@ -328,9 +334,16 @@ namespace TitanWorlds.ApiProbe
             CentralSystems.Positions(galaxy, host, later, fromMain);
             Check(failure == null && fromWorker.SequenceEqual(fromMain), $"{stage}: a worker thread gets the same positions" + (failure == null ? "" : " " + failure));
 
-            // The member records follow the kinematics once TitanWorlds' own physics reads them.
-            StarData member = CentralSystems.Members(galaxy, host)[1];
-            Check((member.uPosition - live[1]).magnitude < 1e-6, $"{stage}: the member record sits at the kinematic position");
+            // TitanWorlds wrote the member record in its own game tick: it sits at a pose of the last ticks, not at
+            // the pose a provider stored at tick 0.
+            var pose = new VectorLF3[offsets.Length];
+            bool written = false;
+            for (long t = Math.Max(tick - 2, 1); t <= tick + 1 && !written; t++)
+            {
+                CentralSystems.Positions(galaxy, host, t, pose);
+                written = (recorded - pose[1]).magnitude < 1e-6;
+            }
+            Check(tick < 3 || written, $"{stage}: the member record was written by the game tick");
             Check(GameMain.localStar == null || GameMain.localStar.id == host, $"{stage}: still in the birth system");
             Check(GameMain.localPlanet != null, $"{stage}: still on a planet");
         }
@@ -360,7 +373,7 @@ namespace TitanWorlds.ApiProbe
             map.screenCameraController.SetViewTarget(null, host, null, null, VectorLF3.zero, 25.0, 60.0, false, true);
             yield return new WaitForSecondsRealtime(4);
             int created = FindObjectsOfType<Transform>().Count(t => t.name.StartsWith("Titan Worlds central member "));
-            Check(created == 0, $"starmap: no TitanWorlds member objects ({created})");
+            Check(_plain ? created > 0 : created == 0, $"starmap: {(_plain ? "TitanWorlds draws its member objects" : "no TitanWorlds member objects")} ({created})");
             Log($"starmap: view star {map.viewStar?.displayName}, {map.starUIs?.Length} star entries for {GameMain.galaxy.starCount} stars");
             yield return Capture(name);
             ui.ShutStarmap();
