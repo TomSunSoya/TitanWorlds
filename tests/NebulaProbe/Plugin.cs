@@ -76,7 +76,8 @@ public class Plugin : BaseUnityPlugin
         var bridge = Chainloader.PluginInfos.TryGetValue(Bridge, out var info) ? info.Instance as IMultiplayerModWithSettings : null;
         Check("bridge plugin loaded and implements the Nebula interface", bridge != null);
         if (bridge == null) { Quit(); yield break; }
-        Check("bridge version", bridge.Version == TitanWorldsPlugin.PluginVersion && bridge.CheckVersion(bridge.Version, bridge.Version), bridge.Version);
+        var format = _tw.GetType("TitanWorlds.Persistence.HostWorldSync").GetField("FormatVersion", Any).GetRawConstantValue();
+        Check("bridge version", bridge.Version == TitanWorldsPlugin.PluginVersion + "+sync" + format && bridge.CheckVersion(bridge.Version, bridge.Version), bridge.Version);
 
         // The panel's path: preview with a setup (which records the fingerprint), then start with the previewed descriptor.
         var settings = NewGameSettings.CreateNaturalGeneration();

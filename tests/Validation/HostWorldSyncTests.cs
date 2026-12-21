@@ -24,6 +24,8 @@ namespace TitanWorlds.ValidationTests
             run("nebula lobby client takes the descriptor fields of the host's preview", LobbyDescriptor);
             run("nebula client with a vanilla host skips its own profile", VanillaHost);
             run("nebula sync version is inactive without the plugin", () => Check(Sync.Version == "inactive", "version"));
+            run("nebula handshake version carries the sync format", () =>
+                Check(Sync.ActiveVersion == TitanWorlds.Plugin.TitanWorldsPlugin.PluginVersion + "+sync" + Sync.FormatVersion, Sync.ActiveVersion));
         }
 
         private static Sync.HostWorld RoundTrip(Sync.HostWorld world)

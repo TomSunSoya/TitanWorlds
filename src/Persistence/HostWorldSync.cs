@@ -46,8 +46,10 @@ namespace TitanWorlds.Persistence
 
         // ---- Nebula entry points (TitanWorlds.Nebula plugin) ----
 
-        /// <summary>Equal on both sides, or generation differs; "inactive" when this install patches nothing.</summary>
-        internal static string Version => TitanWorldsPlugin.IsActive ? TitanWorldsPlugin.PluginVersion : "inactive";
+        /// <summary>The build and sync format; Nebula's handshake needs it equal on both sides. "inactive" when this install patches nothing.</summary>
+        internal static string Version => TitanWorldsPlugin.IsActive ? ActiveVersion : "inactive";
+
+        internal static string ActiveVersion => TitanWorldsPlugin.PluginVersion + "+sync" + FormatVersion;
 
         internal static void Export(BinaryWriter w)
         {
