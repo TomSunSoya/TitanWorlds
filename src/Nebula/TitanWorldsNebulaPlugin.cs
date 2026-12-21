@@ -39,10 +39,14 @@ namespace TitanWorlds.Nebula
             NebulaModAPI.OnMultiplayerGameEnded += LobbyStartCheck.Reset;
             _harmony = new Harmony(Guid);
             LobbyStartCheck.Install(_harmony);
+            RefusedJoin.Install(_harmony);
         }
+
+        private void Update() => RefusedJoin.Update();
 
         private void OnDestroy()
         {
+            RefusedJoin.Reset();
             NebulaModAPI.OnMultiplayerGameEnded -= HostWorldSync.Clear;
             NebulaModAPI.OnMultiplayerGameEnded -= LobbyStartCheck.Reset;
             _harmony?.UnpatchSelf();
