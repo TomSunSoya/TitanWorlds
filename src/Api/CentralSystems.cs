@@ -13,6 +13,8 @@ namespace TitanWorlds.Api
     /// or its stars fail the hive clearance check. Titan Worlds' physics for a system (member gravity,
     /// environment damage, sail assist) runs only while the local star is the host: the provider's nearest-star
     /// lookup must keep returning the host while the player is in the system.
+    /// Titan Worlds neither saves nor checks stars appended through this API: a save that has them loads
+    /// correctly only while the same mod appends the same stars again.
     /// </summary>
     public static class CentralSystems
     {
