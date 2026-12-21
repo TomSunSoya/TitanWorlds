@@ -25,8 +25,6 @@ namespace TitanWorlds.Api
 
         public static bool HasSunProvider => _provider != null;
 
-        internal static string SunProvider => _provider?.Guid;
-
         /// <summary>The registered provider's identity; null until registered.</summary>
         internal static SunProviderId Provider => _provider;
 
@@ -44,18 +42,6 @@ namespace TitanWorlds.Api
 
         /// <summary>Why a new wide design cannot start, or null.</summary>
         internal static string NewGameBlockReason(bool wideDesign) => wideDesign && !HasSunProvider ? NeedsProviderForNewGame : null;
-
-        /// <summary>Why a wide design cannot start or load with the registered provider, or null.</summary>
-        internal static string StartBlockReason(bool wideDesign, string savedProvider)
-        {
-            if (!wideDesign) return null;
-            if (string.IsNullOrEmpty(savedProvider)) return NewGameBlockReason(true);
-            if (_provider?.Guid == savedProvider) return null;
-            return _provider == null
-                ? "This save has wide multi-star systems and needs the sun provider " + savedProvider + ". Install it to continue."
-                : "This save has wide multi-star systems made with the sun provider " + savedProvider +
-                    ", not " + _provider.Guid + ".";
-        }
 
 #if !TW_PORTABLE
         private static ISunProvider _instance;

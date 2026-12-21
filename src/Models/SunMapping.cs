@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TitanWorlds.Api;
 using TitanWorlds.Diagnostics;
 using TitanWorlds.Validation;
@@ -26,6 +27,9 @@ namespace TitanWorlds.Models
 
         public SunProviderId Provider;
         public SunSpan[] Spans;
+
+        /// <summary>The spans as host:first+count, comma separated.</summary>
+        public override string ToString() => string.Join(",", Spans.Select(s => s.HostStarId + ":" + s.FirstSunStarId + "+" + s.SunCount));
 
         internal JsonValue ToJson()
         {

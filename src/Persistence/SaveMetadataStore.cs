@@ -49,6 +49,7 @@ namespace TitanWorlds.Persistence
             doc.Add("contractSha256", JsonValue.String(contract.ContractSha256));
             doc.Add("inputFingerprint", JsonValue.String(contract.InputFingerprint));
             doc.Add("contract", P2ContractJson.FromRoundTrip(contract));
+            if (contract.Suns != null) doc.Add("sunProvider", contract.Suns.ToJson());
             return doc;
         }
 
@@ -149,6 +150,7 @@ namespace TitanWorlds.Persistence
                     return result;
                 }
                 P2Contract contract = P2ContractJson.FromJson(doc.Get("contract"));
+                if (doc.TryGet("sunProvider", out JsonValue sunBlock)) contract.Suns = SunMapping.FromJson(sunBlock);
                 if (!contract.UsesSizeMultipliers && !contract.UsesCombatLayout) contract.ValidateStructure();
                 if (contract.HasMovingHierarchy) MasterRuntimePolicy.RequirePeace(contract.Input);
                 string inputFingerprint = P2ContractJson.ComputeInputFingerprint(contract);

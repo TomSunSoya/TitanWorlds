@@ -16,7 +16,8 @@ namespace WideProbe
 {
     // Starts a wide multi-star game by code, logs the rule per central host, plays, saves, reloads and captures.
     // Flags: --wide-probe (run), --wide-off (option off, for the unchanged-contract check), --wide-stars N (birth stars, default 2),
-    // --wide-seed N, --wide-quick (skip the minute of play).
+    // --wide-seed N, --wide-quick (skip the minute of play),
+    // --wide-nosuns (a provider that makes no suns: the refusal check; the default run needs MultiSun).
     [BepInPlugin("tw.wide.probe", "TitanWorlds wide probe", "0.1.0")]
     [BepInDependency("net.titanworlds.plugin")]
     public class Plugin : BaseUnityPlugin
@@ -39,7 +40,7 @@ namespace WideProbe
             _out = Path.Combine(Paths.BepInExRootPath, "widepr");
             Directory.CreateDirectory(_out);
             _tw = AppDomain.CurrentDomain.GetAssemblies().First(a => a.GetName().Name == "TitanWorlds");
-            if (!_args.Contains("--wide-baseline")) RegisterProvider();
+            if (_args.Contains("--wide-nosuns")) RegisterProvider();
             Application.logMessageReceived += OnLog;
             DSPGame.backgroundPause = false;
             StartCoroutine(Run());
@@ -191,7 +192,7 @@ namespace WideProbe
         {
             GalaxyData galaxy = GameMain.galaxy;
             object contract = _tw.GetType("TitanWorlds.GameIntegration.P2Runtime", true).GetMethod("ContractFor", All).Invoke(null, new object[] { galaxy });
-            Logger.LogInfo($"WIDEPROBE {label} stars={galaxy.starCount} contractSha256={Get(contract, "ContractSha256")} wideProvider={Get(contract, "WideProvider")}");
+            Logger.LogInfo($"WIDEPROBE {label} stars={galaxy.starCount} contractSha256={Get(contract, "ContractSha256")} suns={Get(contract, "Suns")}");
             if (label == "new" && _args.Contains("--wide-off")) Logger.LogInfo("WIDEPROBE off contractSha256=" + ContractHash());
             Type runtime = _tw.GetType("TitanWorlds.GameIntegration.CentralMultiStarRuntime", true);
             var systems = ((IEnumerable)runtime.GetMethod("Enumerate", All).Invoke(null, new object[] { galaxy })).Cast<object>()

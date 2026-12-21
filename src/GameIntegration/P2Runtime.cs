@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using TitanWorlds.Api;
 using TitanWorlds.Compatibility;
@@ -211,8 +212,7 @@ namespace TitanWorlds.GameIntegration
             SelectedProfile = contract.Profile;
             contract.Input = input;
             contract.UsesCombatLayout = !input.IsPeaceMode;
-            contract.WideProvider = contract.UsesWideSystems ? WideSystems.SunProvider : null;
-            if (context == GenerationContext.NewGame && WideSystems.StartBlockReason(contract.UsesWideSystems, null) is string wideReason)
+            if (context == GenerationContext.NewGame && WideSystems.NewGameBlockReason(contract.UsesWideSystems) is string wideReason)
                 throw new TitanWorldsGenerationException("Central multi-star", "master.wide", wideReason);
             RequireCombatConsumers(input.IsPeaceMode);
             RequireCapacityConsumers(contract);
@@ -305,10 +305,11 @@ namespace TitanWorlds.GameIntegration
             RequireCapacityConsumers(contract);
             if (contract.HasCentralMultiStar)
                 CentralMultiStarRuntime.RequireAvailable(input.IsPeaceMode, contract.UsesCombatLayout);
-            if (WideSystems.StartBlockReason(contract.UsesWideSystems, contract.WideProvider) is string wideBlock)
-                throw new TitanWorldsGenerationException("Central multi-star", "master.wide", wideBlock);
             else if (contract.HasMovingHierarchy)
                 MasterRuntimePolicy.RequireAvailable(TitanWorldsPlugin.MovingStarSystemsEnabled, input.IsPeaceMode);
+            if (SunMapping.LoadBlockReason(contract.Suns, contract.WideHosts().Select(h => h.Id).ToArray(), WideSystems.Provider)
+                is string sunBlock)
+                throw new TitanWorldsGenerationException("Sun provider", "sunProvider", sunBlock);
             if (contract.Profile != null && contract.Profile.TerrestrialRadius != 200 &&
                 contract.GeneratorVersion == P2Profile.LegacyGeneratorVersion)
             {

@@ -68,6 +68,12 @@ namespace TitanWorlds.GameIntegration
                         "Titan Worlds blocked this save because the running world no longer matches the frozen contract; " +
                         "the previous save was left untouched.");
                 }
+                if (!SunProviderRun.MatchesGalaxy(data.galaxy, contract))
+                {
+                    return BlockSave("TW_SAVE_BLOCKED the loaded stars no longer match the sun mapping.",
+                        "Titan Worlds blocked this save because the suns no longer match the world's sun mapping; " +
+                        "the previous save was left untouched.");
+                }
                 try
                 {
                     P2Runtime.VerifySaveDescriptor(data.gameDesc, contract);

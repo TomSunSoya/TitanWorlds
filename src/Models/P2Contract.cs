@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TitanWorlds.Generation;
 using TitanWorlds.Validation;
 
@@ -55,8 +56,8 @@ namespace TitanWorlds.Models
         public string InputFingerprint;   // canonical hash of descriptor+profile+layout+seeds
         public string ContractSha256;     // canonical hash of the complete contract document
         internal bool UsesCombatLayout;
-        // Sun provider GUID a wide-systems contract was made with; null without the option.
-        internal string WideProvider;
+        // Sun mapping of the wide hosts, outside both contract hashes; SaveMetadataStore keeps it next to the contract.
+        internal SunMapping Suns;
         // Layout 4 shipped before undamped screening. Its original scans must
         // still match the veins generated when a player first visits the body.
         internal bool UsesUndampedVeinScreening;
@@ -69,6 +70,11 @@ namespace TitanWorlds.Models
         internal bool HasCentralMultiStar => Master?.IsCentral == true;
         internal bool HasGalacticMultiplicity => Master?.UsesGalaxyMultiplicity == true;
         internal bool UsesWideSystems => Master?.UsesWideSystems == true;
+
+        /// <summary>The wide hosts as (star id, member count), ascending.</summary>
+        internal (int Id, int Members)[] WideHosts() => Galactic?.Systems == null ? new (int, int)[0] :
+            Galactic.Systems.Where(row => row?.Central?.IsWide == true).OrderBy(row => row.HostId)
+                .Select(row => (row.HostId, row.Count)).ToArray();
         internal CentralMultiStarContract BirthCentral => HasGalacticMultiplicity ? Galactic?.BirthSystem : Central;
         internal bool HasMovingHierarchy => Master?.Stars?.Length > 1 && !Master.IsCentral;
         public bool UsesSizeMultipliers => P2Profile.IsMultiplierGenerator(GeneratorVersion);
