@@ -114,7 +114,10 @@ namespace TitanWorlds.ValidationTests
             Equal(null, SunMapping.MismatchReason(null, null));
             SunMapping made = Mapping(first: 82);
             made.Provider.Version = "0.2.0";
-            Equal("The suns of star 2 are stars 81-83 in this save, but MultiSun 0.2.0 made 82-84. Install MultiSun 0.1.0 to load the save.",
+            Equal("The suns of star 2 are stars 81-83 in this world, but MultiSun 0.2.0 made 82-84. Install MultiSun 0.1.0 to load this world.",
+                SunMapping.MismatchReason(Mapping(), made));
+            made.Provider.Version = "0.1.0";
+            Equal("The suns of star 2 are stars 81-83 in this world, but MultiSun 0.1.0 made 82-84. Update MultiSun or report this.",
                 SunMapping.MismatchReason(Mapping(), made));
             Check(SunMapping.MismatchReason(Mapping(), null) != null && SunMapping.MismatchReason(null, Mapping()) != null, "one side only");
         }
@@ -125,17 +128,20 @@ namespace TitanWorlds.ValidationTests
             SunProviderId here = Mapping().Provider;
             Equal(null, SunMapping.LoadBlockReason(Mapping(), ids, here));
             Equal(null, SunMapping.LoadBlockReason(null, new int[0], null));
-            Equal("This save needs MultiSun 0.1.0 (dsp.multisun) for its wide multi-star systems. Install it to load the save.",
+            Equal("This world needs MultiSun 0.1.0 (dsp.multisun) for its wide multi-star systems. Install it to load this world.",
                 SunMapping.LoadBlockReason(Mapping(), ids, null));
-            Equal("This save needs MultiSun 0.1.0 (dsp.multisun) for its wide multi-star systems. Install it to load the save.",
+            Equal("This world needs MultiSun 0.1.0 (dsp.multisun) for its wide multi-star systems. Install it to load this world.",
                 SunMapping.LoadBlockReason(Mapping(), ids, Mapping("other.mod").Provider));
             SunProviderId newer = Mapping(revision: 2).Provider;
             newer.Version = "0.2.0";
-            Equal("This save needs MultiSun 0.1.0; the installed MultiSun 0.2.0 numbers the suns differently. Install MultiSun 0.1.0 to load the save.",
+            Equal("This world needs MultiSun 0.1.0; the installed MultiSun 0.2.0 numbers the suns differently. Install MultiSun 0.1.0 to load this world.",
                 SunMapping.LoadBlockReason(Mapping(), ids, newer));
-            Equal("This save has wide multi-star systems but no sun mapping. Load a backup or start a new game.",
+            newer.Version = "0.1.0";
+            Equal("This world needs MultiSun 0.1.0; the installed MultiSun 0.1.0 numbers the suns differently. Update MultiSun or report this.",
+                SunMapping.LoadBlockReason(Mapping(), ids, newer));
+            Equal("This world has wide multi-star systems but no sun mapping. Load a backup or start a new game.",
                 SunMapping.LoadBlockReason(null, ids, here));
-            const string l4 = "This save's sun mapping does not match its wide multi-star systems. Load a backup.";
+            const string l4 = "This world's sun mapping does not match its wide multi-star systems. Load a backup.";
             Equal(l4, SunMapping.LoadBlockReason(Mapping(), new int[0], here));
             Equal(l4, SunMapping.LoadBlockReason(Mapping(), new[] { 2, 6 }, here));
             Equal(l4, SunMapping.LoadBlockReason(Mapping(), new[] { 2 }, here));

@@ -127,9 +127,8 @@ namespace TitanWorlds.Models
                 SunSpan a = saved.Spans[i], b = made.Spans[i];
                 if (a.HostStarId != b.HostStarId) return MappingMismatch;
                 if (a.FirstSunStarId != b.FirstSunStarId || a.SunCount != b.SunCount)
-                    return "The suns of star " + a.HostStarId + " are stars " + a.FirstSunStarId + "-" + Last(a) + " in this save, but " +
-                        made.Provider.Label + " made " + b.FirstSunStarId + "-" + Last(b) + ". Install " + saved.Provider.Label +
-                        " to load the save.";
+                    return "The suns of star " + a.HostStarId + " are stars " + a.FirstSunStarId + "-" + Last(a) + " in this world, but " +
+                        made.Provider.Label + " made " + b.FirstSunStarId + "-" + Last(b) + "." + Remedy(saved.Provider, made.Provider);
             }
             return null;
         }
@@ -138,21 +137,26 @@ namespace TitanWorlds.Models
         internal static string LoadBlockReason(SunMapping saved, IReadOnlyList<int> hostIds, SunProviderId installed)
         {
             if (hostIds.Count == 0) return saved == null ? null : MappingMismatch;
-            if (saved == null) return "This save has wide multi-star systems but no sun mapping. Load a backup or start a new game.";
+            if (saved == null) return "This world has wide multi-star systems but no sun mapping. Load a backup or start a new game.";
             if (saved.Spans.Length != hostIds.Count) return MappingMismatch;
             for (int i = 0; i < hostIds.Count; i++)
                 if (saved.Spans[i].HostStarId != hostIds[i]) return MappingMismatch;
             SunProviderId p = saved.Provider;
             if (installed == null || installed.Guid != p.Guid)
-                return "This save needs " + p.Label + " (" + p.Guid + ") for its wide multi-star systems. Install it to load the save.";
+                return "This world needs " + p.Label + " (" + p.Guid + ") for its wide multi-star systems. Install it to load this world.";
             if (installed.Revision != p.Revision)
-                return "This save needs " + p.Label + "; the installed " + installed.Label + " numbers the suns differently. Install " +
-                    p.Label + " to load the save.";
+                return "This world needs " + p.Label + "; the installed " + installed.Label + " numbers the suns differently." +
+                    Remedy(p, installed);
             return null;
         }
 
+        // The same version cannot be installed again: then the provider has to change.
+        private static string Remedy(SunProviderId saved, SunProviderId installed) => saved.Label == installed.Label
+            ? string.Format(UpdateOrReport, installed.Name)
+            : " Install " + saved.Label + " to load this world.";
+
         internal const string MappingMismatch =
-            "This save's sun mapping does not match its wide multi-star systems. Load a backup.";
+            "This world's sun mapping does not match its wide multi-star systems. Load a backup.";
 
         private static int Last(SunSpan s) => s.FirstSunStarId + s.SunCount - 1;
 
