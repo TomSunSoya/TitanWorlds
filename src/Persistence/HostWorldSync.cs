@@ -29,6 +29,8 @@ namespace TitanWorlds.Persistence
             internal P2Contract Contract;
             internal string SettingsJson;
             internal string PreviewFingerprint;
+            // The preview's descriptor fields that Nebula's lobby leaves at the client's own values.
+            internal GenerationInput HostInput;
             internal FrozenNewGameSettings Frozen;
             internal GalaxySetupHooks.Selection Selection;
         }
@@ -81,8 +83,8 @@ namespace TitanWorlds.Persistence
                 if (P2Contract.DescriptorIsCustom(data.gameDesc))
                     return Unsupported("the Titan Worlds world has no frozen contract in this session");
             }
-            FrozenNewGameSettings previewed = GalaxySetupHooks.PreviewedSettings();
-            return previewed == null ? new HostWorld { Kind = Kind.None } : FromSettings(previewed);
+            GalaxySetupHooks.Setup previewed = GalaxySetupHooks.PreviewedSetup();
+            return previewed == null ? new HostWorld { Kind = Kind.None } : FromSettings(previewed.Previewed, previewed.PreviewDescriptor);
         }
 
         /// <summary>The sidecar document of this world, with the build-plane schema the host would save it under.</summary>
@@ -94,7 +96,7 @@ namespace TitanWorlds.Persistence
                 : SaveMetadataStore.ToJson(contract, "", 0, TitanWorldsPlugin.PluginVersion).ToJson()
         };
 
-        internal static HostWorld FromSettings(FrozenNewGameSettings frozen)
+        internal static HostWorld FromSettings(FrozenNewGameSettings frozen, GameDesc previewDescriptor)
         {
             if (frozen.VirtualAnchor || frozen.RequiresMovingStars)
                 return Unsupported("the previewed Titan Worlds design is not synchronized to Nebula clients");
@@ -106,7 +108,8 @@ namespace TitanWorlds.Persistence
             return new HostWorld
             {
                 Kind = Kind.Settings, SettingsJson = UserProfileJson.Serialize(settings),
-                PreviewFingerprint = frozen.CentralPreviewFingerprint ?? ""
+                PreviewFingerprint = frozen.CentralPreviewFingerprint ?? "",
+                HostInput = VanillaSnapshotAdapter.CaptureInput(previewDescriptor)
             };
         }
 
@@ -119,7 +122,13 @@ namespace TitanWorlds.Persistence
             switch (world.Kind)
             {
                 case Kind.Contract: w.Write(world.ContractJson); break;
-                case Kind.Settings: w.Write(world.SettingsJson); w.Write(world.PreviewFingerprint ?? ""); break;
+                case Kind.Settings:
+                    w.Write(world.SettingsJson);
+                    w.Write(world.PreviewFingerprint ?? "");
+                    w.Write(world.HostInput.StarNameLcid);
+                    w.Write(world.HostInput.PlayerProto);
+                    w.Write(world.HostInput.CreationVersion ?? "");
+                    break;
                 case Kind.Unsupported: w.Write(world.Reason ?? ""); break;
             }
         }
@@ -137,7 +146,9 @@ namespace TitanWorlds.Persistence
                     case Kind.None: return new HostWorld { Kind = Kind.None };
                     case Kind.Unsupported: return Unsupported(r.ReadString());
                     case Kind.Contract: return ParseContract(r.ReadString());
-                    case Kind.Settings: return ParseSettings(r.ReadString(), r.ReadString());
+                    case Kind.Settings:
+                        return ParseSettings(r.ReadString(), r.ReadString(), new GenerationInput
+                            { StarNameLcid = r.ReadInt32(), PlayerProto = r.ReadInt32(), CreationVersion = r.ReadString() });
                     default: return Unsupported("unknown sync kind " + (int)kind);
                 }
             }
@@ -161,12 +172,13 @@ namespace TitanWorlds.Persistence
             { Kind = Kind.Contract, ContractJson = json, Contract = contract, LegacyBuildPlane = SaveMetadataStore.IsLegacyBuildPlane(schema) };
         }
 
-        private static HostWorld ParseSettings(string json, string fingerprint)
+        private static HostWorld ParseSettings(string json, string fingerprint, GenerationInput hostInput)
         {
             NewGameSettings settings = UserProfileJson.Parse(json);
             FrozenNewGameSettings frozen = settings.Freeze();
             frozen.CentralPreviewFingerprint = fingerprint.Length == 0 ? null : fingerprint;
-            return new HostWorld { Kind = Kind.Settings, SettingsJson = json, PreviewFingerprint = fingerprint, Frozen = frozen };
+            return new HostWorld
+            { Kind = Kind.Settings, SettingsJson = json, PreviewFingerprint = fingerprint, HostInput = hostInput, Frozen = frozen };
         }
 
         // ---- client ----
@@ -203,6 +215,8 @@ namespace TitanWorlds.Persistence
                                 "the host runs a Titan Worlds world but its descriptor carries no Titan Worlds marker.");
                         return true;
                     }
+                    // The lobby's star slider also clamps the count to its own range (32 and up), below Titan Worlds' 20.
+                    desc.starCount = world.Contract.Input.RequestedStarCount;
                     AdoptHostInput(desc, world.Contract.Input);
                     return true;
                 case Kind.Unsupported:
@@ -226,16 +240,16 @@ namespace TitanWorlds.Persistence
             // The lobby descriptor carries the host's menu seed; the host's Titan Worlds seed replaces it at its start.
             desc.galaxySeed = world.Frozen.Seed;
             desc.starCount = world.Frozen.StarCount;
+            AdoptHostInput(desc, world.HostInput);
             selection = world.Selection ?? (world.Selection = new GalaxySetupHooks.Selection(world.Frozen));
             return true;
         }
 
-        // Nebula's SetForNewGame leaves these three at its own values; the host's decide the galaxy
-        // (creationVersion.Build selects a StarGen branch). Everything Nebula does send stays verified.
-        // The lobby's star slider also clamps the count to its own range (32 and up), below Titan Worlds' 20.
+        // Nebula's SetForNewGame leaves these three at its own values (star names at 0, where the host's galaxy screen
+        // sets its language); the host's decide the galaxy (creationVersion.Build selects a StarGen branch).
+        // Everything Nebula does send stays verified.
         private static void AdoptHostInput(GameDesc desc, GenerationInput host)
         {
-            desc.starCount = host.RequestedStarCount;
             desc.starNameLCID = host.StarNameLcid;
             desc.playerProto = host.PlayerProto;
             var version = new global::Version();

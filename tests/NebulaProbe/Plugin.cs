@@ -86,6 +86,7 @@ public class Plugin : BaseUnityPlugin
         var frozen = settings.Freeze();
         var original = new GameDesc();
         original.SetForNewGame(UniverseGen.algoVersion, Seed, Stars, 1, 1f);
+        original.starNameLCID = Localization.CurrentLanguageLCID; // as the galaxy screen sets it; Nebula's lobby leaves a client at 0
         var hooks = _tw.GetType("TitanWorlds.GameIntegration.GalaxySetupHooks");
         var setup = Activator.CreateInstance(hooks.GetNestedType("Setup", Any));
         var preview = hooks.GetMethod("GeneratePreview", Any);
@@ -97,7 +98,8 @@ public class Plugin : BaseUnityPlugin
         var selections = hooks.GetField("Selections", Any).GetValue(null);
         selections.GetType().GetMethod("Add").Invoke(selections, new[] { descriptor, selection });
         var sync = _tw.GetType("TitanWorlds.Persistence.HostWorldSync");
-        byte[] lobby = Export(sync, () => sync.GetMethod("FromSettings", Any).Invoke(null, new object[] { frozen }));
+        Check("host previews with its own star-name language", descriptor.starNameLCID != 0, descriptor.starNameLCID.ToString());
+        byte[] lobby = Export(sync, () => sync.GetMethod("FromSettings", Any).Invoke(null, new object[] { frozen, descriptor }));
         Say("lobby payload bytes=" + lobby.Length);
 
         // 1 host new game

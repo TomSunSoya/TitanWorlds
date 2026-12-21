@@ -66,11 +66,11 @@ namespace TitanWorlds.GameIntegration
             return Selections.TryGetValue(descriptor, out selection);
         }
 
-        // The last completed preview of an open setup panel; the Nebula sync sends it from a lobby.
-        internal static FrozenNewGameSettings PreviewedSettings()
+        // The open setup panel with a completed preview; the Nebula sync sends it from a lobby.
+        internal static Setup PreviewedSetup()
         {
             foreach (Setup setup in Panels.Values)
-                if (setup.Previewed != null) return setup.Previewed;
+                if (setup.Previewed != null) return setup;
             return null;
         }
 

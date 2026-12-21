@@ -19,6 +19,7 @@ namespace TitanWorlds.ValidationTests
             run("nebula sync keeps none and unsupported kinds", SimpleKinds);
             run("nebula sync turns a tampered or truncated payload into unsupported", BadPayloads);
             run("nebula client descriptor follows the host contract and refuses a mismatch", ClientDescriptor);
+            run("nebula lobby client takes the descriptor fields of the host's preview", LobbyDescriptor);
             run("nebula client with a vanilla host skips its own profile", VanillaHost);
             run("nebula sync version is inactive without the plugin", () => Check(Sync.Version == "inactive", "version"));
         }
@@ -68,8 +69,10 @@ namespace TitanWorlds.ValidationTests
             settings.StarCount = 40;
             FrozenNewGameSettings frozen = settings.Freeze();
             frozen.CentralPreviewFingerprint = "abc123";
-            Sync.HostWorld read = RoundTrip(Sync.FromSettings(frozen));
+            Sync.HostWorld read = RoundTrip(Sync.FromSettings(frozen, HostPreview()));
             Check(read.Kind == Sync.Kind.Settings, "kind " + read.Kind + " " + read.Reason);
+            Check(read.HostInput.StarNameLcid == 1033 && read.HostInput.PlayerProto == 1 &&
+                read.HostInput.CreationVersion == "0.10.35.29659", "host input");
             Check(read.Frozen.Seed == 4242 && read.Frozen.StarCount == 40 && read.Frozen.Mode == frozen.Mode &&
                 read.Frozen.UsesAstrophysicalRules == frozen.UsesAstrophysicalRules, "settings");
             Check(read.Frozen.CentralPreviewFingerprint == "abc123", "fingerprint");
@@ -79,7 +82,7 @@ namespace TitanWorlds.ValidationTests
                 Seed = 4242, StarCount = 40, Layout = read.Frozen.CopyLayout()
             }) == read.SettingsJson, "layout");
             frozen.CentralPreviewFingerprint = null;
-            Check(RoundTrip(Sync.FromSettings(frozen)).Frozen.CentralPreviewFingerprint == null, "absent fingerprint");
+            Check(RoundTrip(Sync.FromSettings(frozen, HostPreview())).Frozen.CentralPreviewFingerprint == null, "absent fingerprint");
         }
 
         private static void SimpleKinds()
@@ -107,6 +110,29 @@ namespace TitanWorlds.ValidationTests
             }
             using (var stream = new MemoryStream(new byte[] { 9, 0, 0, 0, 1 }))
             using (var r = new BinaryReader(stream)) Check(Sync.Read(r).Reason.Contains("format"), "format version");
+        }
+
+        // The galaxy screen sets the player's language for star names; Nebula's lobby leaves a client at 0.
+        private static GameDesc HostPreview() =>
+            new GameDesc { starNameLCID = 1033, playerProto = 1, creationVersion = new global::Version(0, 10, 35) { Build = 29659 } };
+
+        private static void LobbyDescriptor()
+        {
+            NewGameSettings settings = NewGameSettings.CreateNaturalGeneration();
+            settings.Seed = 4242;
+            settings.StarCount = 40;
+            try
+            {
+                Sync.Import(RoundTrip(Sync.FromSettings(settings.Freeze(), HostPreview())));
+                GameDesc lobby = Marked(20200403);
+                lobby.galaxySeed = 99;
+                lobby.starCount = 64;
+                Check(Sync.TryClientSelection(lobby, out GalaxySetupHooks.Selection selection) && selection != null, "selection");
+                Check(lobby.galaxySeed == 4242 && lobby.starCount == 40, "seed and count");
+                Check(lobby.starNameLCID == 1033 && lobby.playerProto == 1 && lobby.creationVersion.ToFullString() == "0.10.35.29659",
+                    "descriptor fields " + lobby.starNameLCID + " " + lobby.creationVersion.ToFullString());
+            }
+            finally { Sync.Clear(); }
         }
 
         private static GameDesc Marked(int algo = P2Contract.CustomGalaxyAlgorithm) =>
