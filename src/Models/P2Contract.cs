@@ -71,10 +71,11 @@ namespace TitanWorlds.Models
         internal bool HasGalacticMultiplicity => Master?.UsesGalaxyMultiplicity == true;
         internal bool UsesWideSystems => Master?.UsesWideSystems == true;
 
-        /// <summary>The wide hosts as (star id, member count), ascending.</summary>
-        internal (int Id, int Members)[] WideHosts() => Galactic?.Systems == null ? new (int, int)[0] :
+        /// <summary>The wide hosts as (star id, frozen member records), ascending.</summary>
+        internal (int Id, CentralStarMember[] Members)[] WideHosts() => Galactic?.Systems == null ?
+            new (int, CentralStarMember[])[0] :
             Galactic.Systems.Where(row => row?.Central?.IsWide == true).OrderBy(row => row.HostId)
-                .Select(row => (row.HostId, row.Count)).ToArray();
+                .Select(row => (row.HostId, row.Central.Members)).ToArray();
         internal CentralMultiStarContract BirthCentral => HasGalacticMultiplicity ? Galactic?.BirthSystem : Central;
         internal bool HasMovingHierarchy => Master?.Stars?.Length > 1 && !Master.IsCentral;
         public bool UsesSizeMultipliers => P2Profile.IsMultiplierGenerator(GeneratorVersion);

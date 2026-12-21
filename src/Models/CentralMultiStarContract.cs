@@ -34,6 +34,15 @@ namespace TitanWorlds.Models
             ClassFactor = classFactor; Lifetime = lifetime; ResourceCoef = resourceCoef;
         }
 
+        /// <summary>Exact comparison of every frozen field.</summary>
+        internal bool SameAs(in CentralStarMember o) =>
+            Seed == o.Seed && Type == o.Type && Spectr == o.Spectr && Mass == o.Mass && Radius == o.Radius &&
+            Luminosity == o.Luminosity && Temperature == o.Temperature && Color == o.Color && Age == o.Age &&
+            Level == o.Level && DiskRadius == o.DiskRadius && LightBalanceRadius == o.LightBalanceRadius &&
+            HabitableRadius == o.HabitableRadius && OrbitScaler == o.OrbitScaler && DysonRadius == o.DysonRadius &&
+            DysonLumino == o.DysonLumino && ClassFactor == o.ClassFactor && Lifetime == o.Lifetime &&
+            ResourceCoef == o.ResourceCoef;
+
         internal double PhysicalRadiusAu => Radius * 1200f / SizeOrbitPlanner.UnitsPerAu;
         internal double OccupiedRadiusAu => Math.Max(Radius * 1200f, DiskRadius * 800f) / SizeOrbitPlanner.UnitsPerAu;
         internal double VisualRadiusAu => Type switch
