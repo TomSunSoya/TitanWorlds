@@ -90,6 +90,8 @@ namespace TitanWorlds.GameIntegration
         internal static void ResolveDescriptor(GameDesc desc, string context)
         {
             if (desc == null) return; // InputValidation reports the real error.
+            if (context == GenerationContext.NewGame || context == GenerationContext.Preview)
+                HostWorldSync.RestoreDescriptor(desc);
             // The P5 marker retains the native planet backend and has its own strict
             // sidecar. It must never select the expanded P2 star builder.
             if (desc.galaxyAlgo == VirtualAnchorContract.CustomGalaxyAlgorithm) return;
@@ -129,8 +131,8 @@ namespace TitanWorlds.GameIntegration
             P2Profile profile;
             string error;
             bool selected;
-            if (GalaxySetupHooks.TryGetSelection(desc, out GalaxySetupHooks.Selection selection) ||
-                HostWorldSync.TryClientSelection(desc, out selection))
+            if (HostWorldSync.TryClientSelection(desc, out GalaxySetupHooks.Selection selection) ||
+                GalaxySetupHooks.TryGetSelection(desc, out selection))
             {
                 if (desc.galaxySeed != selection.Settings.Seed || desc.starCount != selection.Settings.StarCount)
                     throw new TitanWorldsGenerationException("Profile", "gameDesc",
@@ -302,20 +304,24 @@ namespace TitanWorlds.GameIntegration
             AdoptContract(input, loaded.Contract, loaded.LegacyBuildPlane);
         }
 
-        /// <summary>Restore a frozen contract (save sidecar or Nebula host) as the generation to reproduce.</summary>
-        private static void AdoptContract(GenerationInput input, P2Contract contract, bool legacyBuildPlane)
+        /// <summary>
+        /// The checks a contract must pass before a generation adopts it, whether from a save or a Nebula host.
+        /// A client runs them when it imports the host's world, so a refusal comes before the host pauses for it.
+        /// </summary>
+        internal static void RequireAdoptable(P2Contract contract)
         {
             if (TitanWorldsPlugin.Identity == null || !TitanWorldsPlugin.Identity.StaticVerified)
             {
                 throw new TitanWorldsGenerationException("Compatibility", "assembly",
                     "the original assembly identity is not verified.");
             }
-            RequireCombatConsumers(input.IsPeaceMode);
+            bool peace = contract.Input.IsPeaceMode;
+            RequireCombatConsumers(peace);
             RequireCapacityConsumers(contract);
             if (contract.HasCentralMultiStar)
-                CentralMultiStarRuntime.RequireAvailable(input.IsPeaceMode, contract.UsesCombatLayout);
+                CentralMultiStarRuntime.RequireAvailable(peace, contract.UsesCombatLayout);
             else if (contract.HasMovingHierarchy)
-                MasterRuntimePolicy.RequireAvailable(TitanWorldsPlugin.MovingStarSystemsEnabled, input.IsPeaceMode);
+                MasterRuntimePolicy.RequireAvailable(TitanWorldsPlugin.MovingStarSystemsEnabled, peace);
             if (contract.Profile != null && contract.Profile.TerrestrialRadius != 200 &&
                 contract.GeneratorVersion == P2Profile.LegacyGeneratorVersion)
             {
@@ -330,6 +336,12 @@ namespace TitanWorlds.GameIntegration
                     "the save was created by major game version '" + contract.GameVersion +
                     "', which is incompatible with current version '" + TitanWorldsPlugin.Identity.GameVersion + "'.");
             }
+        }
+
+        /// <summary>Restore a frozen contract (save sidecar or Nebula host) as the generation to reproduce.</summary>
+        private static void AdoptContract(GenerationInput input, P2Contract contract, bool legacyBuildPlane)
+        {
+            RequireAdoptable(contract);
             if (!string.Equals(contract.AssemblySha256, TitanWorldsPlugin.Identity.AssemblySha256,
                     StringComparison.OrdinalIgnoreCase) ||
                 (!string.IsNullOrEmpty(contract.GameVersion) &&

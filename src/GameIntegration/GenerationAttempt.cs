@@ -33,5 +33,6 @@ namespace TitanWorlds.GameIntegration
         public P2Contract Contract;
         public VirtualAnchorContract VirtualAnchorContract;
         internal GalaxySetupHooks.Selection PanelPreview;
+        internal GameDesc Descriptor;
     }
 }

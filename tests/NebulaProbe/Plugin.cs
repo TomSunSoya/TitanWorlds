@@ -110,7 +110,8 @@ public class Plugin : BaseUnityPlugin
         var descriptor = PreviewAndRegister(frozen, original);
         var sync = _tw.GetType("TitanWorlds.Persistence.HostWorldSync");
         Check("host previews with its own star-name language", descriptor.starNameLCID != 0, descriptor.starNameLCID.ToString());
-        byte[] lobby = Export(sync, () => sync.GetMethod("FromSettings", Any).Invoke(null, new object[] { frozen, descriptor }));
+        // Final, as the host's reply once it started from these settings.
+        byte[] lobby = Export(sync, () => Final(sync.GetMethod("FromSettings", Any).Invoke(null, new object[] { frozen, descriptor })));
         Say("lobby payload bytes=" + lobby.Length);
 
         // 1 host new game
@@ -123,6 +124,8 @@ public class Plugin : BaseUnityPlugin
         byte[] running = Export(bridge);
         Say("running payload bytes=" + running.Length + " kind=" + running[PayloadKind]);
         Check("running host exports a contract", running[PayloadKind] == 1);
+        Check("outside a Nebula session the export is not final", running[PayloadKind + 1] == 0);
+        byte[] final = ExportLoaded(sync);
 
         // 2 save
         bool saved = GameSave.SaveCurrentGame(SaveName);
@@ -137,7 +140,7 @@ public class Plugin : BaseUnityPlugin
             loaded.Context + " " + loaded.Snapshot);
 
         // 4 loopback client of the running world
-        Import(bridge, running);
+        Import(bridge, final);
         before = Generations;
         yield return Started(before, () => DSPGame.StartGameSkipPrologue(NebulaClientDesc(hostDesc, hostDesc.galaxyAlgo)));
         var client = Last();
@@ -157,7 +160,7 @@ public class Plugin : BaseUnityPlugin
         NebulaModAPI.OnMultiplayerGameEnded?.Invoke();
 
         // 6 client of a vanilla host
-        Import(bridge, Blob(format, 0)); // kind None
+        Import(bridge, Blob(format, 0, 1)); // kind None, final
         var vanilla = new GameDesc();
         vanilla.SetForNewGame(UniverseGen.algoVersion, Seed, Stars, 1, 1f);
         before = Generations;
@@ -214,7 +217,7 @@ public class Plugin : BaseUnityPlugin
         object contract = runtime.GetMethod("ContractFor", Any).Invoke(null, new object[] { GameMain.data.galaxy });
         Check("host runs a frozen contract", contract != null);
         if (contract == null) { Quit(); yield break; }
-        byte[] payload = Export(sync, () => sync.GetMethod("FromContract", Any).Invoke(null, new[] { contract, false }));
+        byte[] payload = Export(sync, () => Final(sync.GetMethod("FromContract", Any).Invoke(null, new[] { contract, false })));
         Say("payload bytes=" + payload.Length);
         object read;
         using (var r = new BinaryReader(new MemoryStream(payload))) read = sync.GetMethod("Read", Any).Invoke(null, new object[] { r });
@@ -358,6 +361,18 @@ public class Plugin : BaseUnityPlugin
         using (var w = new BinaryWriter(stream)) sync.GetMethod("Write", Any).Invoke(null, new[] { w, world() });
         return stream.ToArray();
     }
+
+    // The bridge's export once the host's game is loaded, which a Nebula session decides.
+    private static byte[] ExportLoaded(Type sync)
+    {
+        using var stream = new MemoryStream();
+        using (var w = new BinaryWriter(stream))
+            sync.GetMethod("Export", Any, null, new[] { typeof(BinaryWriter), typeof(bool) }, null).Invoke(null, new object[] { w, true });
+        return stream.ToArray();
+    }
+
+    // A client starts only from a world the host marked final.
+    private static object Final(object world) => world.GetType().GetMethod("WithFinal", Any).Invoke(world, new object[] { true });
 
     private static void Import(IMultiplayerModWithSettings bridge, byte[] payload)
     {

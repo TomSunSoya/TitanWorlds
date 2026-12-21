@@ -29,10 +29,14 @@ namespace TitanWorlds.Persistence
         public static string SidecarPath(string savePath) { return savePath + SidecarSuffix; }
 
         public static JsonValue ToJson(P2Contract contract, string mainSaveSha256, long mainSaveBytes,
-            string pluginVersion) => ToJson(contract, mainSaveSha256, mainSaveBytes, pluginVersion, SchemaVersion);
+            string pluginVersion) => ToJson(contract, mainSaveSha256, mainSaveBytes, pluginVersion, SchemaVersion, true);
+
+        /// <summary>A running world's document without a save time: every export of one world is equal, as a Nebula client compares them.</summary>
+        internal static string WorldJson(P2Contract contract, string pluginVersion, bool scaledFactory) =>
+            ToJson(contract, "", 0, pluginVersion, scaledFactory ? ScaledBuildPlaneSchema : SchemaVersion, false).ToJson();
 
         private static JsonValue ToJson(P2Contract contract, string mainSaveSha256, long mainSaveBytes,
-            string pluginVersion, int schemaVersion)
+            string pluginVersion, int schemaVersion, bool stamped)
         {
             if (contract.Master != null || contract.UsesSizeMultipliers) contract.ValidateStructure();
             if (contract.HasMovingHierarchy) MasterRuntimePolicy.RequirePeace(contract.Input);
@@ -46,7 +50,7 @@ namespace TitanWorlds.Persistence
             doc.Add("schema", JsonValue.String(SchemaName));
             doc.Add("schemaVersion", JsonValue.Number(schemaVersion));
             doc.Add("pluginVersion", JsonValue.String(pluginVersion ?? ""));
-            doc.Add("savedUtc", JsonValue.String(DateTime.UtcNow.ToString("o")));
+            if (stamped) doc.Add("savedUtc", JsonValue.String(DateTime.UtcNow.ToString("o")));
             doc.Add("mainSaveSha256", JsonValue.String(mainSaveSha256));
             doc.Add("mainSaveBytes", JsonValue.Number(mainSaveBytes));
             doc.Add("contractSha256", JsonValue.String(contract.ContractSha256));
@@ -60,8 +64,8 @@ namespace TitanWorlds.Persistence
             return ToJson(contract, mainSaveSha256, mainSaveBytes, pluginVersion).ToJson(true);
         }
 
-        internal static string SerializeScaledFactory(P2Contract contract, string mainSaveSha256, long mainSaveBytes, string pluginVersion, bool indented = true) =>
-            ToJson(contract, mainSaveSha256, mainSaveBytes, pluginVersion, ScaledBuildPlaneSchema).ToJson(indented);
+        internal static string SerializeScaledFactory(P2Contract contract, string mainSaveSha256, long mainSaveBytes, string pluginVersion) =>
+            ToJson(contract, mainSaveSha256, mainSaveBytes, pluginVersion, ScaledBuildPlaneSchema, true).ToJson(true);
 
         public static void WriteAtomic(string sidecarPath, string content)
         {

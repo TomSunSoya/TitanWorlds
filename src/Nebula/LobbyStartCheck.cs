@@ -1,22 +1,22 @@
 using System;
 using HarmonyLib;
 using NebulaAPI;
+using TitanWorlds.GameIntegration;
 using TitanWorlds.Persistence;
 using TitanWorlds.Plugin;
+using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 
 namespace TitanWorlds.Nebula
 {
     /// <summary>
-    /// A lobby client's Start also asks the host for its world: the imported one may predate a later preview. The
-    /// request goes out right before Nebula's start request on the same connection, so the host answers it first and
-    /// the client holds the host's world before it generates; Start itself stays immediate. The check sits on the
-    /// start button, because Nebula's ApplySetting prefix ignores a skipped original.
+    /// A lobby client's Start asks the host for its world first and starts only from the answer (see LobbyStart).
+    /// The check sits on the start button, because Nebula's ApplySetting prefix ignores a skipped original.
     /// </summary>
     internal static class LobbyStartCheck
     {
-        private static UIGalaxySelect _awaiting;
+        private static readonly LobbyStart State = new LobbyStart();
         private static UIGalaxySelect _owner;
         private static Button _button;
         private static int _index = -1;
@@ -61,29 +61,38 @@ namespace TitanWorlds.Nebula
         {
             UIGalaxySelect owner = _owner;
             if (owner == null) return;
-            if (InClientLobby(owner) && HostWorldSync.Current.Kind != HostWorldSync.Kind.Contract)
+            if (!InClientLobby(owner))
             {
-                _awaiting = owner;
-                NebulaModAPI.MultiplayerSession.Network.SendPacket(new WorldCheckRequest());
+                owner.ApplySetting();
+                return;
             }
-            owner.ApplySetting();
+            if (State.Press(Time.realtimeSinceStartup))
+                NebulaModAPI.MultiplayerSession.Network.SendPacket(new WorldCheckRequest());
         }
 
-        // Arrives before the host's answer to the start; an unsupported world shows its reason and the generation refuses it.
+        // The start waits for this answer; the host's reason or a redraw reaches the player through the message queue.
         internal static void OnReply(string ids, byte[] world)
         {
-            UIGalaxySelect owner = _awaiting;
-            _awaiting = null;
-            if (owner == null || !ReferenceEquals(owner, _owner) || !HostWorldSync.IsClient ||
-                NebulaModAPI.MultiplayerSession?.IsGameLoaded != false) return;
-            if (!HostWorldSync.NeedsRefresh(HostWorldSync.Current, HostWorldSync.SplitIds(ids))) return;
-            TitanWorldsPlugin.SafeLogInfo("TW_NEBULA_LOBBY_REFRESH");
-            HostWorldSync.Import(world);
+            UIGalaxySelect owner = _owner;
+            if (owner == null || !InClientLobby(owner)) return;
+            LobbyStart.Outcome outcome = State.Reply(ids, world, Time.realtimeSinceStartup);
+            if (LobbyStart.Message(outcome) is string message) TitanWorldsRuntime.Enqueue(message);
+            TitanWorldsPlugin.SafeLogInfo("TW_NEBULA_LOBBY_" + outcome.ToString().ToUpperInvariant());
+            if (outcome == LobbyStart.Outcome.Changed)
+            {
+                // Redrawing also resets Nebula's birth pick, which belongs to the old galaxy.
+                HostWorldSync.TrackLobby(GalaxySetupHooks.ReadDescriptor(owner));
+                owner.SetStarmapGalaxy();
+            }
+            else if (outcome == LobbyStart.Outcome.Start)
+            {
+                owner.ApplySetting();
+            }
         }
 
         internal static void Reset()
         {
-            _awaiting = null;
+            State.Reset();
             if (_button != null && _index >= 0)
             {
                 _button.onClick.RemoveListener(Press);

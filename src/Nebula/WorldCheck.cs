@@ -9,7 +9,7 @@ namespace TitanWorlds.Nebula
     {
     }
 
-    /// <summary>The host's acceptable world ids (';'-joined) and the world a client with another one adopts.</summary>
+    /// <summary>The host's acceptable world ids (';'-joined) and the host's world, marked final once its game is loaded.</summary>
     public class WorldCheckReply
     {
         public string Ids { get; set; } = "";
@@ -23,7 +23,7 @@ namespace TitanWorlds.Nebula
         public override void ProcessPacket(WorldCheckRequest packet, INebulaConnection conn)
         {
             if (!IsHost) return;
-            HostWorldSync.Reply(out string ids, out byte[] world);
+            HostWorldSync.Reply(TitanWorldsNebulaPlugin.HostLoaded, out string ids, out byte[] world);
             conn.SendPacket(new WorldCheckReply { Ids = ids, World = world });
         }
     }

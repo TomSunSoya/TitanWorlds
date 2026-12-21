@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using TitanWorlds.Configuration;
@@ -18,7 +19,7 @@ namespace TitanWorlds.Persistence
     /// </summary>
     internal static class HostWorldSync
     {
-        internal const int FormatVersion = 3;
+        internal const int FormatVersion = 4;
         internal const int MaximumPayload = 32 * 1024 * 1024;
 
         internal enum Kind : byte { None = 0, Contract = 1, Settings = 2, Unsupported = 3 }
@@ -26,8 +27,11 @@ namespace TitanWorlds.Persistence
         internal sealed class HostWorld
         {
             internal Kind Kind;
+            /// <summary>The host's game is loaded: this is the world its clients generate. Not part of the identity.</summary>
+            internal bool Final;
             internal string Reason;
             internal string ContractJson;
+            // Selects the host's save schema; a client never applies it (its factories arrive migrated).
             internal bool LegacyBuildPlane;
             internal P2Contract Contract;
             internal string SettingsJson;
@@ -36,6 +40,13 @@ namespace TitanWorlds.Persistence
             internal GenerationInput HostInput;
             internal FrozenNewGameSettings Frozen;
             internal GalaxySetupHooks.Selection Selection;
+
+            internal HostWorld WithFinal(bool final)
+            {
+                var copy = (HostWorld)MemberwiseClone();
+                copy.Final = final;
+                return copy;
+            }
         }
 
         /// <summary>The host's world on a client; null on the host and in single player.</summary>
@@ -54,24 +65,24 @@ namespace TitanWorlds.Persistence
 
         internal static string ActiveVersion => TitanWorldsPlugin.PluginVersion + "+sync" + FormatVersion;
 
-        internal static void Export(BinaryWriter w)
+        internal static void Export(BinaryWriter w, bool final)
         {
-            HostWorld world = CurrentExport();
+            HostWorld world = CurrentExport(final);
             TitanWorldsPlugin.SafeLogInfo("TW_NEBULA_EXPORT kind=" + world.Kind);
             Write(w, world);
         }
 
-        private static HostWorld CurrentExport()
+        private static HostWorld CurrentExport(bool final)
         {
             try
             {
-                return TitanWorldsPlugin.IsActive ? Capture() : new HostWorld { Kind = Kind.None };
+                return (TitanWorldsPlugin.IsActive ? Capture() : new HostWorld { Kind = Kind.None }).WithFinal(final);
             }
             catch (Exception e)
             {
                 // The host must still answer the join; the client reports why it cannot follow.
                 TitanWorldsPlugin.SafeLogError("TW_NEBULA_EXPORT_FAILED " + e);
-                return Unsupported("the host could not export its Titan Worlds world (" + e.GetType().Name + ")");
+                return Unsupported("the host could not export its Titan Worlds world (" + e.GetType().Name + ")").WithFinal(final);
             }
         }
 
@@ -79,8 +90,13 @@ namespace TitanWorlds.Persistence
 
         // ---- host ----
 
-        internal static HostWorld Capture()
+        internal static HostWorld Capture() => Capture(DSPGame.GameDesc);
+
+        /// <summary>What the host is, or is about to be, running; the preview it started from is a separate id.</summary>
+        internal static HostWorld Capture(GameDesc startDescriptor)
         {
+            // The start window: the panel forgot its preview and the new galaxy is not registered yet.
+            if (PendingStart(startDescriptor) is HostWorld pending) return pending;
             GameData data = GameMain.data;
             GalaxyData galaxy = data?.galaxy;
             if (galaxy != null)
@@ -91,6 +107,7 @@ namespace TitanWorlds.Persistence
                     return FromContract(contract, LegacyBeltPlane.HasScaledFactory(data));
                 if (P2Contract.DescriptorIsCustom(data.gameDesc))
                     return Unsupported("the Titan Worlds world has no frozen contract in this session");
+                if (StartedFor(galaxy) is HostWorld started) return started;
             }
             return CaptureLobby(GalaxySetupHooks.PreviewedSetup());
         }
@@ -102,12 +119,7 @@ namespace TitanWorlds.Persistence
 
         /// <summary>The sidecar document of this world, with the build-plane schema the host would save it under.</summary>
         internal static HostWorld FromContract(P2Contract contract, bool scaledFactory = false) => new HostWorld
-        {
-            Kind = Kind.Contract,
-            ContractJson = scaledFactory
-                ? SaveMetadataStore.SerializeScaledFactory(contract, "", 0, TitanWorldsPlugin.PluginVersion, false)
-                : SaveMetadataStore.ToJson(contract, "", 0, TitanWorldsPlugin.PluginVersion).ToJson()
-        };
+        { Kind = Kind.Contract, ContractJson = SaveMetadataStore.WorldJson(contract, TitanWorldsPlugin.PluginVersion, scaledFactory) };
 
         internal static HostWorld FromSettings(FrozenNewGameSettings frozen, GameDesc previewDescriptor)
         {
@@ -145,6 +157,7 @@ namespace TitanWorlds.Persistence
                 {
                     w.Write(FormatVersion);
                     w.Write((byte)world.Kind);
+                    w.Write(world.Final);
                     switch (world.Kind)
                     {
                         case Kind.Contract: w.Write(world.ContractJson); break;
@@ -210,15 +223,16 @@ namespace TitanWorlds.Persistence
             int version = r.ReadInt32();
             if (version != FormatVersion) return Unsupported("unsupported sync format " + version);
             var kind = (Kind)r.ReadByte();
+            if (!Enum.IsDefined(typeof(Kind), kind)) return Unsupported("unknown sync kind " + (int)kind);
+            bool final = r.ReadBoolean();
             switch (kind)
             {
-                case Kind.None: return new HostWorld { Kind = Kind.None };
-                case Kind.Unsupported: return Unsupported(r.ReadString());
-                case Kind.Contract: return ParseContract(r.ReadString());
+                case Kind.Unsupported: return Unsupported(r.ReadString()).WithFinal(final);
+                case Kind.Contract: return ParseContract(r.ReadString()).WithFinal(final);
                 case Kind.Settings:
                     return ParseSettings(r.ReadString(), r.ReadString(), new GenerationInput
-                        { StarNameLcid = r.ReadInt32(), PlayerProto = r.ReadInt32(), CreationVersion = r.ReadString() });
-                default: return Unsupported("unknown sync kind " + (int)kind);
+                        { StarNameLcid = r.ReadInt32(), PlayerProto = r.ReadInt32(), CreationVersion = r.ReadString() }).WithFinal(final);
+                default: return new HostWorld { Kind = Kind.None, Final = final };
             }
         }
 
@@ -246,9 +260,11 @@ namespace TitanWorlds.Persistence
 
         // ---- world identity ----
 
+        // The start the host's panel is dispatching, keyed by its descriptor; then the world that start produced.
         private static HostWorld _startingWorld;
+        private static GameDesc _startDescriptor;
         private static HostWorld _startedWorld;
-        private static P2Contract _startedContract;
+        private static WeakReference _startedGalaxy;
 
         /// <summary>What a client holding this world generates: equal ids, equal galaxy.</summary>
         internal static string Identity(HostWorld world)
@@ -275,48 +291,68 @@ namespace TitanWorlds.Persistence
             }
         }
 
-        /// <summary>The host is about to start a new game from this preview.</summary>
-        internal static void NoteStart(FrozenNewGameSettings settings, GameDesc previewDescriptor) =>
-            _startingWorld = FromSettings(settings, previewDescriptor);
-
-        internal static void CancelStart() => _startingWorld = null;
-
-        /// <summary>A new game's world exists: remember which preview it came from, for as long as it runs.</summary>
-        internal static void NoteWorld(P2Contract contract, string context)
+        /// <summary>The host is about to start a new game from this preview, with this descriptor.</summary>
+        internal static void NoteStart(FrozenNewGameSettings settings, GameDesc previewDescriptor)
         {
-            HostWorld from = _startingWorld;
-            _startingWorld = null;
-            if (context != GenerationContext.NewGame || contract == null || from == null) return;
-            _startedWorld = from;
-            _startedContract = contract;
+            _startingWorld = FromSettings(settings, previewDescriptor);
+            _startDescriptor = previewDescriptor;
         }
+
+        /// <summary>The start of this descriptor failed or was cancelled.</summary>
+        internal static void CancelStart(GameDesc descriptor)
+        {
+            if (!ReferenceEquals(_startDescriptor, descriptor)) return;
+            _startingWorld = null;
+            _startDescriptor = null;
+        }
+
+        /// <summary>The start's world while its game is being created, else null.</summary>
+        internal static HostWorld PendingStart(GameDesc current) =>
+            _startingWorld != null && current != null && ReferenceEquals(current, _startDescriptor) ? _startingWorld : null;
 
         /// <summary>
-        /// A lobby client's answer: the ids it may hold and still start, and the world it should hold otherwise
-        /// (the preview the running game came from, else the host's current export), as Write produces it.
+        /// A new game's galaxy exists. When it came from the recorded start, remember that start's world (expanded
+        /// or not) for as long as the galaxy runs; a load drops a pending start.
         /// </summary>
-        internal static void Reply(out string ids, out byte[] world)
+        internal static void NoteWorld(GameDesc descriptor, object galaxy, string context)
         {
-            Reply(CurrentExport(), P2Runtime.ContractFor(GameMain.data?.galaxy), out ids, out world);
+            if (context == GenerationContext.Load) _startingWorld = null;
+            if (context != GenerationContext.NewGame || _startingWorld == null || !ReferenceEquals(descriptor, _startDescriptor)) return;
+            _startedWorld = _startingWorld;
+            _startedGalaxy = new WeakReference(galaxy);
+            _startingWorld = null;
+            _startDescriptor = null;
         }
 
-        internal static void Reply(HostWorld current, P2Contract running, out string ids, out byte[] world)
+        /// <summary>The start the running galaxy came from, else null.</summary>
+        internal static HostWorld StartedFor(object galaxy) =>
+            _startedWorld != null && galaxy != null && ReferenceEquals(_startedGalaxy?.Target, galaxy) ? _startedWorld : null;
+
+        /// <summary>
+        /// A lobby client's answer: the ids it may hold and still start (the host's world, and the preview the
+        /// running game came from) and the host's world as Write produces it.
+        /// </summary>
+        internal static void Reply(bool final, out string ids, out byte[] world)
         {
-            HostWorld started = _startedWorld != null && running != null && ReferenceEquals(running, _startedContract)
-                ? _startedWorld : null;
+            object galaxy = GameMain.data?.galaxy;
+            Reply(CurrentExport(final), StartedFor(galaxy), out ids, out world);
+        }
+
+        internal static void Reply(HostWorld current, HostWorld started, out string ids, out byte[] world)
+        {
             var list = new List<string> { Identity(current) };
-            if (started != null) list.Add(Identity(started));
+            if (started != null && !list.Contains(Identity(started))) list.Add(Identity(started));
             ids = string.Join(";", list);
-            world = Encoded(started ?? current);
+            world = Encoded(current);
         }
 
         internal static string[] SplitIds(string joined) =>
             string.IsNullOrEmpty(joined) ? new string[0] : joined.Split(';');
 
-        /// <summary>True when the client's imported world is not one the host accepts; a running host's contract is final.</summary>
-        internal static bool NeedsRefresh(HostWorld imported, IEnumerable<string> hostIds)
+        /// <summary>True when the client's world is not one the host accepts: its galaxy is not the host's.</summary>
+        internal static bool GalaxyChanged(HostWorld imported, IEnumerable<string> hostIds)
         {
-            if (imported == null || imported.Kind == Kind.Contract) return false;
+            if (imported == null) return false;
             string id = Identity(imported);
             foreach (string host in hostIds)
                 if (host == id) return false;
@@ -332,19 +368,28 @@ namespace TitanWorlds.Persistence
             }
         }
 
-        /// <summary>Import the world the host sent in place of the one from the join.</summary>
-        internal static void Import(byte[] world)
-        {
-            using (var r = new BinaryReader(new MemoryStream(world ?? new byte[0])))
-                Import(Read(r));
-        }
-
         // ---- client ----
 
+        /// <summary>Decode a world the host sent in a reply.</summary>
+        internal static HostWorld Parse(byte[] world)
+        {
+            using (var r = new BinaryReader(new MemoryStream(world ?? new byte[0])))
+                return Read(r);
+        }
+
+        /// <summary>
+        /// Adopt the host's world. A contract this install cannot adopt becomes unsupported with the reason,
+        /// so nothing starts that would fail after the host paused for the join.
+        /// </summary>
         internal static void Import(HostWorld world)
         {
+            if (world.Kind == Kind.Contract)
+            {
+                try { P2Runtime.RequireAdoptable(world.Contract); }
+                catch (TitanWorldsGenerationException e) { world = Unsupported(e.Reason).WithFinal(world.Final); }
+            }
             Current = world;
-            TitanWorldsPlugin.SafeLogInfo("TW_NEBULA_IMPORT kind=" + world.Kind +
+            TitanWorldsPlugin.SafeLogInfo("TW_NEBULA_IMPORT kind=" + world.Kind + " final=" + world.Final +
                 (world.Kind == Kind.Unsupported ? " reason=" + world.Reason : ""));
             if (world.Kind == Kind.Unsupported)
                 TitanWorldsRuntime.Enqueue("Titan Worlds cannot join this Nebula game: " + world.Reason + ".");
@@ -354,8 +399,60 @@ namespace TitanWorlds.Persistence
         {
             Current = null;
             _startingWorld = null;
+            _startDescriptor = null;
             _startedWorld = null;
-            _startedContract = null;
+            _startedGalaxy = null;
+        }
+
+        // ---- lobby descriptor ----
+
+        // Nebula's values of a descriptor before the first adoption; every later resolve starts from them.
+        private sealed class Original
+        {
+            internal int Algo, Seed, StarCount, StarNameLcid, PlayerProto;
+            internal string Version;
+        }
+
+        private static readonly ConditionalWeakTable<GameDesc, Original> Originals = new ConditionalWeakTable<GameDesc, Original>();
+
+        /// <summary>Put Nebula's own values back, so the previous world's adoption leaves nothing in the descriptor.</summary>
+        internal static void RestoreDescriptor(GameDesc desc)
+        {
+            if (desc == null || !Originals.TryGetValue(desc, out Original o)) return;
+            desc.galaxyAlgo = o.Algo;
+            desc.galaxySeed = o.Seed;
+            desc.starCount = o.StarCount;
+            desc.starNameLCID = o.StarNameLcid;
+            desc.playerProto = o.PlayerProto;
+            desc.creationVersion = ParseVersion(o.Version ?? "");
+        }
+
+        /// <summary>Mark this descriptor as the lobby's, so a contract preview adopts into it.</summary>
+        internal static void TrackLobby(GameDesc desc) =>
+            Originals.GetValue(desc, d => new Original
+            {
+                Algo = d.galaxyAlgo, Seed = d.galaxySeed, StarCount = d.starCount, StarNameLcid = d.starNameLCID,
+                PlayerProto = d.playerProto, Version = d.creationVersion.ToFullString()
+            });
+
+        private static void Adopt(GameDesc desc, int seed, int starCount, GenerationInput host, int? algo = null)
+        {
+            TrackLobby(desc);
+            desc.galaxySeed = seed;
+            desc.starCount = starCount;
+            if (algo.HasValue) desc.galaxyAlgo = algo.Value;
+            // Nebula's SetForNewGame leaves these three at its own values (star names at 0, where the host's galaxy
+            // screen sets its language); the host's decide the galaxy (creationVersion.Build selects a StarGen branch).
+            desc.starNameLCID = host.StarNameLcid;
+            desc.playerProto = host.PlayerProto;
+            desc.creationVersion = ParseVersion(host.CreationVersion ?? "");
+        }
+
+        private static global::Version ParseVersion(string text)
+        {
+            var version = new global::Version();
+            version.FromFullString(text);
+            return version;
         }
 
         /// <summary>
@@ -366,22 +463,19 @@ namespace TitanWorlds.Persistence
         {
             HostWorld world = Current;
             if (world == null) return false;
+            if (world.Kind != Kind.Unsupported && context == GenerationContext.NewGame && !world.Final)
+                throw new TitanWorldsGenerationException("Nebula", "hostWorld",
+                    "the host's world was not confirmed after its game started. Leave the lobby and join again.");
             switch (world.Kind)
             {
                 case Kind.Settings:
                     return false;
                 case Kind.Contract:
-                    if (!marked)
-                    {
-                        // The lobby previews the menu's own descriptor before Nebula's packet replaces it.
-                        if (context == GenerationContext.NewGame)
-                            throw new TitanWorldsGenerationException("Nebula", "gameDesc.galaxyAlgo",
-                                "the host runs a Titan Worlds world but its descriptor carries no Titan Worlds marker.");
-                        return true;
-                    }
+                    // The menu's own preview descriptor stays vanilla; the lobby's and the started one follow the contract.
+                    if (!marked && context != GenerationContext.NewGame && !Originals.TryGetValue(desc, out _)) return true;
+                    GenerationInput input = world.Contract.Input;
                     // The lobby's star slider also clamps the count to its own range (32 and up), below Titan Worlds' 20.
-                    desc.starCount = world.Contract.Input.RequestedStarCount;
-                    AdoptHostInput(desc, world.Contract.Input);
+                    Adopt(desc, input.Seed, input.RequestedStarCount, input, input.AlgorithmVersion);
                     return true;
                 case Kind.Unsupported:
                     if (context == GenerationContext.NewGame)
@@ -402,23 +496,9 @@ namespace TitanWorlds.Persistence
             HostWorld world = Current;
             if (world?.Kind != Kind.Settings) return false;
             // The lobby descriptor carries the host's menu seed; the host's Titan Worlds seed replaces it at its start.
-            desc.galaxySeed = world.Frozen.Seed;
-            desc.starCount = world.Frozen.StarCount;
-            AdoptHostInput(desc, world.HostInput);
+            Adopt(desc, world.Frozen.Seed, world.Frozen.StarCount, world.HostInput);
             selection = world.Selection ?? (world.Selection = new GalaxySetupHooks.Selection(world.Frozen));
             return true;
-        }
-
-        // Nebula's SetForNewGame leaves these three at its own values (star names at 0, where the host's galaxy screen
-        // sets its language); the host's decide the galaxy (creationVersion.Build selects a StarGen branch).
-        // Everything Nebula does send stays verified.
-        private static void AdoptHostInput(GameDesc desc, GenerationInput host)
-        {
-            desc.starNameLCID = host.StarNameLcid;
-            desc.playerProto = host.PlayerProto;
-            var version = new global::Version();
-            version.FromFullString(host.CreationVersion ?? "");
-            desc.creationVersion = version;
         }
     }
 }

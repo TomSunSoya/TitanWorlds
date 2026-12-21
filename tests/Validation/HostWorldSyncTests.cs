@@ -11,8 +11,10 @@ namespace TitanWorlds.ValidationTests
 {
     internal static class HostWorldSyncTests
     {
-        internal static void Register(Action<string, Action> run)
+        internal static void Register(Action<string, Action> runTest)
         {
+            // The contract pre-check of the import needs a verified build, as on a real client.
+            void run(string name, Action test) => runTest(name, () => Verified(test));
             run("nebula sync round-trips a frozen contract bit-exact", ContractRoundTrip);
             run("nebula sync keeps the build-plane schema of the host's world", BuildPlaneSchema);
             run("nebula sync round-trips previewed settings and fingerprint", SettingsRoundTrip);
@@ -30,9 +32,28 @@ namespace TitanWorlds.ValidationTests
             run("nebula started game accepts its own preview only", StartedFrom);
             run("nebula lobby start check starts as is or adopts the host world", StartDecision);
             run("nebula reply ids split from their text", IdsText);
+            run("nebula payload carries the final flag of every kind", FinalRoundTrip);
+            run("nebula contract import fails the adoption pre-check as unsupported", ContractPreCheck);
+            run("nebula start window exports the pending start", StartWindow);
+            run("nebula start of another descriptor or a load keeps no pending world", StartDescriptorTie);
+            run("nebula non-expanded start is remembered and answered as settings", NonExpandedStart);
+            run("nebula start failure and cancel forget the pending world", StartFailure);
+            run("nebula lobby descriptor is restored on every import", DescriptorRestore);
+            run("nebula new game refuses a world that was not final", NotFinalRefused);
             run("nebula sync version is inactive without the plugin", () => Check(Sync.Version == "inactive", "version"));
             run("nebula handshake version carries the sync format", () =>
                 Check(Sync.ActiveVersion == TitanWorlds.Plugin.TitanWorldsPlugin.PluginVersion + "+sync" + Sync.FormatVersion, Sync.ActiveVersion));
+        }
+
+        internal static void Verified(Action test)
+        {
+            var previous = TitanWorlds.Plugin.TitanWorldsPlugin.Identity;
+            try
+            {
+                TitanWorlds.Plugin.TitanWorldsPlugin.Identity = new TitanWorlds.Compatibility.BuildIdentity { StaticVerified = true };
+                test();
+            }
+            finally { TitanWorlds.Plugin.TitanWorldsPlugin.Identity = previous; }
         }
 
         private static Sync.HostWorld RoundTrip(Sync.HostWorld world)
@@ -285,52 +306,51 @@ namespace TitanWorlds.ValidationTests
 
         private static readonly Sync.HostWorld NoWorld = new Sync.HostWorld { Kind = Sync.Kind.None };
 
-        private static bool Refresh(Sync.HostWorld client, string ids) => Sync.NeedsRefresh(client, Sync.SplitIds(ids));
+        private static bool Refresh(Sync.HostWorld client, string ids) => Sync.GalaxyChanged(client, Sync.SplitIds(ids));
 
         private static Sync.HostWorld Adopted(byte[] world)
         {
             try
             {
-                Sync.Import(world);
+                Sync.Import(Sync.Parse(world));
                 return Sync.Current;
             }
             finally { Sync.Clear(); }
         }
 
+        private static FrozenNewGameSettings Frozen(int seed, bool expanded = true)
+        {
+            NewGameSettings settings = NewGameSettings.CreateNaturalGeneration();
+            settings.Seed = seed;
+            if (!expanded) settings.Expanded = false;
+            FrozenNewGameSettings frozen = settings.Freeze();
+            frozen.CentralPreviewFingerprint = "fp";
+            return frozen;
+        }
+
+        private static void Reply(Sync.HostWorld current, Sync.HostWorld started, out string ids, out byte[] world) =>
+            Sync.Reply(current, started, out ids, out world);
+
         private static void StartedFrom()
         {
-            P2Contract running = SizeMultiplierTests.CreateContract(P2Profile.CreateNewGeneration(), false, true);
-            Sync.HostWorld current = Sync.FromContract(running);
+            Sync.HostWorld current = Sync.FromContract(SizeMultiplierTests.CreateContract(P2Profile.CreateNewGeneration(), false, true));
+            var galaxy = new object();
+            GameDesc start = HostPreview();
             Sync.HostWorld p = Preview(1), q = Preview(2);
             try
             {
-                Sync.Reply(current, running, out string ids, out byte[] world);
-                Check(Refresh(p, ids), "no start remembered");
-                Check(Sync.Identity(Adopted(world)) == Sync.Identity(current), "then the host's contract");
-                NewGameSettings settings = NewGameSettings.CreateNaturalGeneration();
-                settings.Seed = 1;
-                FrozenNewGameSettings frozen = settings.Freeze();
-                frozen.CentralPreviewFingerprint = "fp";
-                Sync.NoteStart(frozen, HostPreview());
-                Sync.NoteWorld(running, GenerationContext.NewGame);
-                Sync.Reply(current, running, out ids, out world);
-                Check(!Refresh(p, ids), "the preview it started from");
-                Check(Refresh(q, ids) && Refresh(NoWorld, ids), "another preview or none");
-                Check(Sync.Identity(Adopted(world)) == Sync.Identity(p), "adopts the started-from preview");
-                Sync.Reply(current, SizeMultiplierTests.CreateContract(P2Profile.CreateNewGeneration(), false, true), out ids, out world);
-                Check(Refresh(p, ids), "another game is running");
+                Reply(current, Sync.StartedFor(galaxy), out string ids, out byte[] world);
+                Check(Sync.GalaxyChanged(p, Sync.SplitIds(ids)), "no start remembered");
+                Check(Sync.Identity(Adopted(world)) == Sync.Identity(current), "answers with the host's contract");
+                Sync.NoteStart(Frozen(1), start);
+                Sync.NoteWorld(start, galaxy, GenerationContext.NewGame);
+                Reply(current, Sync.StartedFor(galaxy), out ids, out world);
+                Check(!Sync.GalaxyChanged(p, Sync.SplitIds(ids)), "the preview it started from");
+                Check(Sync.GalaxyChanged(q, Sync.SplitIds(ids)) && Sync.GalaxyChanged(NoWorld, Sync.SplitIds(ids)), "another preview or none");
+                Check(Sync.Identity(Adopted(world)) == Sync.Identity(current) && Sync.SplitIds(ids).Length == 2, "the contract stays the answer");
+                Check(Sync.StartedFor(new object()) == null, "another game is running");
                 Sync.Clear();
-                Sync.Reply(current, running, out ids, out world);
-                Check(Refresh(p, ids), "session ended");
-                Sync.NoteStart(frozen, HostPreview());
-                Sync.CancelStart();
-                Sync.NoteWorld(running, GenerationContext.NewGame);
-                Sync.Reply(current, running, out ids, out world);
-                Check(Refresh(p, ids), "start failed");
-                Sync.NoteStart(frozen, HostPreview());
-                Sync.NoteWorld(running, GenerationContext.Load);
-                Sync.Reply(current, running, out ids, out world);
-                Check(Refresh(p, ids), "a load is not the start");
+                Check(Sync.StartedFor(galaxy) == null, "session ended");
             }
             finally { Sync.Clear(); }
         }
@@ -340,8 +360,8 @@ namespace TitanWorlds.ValidationTests
             Sync.HostWorld contract = Sync.FromContract(SizeMultiplierTests.CreateContract(P2Profile.CreateNewGeneration(), false, true));
             Sync.Reply(Preview(1), null, out string lobby, out byte[] lobbyWorld);
             Sync.Reply(NoWorld, null, out string vanilla, out byte[] vanillaWorld);
-            Check(!Sync.NeedsRefresh(contract, new string[0]), "a contract is final");
-            Check(!Sync.NeedsRefresh(null, new string[0]), "not a client");
+            Check(!Sync.GalaxyChanged(null, new string[0]), "not a client");
+            Check(Sync.GalaxyChanged(contract, new string[0]), "a contract is compared too");
             Check(!Refresh(Preview(1), lobby), "matching");
             Check(Refresh(Preview(2), lobby), "stale settings");
             Check(Sync.Identity(Adopted(lobbyWorld)) == Sync.Identity(Preview(1)), "adopts the host's preview");
@@ -370,7 +390,7 @@ namespace TitanWorlds.ValidationTests
             contract.ContractSha256 = P2ContractJson.ComputeContractSha256(contract);
             try
             {
-                Sync.Import(RoundTrip(Sync.FromContract(contract)));
+                Sync.Import(RoundTrip(Sync.FromContract(contract).WithFinal(true)));
                 GameDesc desc = Marked();
                 Check(Sync.ResolveClientDescriptor(desc, GenerationContext.NewGame, true), "resolved");
                 Check(desc.starNameLCID == 2052 && desc.creationVersion.ToFullString() == "0.10.35.29151", "adopted");
@@ -380,12 +400,12 @@ namespace TitanWorlds.ValidationTests
                 Check(Sync.ResolveClientDescriptor(lobby, GenerationContext.Preview, true) && lobby.starCount == contract.Input.RequestedStarCount,
                     "the lobby's clamped star count follows the contract");
                 Check(Sync.ResolveClientDescriptor(Marked(20200403), GenerationContext.Preview, false), "unmarked lobby preview stays vanilla");
-                try
-                {
-                    Sync.ResolveClientDescriptor(Marked(20200403), GenerationContext.NewGame, false);
-                    throw new InvalidOperationException("unmarked descriptor accepted");
-                }
-                catch (TitanWorldsGenerationException) { }
+                // The host's selector descriptor reached a joiner unmarked (the host's game was just created).
+                GameDesc late = Marked(20200403);
+                late.galaxySeed = 5;
+                Check(Sync.ResolveClientDescriptor(late, GenerationContext.NewGame, false), "unmarked new game resolved");
+                Check(late.galaxyAlgo == contract.Input.AlgorithmVersion && late.galaxySeed == contract.Input.Seed &&
+                    late.starCount == contract.Input.RequestedStarCount, "seed, count and marker follow the contract");
             }
             finally { Sync.Clear(); }
             Check(!Sync.IsClient && Sync.HostContract == null, "cleared");
@@ -395,7 +415,7 @@ namespace TitanWorlds.ValidationTests
         {
             try
             {
-                Sync.Import(new Sync.HostWorld { Kind = Sync.Kind.None });
+                Sync.Import(new Sync.HostWorld { Kind = Sync.Kind.None, Final = true });
                 Check(Sync.ResolveClientDescriptor(Marked(20200403), GenerationContext.NewGame, false), "vanilla skip");
                 try
                 {
@@ -403,6 +423,223 @@ namespace TitanWorlds.ValidationTests
                     throw new InvalidOperationException("marked descriptor accepted without host data");
                 }
                 catch (TitanWorldsGenerationException) { }
+            }
+            finally { Sync.Clear(); }
+        }
+
+        private static void FinalRoundTrip()
+        {
+            P2Contract contract = SizeMultiplierTests.CreateContract(P2Profile.CreateNewGeneration(), false, true);
+            foreach (bool final in new[] { true, false })
+            {
+                Check(RoundTrip(Sync.FromContract(contract).WithFinal(final)).Final == final, "contract " + final);
+                Check(RoundTrip(Preview(1).WithFinal(final)).Final == final, "settings " + final);
+                Check(RoundTrip(NoWorld.WithFinal(final)).Final == final, "none " + final);
+                Check(RoundTrip(new Sync.HostWorld { Kind = Sync.Kind.Unsupported, Reason = "r", Final = final }).Final == final, "unsupported " + final);
+            }
+            Check(Sync.Identity(Preview(1)) == Sync.Identity(Preview(1).WithFinal(true)), "final is not part of the id");
+            Check(Sync.FormatVersion == 4, "the format with the flag");
+        }
+
+        private static void ContractPreCheck()
+        {
+            Sync.HostWorld host = RoundTrip(Sync.FromContract(SizeMultiplierTests.CreateContract(P2Profile.CreateNewGeneration(), false, true)));
+            var previous = TitanWorlds.Plugin.TitanWorldsPlugin.Identity;
+            try
+            {
+                Sync.Import(host);
+                Check(Sync.Current.Kind == Sync.Kind.Contract, "a verified build adopts");
+                TitanWorlds.Plugin.TitanWorldsPlugin.Identity = null;
+                Sync.Import(host);
+                Check(Sync.Current.Kind == Sync.Kind.Unsupported && Sync.Current.Reason.Contains("identity"), "import: " + Sync.Current.Reason);
+                try
+                {
+                    P2Runtime.RequireAdoptable(host.Contract);
+                    throw new InvalidOperationException("the shared check passed");
+                }
+                catch (TitanWorldsGenerationException) { }
+            }
+            finally
+            {
+                TitanWorlds.Plugin.TitanWorldsPlugin.Identity = previous;
+                Sync.Clear();
+            }
+        }
+
+        private static void StartWindow()
+        {
+            GameDesc start = HostPreview();
+            try
+            {
+                Check(Sync.Capture(start).Kind == Sync.Kind.None, "nothing pending");
+                Sync.NoteStart(Frozen(7), start);
+                Sync.HostWorld pending = Sync.Capture(start);
+                Check(pending.Kind == Sync.Kind.Settings && Sync.Identity(pending) == Sync.Identity(Preview(7)), "the pending start");
+                Check(Sync.Capture(HostPreview()).Kind == Sync.Kind.None, "another descriptor starts");
+                Sync.NoteWorld(start, new object(), GenerationContext.NewGame);
+                Check(Sync.Capture(start).Kind == Sync.Kind.None, "the galaxy exists: no longer pending");
+            }
+            finally { Sync.Clear(); }
+        }
+
+        private static void StartDescriptorTie()
+        {
+            GameDesc start = HostPreview(), other = HostPreview();
+            var galaxy = new object();
+            try
+            {
+                Sync.NoteStart(Frozen(1), start);
+                Sync.NoteWorld(other, galaxy, GenerationContext.NewGame);
+                Check(Sync.StartedFor(galaxy) == null && Sync.PendingStart(start) != null, "another descriptor's game is unrelated");
+                Sync.NoteWorld(start, galaxy, GenerationContext.Preview);
+                Check(Sync.StartedFor(galaxy) == null && Sync.PendingStart(start) != null, "a preview is not the start");
+                Sync.NoteWorld(start, galaxy, GenerationContext.Load);
+                Check(Sync.PendingStart(start) == null && Sync.StartedFor(galaxy) == null, "a load drops the pending start");
+                Sync.NoteStart(Frozen(1), start);
+                Sync.NoteWorld(start, galaxy, GenerationContext.NewGame);
+                Check(Sync.StartedFor(galaxy) != null && Sync.PendingStart(start) == null, "the start's own game");
+            }
+            finally { Sync.Clear(); }
+        }
+
+        private static void NonExpandedStart()
+        {
+            GameDesc start = HostPreview();
+            var galaxy = new GalaxyData();
+            GameData previous = GameMain.data;
+            try
+            {
+                // The running game: a galaxy without a contract, as a vanilla-equivalent panel start leaves it.
+                var data = (GameData)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(GameData));
+                data.galaxy = galaxy;
+                data.gameDesc = new GameDesc();
+                GameMain.data = data;
+                Check(Sync.Capture(null).Kind == Sync.Kind.None, "before the start");
+                Sync.NoteStart(Frozen(9, expanded: false), start);
+                Sync.NoteWorld(start, galaxy, GenerationContext.NewGame);
+                Sync.HostWorld started = Sync.StartedFor(galaxy);
+                Check(started != null && started.Kind == Sync.Kind.Settings, "remembered");
+                Check(Sync.Identity(Sync.Capture(null)) == Sync.Identity(started), "the running game exports its start");
+                data.galaxy = new GalaxyData();
+                Check(Sync.Capture(null).Kind == Sync.Kind.None, "another galaxy is not that start");
+                data.galaxy = galaxy;
+                Reply(started, started, out string ids, out byte[] world);
+                Check(Sync.SplitIds(ids).Length == 1 && !Refresh(started, ids) && Refresh(NoWorld, ids), "a client holding none follows it");
+                Sync.HostWorld adopted = Adopted(world);
+                Check(adopted.Kind == Sync.Kind.Settings && adopted.Frozen.Seed == 9 && !adopted.Frozen.Expanded, "answered as settings");
+            }
+            finally
+            {
+                GameMain.data = previous;
+                Sync.Clear();
+            }
+        }
+
+        private static void StartFailure()
+        {
+            GameDesc start = HostPreview();
+            var setup = new GalaxySetupHooks.Setup();
+            try
+            {
+                bool recorded = false, rethrown = false;
+                try
+                {
+                    GalaxySetupHooks.RunStart(setup, Frozen(1), start, () =>
+                    {
+                        recorded = setup.Starting && Sync.PendingStart(start) != null;
+                        throw new InvalidOperationException("dispatch");
+                    });
+                }
+                catch (InvalidOperationException) { rethrown = true; }
+                Check(recorded && rethrown, "the start is recorded while it dispatches");
+                Check(!setup.Starting && Sync.PendingStart(start) == null, "a failed dispatch forgets the start");
+
+                // A record that throws used to leave Starting set, which lets the native Start through.
+                rethrown = false;
+                try { GalaxySetupHooks.RunStart(setup, null, start, () => { }); }
+                catch (NullReferenceException) { rethrown = true; }
+                Check(rethrown && !setup.Starting, "a failed record resets Starting");
+
+                GalaxySetupHooks.RunStart(setup, Frozen(2), start, () => { });
+                Check(Sync.PendingStart(start) != null && !setup.Starting, "a dispatched start stays recorded");
+                GalaxySetupHooks.AbandonStart(HostPreview());
+                Check(Sync.PendingStart(start) != null, "another descriptor's cancel keeps it");
+                GalaxySetupHooks.AbandonStart(start);
+                Check(Sync.PendingStart(start) == null, "a cancelled goal screen forgets it");
+            }
+            finally { Sync.Clear(); }
+        }
+
+        private static void DescriptorRestore()
+        {
+            P2Contract contract = SizeMultiplierTests.CreateContract(P2Profile.CreateNewGeneration(), false, true);
+            GameDesc lobby = Marked(20200403);
+            lobby.galaxySeed = 99;
+            lobby.starCount = 64;
+            lobby.starNameLCID = 0;
+            string version = lobby.creationVersion.ToFullString();
+            void Original(string at)
+            {
+                Check(lobby.galaxyAlgo == 20200403 && lobby.galaxySeed == 99 && lobby.starCount == 64 && lobby.starNameLCID == 0 &&
+                    lobby.playerProto == 1 && lobby.creationVersion.ToFullString() == version, "Nebula's values " + at);
+            }
+            try
+            {
+                Sync.Import(RoundTrip(Preview(4242).WithFinal(true)));
+                Sync.RestoreDescriptor(lobby);
+                Check(Sync.TryClientSelection(lobby, out _) && lobby.galaxySeed == 4242 && lobby.starNameLCID == 1033, "settings adopted");
+                lobby.galaxyAlgo = P2Contract.CustomGalaxyAlgorithm; // what the expanded selection writes
+
+                Sync.Import(NoWorld.WithFinal(true));
+                Sync.RestoreDescriptor(lobby);
+                Original("after none");
+                Check(Sync.ResolveClientDescriptor(lobby, GenerationContext.NewGame, P2Contract.DescriptorIsCustom(lobby)), "none starts vanilla");
+
+                Sync.Import(RoundTrip(Sync.FromContract(contract).WithFinal(true)));
+                Sync.RestoreDescriptor(lobby);
+                Check(Sync.ResolveClientDescriptor(lobby, GenerationContext.Preview, false) && lobby.galaxySeed == contract.Input.Seed &&
+                    lobby.starCount == contract.Input.RequestedStarCount && lobby.galaxyAlgo == contract.Input.AlgorithmVersion,
+                    "the contract fills the descriptor it was adopted into before");
+
+                Sync.Import(RoundTrip(Preview(5).WithFinal(true)));
+                Sync.RestoreDescriptor(lobby);
+                Original("after settings again");
+                Check(Sync.TryClientSelection(lobby, out _) && lobby.galaxySeed == 5, "the next settings");
+
+                GameDesc fresh = Marked(20200403);
+                Sync.Import(RoundTrip(Sync.FromContract(contract).WithFinal(true)));
+                Check(Sync.ResolveClientDescriptor(fresh, GenerationContext.Preview, false) && fresh.galaxyAlgo == 20200403,
+                    "the menu's own preview stays vanilla");
+                Sync.TrackLobby(fresh);
+                Check(Sync.ResolveClientDescriptor(fresh, GenerationContext.Preview, false) && fresh.galaxyAlgo == contract.Input.AlgorithmVersion,
+                    "a redraw tracks the lobby descriptor");
+            }
+            finally { Sync.Clear(); }
+        }
+
+        private static void NotFinalRefused()
+        {
+            P2Contract contract = SizeMultiplierTests.CreateContract(P2Profile.CreateNewGeneration(), false, true);
+            foreach (Sync.HostWorld world in new[] { Preview(1), NoWorld, RoundTrip(Sync.FromContract(contract)) })
+            {
+                try
+                {
+                    Sync.Import(world.WithFinal(false));
+                    bool refused = false;
+                    try { Sync.ResolveClientDescriptor(Marked(20200403), GenerationContext.NewGame, false); }
+                    catch (TitanWorldsGenerationException e) { refused = e.Reason.Contains("not confirmed"); }
+                    Check(refused, world.Kind + " not final");
+                    Sync.ResolveClientDescriptor(Marked(20200403), GenerationContext.Preview, false);
+                    Sync.Import(world.WithFinal(true));
+                    Sync.ResolveClientDescriptor(Marked(20200403), GenerationContext.NewGame, false);
+                }
+                finally { Sync.Clear(); }
+            }
+            try
+            {
+                Sync.Import(new Sync.HostWorld { Kind = Sync.Kind.Unsupported, Reason = "the reason" });
+                try { Sync.ResolveClientDescriptor(Marked(20200403), GenerationContext.NewGame, false); throw new InvalidOperationException("accepted"); }
+                catch (TitanWorldsGenerationException e) { Check(e.Reason == "the reason", "unsupported keeps its reason"); }
             }
             finally { Sync.Clear(); }
         }

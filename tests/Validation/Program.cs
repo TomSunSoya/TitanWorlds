@@ -230,6 +230,7 @@ namespace TitanWorlds.ValidationTests
             Run("p2 contract fingerprints are stable", P2ContractFingerprintStable);
             SaveCompanionTests.Register(Run);
             HostWorldSyncTests.Register(Run);
+            LobbyStartTests.Register(Run);
             Run("multi-block main file pairs, corruption and rollback", LargeSaveIntegrity);
             Run("save transaction rolls back when metadata fails", SaveTransactionRollback);
             Run("vanilla overwrite removes orphan sidecar", VanillaSaveRemovesSidecar);

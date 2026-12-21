@@ -1,4 +1,3 @@
-using System;
 using System.IO;
 using BepInEx;
 using HarmonyLib;
@@ -24,9 +23,12 @@ namespace TitanWorlds.Nebula
 
         public bool CheckVersion(string hostVersion, string clientVersion) => hostVersion == clientVersion;
 
-        public void Export(BinaryWriter w) => HostWorldSync.Export(w);
+        public void Export(BinaryWriter w) => HostWorldSync.Export(w, HostLoaded);
 
         public void Import(BinaryReader r) => HostWorldSync.Import(r);
+
+        /// <summary>The host's game is loaded: what it exports is the world its clients generate.</summary>
+        internal static bool HostLoaded => NebulaModAPI.MultiplayerSession?.IsGameLoaded == true;
 
         private Harmony _harmony;
 

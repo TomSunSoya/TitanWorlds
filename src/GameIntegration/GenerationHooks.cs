@@ -281,6 +281,7 @@ namespace TitanWorlds.GameIntegration
         {
             var attempt = new GenerationAttempt();
             __state = attempt;
+            attempt.Descriptor = gameDesc;
             attempt.Context = GenerationContext.TakeForGeneration(gameDesc);
             attempt.PanelPreview = GalaxySetupHooks.PanelPreviewFor(gameDesc, attempt.Context);
             attempt.StartedUtc = DateTime.UtcNow;
@@ -441,7 +442,7 @@ namespace TitanWorlds.GameIntegration
             if (!failed && GenerationContext.PublishesActiveWorld(__state.Context))
             {
                 P2Runtime.RegisterWorld(__result, __state.Contract);
-                HostWorldSync.NoteWorld(__state.Contract, __state.Context);
+                HostWorldSync.NoteWorld(__state.Descriptor, __result, __state.Context);
             }
             return __exception;
         }
