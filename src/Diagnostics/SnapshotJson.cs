@@ -129,7 +129,7 @@ namespace TitanWorlds.Diagnostics
             }
             RequireFinite(value);
             PrepareValue();
-            _builder.Append(value.ToString("R", CultureInfo.InvariantCulture));
+            _builder.Append(JsonValue.FormatDouble(value));
         }
 
         public void Null()

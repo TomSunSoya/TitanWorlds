@@ -268,6 +268,7 @@ namespace TitanWorlds.ValidationTests
             Run("failure without captured input preserves exception cause", MissingInputFailurePreservesCause);
             Run("canonical input and snapshots still reject non-finite values", StrictSerializationRejectsNonFinite);
             Run("snapshot hash is lowercase SHA-256 hex", HashFormatIsSha256);
+            JsonNumberTests.Register(Run);
             P3SettingsTests.Register(Run);
             P3BoundaryTests.Register(Run);
             P4ModelTests.Register(Run);

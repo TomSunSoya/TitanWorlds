@@ -346,8 +346,24 @@ namespace TitanWorlds.Diagnostics
         private static string FormatNumber(double value)
         {
             if (value != Math.Floor(value) || value < -1e15 || value > 1e15)
-                return value.ToString("R", CultureInfo.InvariantCulture);
+                return FormatDouble(value);
             return ((long)value).ToString(CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// "R", or G17 where "R" does not parse back to the same bits (Mono's "R" can stop at 15 digits too early).
+        /// Every number that already round-trips keeps its text, so stored hashes stay valid.
+        /// </summary>
+        public static string FormatDouble(double value) =>
+            FormatDouble(value, v => v.ToString("R", CultureInfo.InvariantCulture));
+
+        internal static string FormatDouble(double value, Func<double, string> roundTrip)
+        {
+            string text = roundTrip(value);
+            double back = double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
+            return BitConverter.DoubleToInt64Bits(back) == BitConverter.DoubleToInt64Bits(value)
+                ? text
+                : value.ToString("G17", CultureInfo.InvariantCulture);
         }
 
         private static void WriteString(StringBuilder sb, string value)

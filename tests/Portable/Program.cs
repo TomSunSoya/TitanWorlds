@@ -6,6 +6,7 @@ using TitanWorlds.ValidationTests;
 
 int passed = 0;
 SaveHashTests.Register(Run);
+JsonNumberTests.Register(Run);
 P4PairingTests.Register(Run);
 P4ModelTests.Register(Run);
 StarmapFinderTests.Register(Run);
