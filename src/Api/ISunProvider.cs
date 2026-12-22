@@ -9,7 +9,7 @@ namespace TitanWorlds.Api
         /// Called once at the end of a generation or load that has wide hosts, never otherwise. Appends the suns of these
         /// hosts (ascending ids): one span per host, same order, sun k = member k of the host's system. Throw to fail the generation.
         /// A wide host's sphere stays native, with the host's own luminosity; Titan Worlds applies no shared sphere to it and the provider owns it.
-        /// Sun k must be in this galaxy with id and index FirstSunStarId + k and carry member k's stellar fields exactly
+        /// Sun k must be in this galaxy with id FirstSunStarId + k and index id - 1, and carry member k's stellar fields exactly
         /// (seed, type, spectrum, mass, radius, luminosity, temperature and the rest of the frozen record). Reusing Titan Worlds'
         /// member StarData objects passes; a new StarData must copy every field. The same check runs again before each save.
         /// </summary>
