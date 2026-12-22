@@ -30,6 +30,7 @@ namespace TitanWorlds.ValidationTests
             run("sun apply calls the registered provider once for wide hosts and stores the mapping", ApplyWide);
             run("sun discard runs once for a failed finalizer and a detached failed world", DiscardOnFailure);
             run("a wide host keeps a native sphere, dyson luminosity and finder row; a compact host shares the sum", WideHostSphere);
+            run("a star that is no central host has no shared sphere", NoCentralHostSphere);
             run("sun check before a save: a cleared or renumbered slot blocks it and keeps the previous pair", SaveCheck);
             run("sidecar keeps the sun mapping outside the contract hashes", Sidecar);
             run("wide contract JSON has no wideProvider", NoWideProvider);
@@ -297,11 +298,21 @@ namespace TitanWorlds.ValidationTests
                 StarData host = system.Host;
                 Check(StarmapFinderDataSource.ReportedLuminosity(host, system) ==
                     (wide ? host.luminosity : system.Contract.TotalLuminosity), "finder luminosity");
+                Check(CentralDysonIntegration.TryGetSharedSphere(host, out var shared) == !wide &&
+                    (wide || ReferenceEquals(shared, system)), "only a compact host has a shared sphere");
                 float lumino = -1;
                 CentralDysonIntegration.FinishLuminosity(host, ref lumino);
                 Check((lumino == -1) == wide && (wide || lumino == (float)system.Contract.DysonLumino),
                     "a wide host keeps its own dyson luminosity, a compact one reads the sum");
             }
+        }
+
+        private static void NoCentralHostSphere()
+        {
+            WideWorld world = WideWorld.Generate(false);
+            StarData other = world.Galaxy.stars.First(star => !CentralMultiStarRuntime.TryGet(star, out _));
+            Check(!CentralDysonIntegration.TryGetSharedSphere(other, out _) &&
+                !CentralDysonIntegration.TryGetSharedSphere(null, out _), "a star that is no central host has no shared sphere");
         }
 
         private static void SaveCheck()

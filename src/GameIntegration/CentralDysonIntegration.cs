@@ -40,16 +40,19 @@ namespace TitanWorlds.GameIntegration
             EditorViews.Clear();
         }
 
+        // The one gate for the shared sphere; #9's TakeOver adds !system.TakenOver here when integrated.
+        internal static bool TryGetSharedSphere(StarData star, out CentralMultiStarSystem system) =>
+            CentralMultiStarRuntime.TryGet(star, out system) && system.SharesSphere;
+
         internal static void FinishLuminosity(StarData __instance, ref float __result)
         {
-            if (CentralMultiStarRuntime.TryGet(__instance, out CentralMultiStarSystem system) && system.SharesSphere)
+            if (TryGetSharedSphere(__instance, out CentralMultiStarSystem system))
                 __result = (float)system.Contract.DysonLumino;
         }
 
         internal static void FinishInitialization(DysonSphere __instance)
         {
-            if (!CentralMultiStarRuntime.TryGet(__instance.starData, out CentralMultiStarSystem system) ||
-                !system.SharesSphere) return;
+            if (!TryGetSharedSphere(__instance.starData, out CentralMultiStarSystem system)) return;
             ModeConfig mode = Configs.freeMode;
             ApplySystem(__instance, system.Contract, mode.solarSailEnergyPerTick, mode.dysonNodeEnergyPerTick,
                 mode.dysonFrameEnergyPerTick, mode.dysonShellEnergyPerTick);
@@ -88,7 +91,7 @@ namespace TitanWorlds.GameIntegration
 
         private static void UpdateEditor(UIDysonEditor __instance)
         {
-            if (!CentralMultiStarRuntime.TryGet(__instance.selection?.viewStar, out CentralMultiStarSystem system))
+            if (!TryGetSharedSphere(__instance.selection?.viewStar, out CentralMultiStarSystem system))
             {
                 ClearEditor(__instance);
                 return;
