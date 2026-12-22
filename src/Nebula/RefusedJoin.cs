@@ -2,6 +2,7 @@ using System;
 using System.Reflection;
 using HarmonyLib;
 using NebulaAPI;
+using TitanWorlds.Persistence;
 using TitanWorlds.Plugin;
 using TitanWorlds.Validation;
 
@@ -13,7 +14,7 @@ namespace TitanWorlds.Nebula
     /// </summary>
     internal static class RefusedJoin
     {
-        private static bool _pending;
+        private static readonly PendingLeave Pending = new PendingLeave();
 
         internal static void Install(Harmony harmony)
         {
@@ -27,7 +28,7 @@ namespace TitanWorlds.Nebula
         {
             if (!(__exception is TitanWorldsGenerationException) || !LoadingAsClient) return __exception;
             __result = false;
-            _pending = true;
+            Pending.Note(NebulaModAPI.MultiplayerSession);
             return null;
         }
 
@@ -37,8 +38,7 @@ namespace TitanWorlds.Nebula
         // A frame later, outside the game's start.
         internal static void Update()
         {
-            if (!_pending) return;
-            _pending = false;
+            if (!Pending.Take(NebulaModAPI.MultiplayerSession)) return;
             try
             {
                 MethodInfo leave = Leave();
@@ -62,6 +62,6 @@ namespace TitanWorlds.Nebula
             return null;
         }
 
-        internal static void Reset() => _pending = false;
+        internal static void Reset() => Pending.Clear();
     }
 }

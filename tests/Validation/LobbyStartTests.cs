@@ -22,6 +22,7 @@ namespace TitanWorlds.ValidationTests
             run("lobby start holds presses after a start until reset", StartHold);
             run("lobby start ignores a reply nobody asked for", UnaskedReply);
             run("lobby start ignores the late reply of a timed out check", LateReply);
+            runTest("pending leave applies once and only to the refused session", PendingLeaveTest);
             run("lobby start tells a final oversized world apart from a starting host", Oversized);
         }
 
@@ -228,6 +229,22 @@ namespace TitanWorlds.ValidationTests
                 Check(start.Press(102) && start.PendingId != last, "ids never repeat");
             }
             finally { Sync.Clear(); }
+        }
+
+        private static void PendingLeaveTest()
+        {
+            object a = new object(), b = new object();
+            var leave = new PendingLeave();
+            Check(!leave.Take(a), "nothing pending");
+            leave.Note(a);
+            Check(leave.Take(a) && !leave.Take(a), "once");
+            leave.Note(a);
+            leave.Clear();
+            Check(!leave.Take(a), "the session ended");
+            leave.Note(a);
+            Check(!leave.Take(b) && !leave.Take(a), "another session is current");
+            leave.Note(a);
+            Check(!leave.Take(null), "no session");
         }
 
         private static void Oversized()
