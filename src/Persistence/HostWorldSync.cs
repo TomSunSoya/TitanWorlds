@@ -141,10 +141,13 @@ namespace TitanWorlds.Persistence
         private static HostWorld Unsupported(string reason) => new HostWorld { Kind = Kind.Unsupported, Reason = reason };
 
         /// <summary>One length-prefixed blob, so a reader consumes exactly TitanWorlds' bytes whatever it understands.</summary>
-        internal static void Write(BinaryWriter w, HostWorld world)
+        internal static void Write(BinaryWriter w, HostWorld world) => Write(w, world, MaximumPayload);
+
+        internal static void Write(BinaryWriter w, HostWorld world, int maximum)
         {
             byte[] blob = Encode(world);
-            if (blob.Length > MaximumPayload) blob = Encode(Unsupported("the host's Titan Worlds world is too large to synchronize"));
+            if (blob.Length > maximum)
+                blob = Encode(Unsupported("the host's Titan Worlds world is too large to synchronize").WithFinal(world.Final));
             w.Write(blob.Length);
             w.Write(blob);
         }

@@ -22,6 +22,7 @@ namespace TitanWorlds.ValidationTests
             run("lobby start holds presses after a start until reset", StartHold);
             run("lobby start ignores a reply nobody asked for", UnaskedReply);
             run("lobby start ignores the late reply of a timed out check", LateReply);
+            run("lobby start tells a final oversized world apart from a starting host", Oversized);
         }
 
         private static byte[] Wire(Sync.HostWorld world)
@@ -29,6 +30,15 @@ namespace TitanWorlds.ValidationTests
             using (var stream = new MemoryStream())
             {
                 using (var w = new BinaryWriter(stream, new System.Text.UTF8Encoding(false), true)) Sync.Write(w, world);
+                return stream.ToArray();
+            }
+        }
+
+        private static byte[] Wire(Sync.HostWorld world, int maximum)
+        {
+            using (var stream = new MemoryStream())
+            {
+                using (var w = new BinaryWriter(stream, new System.Text.UTF8Encoding(false), true)) Sync.Write(w, world, maximum);
                 return stream.ToArray();
             }
         }
@@ -216,6 +226,28 @@ namespace TitanWorlds.ValidationTests
                 Check(start.Reply(last, Ids(host), Wire(host), 101) == LobbyStart.Outcome.Ignored, "reply after the selector closed");
                 Check(new LobbyStart().Press(0), "another session");
                 Check(start.Press(102) && start.PendingId != last, "ids never repeat");
+            }
+            finally { Sync.Clear(); }
+        }
+
+        private static void Oversized()
+        {
+            try
+            {
+                const string tooLarge = "too large to synchronize";
+                Sync.HostWorld big = Settings(2);
+                int limit = Wire(Settings(2)).Length - 8;
+                LobbyStart start = Client(Settings(1));
+                start.Press(0);
+                byte[] wire = Wire(big, limit);
+                Check(Sync.Parse(wire).Final, "the flag survives");
+                Check(start.Reply(start.PendingId, Ids(big), wire, 1) == LobbyStart.Outcome.Unstartable, "final");
+                Check(Sync.Current.Kind == Sync.Kind.Unsupported && Sync.Current.Reason.Contains(tooLarge), "the size reason is held");
+
+                start = Client(Settings(1));
+                start.Press(0);
+                Sync.HostWorld notFinal = Settings(2, final: false);
+                Check(start.Reply(start.PendingId, Ids(notFinal), Wire(notFinal, limit), 1) == LobbyStart.Outcome.NotFinal, "not final");
             }
             finally { Sync.Clear(); }
         }
