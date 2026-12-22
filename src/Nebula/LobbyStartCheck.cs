@@ -67,15 +67,15 @@ namespace TitanWorlds.Nebula
                 return;
             }
             if (State.Press(Time.realtimeSinceStartup))
-                NebulaModAPI.MultiplayerSession.Network.SendPacket(new WorldCheckRequest());
+                NebulaModAPI.MultiplayerSession.Network.SendPacket(new WorldCheckRequest { Id = State.PendingId });
         }
 
         // The start waits for this answer; the host's reason or a redraw reaches the player through the message queue.
-        internal static void OnReply(string ids, byte[] world)
+        internal static void OnReply(int id, string ids, byte[] world)
         {
             UIGalaxySelect owner = _owner;
             if (owner == null || !InClientLobby(owner)) return;
-            LobbyStart.Outcome outcome = State.Reply(ids, world, Time.realtimeSinceStartup);
+            LobbyStart.Outcome outcome = State.Reply(id, ids, world, Time.realtimeSinceStartup);
             if (LobbyStart.Message(outcome) is string message) TitanWorldsRuntime.Enqueue(message);
             TitanWorldsPlugin.SafeLogInfo("TW_NEBULA_LOBBY_" + outcome.ToString().ToUpperInvariant());
             if (outcome == LobbyStart.Outcome.Changed)

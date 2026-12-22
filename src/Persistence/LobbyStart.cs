@@ -19,10 +19,17 @@ namespace TitanWorlds.Persistence
 
         internal enum Outcome { Ignored, NotFinal, Changed, Unstartable, Start }
 
+        // Never reset: a reply from an earlier check or session can then never match.
+        private static int _lastId;
+
         private Phase _phase;
         private double _since;
+        private int _pendingId;
 
         internal Phase Current => _phase;
+
+        /// <summary>The id of the check the last true Press asked for; its request carries it.</summary>
+        internal int PendingId => _pendingId;
 
         /// <summary>True when the caller must send a check; false when this press is ignored.</summary>
         internal bool Press(double now)
@@ -31,13 +38,14 @@ namespace TitanWorlds.Persistence
             if (_phase != Phase.Idle && now - _since < hold) return false;
             _phase = Phase.Checking;
             _since = now;
+            _pendingId = ++_lastId;
             return true;
         }
 
-        /// <summary>The host's answer: imports its world when final and decides what the client does next.</summary>
-        internal Outcome Reply(string ids, byte[] world, double now)
+        /// <summary>The host's answer to check <paramref name="id"/>: imports its world when final and decides what the client does next.</summary>
+        internal Outcome Reply(int id, string ids, byte[] world, double now)
         {
-            if (_phase != Phase.Checking) return Outcome.Ignored;
+            if (_phase != Phase.Checking || id != _pendingId) return Outcome.Ignored;
             HostWorldSync.HostWorld host = HostWorldSync.Parse(world);
             if (!host.Final)
             {

@@ -21,6 +21,7 @@ namespace TitanWorlds.ValidationTests
             run("lobby start refuses an unstartable world", Unstartable);
             run("lobby start holds presses after a start until reset", StartHold);
             run("lobby start ignores a reply nobody asked for", UnaskedReply);
+            run("lobby start ignores the late reply of a timed out check", LateReply);
         }
 
         private static byte[] Wire(Sync.HostWorld world)
@@ -60,8 +61,8 @@ namespace TitanWorlds.ValidationTests
                 Check(start.Press(0) && start.Current == LobbyStart.Phase.Checking, "first press checks");
                 Check(!start.Press(0.1) && !start.Press(9.9), "later presses are ignored");
                 Sync.HostWorld host = Settings(1);
-                Check(start.Reply(Ids(host), Wire(host), 1) == LobbyStart.Outcome.Start, "start");
-                Check(start.Reply(Ids(host), Wire(host), 1.1) == LobbyStart.Outcome.Ignored, "the second reply of a double press");
+                Check(start.Reply(start.PendingId, Ids(host), Wire(host), 1) == LobbyStart.Outcome.Start, "start");
+                Check(start.Reply(start.PendingId, Ids(host), Wire(host), 1.1) == LobbyStart.Outcome.Ignored, "the second reply of a double press");
             }
             finally { Sync.Clear(); }
         }
@@ -75,7 +76,7 @@ namespace TitanWorlds.ValidationTests
                 Check(!start.Press(LobbyStart.CheckTimeout - 0.1), "still waiting");
                 Check(start.Press(LobbyStart.CheckTimeout), "a new check after the timeout");
                 Sync.HostWorld host = Settings(1);
-                Check(start.Reply(Ids(host), Wire(host), LobbyStart.CheckTimeout + 1) == LobbyStart.Outcome.Start, "its reply starts");
+                Check(start.Reply(start.PendingId, Ids(host), Wire(host), LobbyStart.CheckTimeout + 1) == LobbyStart.Outcome.Start, "its reply starts");
             }
             finally { Sync.Clear(); }
         }
@@ -88,7 +89,7 @@ namespace TitanWorlds.ValidationTests
                 LobbyStart start = Client(held);
                 start.Press(0);
                 Sync.HostWorld other = Settings(2, final: false);
-                Check(start.Reply(Ids(other), Wire(other), 1) == LobbyStart.Outcome.NotFinal, "not final");
+                Check(start.Reply(start.PendingId, Ids(other), Wire(other), 1) == LobbyStart.Outcome.NotFinal, "not final");
                 Check(Sync.Identity(Sync.Current) == Sync.Identity(held), "the client keeps its world");
                 Check(LobbyStart.Message(LobbyStart.Outcome.NotFinal).Contains("still starting"), "message");
                 Check(start.Current == LobbyStart.Phase.Idle && start.Press(2), "the next press checks again");
@@ -103,11 +104,11 @@ namespace TitanWorlds.ValidationTests
                 LobbyStart start = Client(Settings(1));
                 start.Press(0);
                 Sync.HostWorld host = Settings(2);
-                Check(start.Reply(Ids(host), Wire(host), 1) == LobbyStart.Outcome.Changed, "changed");
+                Check(start.Reply(start.PendingId, Ids(host), Wire(host), 1) == LobbyStart.Outcome.Changed, "changed");
                 Check(Sync.Identity(Sync.Current) == Sync.Identity(host) && Sync.Current.Final, "the host's world is imported");
                 Check(LobbyStart.Message(LobbyStart.Outcome.Changed).Contains("Press Start again"), "message");
                 Check(start.Press(2), "the player presses again");
-                Check(start.Reply(Ids(host), Wire(host), 3) == LobbyStart.Outcome.Start, "and starts");
+                Check(start.Reply(start.PendingId, Ids(host), Wire(host), 3) == LobbyStart.Outcome.Start, "and starts");
 
                 // The host started from the preview the client holds: its contract is adopted and no redraw is needed.
                 Sync.Clear();
@@ -115,7 +116,7 @@ namespace TitanWorlds.ValidationTests
                 start = Client(preview);
                 start.Press(0);
                 Sync.HostWorld contract = Sync.FromContract(SizeMultiplierTests.CreateContract(P2Profile.CreateNewGeneration(), false, true)).WithFinal(true);
-                Check(start.Reply(Ids(contract, preview), Wire(contract), 1) == LobbyStart.Outcome.Start &&
+                Check(start.Reply(start.PendingId, Ids(contract, preview), Wire(contract), 1) == LobbyStart.Outcome.Start &&
                     Sync.Current.Kind == Sync.Kind.Contract, "the started preview");
             }
             finally { Sync.Clear(); }
@@ -130,7 +131,7 @@ namespace TitanWorlds.ValidationTests
                 LobbyStart start = Client(Sync.Parse(Wire(Sync.FromContract(contract).WithFinal(true))));
                 Thread.Sleep(2);
                 Sync.HostWorld host = Sync.FromContract(contract).WithFinal(true);
-                Check(start.Press(0) && start.Reply(Ids(host), Wire(host), 1) == LobbyStart.Outcome.Start, "starts at once");
+                Check(start.Press(0) && start.Reply(start.PendingId, Ids(host), Wire(host), 1) == LobbyStart.Outcome.Start, "starts at once");
             }
             finally { Sync.Clear(); }
         }
@@ -143,13 +144,13 @@ namespace TitanWorlds.ValidationTests
                 LobbyStart start = Client(Settings(1));
                 start.Press(0);
                 Sync.HostWorld bad = new Sync.HostWorld { Kind = Sync.Kind.Unsupported, Reason = "no", Final = true };
-                Check(start.Reply(Ids(bad), Wire(bad), 1) == LobbyStart.Outcome.Unstartable, "unsupported");
+                Check(start.Reply(start.PendingId, Ids(bad), Wire(bad), 1) == LobbyStart.Outcome.Unstartable, "unsupported");
                 Check(Sync.Current.Kind == Sync.Kind.Unsupported && start.Press(2), "the reason is held and a new check is possible");
 
                 // A contract this install cannot adopt fails the shared pre-check at import.
                 Sync.HostWorld contract = Sync.FromContract(SizeMultiplierTests.CreateContract(P2Profile.CreateNewGeneration(), false, true)).WithFinal(true);
                 TitanWorlds.Plugin.TitanWorldsPlugin.Identity = null;
-                Check(start.Reply(Ids(contract), Wire(contract), 3) == LobbyStart.Outcome.Unstartable &&
+                Check(start.Reply(start.PendingId, Ids(contract), Wire(contract), 3) == LobbyStart.Outcome.Unstartable &&
                     Sync.Current.Kind == Sync.Kind.Unsupported, "pre-check failure");
             }
             finally
@@ -166,10 +167,10 @@ namespace TitanWorlds.ValidationTests
                 Sync.HostWorld host = Settings(1);
                 LobbyStart start = Client(host);
                 start.Press(0);
-                start.Reply(Ids(host), Wire(host), 1);
+                start.Reply(start.PendingId, Ids(host), Wire(host), 1);
                 Check(start.Current == LobbyStart.Phase.Starting && !start.Press(2) && !start.Press(1 + LobbyStart.StartHold - 0.1), "held");
                 Check(start.Press(1 + LobbyStart.StartHold), "free after the hold");
-                start.Reply(Ids(host), Wire(host), 7);
+                start.Reply(start.PendingId, Ids(host), Wire(host), 7);
                 start.Reset();
                 Check(start.Current == LobbyStart.Phase.Idle && start.Press(7.1), "the selector closed");
             }
@@ -182,11 +183,39 @@ namespace TitanWorlds.ValidationTests
             {
                 Sync.HostWorld host = Settings(2);
                 LobbyStart start = Client(Settings(1));
-                Check(start.Reply(Ids(host), Wire(host), 0) == LobbyStart.Outcome.Ignored, "idle");
+                Check(start.Reply(start.PendingId, Ids(host), Wire(host), 0) == LobbyStart.Outcome.Ignored, "idle");
                 Check(Sync.Identity(Sync.Current) == Sync.Identity(Settings(1)), "nothing imported");
                 start.Press(0);
                 start.Reset();
-                Check(start.Reply(Ids(host), Wire(host), 1) == LobbyStart.Outcome.Ignored, "after the session ended");
+                Check(start.Reply(start.PendingId, Ids(host), Wire(host), 1) == LobbyStart.Outcome.Ignored, "after the session ended");
+            }
+            finally { Sync.Clear(); }
+        }
+
+        private static void LateReply()
+        {
+            try
+            {
+                Sync.HostWorld held = Settings(1);
+                LobbyStart start = Client(held);
+                Check(start.Press(0), "check A");
+                int a = start.PendingId;
+                Check(start.Press(LobbyStart.CheckTimeout), "check B after the timeout");
+                int b = start.PendingId;
+                Check(a != b, "a new id");
+                Sync.HostWorld other = Settings(2);
+                Check(start.Reply(a, Ids(other), Wire(other), LobbyStart.CheckTimeout + 1) == LobbyStart.Outcome.Ignored, "A's late reply");
+                Check(Sync.Identity(Sync.Current) == Sync.Identity(held) && start.Current == LobbyStart.Phase.Checking, "nothing imported, still checking");
+                Sync.HostWorld host = Settings(1);
+                Check(start.Reply(b, Ids(host), Wire(host), LobbyStart.CheckTimeout + 2) == LobbyStart.Outcome.Start, "B's reply starts");
+
+                // The id survives a reset and the next session's check.
+                Check(start.Press(100), "a check");
+                int last = start.PendingId;
+                start.Reset();
+                Check(start.Reply(last, Ids(host), Wire(host), 101) == LobbyStart.Outcome.Ignored, "reply after the selector closed");
+                Check(new LobbyStart().Press(0), "another session");
+                Check(start.Press(102) && start.PendingId != last, "ids never repeat");
             }
             finally { Sync.Clear(); }
         }
