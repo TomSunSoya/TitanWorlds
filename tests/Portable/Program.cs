@@ -10,6 +10,7 @@ P4PairingTests.Register(Run);
 P4ModelTests.Register(Run);
 StarmapFinderTests.Register(Run);
 WideRuleTests.Register(Run);
+StarCapacityTests.Register(Run);
 SunMappingTests.Register(Run);
 Run("portable finder falls back to stellar luminosity for missing or nonpositive Dyson values", LuminosityFallback);
 Run("portable layout-4 round-trips all birth sizes and generator stamps", BirthSizes);

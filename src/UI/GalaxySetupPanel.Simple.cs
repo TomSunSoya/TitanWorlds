@@ -320,7 +320,7 @@ namespace TitanWorlds.UI
             SetupControls.Size((RectTransform)seed.transform, 34, 118);
             _controls.StyledButton(seedRow, L("Random", "随机"), ChangeSeed, 78, 34);
 
-            const int firstStar = NewGameSettings.MinStarCount, lastStar = NewGameSettings.MaxStarCount;
+            int firstStar = NewGameSettings.MinStarCount, lastStar = NewGameSettings.MaxStarCount;
             _controls.SliderStepperRow(content, starCountLabel + " (" + firstStar + "–" + lastStar + ")",
                 firstStar, lastStar, _draft.StarCount, NumberText(Number.Stars, _draft.StarCount),
                 value => EditStars(value.ToString(CultureInfo.InvariantCulture)),

@@ -20,6 +20,7 @@ namespace TitanWorlds.ValidationTests
             run("sun spans refuse a wrong sun count", WrongCount);
             run("sun spans refuse ranges outside the added stars and overlaps", RangeAndOverlap);
             run("sun spans refuse stars added outside the spans", ExtraStars);
+            run("sun spans refuse a galaxy past the star capacity", PastCapacity);
             run("sun spans without wide hosts need no spans and no new stars", NoHosts);
             run("sun mapping JSON round-trips and is strict", Json);
             run("sun mapping mismatch names both ranges", Mismatch);
@@ -60,6 +61,17 @@ namespace TitanWorlds.ValidationTests
         private static void ExtraStars()
         {
             Equal("MultiSun added 6 stars but named 5 of them as suns." + Update, Reason(Good(), 80, 86));
+        }
+
+        private static void PastCapacity()
+        {
+            SunSpan[] spans = { new SunSpan(2, 251, 3), new SunSpan(5, 254, 2) };
+            Equal(null, SunMapping.SpanReason(P, Hosts, 250, 255, spans));
+            Equal("MultiSun brought the galaxy to 256 stars; the star capacity is 255.",
+                SunMapping.SpanReason(P, Hosts, 251, 256, new[] { new SunSpan(2, 252, 3), new SunSpan(5, 255, 2) }));
+            StarCapacityTests.With(2048, () =>
+                Equal("MultiSun brought the galaxy to 2049 stars; the star capacity is 2048 (raised by test).",
+                    SunMapping.SpanReason(P, Hosts, 2044, 2049, new[] { new SunSpan(2, 2045, 3), new SunSpan(5, 2048, 2) })));
         }
 
         private static void NoHosts()

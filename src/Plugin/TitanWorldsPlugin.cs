@@ -4,6 +4,7 @@ using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using HarmonyLib;
+using TitanWorlds.Api;
 using TitanWorlds.Compatibility;
 using TitanWorlds.Diagnostics;
 using TitanWorlds.GameIntegration;
@@ -79,6 +80,7 @@ namespace TitanWorlds.Plugin
         public static string GeometryPatchSummary { get; private set; }
 
         private static bool _versionPendingLogged;
+        private static bool _starCapacityLogged;
         private static bool _unverifiedBuildNotified;
         private ConfigEntry<bool> _previewTiming;
         private ConfigEntry<bool> _movingStarSystems;
@@ -349,6 +351,15 @@ namespace TitanWorlds.Plugin
                 return false;
             }
             return true;
+        }
+
+        /// <summary>Fixes the star capacity at the first generation or load and logs it once.</summary>
+        internal static void FreezeStarCapacity()
+        {
+            StarCapacity.Freeze();
+            if (_starCapacityLogged) return;
+            _starCapacityLogged = true;
+            SafeLogInfo("TW_STAR_CAPACITY maxStars=" + StarCapacity.MaxStars + " raisedBy=" + (StarCapacity.RaisedBy ?? "none"));
         }
 
         /// <summary>

@@ -1,4 +1,5 @@
 using System;
+using TitanWorlds.Api;
 using TitanWorlds.Validation;
 
 namespace TitanWorlds.Models
@@ -14,7 +15,11 @@ namespace TitanWorlds.Models
     public sealed class NewGameSettings
     {
         public const int MinStarCount = 20;
-        public const int MaxStarCount = 80;
+        private const int DefaultMaxStarCount = 80;
+        private const int CeilingStarCount = 1024;
+        /// <summary>The most systems a new game may have: 80, or half the star capacity once a mod raised it.</summary>
+        public static int MaxStarCount => StarCapacity.MaxStars == StarCapacity.Default ? DefaultMaxStarCount :
+            Math.Clamp(StarCapacity.MaxStars / 2, DefaultMaxStarCount, CeilingStarCount);
         public const int MaxSeed = 99999999;
 
         public GenerationMode Mode;
@@ -50,7 +55,7 @@ namespace TitanWorlds.Models
             if (Seed < 0 || Seed > MaxSeed)
                 throw new TitanWorldsGenerationException("Profile", "seed", "Enter a seed from 0 to 99999999.");
             if (StarCount < MinStarCount || StarCount > MaxStarCount)
-                throw new TitanWorldsGenerationException("Profile", "starCount", "Choose 20 to 80 stars.");
+                throw new TitanWorldsGenerationException("Profile", "starCount", "Choose " + MinStarCount + " to " + MaxStarCount + " stars.");
             if (VirtualAnchor)
             {
                 if (Mode != GenerationMode.Simple)

@@ -313,6 +313,7 @@ namespace TitanWorlds.GameIntegration
                         "TW_FEATURE_REVALIDATE_FAILED", "create-galaxy", "revalidation-exception", e));
                 }
             }
+            TitanWorldsPlugin.FreezeStarCapacity();
 
             if (Interlocked.CompareExchange(ref _guard, 1, 0) != 0)
             {

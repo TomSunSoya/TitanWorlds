@@ -81,6 +81,9 @@ namespace TitanWorlds.Models
         /// <summary>Why the provider's spans do not fit the wide hosts (id, member count) and the star counts, or null.</summary>
         internal static string SpanReason(string provider, (int Id, int Members)[] hosts, int generated, int total, IReadOnlyList<SunSpan> spans)
         {
+            if (total > StarCapacity.MaxStars)
+                return provider + " brought the galaxy to " + total + " stars; the star capacity is " + StarCapacity.MaxStars +
+                    (StarCapacity.RaisedBy == null ? "" : " (raised by " + StarCapacity.RaisedBy + ")") + ".";
             for (int i = 0; i < hosts.Length; i++)
                 if (i >= spans.Count || spans[i].HostStarId != hosts[i].Id)
                     return provider + " made no suns for the wide system at star " + hosts[i].Id + "." + string.Format(UpdateOrReport, provider);

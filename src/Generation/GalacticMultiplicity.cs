@@ -23,6 +23,7 @@ namespace TitanWorlds.Generation
         internal const int PhaseStream = 3;
         internal const int StellarStream = 4;
         internal const int GeometryStream = 5;
+        internal const int SpreadStream = 6;
         private const ulong VersionSalt = 0x54574d554c544931UL;
         private const ulong CoevalTypeSalt = 0x54574d554c544932UL;
         private const ulong DrawIncrement = 0x9e3779b97f4a7c15UL;
@@ -128,6 +129,9 @@ namespace TitanWorlds.Generation
             }
             throw new InvalidOperationException("Coeval companion weights did not cover the sampled value.");
         }
+
+        /// <summary>Orders the systems that share the room left over after a census spread.</summary>
+        internal static int SpreadKey(int galaxySeed, int hostId) => DeriveSeed(galaxySeed, hostId, SpreadStream);
 
         internal static int DeriveSeed(int galaxySeed, int hostId, int stream, int ordinal = 0) =>
             (int)(Mix(Address(galaxySeed, hostId, stream, ordinal)) & int.MaxValue);

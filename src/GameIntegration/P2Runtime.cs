@@ -188,10 +188,11 @@ namespace TitanWorlds.GameIntegration
                 throw new TitanWorldsGenerationException("Profile", "gameDesc.galaxyAlgo",
                     "an expanded world must start from the vanilla generation algorithm descriptor.");
             }
-            if (desc.starCount < 20 || desc.starCount > 80)
+            if (desc.starCount < NewGameSettings.MinStarCount || desc.starCount > NewGameSettings.MaxStarCount)
             {
                 throw new TitanWorldsGenerationException("Profile", "gameDesc.starCount",
-                    "expanded generation is limited to the validated 20..80 star range.");
+                    "expanded generation is limited to the validated " + NewGameSettings.MinStarCount + ".." +
+                    NewGameSettings.MaxStarCount + " star range.");
             }
             SelectedProfile = profile;
             desc.galaxyAlgo = P2Contract.CustomGalaxyAlgorithm;
