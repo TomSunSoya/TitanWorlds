@@ -1,0 +1,292 @@
+{
+  "schema": "titanworlds-perf115-mixed-samples-v1",
+  "sourceCommit": "4ea3f5a96d0a83859cae1b727fbd919cb97e5e8a",
+  "product": {
+    "path": "tests/Performance/Scenarios/1.1.5-recheck/tested-products.json",
+    "sha256": "e4a8b72dd28fc7211f5fc1efd797294678c17b01adaa26f80e54c75c589129ee"
+  },
+  "probe": {
+    "path": "docs/release/evidence/1.1.5-full/probe-builds-r9.json",
+    "sha256": "07ebbb39161eb383669c1c21a78e6e55157632df11e408c6bac6b7fb532f1edf"
+  },
+  "stagedFrom": {
+    "writerBuild": "29151",
+    "mainBytes": 28051094,
+    "mainSha256": "bf3a5b7a71dd21e11d160ec33804b8f02aa41debc588c8d10a1400ce050b3700",
+    "sidecarSha256": "73b3adc91aead672c9b71dc7828c6d6fd6b0c378f717032f80ee05dedb7c5f2d"
+  },
+  "samples": [
+    {
+      "writerBuild": "29659",
+      "slot": "mix8-29659",
+      "sourceRun": "p115fix-make2-mix8-29659",
+      "tick": 6713,
+      "mainSha256": "5f43edbc36fc4a4edf55d5d93a03f06bf396979bf0ba50b14c21dfaf43c7f25b",
+      "mainBytes": 32776034,
+      "sidecarSha256": "733cbf5f423718db4a03c0dce1e3e89dee711cdfdebebc3341c79afa5dba6009",
+      "scenario": "S3",
+      "product": "baseline-1.1.4",
+      "spec": {
+        "path": "tests/Performance/Scenarios/1.1.5-recheck/fixtures/mix8-29659.ini",
+        "sha256": "7edb10b52d2ad107acad79fb3a8a51f5401ff5010582636b7fa9d0dbe07f0aa0"
+      },
+      "rawSpecSha256": "7edb10b52d2ad107acad79fb3a8a51f5401ff5010582636b7fa9d0dbe07f0aa0",
+      "sourceSample": "stress-staged",
+      "moduleCount": 26,
+      "blueprints": {
+        "s3-gear.txt": "66c333df9f2be4d26a27d9783311e9984993ad96f2a5d7a1ef6d513a525ac641",
+        "s3-copper.txt": "52aaaacd3925e47a5dbde6820bf45b72e083a98d8e551021b7ef427481d6c712",
+        "s3-circuit.txt": "253b0b7923a7561460bcd5ec00933520ead76a44d803d00a10727e116f3f96eb",
+        "s3-station.txt": "6db0b5b71c2608ea5bc71ad8a6776d50b9c0e3704f3309974fdb1b8ee349b7de"
+      },
+      "nativeEntityCount": 3718,
+      "connectedSorters": 664,
+      "recipeDevices": 304,
+      "prototypes": {
+        "2003": 2392,
+        "2013": 664,
+        "2101": 56,
+        "2201": 272,
+        "2210": 26,
+        "2302": 160,
+        "2304": 144,
+        "2104": 2,
+        "2212": 2
+      },
+      "externalStock": {
+        "1001": 17000,
+        "1002": 12000,
+        "1101": 20800,
+        "1104": 10400
+      },
+      "assemblyOnly": true,
+      "setFuelOperations": 26,
+      "setFuelStacksAtEachOperation": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        1
+      ],
+      "rodsPerSet": 40
+    },
+    {
+      "writerBuild": "29659",
+      "slot": "mix2-29659",
+      "sourceRun": "p115fix-make2-mix2-29659",
+      "tick": 11723,
+      "mainSha256": "e1f4ec4ae253a297ee1d4a0bc1d7868148825faa86fc68809f4d3cc36c8e03af",
+      "mainBytes": 29599745,
+      "sidecarSha256": "f41be3ec002519d456a5db9fe94be8258d3b344128865c43b10245ec2929c39b",
+      "scenario": "S3",
+      "product": "baseline-1.1.4",
+      "spec": {
+        "path": "tests/Performance/Scenarios/1.1.5-recheck/fixtures/mix2-29659.ini",
+        "sha256": "6c080ba1c315f229699b456236d21143dbe6d61860715126aeb7e8f334e29be8"
+      },
+      "rawSpecSha256": "6c080ba1c315f229699b456236d21143dbe6d61860715126aeb7e8f334e29be8",
+      "sourceSample": "stress-staged",
+      "moduleCount": 8,
+      "blueprints": {
+        "s3-gear.txt": "66c333df9f2be4d26a27d9783311e9984993ad96f2a5d7a1ef6d513a525ac641",
+        "s3-copper.txt": "52aaaacd3925e47a5dbde6820bf45b72e083a98d8e551021b7ef427481d6c712",
+        "s3-circuit.txt": "253b0b7923a7561460bcd5ec00933520ead76a44d803d00a10727e116f3f96eb",
+        "s3-station.txt": "6db0b5b71c2608ea5bc71ad8a6776d50b9c0e3704f3309974fdb1b8ee349b7de"
+      },
+      "nativeEntityCount": 934,
+      "connectedSorters": 166,
+      "recipeDevices": 76,
+      "prototypes": {
+        "2003": 598,
+        "2013": 166,
+        "2101": 14,
+        "2201": 68,
+        "2210": 8,
+        "2302": 40,
+        "2304": 36,
+        "2104": 2,
+        "2212": 2
+      },
+      "externalStock": {
+        "1001": 8000,
+        "1002": 3000,
+        "1101": 5200,
+        "1104": 2600
+      },
+      "assemblyOnly": true,
+      "setFuelOperations": 8,
+      "setFuelStacksAtEachOperation": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        1
+      ],
+      "rodsPerSet": 40
+    },
+    {
+      "writerBuild": "29151",
+      "slot": "mix8-29151",
+      "sourceRun": "p115fix-make3-mix8-29151",
+      "tick": 6711,
+      "mainSha256": "fe3f5ebeff8ee5dd8794d481e60050f42e35f22606b6334c4841b2f7ff418e47",
+      "mainBytes": 32776935,
+      "sidecarSha256": "eaf7207a1380b3baa2c71f03f17244107f954e0ef3ab121c7abcf2f8b4b3121f",
+      "scenario": "S3",
+      "product": "baseline-1.1.4",
+      "spec": {
+        "path": "tests/Performance/Scenarios/1.1.5-recheck/fixtures/mix8-29151.ini",
+        "sha256": "22ca0ea8fafb4db0f3445848d8b19673e18c9ab98b06a1f826eb4b493e9ebc8a"
+      },
+      "rawSpecSha256": "22ca0ea8fafb4db0f3445848d8b19673e18c9ab98b06a1f826eb4b493e9ebc8a",
+      "sourceSample": "stress-staged",
+      "moduleCount": 26,
+      "blueprints": {
+        "s3-gear.txt": "66c333df9f2be4d26a27d9783311e9984993ad96f2a5d7a1ef6d513a525ac641",
+        "s3-copper.txt": "52aaaacd3925e47a5dbde6820bf45b72e083a98d8e551021b7ef427481d6c712",
+        "s3-circuit.txt": "253b0b7923a7561460bcd5ec00933520ead76a44d803d00a10727e116f3f96eb",
+        "s3-station.txt": "6db0b5b71c2608ea5bc71ad8a6776d50b9c0e3704f3309974fdb1b8ee349b7de"
+      },
+      "nativeEntityCount": 3718,
+      "connectedSorters": 664,
+      "recipeDevices": 304,
+      "prototypes": {
+        "2003": 2392,
+        "2013": 664,
+        "2101": 56,
+        "2201": 272,
+        "2210": 26,
+        "2302": 160,
+        "2304": 144,
+        "2104": 2,
+        "2212": 2
+      },
+      "externalStock": {
+        "1001": 17000,
+        "1002": 12000,
+        "1101": 20800,
+        "1104": 10400
+      },
+      "assemblyOnly": true,
+      "setFuelOperations": 26,
+      "setFuelStacksAtEachOperation": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        1
+      ],
+      "rodsPerSet": 40
+    },
+    {
+      "writerBuild": "29151",
+      "slot": "idle8-29151",
+      "sourceRun": "p115fix-make3-idle8-29151",
+      "tick": 5353,
+      "mainSha256": "49b9cfda9200e57b258b9be271dd46ae0496d5fc2a2ed36f350ee6dd0953d62b",
+      "mainBytes": 32341954,
+      "sidecarSha256": "73b4b43e05307008f989b01c38c7b7cc1e1db0f29c302662f70784eb7f20d036",
+      "scenario": "S1",
+      "product": "baseline-1.1.4",
+      "spec": {
+        "path": "tests/Performance/Scenarios/1.1.5-recheck/fixtures/idle8-29151.ini",
+        "sha256": "5bb51566c67b916a3a89c947e573896bbc9c2e95fa12a1d54c09f70051e19fee"
+      },
+      "rawSpecSha256": "5bb51566c67b916a3a89c947e573896bbc9c2e95fa12a1d54c09f70051e19fee",
+      "sourceSample": "stress-staged",
+      "moduleCount": 24,
+      "blueprints": {
+        "s3-gear.txt": "66c333df9f2be4d26a27d9783311e9984993ad96f2a5d7a1ef6d513a525ac641",
+        "s3-copper.txt": "52aaaacd3925e47a5dbde6820bf45b72e083a98d8e551021b7ef427481d6c712",
+        "s3-circuit.txt": "253b0b7923a7561460bcd5ec00933520ead76a44d803d00a10727e116f3f96eb"
+      },
+      "nativeEntityCount": 3712,
+      "connectedSorters": 664,
+      "recipeDevices": 304,
+      "prototypes": {
+        "2003": 2392,
+        "2013": 664,
+        "2101": 56,
+        "2201": 272,
+        "2210": 24,
+        "2302": 160,
+        "2304": 144
+      },
+      "externalStock": {},
+      "assemblyOnly": true,
+      "setFuelOperations": 24,
+      "setFuelStacksAtEachOperation": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "rodsPerSet": 40
+    }
+  ]
+}

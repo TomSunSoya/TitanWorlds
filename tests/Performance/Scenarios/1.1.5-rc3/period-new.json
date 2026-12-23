@@ -1,0 +1,53 @@
+{
+  "sha256": "81cd31cf21f68f445092006ec7c758ae72a083b2c30277f8f519623d53d6b16d",
+  "runs": [
+    {
+      "runId": "rcc-period-29151-new",
+      "build": "29151",
+      "scenario": "New",
+      "mode": "FIX",
+      "slot": "stress-staged",
+      "product": "candidate-1.1.5-rc3",
+      "warmupSeconds": 10,
+      "windowSeconds": 1,
+      "windowCount": 1,
+      "windowNames": "measure",
+      "requestedWorkers": 15,
+      "width": 3840,
+      "height": 2160,
+      "cameraPreset": "surface",
+      "displayMode": "fullscreen",
+      "windowAction": "steady",
+      "autoThreadStrategy": 1,
+      "feedMode": "none",
+      "checkPlan": "none",
+      "saveSlot": "period29151",
+      "directive": "acceptance=period4645",
+      "fixtureSpecSha256": "b3b46cdbe13e9fa32433e91cf4aa6ffe7e9ab021ffc20e03e802edf7aa685570"
+    },
+    {
+      "runId": "rcc-period-29659-new",
+      "build": "29659",
+      "scenario": "New",
+      "mode": "FIX",
+      "slot": "stress-staged",
+      "product": "candidate-1.1.5-rc3",
+      "warmupSeconds": 10,
+      "windowSeconds": 1,
+      "windowCount": 1,
+      "windowNames": "measure",
+      "requestedWorkers": 15,
+      "width": 3840,
+      "height": 2160,
+      "cameraPreset": "surface",
+      "displayMode": "fullscreen",
+      "windowAction": "steady",
+      "autoThreadStrategy": 1,
+      "feedMode": "none",
+      "checkPlan": "none",
+      "saveSlot": "period29659",
+      "directive": "acceptance=period4645",
+      "fixtureSpecSha256": "b3b46cdbe13e9fa32433e91cf4aa6ffe7e9ab021ffc20e03e802edf7aa685570"
+    }
+  ]
+}

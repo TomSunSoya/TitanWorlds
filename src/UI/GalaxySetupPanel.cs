@@ -433,6 +433,7 @@ namespace TitanWorlds.UI
                     DspTheme.Cyan, height: 24, minWidth: 126);
             _controls.StyledButton(actions, _showProfiles ? L("← Back to editor", "← 返回编辑") : L("Profiles", "用户配置"),
                 () => ShowProfiles(!_showProfiles), _showProfiles ? 150 : 104);
+            _controls.StyledButton(actions, L("Compatibility", "兼容性"), CompatibilityUi.Open, 112);
             _controls.StyledButton(actions, L("Close", "关闭面板"), Close, 98);
         }
 

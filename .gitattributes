@@ -2,3 +2,29 @@
 /packaging/README.md text eol=lf
 /icon.png binary
 /assets/blueprints/5x-equatorial/*.txt binary
+# These reviewed files are compared byte-for-byte with their evidence bindings.
+/tests/Performance/Scenarios/1.1.5-recheck/** text eol=lf
+/docs/release/evidence/1.1.5-recheck/*.json text eol=lf
+/docs/release/evidence/1.1.5-full/probe-builds-r9.json text eol=lf
+/docs/release/1.1.5-acceptance.md text eol=lf
+/tests/Performance/Scenarios/1.1.5-final/** text eol=lf
+/docs/release/evidence/1.1.5-final/*.json text eol=lf
+/tests/Performance/Scenarios/1.1.5-rc/** text eol=lf
+/docs/release/evidence/1.1.5-rc/*.json text eol=lf
+/tests/Performance/Scenarios/1.1.5-rc2/** text eol=lf
+/docs/release/evidence/1.1.5-rc2/*.json text eol=lf
+/docs/release/1.1.5-verification.md text eol=lf
+/docs/release/1.1.5-measurements.md text eol=lf
+/tests/Performance/Analysis/*.py text eol=lf
+# These two scripts retain CRLF. Check trailing spaces before the CR.
+/tests/Performance/Analysis/perf115_validation_v2.py -text whitespace=cr-at-eol
+/tests/Performance/Analysis/phase1_report.py -text whitespace=cr-at-eol
+/tests/Performance/Analysis/save_origin.py -text whitespace=cr-at-eol
+/tests/Performance/Analysis/acceptance115/*.py text eol=lf
+/scripts/Run-Performance.ps1 text eol=lf
+/tests/Performance/Probe/** text eol=lf
+# The recorded probe source includes this file's original CRLF bytes.
+/tests/Performance/Probe/PerformanceProbePlugin.cs -text whitespace=cr-at-eol,-blank-at-eof
+# Preserve the original Windows line endings of the archived evidence.
+/docs/release/evidence/1.1.5-phase1-* -text whitespace=cr-at-eol
+/tests/Performance/Scenarios/README.md -text whitespace=cr-at-eol

@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
-using System.Security.Cryptography;
 using System.Text;
 using TitanWorlds.Diagnostics;
 using TitanWorlds.Generation;
+using TitanWorlds.Persistence;
 using TitanWorlds.Validation;
 
 namespace TitanWorlds.Models
@@ -40,7 +40,8 @@ namespace TitanWorlds.Models
         /// <summary>Canonical contract document as a JSON value, for embedding in a sidecar.</summary>
         public static JsonValue FromRoundTrip(P2Contract contract)
         {
-            return JsonValue.Parse(ToCanonicalJson(contract));
+            // Keep the original numbers until the storage writer chooses their exact spelling.
+            return ToJson(contract, true);
         }
 
         public static string ComputeContractSha256(P2Contract contract)
@@ -48,14 +49,43 @@ namespace TitanWorlds.Models
             return Sha256(ToJson(contract, false).ToJson());
         }
 
+        // Check storage representability while hashing the finalized preview or new
+        // game, without changing the canonical digest or adding work to load/replay.
+        internal static string ComputeNewWorldHash(P2Contract contract)
+        {
+            try { return Sha256(ToJson(contract, false).ToVerifiedCanonicalJson()); }
+            catch (FormatException error)
+            {
+                throw new TitanWorldsGenerationException("Persistence", "contract.numbers",
+                    "A generated quantity cannot be saved and restored exactly.", error);
+            }
+        }
+
         public static string ComputeInputFingerprint(P2Contract contract)
+        {
+            var doc = InputHeader(contract);
+            AddWorld(doc, contract);
+            return Sha256(doc.ToJson());
+        }
+
+        private static JsonValue InputHeader(P2Contract contract)
         {
             var doc = JsonValue.Object(null);
             doc.Add("input", InputJson(contract.Input));
             doc.Add("profile", contract.Profile.ToJson());
-            doc.Add("stars", StarsArrayJson(contract));
-            AddGenerationFields(doc, contract);
-            return Sha256(doc.ToJson());
+            return doc;
+        }
+
+        // Both canonical objects end with the same ordered star and generation
+        // fields. Render that large portion once per check. This never uses raw
+        // file text or a previous world's results.
+        internal static void ComputeStoredDigests(P2Contract world, out string fingerprint, out string contractHash)
+        {
+            var fields = JsonValue.Object(null);
+            AddWorld(fields, world);
+            string shared = fields.CanonicalMembers();
+            fingerprint = Sha256("{" + InputHeader(world).CanonicalMembers() + "," + shared + "}");
+            contractHash = Sha256("{" + ContractHeader(world).CanonicalMembers() + "," + shared + "}");
         }
 
         private static int SchemaVersionOf(P2Contract c)
@@ -83,6 +113,14 @@ namespace TitanWorlds.Models
 
         private static JsonValue ToJson(P2Contract c, bool includeContractHash)
         {
+            JsonValue doc = ContractHeader(c);
+            AddWorld(doc, c);
+            if (includeContractHash) doc.Add("contractSha256", JsonValue.String(c.ContractSha256 ?? ""));
+            return doc;
+        }
+
+        private static JsonValue ContractHeader(P2Contract c)
+        {
             var doc = JsonValue.Object(null);
             doc.Add("schema", JsonValue.String(c.Master == null ? P2Contract.SchemaName : P2Contract.MasterSchemaName));
             doc.Add("schemaVersion", JsonValue.Number(SchemaVersionOf(c)));
@@ -96,14 +134,12 @@ namespace TitanWorlds.Models
             doc.Add("assemblySha256", JsonValue.String(c.AssemblySha256 ?? ""));
             doc.Add("gameVersion", JsonValue.String(c.GameVersion ?? ""));
             doc.Add("inputFingerprint", JsonValue.String(c.InputFingerprint ?? ""));
-            doc.Add("stars", StarsArrayJson(c));
-            AddGenerationFields(doc, c);
-            if (includeContractHash) doc.Add("contractSha256", JsonValue.String(c.ContractSha256 ?? ""));
             return doc;
         }
 
-        private static void AddGenerationFields(JsonValue doc, P2Contract contract)
+        private static void AddWorld(JsonValue doc, P2Contract contract)
         {
+            doc.Add("stars", StarsArrayJson(contract));
             // Omit the field for old saves so both canonical hashes stay unchanged.
             if (contract.UsesUndampedVeinScreening) doc.Add("veinScreening", JsonValue.String(VeinScreeningVersion));
             if (contract.NaturalBirthProfile != null)
@@ -493,8 +529,7 @@ namespace TitanWorlds.Models
 
         public static string Sha256(string text)
         {
-            using (var sha = SHA256.Create())
-                return SnapshotJson.ToHex(sha.ComputeHash(SnapshotJson.Utf8NoBom.GetBytes(text)));
+            return SnapshotJson.ToHex(SaveFileHash.Compute(SnapshotJson.Utf8NoBom.GetBytes(text)));
         }
 
         private static TitanWorldsGenerationException Invalid(string path, string reason)

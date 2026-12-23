@@ -1,0 +1,89 @@
+{
+  "schema": "titanworlds-115-superseded-rcb-1",
+  "previousHead": "e8443a590219925adb9a0e74491f6992403a86b9",
+  "identity": "candidate-1.1.5-rc2",
+  "product": {
+    "version": "1.1.5",
+    "dllSha256": "5cb076f10370d3c12c12682b5ca827e0b986c92f23f5382af51eb00c046b59a3",
+    "zipSha256": "7750ece56913bcf6e9b038fceb35048ee1b28136c7fbee73b925b08357220a58",
+    "sourceCommit": "8b612628ec5fca4d58963c9ce8ff83f2610ffeaa",
+    "role": "candidate",
+    "sampleFile": "TitanWorlds-1.1.5.dll"
+  },
+  "decision": "NO-GO",
+  "reason": [
+    "anti-regression S1/save_seconds: median change 5.462% exceeds threshold",
+    "anti-regression S3/save_seconds: median change 7.640% exceeds threshold"
+  ],
+  "sessions": 315,
+  "totals": {
+    "processes": 315,
+    "batches": 29,
+    "minGuardSeconds": 120.0616829,
+    "qualified": 308,
+    "excluded": 7,
+    "missingTerminalLog": []
+  },
+  "carriedForward": 0,
+  "formalPairs": 43,
+  "primary": {
+    "metric": "tps",
+    "maximize": true,
+    "thresholdPct": 5.0,
+    "minPairs": 4,
+    "pairCount": 4,
+    "pairImprovementPct": [
+      6.807482045968303,
+      5.900790822879327,
+      6.2814099400525905,
+      4.7384167070938465
+    ],
+    "medianImprovementPct": 6.091100381465958,
+    "sameDirectionCount": 4,
+    "orders": [
+      "base-first",
+      "candidate-first",
+      "base-first",
+      "candidate-first"
+    ],
+    "pass": true
+  },
+  "files": {
+    "formal-summary": {
+      "path": "docs/release/evidence/1.1.5-rc2/formal-summary.json",
+      "sha256": "dbd8a1b38d4fa1779a329e26552cebd881ea6e0999a8b70d0f6b9c944e262184"
+    },
+    "player-records": {
+      "path": "docs/release/evidence/1.1.5-rc2/player-records.json",
+      "sha256": "c1e78a208832e01993a8b39fa33943e2a387a0487921f822a92b53cbc55aa5d7"
+    },
+    "qualification": {
+      "path": "docs/release/evidence/1.1.5-rc2/qualification.json",
+      "sha256": "eb2b71de0da5f58706896e6232d303f42477c1feacf1419dedc8d57b6e98db5c"
+    },
+    "independent-local": {
+      "path": "docs/release/evidence/1.1.5-rc2/independent-local.json",
+      "sha256": "bed305756d3eb6595192d631dd977cac418de6a8bcd8506fec88e45672b47a3d"
+    },
+    "instrument-incomplete": {
+      "path": "docs/release/evidence/1.1.5-rc2/instrument-incomplete.json",
+      "sha256": "677d5967608af4b3ac15d339486ade550f01dfc3e5231cc28816eb0d5c635134"
+    },
+    "m2-incomplete": {
+      "path": "docs/release/evidence/1.1.5-rc2/m2-incomplete.json",
+      "sha256": "926c48e6bd7fe5b16351eb748057c54acb4ce25864d75b1b463ffc6ac623abb4"
+    },
+    "state-interruption": {
+      "path": "docs/release/evidence/1.1.5-rc2/state-interruption.json",
+      "sha256": "35b14395d7e70c5cdd6696e30ccb8287d2b5169536c55356e9287a0210ba87a4"
+    },
+    "save-regression": {
+      "path": "docs/release/evidence/1.1.5-rc2/save-regression.json",
+      "sha256": "a71aa245b6937fa9d33cd5ed485cd4deba80fd9db53ab801c5d008af7ed9ec52"
+    },
+    "compiled-inputs": {
+      "path": "docs/release/evidence/1.1.5-rc2/compiled-inputs.json",
+      "sha256": "f2e8f7cd2fcb91f20202507d698ad97711dc77b8af683c0452aa479fa8c3e89e"
+    }
+  }
+}

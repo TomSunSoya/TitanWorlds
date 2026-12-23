@@ -127,8 +127,10 @@ namespace TitanWorlds.GameIntegration
             P2Profile profile;
             string error;
             bool selected;
+            bool virtualAnchor = false;
             if (GalaxySetupHooks.TryGetSelection(desc, out GalaxySetupHooks.Selection selection))
             {
+                virtualAnchor = selection.Settings.VirtualAnchor;
                 if (desc.galaxySeed != selection.Settings.Seed || desc.starCount != selection.Settings.StarCount)
                     throw new TitanWorldsGenerationException("Profile", "gameDesc",
                         "the new-game descriptor no longer matches the previewed seed and star count.");
@@ -143,6 +145,8 @@ namespace TitanWorlds.GameIntegration
             }
             else
             {
+                _selectedMaster = null;
+                _selectedSettings = null;
                 selected = ProfileStore.TryGetSelected(out profile, out error);
                 if (error == null && LegacyGlobalProfileSelection.SuspendGlobalSelection(desc, profile, context,
                     marked, out LegacyGlobalProfileSelection pending))
@@ -164,6 +168,10 @@ namespace TitanWorlds.GameIntegration
                 return;
             }
             P2Profile.Validate(profile);
+            if (!virtualAnchor)
+                RequireNoResidualBlock();
+            if (P2Contract.DesignNeedsCentralMultiStar(_selectedMaster))
+                RequireCentralCompatibility();
             if (!profile.UsesSizeMultipliers)
                 throw new TitanWorldsGenerationException("Profile", "profile.generatorVersion",
                     "For a new game, choose an effective-radius multiplier profile. " +
@@ -183,8 +191,36 @@ namespace TitanWorlds.GameIntegration
         }
 
         /// <summary>Freeze the contract for a new/preview generation, or restore one for load.</summary>
+        private static void RequireNoResidualBlock()
+        {
+            if (!OptionalPatchGroups.ResidualPatchesBlockWorlds) return;
+            throw new TitanWorldsGenerationException("Compatibility", "optionalPatches",
+                OptionalPatchGroups.ResidualReason ?? "optional patch cleanup could not be verified.");
+        }
+
+        private static void RequireCentralCompatibility()
+        {
+            if (TitanWorldsPlugin.CentralPhysicsAvailable) return;
+            string reason = TitanWorldsPlugin.CentralUnavailableReason;
+            if (string.IsNullOrEmpty(reason))
+                reason = "the central multi-star physical dependency group matched no audited profile.";
+            throw new TitanWorldsGenerationException("Compatibility", "master.central",
+                "Central multi-star worlds are blocked because their physical behaviour could not be verified for this DSP build (" +
+                reason + "). Existing single-star and virtual-anchor worlds remain available.");
+        }
+
+        internal static void RequireCompatibilityForWorld(P2Contract contract)
+        {
+            if (contract == null) return;
+            RequireNoResidualBlock();
+            if (contract.NeedsCentralMultiStar)
+                RequireCentralCompatibility();
+        }
+
         internal static void BeginGeneration(GameDesc desc, GenerationInput input, string context)
         {
+            if (desc != null && P2Contract.DescriptorIsCustom(desc))
+                RequireNoResidualBlock();
             P2Profile selected = SelectedProfile;
             MasterDesign master = _selectedMaster;
             FrozenNewGameSettings settings = _selectedSettings;
@@ -297,9 +333,10 @@ namespace TitanWorlds.GameIntegration
                 throw new TitanWorldsGenerationException("Persistence", "save", loaded.Error);
             }
             P2Contract contract = loaded.Contract;
+            RequireCompatibilityForWorld(contract);
             RequireCombatConsumers(input.IsPeaceMode);
             RequireCapacityConsumers(contract);
-            if (contract.HasCentralMultiStar)
+            if (contract.NeedsCentralMultiStar)
                 CentralMultiStarRuntime.RequireAvailable(input.IsPeaceMode, contract.UsesCombatLayout);
             else if (contract.HasMovingHierarchy)
                 MasterRuntimePolicy.RequireAvailable(TitanWorldsPlugin.MovingStarSystemsEnabled, input.IsPeaceMode);
@@ -459,7 +496,7 @@ namespace TitanWorlds.GameIntegration
             ExpandedSystemGenerator.ValidateCombatNeighbors(galaxy, BuildingContract);
             if (fastProbe) return BuildingContract;
             BuildingContract.InputFingerprint = P2ContractJson.ComputeInputFingerprint(BuildingContract);
-            BuildingContract.ContractSha256 = P2ContractJson.ComputeContractSha256(BuildingContract);
+            BuildingContract.ContractSha256 = P2ContractJson.ComputeNewWorldHash(BuildingContract);
             if ((BuildingContract.HasCentralMultiStar || BuildingContract.HasGalacticMultiplicity ||
                 BuildingContract.UsesNaturalLayout && _generationSettings != null) && Mode == ModeExpandedNew &&
                 _generationSettings?.CentralPreviewFingerprint != BuildingContract.InputFingerprint)
@@ -486,6 +523,7 @@ namespace TitanWorlds.GameIntegration
             _publishedGalaxy = null;
             WorldContracts.Clear();
             _loadScope = null;
+            WorldFeatureState.Publish(null, null);
             ResetPerGeneration();
         }
 
@@ -505,6 +543,7 @@ namespace TitanWorlds.GameIntegration
             _publishedGalaxy = galaxy;
             CurrentContract = ContractFor(galaxy);
             CentralMultiStarRuntime.PublishSimulationHosts(galaxy, CurrentContract);
+            WorldFeatureState.Publish(galaxy, CurrentContract);
         }
 
         internal static void UnregisterWorld(GalaxyData galaxy)

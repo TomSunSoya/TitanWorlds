@@ -1,0 +1,270 @@
+{
+  "scope": "local targeted review only",
+  "date": "2026-12-22",
+  "steamPublicBuild": 27202173,
+  "game": "0.10.35.29659",
+  "candidateDll": "dc73275788cb54ee74bf7f8e8cd1e8fef295374df70033fdd73f97018d1f856e",
+  "candidateZip": "1e39685eb52b728c549ef9f2d9ae49a987b6bd7174fe99f0464b817b66a2f40c",
+  "formalAcceptance": "NOT_RUN",
+  "clientAndUI": "NOT_RUN",
+  "published": false,
+  "previous": {
+    "qualified": 50,
+    "batches": 7,
+    "minGuardSeconds": 120.064701,
+    "alternativeTeardown": 18,
+    "m2": {
+      "rowsPerRun": 88,
+      "columnsCompared": 56,
+      "excludedColumns": [
+        "scan_ms"
+      ],
+      "fieldDiffs": 0,
+      "firstTick": 10560,
+      "lastTick": 13920,
+      "tickCount": 22,
+      "normalizedRowsSha256": "1e0cf5b9da39d02f524425557800f91c7b5ecffd843b801e74b00a0c82206d1e"
+    },
+    "reportDigest": "ddfccfd094d48175a052caa59d97b4e0133e2a7804c9dc05a318953146d17f59",
+    "replays": {
+      "state": "5acdac3be0ad366592a9d65800efb3ec09c827a5cdba4f0d6089c04e9f64d871",
+      "cold": "8af0120b3d92db9e2dfe023dc7054987c1902d60e132b8bd2d6faf5e96ea1ac7",
+      "archives": "859d57c3fbdbbdf7926be7d3d871c8b35e1d6466cd60e1b05a423d4681331493"
+    }
+  },
+  "excluded": [
+    {
+      "group": "shortage",
+      "reason": "SteamAPI_Init failed before loading, no probe report",
+      "attempts": 1
+    }
+  ],
+  "guards": [
+    {
+      "group": "shortage",
+      "sha256": "032622575875e838d9e1c0c310fd5513a9f26949ed6a79f8e27fb74da204a55a",
+      "tailSeconds": 120.2548524,
+      "remainingProcesses": 0,
+      "inventoryUnchanged": true
+    },
+    {
+      "group": "recovery",
+      "sha256": "6e904988aac4ef7d5a6bbd2dc1cbb64818b482d9be2f74ceae458212d1c2c129",
+      "tailSeconds": 120.2055306,
+      "remainingProcesses": 0,
+      "inventoryUnchanged": true,
+      "runs": [
+        {
+          "id": "local-stb-fault2-29659-shortage-c",
+          "rawDigest": "1971c413235c2c5fc385b2b1d44c8191a363733b82e1816d505b9840cb0b80c6"
+        },
+        {
+          "id": "local-stb-fault2-29659-shortage-b",
+          "rawDigest": "48833590f1381a6ac1ce3c7390fa2d2066a240f61d4226bfdb84b6580f1eef70"
+        }
+      ]
+    },
+    {
+      "group": "screen",
+      "sha256": "df5cfe0a91d6f0cc09538596da91e9062cc21380a29fe42da3754f8426017f78",
+      "tailSeconds": 120.1172159,
+      "remainingProcesses": 0,
+      "inventoryUnchanged": true,
+      "runs": [
+        {
+          "id": "local-stb01-29659-s2-m1-1-b",
+          "rawDigest": "24616d9c34e3bd8fe698953b6e748f48560b145e5bccbb7b25c118818f783a3b"
+        },
+        {
+          "id": "local-stb01-29659-s2-m1-1-c",
+          "rawDigest": "6c3486a2cce319291effbb85d624b8f0bd973f4dbeea662cfc53bc1043ac6687"
+        }
+      ]
+    }
+  ],
+  "shortageRecovery": {
+    "mode": "shortage",
+    "extended": false,
+    "qualified": true,
+    "start": 7293,
+    "restore": 10293,
+    "finish": 12093,
+    "checks": 37,
+    "ledgerHash": "a2456474e6ff7b316d0445538f8c48c3608d3dc7722e2b2e4b9f6bc9ceade204",
+    "initial": {
+      "1001": 17000,
+      "1002": 12000,
+      "1101": 20800,
+      "1104": 10400,
+      "1201": 0,
+      "1301": 0
+    },
+    "beforeCycles": 15,
+    "faultCycles": 0,
+    "afterCycles": 30,
+    "peakActive": 86,
+    "inactiveTick": null,
+    "completedTick": null,
+    "nativeGoalState": null,
+    "peakExtraCycles": 0,
+    "lateBuffer": 0,
+    "latePower": 5300,
+    "lateOre": 0,
+    "outlet": null,
+    "intervention": [
+      {
+        "amount": -1384,
+        "inc": 0,
+        "item": 1002,
+        "removed": 1384,
+        "returned": 0,
+        "tick": 7293
+      },
+      {
+        "amount": 1384,
+        "inc": 0,
+        "item": 1002,
+        "tick": 10293
+      }
+    ],
+    "ids": [
+      "local-stb-fault2-29659-shortage-c",
+      "local-stb-fault2-29659-shortage-b"
+    ],
+    "deviceRows": 10360,
+    "deviceHash": "a11f4cb8425b1d55d468687b7806c3b8c6dd3e76882f53eb405d003f41a51850",
+    "preState": [
+      "59b01a4ec52ab7abc5274e5f1d59cc0a7bf70bee0894fa27bf487291c55f6382",
+      "4542ccb0014f695a5219e23cde7367632dc97683fd43553b93110ff00582a91c"
+    ],
+    "main": "1a577f896e0e47805bb1bc61f34dca8ca94149fe9cbc0065ec07226d3d25e061",
+    "sidecar": "69b62453a2a2b23dfd0c39d7764932d58cadcc9b912f2f25f67c86508638f032"
+  },
+  "screen": {
+    "arms": [
+      {
+        "id": "local-stb01-29659-s2-m1-1-b",
+        "product": "baseline-1.1.4",
+        "main": "7c677d2b542f88e6148761e4401fed0fe6cee2201e4d2a04153429ecece978bb",
+        "sidecar": "7c73bc87b914d42093de7be2fe4801ea6f3a9bb7afb3b5d4c1b7d3fdb62a517b",
+        "dll": "1a4821bfcb2c50f45d9648ebc497aaa8616609b665bc5c55c8774c888a467a7e",
+        "probe": "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832",
+        "warnings": [],
+        "metrics": {
+          "window": "measure",
+          "seconds": 140.05838169999998,
+          "frames": 2211,
+          "ticks": 4471,
+          "fps": 15.78627407487745,
+          "tps": 31.922402256344224,
+          "frame_p50_ms": 60.2891,
+          "frame_p95_ms": 112.183,
+          "frame_p99_ms": 139.8808,
+          "frame_max_ms": 188.3584,
+          "frame_mean_ms": 63.34616992311172,
+          "frac_over_33": 0.921302578018996,
+          "frac_over_50": 0.8629579375848032,
+          "frac_over_100": 0.06241519674355495,
+          "sampled_ticks": 4471,
+          "tick_p50_ms": 26.1692,
+          "tick_p95_ms": 28.9594,
+          "tick_p99_ms": 34.0657,
+          "tick_max_ms": 99.246,
+          "tick_mean_ms": 27.040373294564976,
+          "peak_working_set_bytes": 7163162624,
+          "peak_private_bytes": 13909868544,
+          "load_seconds": 9.1924694,
+          "save_seconds": null,
+          "gc0": 0,
+          "gc1": 0,
+          "gc2": 0,
+          "report_tps": 31.922402256344224,
+          "report_fps": 15.78627407487745,
+          "report_frame_p95_ms": 112.1830000000017,
+          "report_frame_p99_ms": 139.88079999998604
+        },
+        "files": {
+          "launch.json": "73280cb2beb8f1faad9714974da1a37f2cc1214cdcec27716ba01aa40ff5492b",
+          "process-exited.json": "6b763bfd12611e97d1a705c8526159d7727d9a633f114103c98e09f48f580e7a",
+          "identity.json": "1db9f5f8c0807e1216d3ec860e406bd51c7f708ec6c1a8247aec8031c02ae55b",
+          "measure.frames.csv": "dac5b2c83124254ba6dd4688b20ce03f590061e7550bbbd8cd9c03774dd4375a",
+          "measure.ticks.csv": "9de0e1505b71c946aa9e310728726dc86dcaf6089489f3afe888256b34d09cbb",
+          "process-resources.csv": "d4dfd6811db82c60d5a98a7cc1f997bd9636e713f57e3a4ce3db8e7985df8dbb",
+          "run-probe-report.json": "88f9079005935f15ccc2dc33cda5d4e454a4483824edb86898004a353977d1ff"
+        }
+      },
+      {
+        "id": "local-stb01-29659-s2-m1-1-c",
+        "product": "candidate-1.1.5-latest",
+        "main": "7c677d2b542f88e6148761e4401fed0fe6cee2201e4d2a04153429ecece978bb",
+        "sidecar": "7c73bc87b914d42093de7be2fe4801ea6f3a9bb7afb3b5d4c1b7d3fdb62a517b",
+        "dll": "dc73275788cb54ee74bf7f8e8cd1e8fef295374df70033fdd73f97018d1f856e",
+        "probe": "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832",
+        "warnings": [],
+        "metrics": {
+          "window": "measure",
+          "seconds": 140.0480185,
+          "frames": 2342,
+          "ticks": 4750,
+          "fps": 16.722835675108104,
+          "tps": 33.91693828213642,
+          "frame_p50_ms": 56.53245,
+          "frame_p95_ms": 110.3385,
+          "frame_p99_ms": 135.4698,
+          "frame_max_ms": 207.0875,
+          "frame_mean_ms": 59.79847075149445,
+          "frac_over_33": 0.856532877882152,
+          "frac_over_50": 0.842869342442357,
+          "frac_over_100": 0.06789069171648164,
+          "sampled_ticks": 4750,
+          "tick_p50_ms": 24.33435,
+          "tick_p95_ms": 26.6942,
+          "tick_p99_ms": 31.3838,
+          "tick_max_ms": 103.3261,
+          "tick_mean_ms": 25.279194294736843,
+          "peak_working_set_bytes": 7211208704,
+          "peak_private_bytes": 13959233536,
+          "load_seconds": 9.279387800000002,
+          "save_seconds": null,
+          "gc0": 0,
+          "gc1": 0,
+          "gc2": 0,
+          "report_tps": 33.91693828213642,
+          "report_fps": 16.722835675108104,
+          "report_frame_p95_ms": 110.33849999999745,
+          "report_frame_p99_ms": 135.46980000000985
+        },
+        "files": {
+          "launch.json": "6035d50f60f47ce953f4f8aa3169bb8e5c721a95ec18eb5274563f0e3b18cb57",
+          "process-exited.json": "b3f36d67480ce6dff31580084b64f38def53933b1536ba6288420c9bd2a5ebf4",
+          "identity.json": "76244765aadc58248d74b8e7538f8bafc1f5b0628f18767ed17cafe5a38ae36d",
+          "measure.frames.csv": "dd9c9f7fe33d039e906a15b3e4c017560dc438c00e9e12fdbb2bef0ee3533168",
+          "measure.ticks.csv": "6bbc54d56b6a4a34c8c5dfdf88599f82eba8567fbd2ff7a825d819d9d6dc331e",
+          "process-resources.csv": "fb93b44a1847516ee7d7c7c733c035f97ef2d12582617ce1d4e8e129ba7accf7",
+          "run-probe-report.json": "9978552cc5075287d16b8756e9ab3b95ec2f1138fe2f3109f3e04d1e5e3e00d9"
+        }
+      }
+    ],
+    "menuClockDifferences": {
+      "fixedDeltaTime": [
+        0.0166666675,
+        0.025
+      ],
+      "maximumDeltaTime": [
+        0.05,
+        0.1
+      ]
+    },
+    "changePct": {
+      "tps": 6.248076224889387,
+      "fps": 5.932759027167234,
+      "frame_p95_ms": -1.6441885134111378,
+      "frame_p99_ms": -3.153399179873151,
+      "load_seconds": 0.9455391823224524,
+      "peak_working_set_bytes": 0.6707383668635769,
+      "peak_private_bytes": 0.35489186575594633,
+      "tick_mean_ms": -6.513146030354999
+    },
+    "guardSeconds": 120.11721587181091
+  }
+}

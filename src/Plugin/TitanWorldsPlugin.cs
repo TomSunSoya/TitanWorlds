@@ -24,11 +24,19 @@ namespace TitanWorlds.Plugin
     {
         public const string Guid = "net.titanworlds.plugin";
         public const string DisplayName = "Titan Worlds";
-        public const string PluginVersion = "1.1.4";
+        public const string PluginVersion = "1.1.5";
 
         internal static TitanWorldsPlugin Instance;
         internal static ManualLogSource Log;
         internal static BuildIdentity Identity;
+        internal static bool CentralPhysicsAvailable { get; private set; }
+        internal static bool CentralPhysicsBranchInstalled { get; private set; }
+        internal static string CentralPhysicsVariant { get; private set; } = "";
+        internal static string CentralUnavailableReason { get; private set; } = "";
+        private static bool _compatibilityEvaluatedForVersion;
+        private static bool _optionalInstallCompleted;
+        private static bool _compatibilityInstallDeferredLogged;
+        private static int _mainThreadId = -1;
 
         private static readonly object CounterLock = new object();
 
@@ -39,6 +47,8 @@ namespace TitanWorlds.Plugin
         public static bool StaticBuildVerified => Identity != null && Identity.StaticVerified;
         public static bool GameVersionVerified => Identity != null && Identity.GameVersionVerified;
         public static bool ExactBuildMatched => Identity != null && Identity.ExactBuildMatched;
+        public static IdentityClassification IdentityClassification =>
+            Identity?.Classification ?? Compatibility.IdentityClassification.Unknown;
         public static string AssemblySha256 => Identity?.AssemblySha256 ?? "";
         public static string AssemblyMvid => Identity?.AssemblyMvid ?? "";
         public static string UnityVersion => Identity?.UnityVersion ?? "";
@@ -83,16 +93,28 @@ namespace TitanWorlds.Plugin
         {
             Instance = this;
             Log = Logger;
+            _mainThreadId = Thread.CurrentThread.ManagedThreadId;
             _versionPendingLogged = false;
             _unverifiedBuildNotified = false;
+            _compatibilityEvaluatedForVersion = false;
+            _optionalInstallCompleted = false;
+            _compatibilityInstallDeferredLogged = false;
+            CentralPhysicsAvailable = false;
+            CentralPhysicsBranchInstalled = false;
+            CentralPhysicsVariant = "";
+            CentralUnavailableReason = "";
             try
             {
                 Identity = GameBuildIdentity.CheckStatic();
-                SafeLogInfo("TW_PLUGIN_START version=" + PluginVersion +
-                    " assemblySha256=" + Identity.AssemblySha256 +
-                    " assemblyMvid=" + Identity.AssemblyMvid +
-                    " unity=" + Identity.UnityVersion +
-                    " gameVersion=" + (Identity.GameVersion ?? "(pending)"));
+                SafeLogInfo("TW_PLUGIN_START version=" + CompatibilityReport.SafeVersion(PluginVersion, 3) +
+                    " assemblySha256=" + CompatibilityReport.SafeSha256(Identity.AssemblySha256) +
+                    " assemblyMvid=" + CompatibilityReport.SafeGuid(Identity.AssemblyMvid) +
+                    " unity=" + CompatibilityReport.SafeUnityVersion(Identity.UnityVersion) +
+                    " gameVersion=" + (string.IsNullOrEmpty(Identity.GameVersion) ? "(pending)" :
+                        CompatibilityReport.SafeVersion(Identity.GameVersion, 4)) +
+                    " classification=" + Identity.Classification);
+                SafeLogInfo("TW_IDENTITY_CLASSIFICATION class=" + Identity.Classification +
+                    " reason=" + CompatibilityReport.SafeClassificationReasonCode(Identity.Classification));
                 if (Identity.VerifiedPreloaderAssembly)
                 {
                     SafeLogWarning("TW_PRELOADER_ASSEMBLY Assembly-CSharp was loaded from memory " +
@@ -108,7 +130,8 @@ namespace TitanWorlds.Plugin
                 {
                     InstallationError = Identity.Reason;
                     IsActive = false;
-                    SafeLogError("TW_PLUGIN_DISABLED " + InstallationError);
+                    SafeLogError("TW_PLUGIN_DISABLED stage=identity reason=" +
+                        CompatibilityReport.SafeClassificationReasonCode(Identity.Classification));
                     TitanWorldsRuntime.Enqueue(
                         "Titan Worlds is disabled because this Unity runtime or assembly is not supported (" +
                         InstallationError + "). The original game keeps its normal generation path.");
@@ -128,7 +151,7 @@ namespace TitanWorlds.Plugin
                     InstallationError = error;
                     IsActive = false;
                     InstalledPatchCount = 0;
-                    SafeLogError("TW_PLUGIN_DISABLED patch installation failed: " + error);
+                    SafeLogError("TW_PLUGIN_DISABLED stage=install reason=install-failed");
                     TitanWorldsRuntime.Enqueue(
                         "Titan Worlds could not install its galaxy generation checks. " +
                         "The original game keeps its normal generation path. See the BepInEx log.");
@@ -136,6 +159,7 @@ namespace TitanWorlds.Plugin
                 }
                 InstalledPatchCount = patches;
                 IsActive = true;
+                EvaluateCompatibility(Identity.GameVersionVerified);
                 SafeLogInfo("TW_PLUGIN_ENABLED patches=" + patches);
             }
             catch (Exception e)
@@ -144,7 +168,8 @@ namespace TitanWorlds.Plugin
                 IsActive = false;
                 try
                 {
-                    SafeLogError("TW_PLUGIN_DISABLED startup failed: " + e);
+                    SafeLogError(CompatibilityReport.FormatCompatibilityErrorLog(
+                        "TW_PLUGIN_DISABLED", "startup", "startup-exception", e));
                 }
                 catch
                 {
@@ -188,8 +213,13 @@ namespace TitanWorlds.Plugin
         {
             TryUninstallHooks();
             IsActive = false;
+            CentralPhysicsAvailable = false;
+            CentralPhysicsBranchInstalled = false;
+            CentralUnavailableReason = "plugin unloaded";
             _versionPendingLogged = false;
             _unverifiedBuildNotified = false;
+            _compatibilityEvaluatedForVersion = false;
+            _optionalInstallCompleted = false;
             SafeLogInfo("TW_PLUGIN_UNLOADED");
             if (_runtime != null) UnityEngine.Object.Destroy(_runtime);
             TitanWorldsRuntime.ClearNotifications();
@@ -205,8 +235,120 @@ namespace TitanWorlds.Plugin
             }
             catch (Exception e)
             {
-                SafeLogWarning("TW_PLUGIN_UNPATCH_WARNING " + e.GetType().Name + ": " + e.Message);
+                SafeLogWarning(CompatibilityReport.FormatCompatibilityErrorLog(
+                    "TW_PLUGIN_UNPATCH_WARNING", "uninstall", "uninstall-exception", e));
             }
+        }
+
+        internal static void SetCentralCompatibility(bool available, string variant, string reason)
+        {
+            if (available)
+            {
+                CentralPhysicsBranchInstalled = true;
+                CentralPhysicsAvailable = true;
+                if (!string.IsNullOrEmpty(variant)) CentralPhysicsVariant = variant;
+                CentralUnavailableReason = "";
+                return;
+            }
+            CentralPhysicsAvailable = false;
+            if (!string.IsNullOrEmpty(variant)) CentralPhysicsVariant = variant;
+            CentralUnavailableReason = reason ?? "";
+        }
+
+        internal static void EvaluateCompatibility(bool versionReady)
+        {
+            if (Identity == null) return;
+            CompatibilityEvaluation evaluation = FeatureCompatibility.Evaluate(Identity, versionReady);
+            FeatureCompatibility.Publish(evaluation);
+            _optionalInstallCompleted = false;
+            FeatureDecision central = evaluation.Get(FeatureId.CentralMultiStarPhysics);
+            if (versionReady && Identity.GameVersionVerified)
+            {
+                _compatibilityEvaluatedForVersion = true;
+                if (CentralPhysicsBranchInstalled)
+                {
+                    if (central.Allowed)
+                    {
+                        CentralPhysicsAvailable = true;
+                        if (!string.IsNullOrEmpty(central.Variant)) CentralPhysicsVariant = central.Variant;
+                        CentralUnavailableReason = "";
+                    }
+                    else
+                    {
+                        CentralPhysicsAvailable = false;
+                        CentralUnavailableReason = string.IsNullOrEmpty(central.Reason)
+                            ? "central multi-star dependency verification failed." : central.Reason;
+                    }
+                }
+                else if (string.IsNullOrEmpty(CentralUnavailableReason))
+                {
+                    CentralUnavailableReason = central.Reason;
+                }
+            }
+            CompatibilityReport.LogSummary(evaluation);
+        }
+
+        internal static void TickCompatibility()
+        {
+            try
+            {
+                if (!IsActive || Identity == null || !Identity.StaticVerified) return;
+                if (_mainThreadId >= 0 && Thread.CurrentThread.ManagedThreadId != _mainThreadId) return;
+                if (!Identity.GameVersionVerified) return;
+                if (!_compatibilityEvaluatedForVersion || FeatureCompatibility.Current == null)
+                    EvaluateCompatibility(true);
+                WorldFeatureState.SynchronizeCurrentWorld();
+                if (OptionalPatchGroups.ResidualPatchesBlockWorlds) return;
+                CompatibilityEvaluation evaluation = FeatureCompatibility.Current;
+                if (evaluation == null) return;
+                if (CanInstallOptionalPatchesOnMainThread())
+                {
+                    if (!_optionalInstallCompleted)
+                    {
+                        OptionalPatchGroups.EnsureInstalled(evaluation);
+                        _optionalInstallCompleted = !HasDeferredInstall(evaluation);
+                    }
+                    _compatibilityInstallDeferredLogged = false;
+                }
+                else if (HasDeferredInstall(evaluation))
+                {
+                    if (!_compatibilityInstallDeferredLogged)
+                    {
+                        _compatibilityInstallDeferredLogged = true;
+                        SafeLogInfo("TW_FEATURE_INSTALL_DEFERRED version ready during load or active gameplay; " +
+                            "missed stages stay native and optional groups install at the next safe entry.");
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                SafeLogWarning(CompatibilityReport.FormatCompatibilityErrorLog(
+                    "TW_COMPATIBILITY_TICK_ERROR", "tick", "tick-exception", e));
+            }
+        }
+
+        private static bool HasDeferredInstall(CompatibilityEvaluation evaluation)
+        {
+            foreach (FeatureDecision decision in evaluation.Features)
+            {
+                if (decision.Feature == FeatureId.CentralMultiStarPhysics || !decision.Allowed) continue;
+                PatchGroupState state = OptionalPatchGroups.State(decision.Feature);
+                if (state == null || (!state.Installed && !state.Attempted)) return true;
+            }
+            return false;
+        }
+
+        private static bool CanInstallOptionalPatchesOnMainThread()
+        {
+            try
+            {
+                if (GameMain.isLoading || GameMain.isRunning) return false;
+            }
+            catch
+            {
+                return false;
+            }
+            return true;
         }
 
         /// <summary>
@@ -229,6 +371,7 @@ namespace TitanWorlds.Plugin
             }
             if (Identity.GameVersionVerified)
             {
+                if (!_compatibilityEvaluatedForVersion) EvaluateCompatibility(true);
                 NotifyUnverifiedBuildIfNeeded();
                 return;
             }
@@ -250,6 +393,7 @@ namespace TitanWorlds.Plugin
                     " (supported series: " + GameBuildIdentity.ExpectedGameMajor + "." +
                     GameBuildIdentity.ExpectedGameMinor + ".*)."));
             }
+            EvaluateCompatibility(true);
             NotifyUnverifiedBuildIfNeeded();
         }
 
@@ -263,13 +407,11 @@ namespace TitanWorlds.Plugin
             {
                 if (Identity.ExactBuildMatched)
                 {
-                    SafeLogInfo("TW_GAME_VERSION_VERIFIED gameVersion=" + Identity.GameVersion +
-                        " build=" + Identity.GameBuild);
+                    SafeLogInfo("TW_GAME_VERSION_VERIFIED gameVersion=" + CompatibilityReport.SafeVersion(Identity.GameVersion, 4) +
+                        " build=" + (Identity.GameBuild > 0 ? Identity.GameBuild.ToString(System.Globalization.CultureInfo.InvariantCulture) : "unknown"));
                 }
-                else
-                {
-                    NotifyUnverifiedBuildIfNeeded();
-                }
+                EvaluateCompatibility(true);
+                NotifyUnverifiedBuildIfNeeded();
             }
             else if (Identity.GameBuild > 0)
             {
@@ -287,12 +429,7 @@ namespace TitanWorlds.Plugin
                 return;
             }
             _unverifiedBuildNotified = true;
-            SafeLogWarning("TW_UNVERIFIED_GAME_BUILD gameVersion=" + Identity.GameVersion +
-                " build=" + Identity.GameBuild +
-                " expected=" + GameBuildIdentity.ExpectedGameVersion +
-                " unity=" + Identity.UnityVersion +
-                " assemblySha256=" + Identity.AssemblySha256 +
-                (string.IsNullOrEmpty(Identity.CompatibilityWarning) ? "" : " detail=" + Identity.CompatibilityWarning));
+            SafeLogWarning(CompatibilityReport.BuildUnverifiedBuildLogLine(Identity));
             bool zh = false;
             try
             {
@@ -302,7 +439,8 @@ namespace TitanWorlds.Plugin
             {
                 // Keep English fallback when Localization is not initialized yet.
             }
-            TitanWorldsRuntime.Enqueue(GameBuildIdentity.BuildUnverifiedBuildNotice(Identity, zh));
+            string notice = CompatibilityReport.NoticeText(Identity, FeatureCompatibility.Current, zh);
+            if (!string.IsNullOrEmpty(notice)) TitanWorldsRuntime.Enqueue(notice);
         }
 
         internal static void DisableIntegration(string reason)
@@ -315,8 +453,11 @@ namespace TitanWorlds.Plugin
             IsActive = false;
             InstallationError = reason;
             TryUninstallHooks();
+            CentralPhysicsAvailable = false;
+            CentralUnavailableReason = reason;
             InstalledPatchCount = 0;
-            SafeLogError("TW_PLUGIN_DISABLED " + reason);
+            SafeLogError("TW_PLUGIN_DISABLED stage=runtime-version reason=" +
+                CompatibilityReport.SafeClassificationReasonCode(IdentityClassification));
             TitanWorldsRuntime.Enqueue("Titan Worlds was disabled: " + reason +
                 ". The original game keeps its normal generation path. See the BepInEx log.");
         }
@@ -421,11 +562,20 @@ namespace TitanWorlds.Plugin
                 " reason=" + attempt.FailureReason +
                 " diagnostic=" + (path ?? "(write failed)") +
                 Environment.NewLine + exception);
-            TitanWorldsRuntime.Enqueue(BuildFailureMessage(attempt, path));
+            bool chinese = false;
+            try { chinese = Localization.CurrentLanguageLCID == 2052; }
+            catch { /* Failures before localization is ready still need an English dialog. */ }
+            TitanWorldsRuntime.Enqueue(BuildFailureMessage(attempt, path, chinese));
         }
 
-        private static string BuildFailureMessage(GenerationAttempt attempt, string diagnosticPath)
+        private static string BuildFailureMessage(GenerationAttempt attempt, string diagnosticPath, bool chinese)
         {
+            // Keep file names, paths and exception details in the local diagnostic.
+            if (attempt.Context == GenerationContext.Load && attempt.FailureStage == "Persistence" &&
+                attempt.FailurePath == "save")
+                return chinese
+                    ? "无法核验存档和副档，已停止加载。请从同一次备份中恢复配套的 .dsv 和 .dsv.twmeta 文件，然后重试。"
+                    : "Titan Worlds could not verify this save and its metadata. Restore the .dsv and .dsv.twmeta files from the same backup, then try again.";
             string details = diagnosticPath ?? GenerationDiagnostics.LogFilePath;
             string reason = (attempt.FailureReason ?? "Unknown error").Replace('\r', ' ').Replace('\n', ' ');
             if (reason.Length > 400) reason = reason.Substring(0, 400) + "...";

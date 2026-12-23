@@ -1,0 +1,31 @@
+{
+  "sha256": "9f91f1fc85a409177c42f7719e424da66dd44756173372e678094dede3aa4334",
+  "runs": [
+    {
+      "runId": "stb-period-29659-cold",
+      "build": "29659",
+      "scenario": "Archive",
+      "mode": "FIX",
+      "slot": "period29659",
+      "product": "candidate-1.1.5-latest",
+      "warmupSeconds": 10,
+      "windowSeconds": 1,
+      "windowCount": 1,
+      "windowNames": "measure",
+      "requestedWorkers": 15,
+      "width": 3840,
+      "height": 2160,
+      "cameraPreset": "surface",
+      "displayMode": "fullscreen",
+      "windowAction": "steady",
+      "autoThreadStrategy": 1,
+      "feedMode": "none",
+      "checkPlan": "none",
+      "slotSourceRun": "stb-period-29659-new",
+      "slotSourceScenario": "New",
+      "expectedSavedSha": "8787d1d32ed16fc1f0194be8320c18c2c74ea7379d66462b74aac4c90df38579",
+      "directive": "acceptance=archive|8787d1d32ed16fc1f0194be8320c18c2c74ea7379d66462b74aac4c90df38579|f479a00fb827ccbffe3376142f2f62a6471b620ba50cee0c1643466109534a2f|read",
+      "fixtureSpecSha256": "b52c432ae0e095c5f58caaec549e34e50973d1b673ff5ec7d3530bd31c5fb02a"
+    }
+  ]
+}

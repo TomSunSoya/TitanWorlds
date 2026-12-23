@@ -1,0 +1,417 @@
+{
+  "schema": "titanworlds-1.1.4-local-validation",
+  "pluginVersion": "1.1.4",
+  "candidate": {
+    "releaseDll": "dist/TitanWorlds/TitanWorlds.dll",
+    "sha256": "1a4821bfcb2c50f45d9648ebc497aaa8616609b665bc5c55c8774c888a467a7e",
+    "independentRebuildSha256": "1a4821bfcb2c50f45d9648ebc497aaa8616609b665bc5c55c8774c888a467a7e",
+    "thunderstoreZipSha256": "cd851febcb1ec306a47b7315dc4f7ec1edbb72eb177ca922d9752cd8f1980b1f",
+    "builtAgainstBuild": "29151",
+    "portabilityCompileBuild29659Sha256": "1a4821bfcb2c50f45d9648ebc497aaa8616609b665bc5c55c8774c888a467a7e",
+    "portabilityCompileNote": "same source compiled against 29659 Managed and BepInEx 5.4.17.0 core (Harmony 2.5.5.0) succeeds with identical deterministic DLL hash; not the release artifact",
+    "previousRevision3Candidate": {
+      "sha256": "dfa0687c411cefcad5b91422e5444d2a1b3700c7c8de0030bb6969a5193a4770",
+      "note": "29659 Unity Player new1 and cold1 belong to this DLL. The log-sanitization candidate received offline verification only."
+    },
+    "previousRevision2Candidate": {
+      "sha256": "672cc4b1f0fd11f2239a9f65703242df041fcee53f7ca90f6f1b54a2ad4fb493",
+      "note": "review revision 2 candidate; historical R1 nine-process real-machine stress and older real-machine checks were measured on this DLL and were not repeated on the final candidate"
+    },
+    "rejectedCandidate": {
+      "sha256": "8dc84945e88087d73e406317fbb9be1fe4a4ed3499720211cd1881ed2bd3c1d6",
+      "note": "rejected 1.1.4 candidate; historical only, not used or published"
+    },
+    "note": "Local candidate for the exception and compatibility log fixes following review of 8400e25. All Unity Player evidence comes from the previous revision 2 and revision 3 batches."
+  },
+  "methodProfilesEvidence": {
+    "path": "docs\\release\\evidence\\1.1.4-method-profiles.json",
+    "sha256": "39b29eaeb9f2012050d42f2f7ea97dd5731f2c68f3dbe8f3864c489698a95854",
+    "note": "only canonical signatures, field names and digests; FirstLandingUpload now includes LoadingPlanetFactoryMain(PlanetData) and PlanetModelingManager field shapes"
+  },
+  "realAssemblyCorpus": {
+    "scannedCopies": 75,
+    "sha256Counts": {
+      "ef314425dade51f529f184f07be136cd3c2660a6a81515603c7226fbe7ab1d8c": 72,
+      "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c": 3
+    }
+  },
+  "identityRecords": {
+    "29151": {
+      "sha256": "ef314425dade51f529f184f07be136cd3c2660a6a81515603c7226fbe7ab1d8c",
+      "mvid": "4da04a9a-1afb-4478-934f-c1a2256c5347",
+      "gameVersion": "0.10.35.29151",
+      "unity": "2022.3.62f3c1",
+      "classificationOnMatch": "ExactTested"
+    },
+    "29659": {
+      "sha256": "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c",
+      "mvid": "a3d02def-bb21-4a0a-8d49-f164919b9105",
+      "gameVersion": "0.10.35.29659",
+      "unity": "2022.3.62f3c1",
+      "classificationOnMatch": "ExactTested"
+    },
+    "unknownSameSeries": "SameSeriesUnknown after readable MethodFingerprint match; requires DSP 0.10.* and Unity 2022.*",
+    "contradictory": "Contradictory when known SHA-256 is paired with another MVID, other Unity patch or other runtime game version; all optional features blocked",
+    "pending": "AwaitingRuntimeVersion / VersionPending; no optional patches installed",
+    "unreadable": "Unreadable; plugin retains prior fail-closed behavior",
+    "unsupported": "UnsupportedSeries; integration disabled as before"
+  },
+  "featureMatrix": {
+    "LoadingWaitDraw": {
+      "exact29151": "ExactVerified",
+      "exact29659": "ExactVerified",
+      "autoDetectedMatches": "both baselines (identical method/layout digests)",
+      "fallback": "native FactoryModel draw paths"
+    },
+    "ModelingAdvance": {
+      "exact29151": "ExactVerified (profile/transform verified; Harmony install in desktop test host skipped: netstandard2.1 local TypeLoadException)",
+      "exact29659": "ExactVerified (same host note)",
+      "autoDetectedMatches": "both baselines",
+      "fallback": "no extra modeling advance"
+    },
+    "MinimapUpload": {
+      "exact29151": "ExactVerified patches=1 matches=1 rewrites=1",
+      "exact29659": "ExactVerified patches=1 matches=1 rewrites=1",
+      "autoDetectedMatches": "both baselines",
+      "fallback": "normal GPU upload each draw"
+    },
+    "FirstLandingUpload": {
+      "exact29151": "ExactVerified patches=1 matches=1 rewrites=1",
+      "exact29659": "ExactVerified patches=1 matches=1 rewrites=1",
+      "autoDetectedMatches": "both baselines",
+      "fallback": "immediate model upload"
+    },
+    "FlattenLocalization": {
+      "exact29151": "ExactVerified patches=1",
+      "exact29659": "ExactVerified patches=1",
+      "autoDetectedMatches": "29151 baseline for 29151 FlattenTerrain; 29659 baseline for 29659; cross-baseline control mismatches",
+      "fallback": "full native LocalizeEntities"
+    },
+    "SingleInputSmelt": {
+      "exact29151": "ExactVerified patches=2 matches=4 rewrites=4",
+      "exact29659": "ExactVerified patches=2 matches=4 rewrites=4",
+      "autoDetectedMatches": "both baselines; UXAssist present disables group",
+      "fallback": "native UpdateNeeds/InternalUpdate on both paths"
+    },
+    "ProliferatorGoalRead": {
+      "exact29151": "ExactVerified patches=1 matches=1 rewrites=1",
+      "exact29659": "ExactVerified patches=1 matches=1 rewrites=1",
+      "autoDetectedMatches": "matched but Restricted on automatic path (kept native)",
+      "fallback": "original by-value goal read"
+    },
+    "CentralMultiStarPhysics": {
+      "exact29151": "ExactVerified variant=legacy-flight",
+      "exact29659": "ExactVerified variant=environment-damage",
+      "autoDetectedMatches": "only matching variant baseline; cross-baseline control mismatch",
+      "fallback": "blocked before new-game/load instantiation when unverified; single-star/old/virtual-anchor paths remain"
+    }
+  },
+  "regression": {
+    "validationHost": "NET 10 desktop host loading real Assembly-CSharp.dll from each isolated game copy (log-sanitization candidate 1a4821bf...)",
+    "groupsByBuild": {
+      "29151": {
+        "default": {
+          "passed": 480,
+          "failed": 0
+        },
+        "compatibility": {
+          "passed": 22,
+          "failed": 0
+        },
+        "review-fixes": {
+          "passed": 18,
+          "failed": 0
+        },
+        "p5-focused": {
+          "passed": 41,
+          "failed": 0
+        },
+        "central-multi-star": {
+          "passed": 66,
+          "failed": 0
+        },
+        "ui-redesign": {
+          "passed": 44,
+          "failed": 0
+        },
+        "dark-fog": {
+          "passed": 107,
+          "failed": 0
+        },
+        "surface-feedback": {
+          "passed": 160,
+          "failed": 0
+        },
+        "natural-layout": {
+          "passed": 43,
+          "failed": 0
+        },
+        "dispenser-power": {
+          "passed": 9,
+          "failed": 0
+        },
+        "size-review": {
+          "passed": 12,
+          "failed": 0
+        },
+        "releasecompat-3param": {
+          "exitCode": 0,
+          "log": "29151-release-compat-3.log",
+          "checks": "optional groups, world guard/report, review 3 registry/version, LogEvent sanitization, Cecil handler IL checks and single-star report checks, UI hooks"
+        },
+        "releasecompat-4param": {
+          "exitCode": 0,
+          "log": "29151-release-compat-4.log",
+          "checks": "UXAssist 1.6.4 + CheatEnabler 2.4.8 CIL composition plus review 3 registry/version, LogEvent sanitization, Cecil handler IL checks and single-star report checks (verified under both Harmony 2.9.0.0 and 2.5.5.0)"
+        }
+      },
+      "29659": {
+        "default": {
+          "passed": 480,
+          "failed": 0
+        },
+        "compatibility": {
+          "passed": 22,
+          "failed": 0
+        },
+        "review-fixes": {
+          "passed": 18,
+          "failed": 0
+        },
+        "p5-focused": {
+          "passed": 41,
+          "failed": 0
+        },
+        "central-multi-star": {
+          "passed": 66,
+          "failed": 0
+        },
+        "ui-redesign": {
+          "passed": 44,
+          "failed": 0
+        },
+        "dark-fog": {
+          "passed": 107,
+          "failed": 0
+        },
+        "surface-feedback": {
+          "passed": 160,
+          "failed": 0
+        },
+        "natural-layout": {
+          "passed": 43,
+          "failed": 0
+        },
+        "dispenser-power": {
+          "passed": 9,
+          "failed": 0
+        },
+        "size-review": {
+          "passed": 12,
+          "failed": 0
+        },
+        "releasecompat-3param": {
+          "exitCode": 0,
+          "log": "29659-release-compat-3.log",
+          "checks": "optional groups, world guard/report, review 3 registry/version, LogEvent sanitization, Cecil handler IL checks and single-star report checks, UI hooks"
+        },
+        "releasecompat-4param": {
+          "exitCode": 0,
+          "log": "29659-release-compat-4.log",
+          "checks": "UXAssist 1.6.4 + CheatEnabler 2.4.8 CIL composition plus review 3 registry/version, LogEvent sanitization, Cecil handler IL checks and single-star report checks (Harmony 2.5.5.0)"
+        }
+      }
+    },
+    "portable": {
+      "passed": 23,
+      "failed": 0
+    },
+    "python": {
+      "passed": 16,
+      "failed": 0
+    },
+    "releaseCompat3Param": {
+      "29151": "exit 0: optional groups install/count/idempotent/revalidate/uninstall + transaction/world guard/report/UI hooks + review 3 diagnostic registry/version, LogEvent sanitization, Cecil handler IL and single-star report checks",
+      "29659": "exit 0: same"
+    },
+    "releaseCompat4Param": {
+      "29151": "exit 0: UXAssist 1.6.4 + CheatEnabler 2.4.8 CIL composition + review 3 diagnostic registry/version, LogEvent sanitization, Cecil handler IL and single-star report checks under both Harmony 2.9.0.0 and Harmony 2.5.5.0",
+      "29659": "exit 0: same plugin cases plus review 3 checks under Harmony 2.5.5.0"
+    }
+  },
+  "faultInjectionAndNegativeTests": [
+    "metadata renumbering keeps method and field-shape digests identical",
+    "single smelting constant change fails only SingleInputSmelt checkpoint naming SmeltStep",
+    "same-signature call-stage order change fails only MinimapUpload checkpoint naming StageB",
+    "field layout insertion fails only layout-dependent FlattenLocalization checkpoint naming Fixture.State",
+    "whole assembly identity change with unchanged dependencies auto-detects each feature; goal restricted",
+    "hybrid partial match across two baselines rejected (no baseline mixing)",
+    "preloader/memory method replacement fails exact profile for affected group while other groups stay exact",
+    "missing method reports missing-method checkpoint; abstract/no-body method reports invalid fingerprint",
+    "zero and multiple transformer sites rejected by Combine/Map/BatchDisplay/ReadInPlace",
+    "first/last install point failures roll back only that group with no residue",
+    "third-party conflict before install fails only conflicting group and preserves foreign patch; retry succeeds",
+    "foreign patch appearing after install is caught before load; only our group is removed",
+    "unverified uninstall residue blocks expanded world entry and clears only after verified external cleanup",
+    "second install is idempotent (no duplicate patch entries)",
+    "contradictory/pending/unreadable/cross-series identities never enable features",
+    "unverified central multi-star contract blocked at new/load guard; single-star and legacy-wide contract allowed",
+    "notice text suppressed for exact tested build; automatic notice explains enabled/native groups and central status",
+    "R1: 15-thread 1.5M-call hot-path stress reads one published bitmask with zero installer State queries; IL check confirms Tick has no OptionalPatchGroups/GameMain/DSPGame calls; enabled Tick equals native UpdateNeeds/InternalUpdate across 2000 randomized recipes x 20 steps (local/remote, power, starvation, full output, proliferator)",
+    "R2: galaxy-wide CreateGalacticTemplate(1) design resolution, sidecar save and JSON cold restore need no central capability while double-star and unverified central contracts are refused before instantiation; ordinary/legacy-wide/virtual-anchor paths allowed",
+    "R3: FirstLandingUpload baseline now queries LoadingPlanetFactoryMain scheduler and PlanetModelingManager field shapes; missing/shifted scheduler fails only FirstLandingUpload; production plan conflict list includes scheduler; exact 11-parameter FlattenTerrain used by install and runtime conflict check",
+    "R4: fake TypeLoadException on method/layout queries stays in its own feature group; plan/conflict inspection failures fail closed per group; residue blocks expanded worlds",
+    "R5: CreateGalaxy and save-load prefixes both call RevalidateBeforeLoad; late third-party owner on UpdateNeeds or InternalUpdate disables only smelting before production; repeated entry does not duplicate patches",
+    "R6: plugin conflict owners are exported only when the exact canonical BepInEx registry key and Metadata.GUID agree while the registry is loaded; unregistered, ambiguous, not-ready, malformed and query-error owners collapse to one deduplicated unverified-plugin, while raw owners remain internal for conflict handling. Strict version formats preserve DSP 0.10.35.29999 and Unity 2022.3.62f3c1, reject malformed/injected values with fixed placeholders, and remove DemoUser/Fixture.dsv/seed/path/config/newline text from Chinese/English summary, display, notice and compatibility log. CompatibilityLogChecks directly subscribes to BepInEx ManualLogSource.LogEvent across CR/LF, absolute Windows path and pure-legal-character canaries for TW_FEATURE_UNAVAILABLE, TW_FEATURE_INSTALL_FAILED (cleaned true/false), TW_FEATURE_RESIDUE_BLOCK (plus ResidualReason), TW_FEATURE_DISABLED_BEFORE_LOAD, TW_UNVERIFIED_GAME_BUILD, TW_FEATURE_REVALIDATE_FAILED and TW_VERSION_CHECK_ERROR, and verifies IL/Cecil handler bodies for CreateGalaxyPatch.Prefix, SaveLoadScopePatch.Prefix and TitanWorldsRuntime.Update contain zero Exception.get_Message calls; ReviewProbe rerun passes on both builds.",
+    "R7: CompatibilityReport.BuildRow prioritizes confirmed expanded single-star worlds (CurrentWorldKind + !IsCentralWorld) as state=not-applicable | reason=scene-not-applicable and reports unavailable central capability separately in Chinese/English summary and panel/copy text; genuine multi-star worlds remain blocked by report and guard, menu-demo keeps waiting state, ordinary worlds keep native path, and world switching/capability recovery are covered. Revision 3 real 29659 new and cold-load runs assert the row before restoring capability and recheck after restore (28 and 23 live assertions)."
+  ],
+  "offlineDetectionOverhead": {
+    "candidateSha256": "1a4821bfcb2c50f45d9648ebc497aaa8616609b665bc5c55c8774c888a467a7e",
+    "host": "NET 10 desktop validation host; not Unity Player; one-time startup detection only",
+    "29151": [
+      {
+        "round": 1,
+        "ms": 159.46,
+        "allocatedBytes": 8736448
+      },
+      {
+        "round": 2,
+        "ms": 17.668,
+        "allocatedBytes": 8682536
+      },
+      {
+        "round": 3,
+        "ms": 5.429,
+        "allocatedBytes": 8682536
+      }
+    ],
+    "29659": [
+      {
+        "round": 1,
+        "ms": 174.407,
+        "allocatedBytes": 9186800
+      },
+      {
+        "round": 2,
+        "ms": 18.401,
+        "allocatedBytes": 9138576
+      },
+      {
+        "round": 3,
+        "ms": 5.866,
+        "allocatedBytes": 9138576
+      }
+    ],
+    "note": "reported from the dedicated --compatibility run on 1a4821bf...; round 1 includes initial detection JIT warmup"
+  },
+  "isolatedPlayer": {
+    "status": "PARTIAL PASS (historical revision 2 checks); full matrix NOT_RUN",
+    "candidateSha256": "672cc4b1f0fd11f2239a9f65703242df041fcee53f7ca90f6f1b54a2ad4fb493",
+    "passed": [
+      "R1: 29659 revision 2 candidate vs 1.1.3 vs native-smelt fallback, 9 independent processes (3 arms x 3 rounds), 32 assertions each, options protected, 0 residual processes / 0 player exceptions",
+      "R3: 29659 fixed-dense first landing + return (18 assertions; 16870 entities, 1000 assemblers, all model/collider/assembler bindings valid, deferred upload triggered)",
+      "R3 preservation: 29659 fixed-dense resave + new-process cold reload (snapshot e73a6974..., 16870 entities, 11015 belts; main/sidecar hashes recorded)",
+      "R3 preservation: 29659 four-star new game + new-process cold reload (20 stars, 300 bodies, 4-star contract; snapshot aeb387f4... equal)",
+      "R7: 29659 Unity Player UI probe (28 assertions: splash hidden, main-menu delay, menu-demo waiting rows, main/new-game/pause open-close, expanded active/enabled/not-applicable rows)",
+      "29151 preservation: cross-system 103 -> 211 fast travel and landing (15 assertions, snapshot 9d227ce1..., entities 16, invalid 0)",
+      "ModelingAdvance installed in Unity Mono on both builds. 29151 tourlightfix2 reported enabled/eligible-not-triggered. 29659 tourfix1 reported active/triggered while FirstLandingUpload fell back to native/plugin-conflict due to local.audit.measure.",
+      "Later 29659 revision 2 new1/cold1 supplement: single-star galaxy-wide new game, save and cold load ran in Unity. The old report showed blocked for the single-star world. The separate revision 3 runs verified the corrected report.",
+      "29659 GPU map buffer readback assertions passed in every R1 benchmark process; stress-midflight snapshot 9d227ce1..."
+    ],
+    "notRun": [
+      "Optional patch install-failure, rollback and residue fault injection in Unity Player. Desktop CLR tests exercised those failures. The later revision 2 new1 supplement exercised a late synthetic smelting conflict in Unity.",
+      "full historical P1-P5 in-game matrix on the revision 2 DLL (P2/P3/P4/P5 polish, all multi-star templates, 29151 UI/R3/R7)",
+      "human mouse/visual review and system clipboard paste of the compatibility panel; R7 used programmatic real UI methods",
+      "Independent conflict-free behavioral validation of ModelingAdvance in Unity Player. The desktop CLR netstandard2.1 modeling skip is specific to that host."
+    ],
+    "environmentNote": "Historical revision-2 batch: the R1 audio warning and probe PlanetAudio.Update skip apply only to those old runs/candidate. Revision-3 new1/cold1 runs on dfa0687c had zero Player/BepInEx NullReferenceExceptions and no PlanetAudio hook. Options protection and mtime history are recorded in reviewRevision3IsolatedPlayer and unresolvedRisks.",
+    "scopeNote": "All Player results in this section were obtained on 672cc4. The 29659 revision 3 new1/cold1 batch is recorded separately in reviewRevision3IsolatedPlayer. Neither batch was repeated on the log-sanitization candidate."
+  },
+  "unresolvedRisks": [
+    "Unity Player verification of the log-sanitization candidate is NOT_RUN. The 672cc4 stress and functional checks and the dfa0687c 29659 new1/cold1 runs retain their original DLL attribution.",
+    "No third real DSP build sample exists in the workspace corpus (only 29151/29659 hashes); auto-detection is validated with forced-identity/real assembly cross-checks and synthetic fault fixtures, not a real third game install.",
+    "Method fingerprint success only proves checked dependencies match an audited baseline; external behaviour outside those dependencies is not proven.",
+    "Revision 3 did not repeat the nine-process R1 performance stress or older R3/R7/29151 real-machine checks on dfa0687c; the table in 1.1.4-r1.json belongs to the historical 672cc4 candidate. Revision 3 revalidated the lock-free hot-path/IL/tick equivalence offline on both builds.",
+    "Compatibility panel full human visual/mouse and system clipboard acceptance remains NOT_RUN; revision 3 checks actual report rows, bilingual summary/display strings and copy generation in offline and Unity probe paths.",
+    "Real options.xml content SHA-256 was unchanged across all batches. Its modification time changed at least twice in the earlier DeepSeek 16-process batch: 2026-12-15T10:45:09.7326931Z, then 2026-12-15T11:25:26.5549211Z between tourlightfix1 end and tourlightfix2 start; the writer is unknown and the real file/timestamps were not altered. Codex later added new1/cold1 with 120.01 s protections each, and revision 3 added new1/cold1 with 120.03/120.01 s protections; both later batches kept options unchanged relative to their own starts and left 606 original install files and 676 real document files unchanged.",
+    "The revision-2 R1 real-machine runs on 672cc4 used an isolated session audio workaround in the probe (PlanetAudio.Update skipped identically); revision-3 29659 new1/cold1 runs on dfa0687c did not require that hook and logged zero Player/BepInEx NullReferenceExceptions. Old results are not attributed to the new DLL."
+  ],
+  "reviewRevision3IsolatedPlayer": {
+    "candidateSha256": "dfa0687c411cefcad5b91422e5444d2a1b3700c7c8de0030bb6969a5193a4770",
+    "scopeNote": "Historical 29659 new1/cold1 evidence for the previous revision 3 candidate. No Player run was repeated for the log-sanitization candidate.",
+    "build": "29659",
+    "dspVersion": "0.10.35.29659",
+    "bepInEx": "5.4.17.0",
+    "status": "PASS (targeted R7/R6 and single-star new/cold checks); full matrix NOT_RUN",
+    "method": "Isolated game/profile copies; desktop session 1 interactive launch via existing scheduler helper; product compatibility capability forced unavailable through the internal setter, then restored inside the same run; Harmony empty prefix conflict local.review.singletest injected only in the fresh new1 run; cold1 is a new process with no injected conflict.",
+    "runs": {
+      "new1": {
+        "status": "PASS",
+        "assertions": 28,
+        "exitCode": 0,
+        "pluginSha256": "dfa0687c411cefcad5b91422e5444d2a1b3700c7c8de0030bb6969a5193a4770",
+        "probeSha256": "b5a15ffa2821636f906eb0dab97e32e1a85dbd12e3cbb57607dad1f8f78243c5",
+        "screen": "3840x2160",
+        "seed": 24681357,
+        "starCount": 20,
+        "bodies": 300,
+        "generationSnapshot": "8b950a7bbfda62aedd22a344643df938010bf7a3c7272f53d393c5f20755af1e",
+        "centralRowBeforeRestore": "not-applicable/scene-not-applicable (Chinese and English row, summary and display; separate global-unavailable notice present)",
+        "centralRowAfterRestore": "not-applicable/scene-not-applicable (separate global-unavailable notice cleared)",
+        "lateConflict": "SingleInputSmelt state=native reason=plugin-conflict; conflicting plugin ids unverified-plugin (probe owner local.review.singletest not exported)",
+        "save": {
+          "slot": "single-review",
+          "bytes": 4603571,
+          "mainSha256": "6907416b7239dc2aac991d2e506231417b32cda1f0e30ffae01c8e5159a4ddc2",
+          "sidecarSha256": "852bff9f903b3eb9507f0c0624967b4f0fa83c01d194c6a018a107e6b8b910e5",
+          "tick": 35
+        },
+        "options": {
+          "postExitSeconds": 120.03013329999999,
+          "sha256Unchanged": true,
+          "mtimeUnchanged": true,
+          "writeTimeUtc": "2026-12-15T11:25:26.5549211Z"
+        },
+        "startedUtc": "2026-12-15T15:21:00.3374924Z",
+        "processExitedUtc": "2026-12-15T15:21:46.4334827Z"
+      },
+      "cold1": {
+        "status": "PASS",
+        "assertions": 23,
+        "exitCode": 0,
+        "pluginSha256": "dfa0687c411cefcad5b91422e5444d2a1b3700c7c8de0030bb6969a5193a4770",
+        "probeSha256": "b5a15ffa2821636f906eb0dab97e32e1a85dbd12e3cbb57607dad1f8f78243c5",
+        "screen": "3840x2160",
+        "seed": 24681357,
+        "starCount": 20,
+        "bodies": 300,
+        "generationSnapshot": "8b950a7bbfda62aedd22a344643df938010bf7a3c7272f53d393c5f20755af1e",
+        "centralRowBeforeRestore": "not-applicable/scene-not-applicable (Chinese and English row, summary and display; separate global-unavailable notice present)",
+        "centralRowAfterRestore": "not-applicable/scene-not-applicable (separate global-unavailable notice cleared)",
+        "coldLoad": "new process; no injected conflict; conflicting plugin ids (none); SingleInputSmelt not in plugin-conflict state",
+        "save": {
+          "slot": "single-review",
+          "bytes": 4603571,
+          "mainSha256": "6907416b7239dc2aac991d2e506231417b32cda1f0e30ffae01c8e5159a4ddc2",
+          "sidecarSha256": "852bff9f903b3eb9507f0c0624967b4f0fa83c01d194c6a018a107e6b8b910e5",
+          "unchangedByColdLoad": true
+        },
+        "options": {
+          "postExitSeconds": 120.01179839999999,
+          "sha256Unchanged": true,
+          "mtimeUnchanged": true,
+          "writeTimeUtc": "2026-12-15T11:25:26.5549211Z"
+        },
+        "startedUtc": "2026-12-15T15:23:54Z",
+        "processExitedUtc": "2026-12-15T15:24:39Z"
+      }
+    },
+    "inventory": {
+      "steamFiles": 606,
+      "documentsFiles": 676,
+      "contentTopologyChanges": 0,
+      "note": "File sets, sizes, timestamps, attributes and SHA-256 match this revision-3 batch start."
+    },
+    "notRun": "Human mouse/visual review and system clipboard paste of the panel; full P2-P5 in-game matrix on this DLL; real third DSP build."
+  }
+}

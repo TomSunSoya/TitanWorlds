@@ -1,0 +1,412 @@
+{
+  "schema": "titanworlds-perf115-full-evidence-v1",
+  "status": "READY_FOR_CODEX",
+  "groups": [
+    {
+      "name": "formal",
+      "rawRoot": "final",
+      "experiment": {
+        "path": "docs/release/evidence/1.1.5-full/experiment.json",
+        "sha256": "9e76618dfdbd0386aaad6d5c93c8b177be9b681d2f042425c2ab1e6fbadb04d4"
+      },
+      "plans": [
+        {
+          "path": "tests/Performance/Scenarios/1.1.5/formal-plan.json",
+          "sha256": "9fa7fd00890f4735ec3b14302b0347884142308092d15ba4dabb41fe112c36d5"
+        }
+      ],
+      "productManifest": {
+        "path": "tests/Performance/Scenarios/tested-products-1.1.5.json",
+        "sha256": "110c7c19569700a5f75aa440dd3b1615b6ae20d88f6202effeb6e58e857f78a0"
+      },
+      "probeManifest": {
+        "path": "docs/release/evidence/1.1.5-full/probe-builds-r9.json",
+        "sha256": "07ebbb39161eb383669c1c21a78e6e55157632df11e408c6bac6b7fb532f1edf"
+      },
+      "expectedRunIds": [
+        "p115-29151-s0-m0-10-base",
+        "p115-29151-s0-m0-10-candidate",
+        "p115-29151-s2-m1-11-base",
+        "p115-29151-s2-m1-11-candidate",
+        "p115-s0-m0-7-base",
+        "p115-s0-m0-7-candidate",
+        "p115-s1-m0-8-base",
+        "p115-s1-m0-8-candidate",
+        "p115-s2-m1-1-base",
+        "p115-s2-m1-1-candidate",
+        "p115-s2-m1-2-base",
+        "p115-s2-m1-2-candidate",
+        "p115-s2-m1-3-base",
+        "p115-s2-m1-3-candidate",
+        "p115-s3-m1-4-base",
+        "p115-s3-m1-4-candidate",
+        "p115-s3-m1-5-base",
+        "p115-s3-m1-5-candidate",
+        "p115-s3-m1-6-base",
+        "p115-s3-m1-6-candidate",
+        "p115-s4-m0-9-base",
+        "p115-s4-m0-9-candidate"
+      ],
+      "excludedRuns": [
+        {
+          "runId": "p115-29151-s3-m0-12-base",
+          "reason": "Cross-build 29151 S3 M0 baseline load timed out: frozen s3-big-v2 slot is not loadable by 29151; failed raw run preserved; cross-build mixed-line/mixed-format coverage is NOT_RUN.",
+          "present": true,
+          "relPath": "29151/S3/p115-29151-s3-m0-12-base",
+          "treeSha256": {
+            "sha256": "ecc66801b4f17948383b20f356588ea01ba202416879b5956727660f812a587a",
+            "fileCount": 13
+          }
+        },
+        {
+          "runId": "p115-29151-s3-m0-12-candidate",
+          "reason": "Not launched: guarded driver stopped the sequential plan after the preceding failed baseline run; preserved as missing/not-run.",
+          "present": false,
+          "relPath": "29151/S3/p115-29151-s3-m0-12-candidate"
+        }
+      ],
+      "rootFiles": {
+        "probe-builds.json": "07ebbb39161eb383669c1c21a78e6e55157632df11e408c6bac6b7fb532f1edf",
+        "samples/samples-manifest.json": "d856c06197589c740b394d6afb36b6360ac969f1c91e8a82109102790a3a29c9",
+        "samples/fixed-dense/fixed-dense.dsv": "69dc065d56a336c2035ca289687c45048a07d6d8049774cb8186e13925616c96",
+        "samples/fixed-dense/fixed-dense.dsv.twmeta": "52ddcdb992090a9ebe4051e250de5a358fc5efdac63a71d8b3afc06d5572360f",
+        "samples/s3-big-v2/s3-big-v2.dsv": "9e26573130fd03e41b29aef215cb9776c51dd6378685c4f7b564db40e24c1deb",
+        "samples/s3-big-v2/s3-big-v2.dsv.twmeta": "1f3fe002c453cf544ff007e1034b13a1c953a87efbf07ad736fe6e48b55395a6",
+        "samples/stress-midflight/stress-midflight.dsv": "7c677d2b542f88e6148761e4401fed0fe6cee2201e4d2a04153429ecece978bb",
+        "samples/stress-midflight/stress-midflight.dsv.twmeta": "7c73bc87b914d42093de7be2fe4801ea6f3a9bb7afb3b5d4c1b7d3fdb62a517b",
+        "samples/stress-staged/stress-staged.dsv": "bf3a5b7a71dd21e11d160ec33804b8f02aa41debc588c8d10a1400ce050b3700",
+        "samples/stress-staged/stress-staged.dsv.twmeta": "73b3adc91aead672c9b71dc7828c6d6fd6b0c378f717032f80ee05dedb7c5f2d",
+        "samples/TitanWorlds-1.1.4.dll": "1a4821bfcb2c50f45d9648ebc497aaa8616609b665bc5c55c8774c888a467a7e",
+        "samples/TitanWorlds-1.1.5.dll": "284f7b4a96fff05852186ba6c86fbee2ab31768ad5228726bf6fa3fe90972adb"
+      },
+      "guardReceiptsSha256": {
+        "sha256": "c5c05ea85f2d720e39453db158d417104000087cd49bceb9e80b9e84d3e4ee09",
+        "fileCount": 1
+      },
+      "rawRuns": {
+        "p115-29151-s0-m0-10-base": {
+          "relPath": "29151/S0/p115-29151-s0-m0-10-base",
+          "treeSha256": {
+            "sha256": "0df109fd4bece7d24c6a1e3d38e21dde03c015f718ea849b640db6fa13e3dd94",
+            "fileCount": 14
+          }
+        },
+        "p115-29151-s0-m0-10-candidate": {
+          "relPath": "29151/S0/p115-29151-s0-m0-10-candidate",
+          "treeSha256": {
+            "sha256": "3f31e69a118b8bc3524e8a749ad10328de6b85732209264fd76e723914ee16ef",
+            "fileCount": 14
+          }
+        },
+        "p115-29151-s2-m1-11-base": {
+          "relPath": "29151/S2/p115-29151-s2-m1-11-base",
+          "treeSha256": {
+            "sha256": "5ee2f3edec4b93031117ac4abd7201cb7d9426d6d549b97866ee4376a7df41ba",
+            "fileCount": 16
+          }
+        },
+        "p115-29151-s2-m1-11-candidate": {
+          "relPath": "29151/S2/p115-29151-s2-m1-11-candidate",
+          "treeSha256": {
+            "sha256": "1ee1fbc6f0aa735b65117a899805bf9936cdf55728e84fd5bec929f896460181",
+            "fileCount": 16
+          }
+        },
+        "p115-s0-m0-7-base": {
+          "relPath": "29659/S0/p115-s0-m0-7-base",
+          "treeSha256": {
+            "sha256": "38aba8dc81747c2b4458db0d409613711a2469255873f19761afadd8a796b5bd",
+            "fileCount": 14
+          }
+        },
+        "p115-s0-m0-7-candidate": {
+          "relPath": "29659/S0/p115-s0-m0-7-candidate",
+          "treeSha256": {
+            "sha256": "1bdab61a503b76d39adb8b69b41417a5635e5867aaa04570f5932c59501ea037",
+            "fileCount": 14
+          }
+        },
+        "p115-s1-m0-8-base": {
+          "relPath": "29659/S1/p115-s1-m0-8-base",
+          "treeSha256": {
+            "sha256": "d3d77521b03f6c90d68de1df2065f21da671eb19ba9ab2161bb0364a69f12aae",
+            "fileCount": 14
+          }
+        },
+        "p115-s1-m0-8-candidate": {
+          "relPath": "29659/S1/p115-s1-m0-8-candidate",
+          "treeSha256": {
+            "sha256": "ac60801fd00df54d83d5b2b854081f2cb79eb36cde34bdba153dbcf7427e7430",
+            "fileCount": 14
+          }
+        },
+        "p115-s2-m1-1-base": {
+          "relPath": "29659/S2/p115-s2-m1-1-base",
+          "treeSha256": {
+            "sha256": "371b1f3d50571a3793d588dacbb9bada7e4e1908867f033e3eac395914b17494",
+            "fileCount": 16
+          }
+        },
+        "p115-s2-m1-1-candidate": {
+          "relPath": "29659/S2/p115-s2-m1-1-candidate",
+          "treeSha256": {
+            "sha256": "3283e388ab21f1bbbffeab3d25cec1258893fbeadbe6642bd861c9033d179881",
+            "fileCount": 16
+          }
+        },
+        "p115-s2-m1-2-base": {
+          "relPath": "29659/S2/p115-s2-m1-2-base",
+          "treeSha256": {
+            "sha256": "26503cc9859e5ca06f8f42f43381f5c4953ba589cea58f95171b7c1a56d1ac82",
+            "fileCount": 16
+          }
+        },
+        "p115-s2-m1-2-candidate": {
+          "relPath": "29659/S2/p115-s2-m1-2-candidate",
+          "treeSha256": {
+            "sha256": "718038c12e673b7233e4ce245d9ef7aa5b6eb901fb3be20c10c48706c0b2f96c",
+            "fileCount": 16
+          }
+        },
+        "p115-s2-m1-3-base": {
+          "relPath": "29659/S2/p115-s2-m1-3-base",
+          "treeSha256": {
+            "sha256": "6aa0b47b8401d9ad8c8c0ddffcfabb08af8c67e31595e3d8d2a6692bbb9baa65",
+            "fileCount": 16
+          }
+        },
+        "p115-s2-m1-3-candidate": {
+          "relPath": "29659/S2/p115-s2-m1-3-candidate",
+          "treeSha256": {
+            "sha256": "9b081492b885e4d8803e2c9fbf572376583b76fd0aa07f6375b91332236d0255",
+            "fileCount": 16
+          }
+        },
+        "p115-s3-m1-4-base": {
+          "relPath": "29659/S3/p115-s3-m1-4-base",
+          "treeSha256": {
+            "sha256": "d3932ac792e286b7b81f7cc5bfb1bf8db69ae0c546b4003335a0cbb21a831c98",
+            "fileCount": 16
+          }
+        },
+        "p115-s3-m1-4-candidate": {
+          "relPath": "29659/S3/p115-s3-m1-4-candidate",
+          "treeSha256": {
+            "sha256": "c72134b8730e7d7233e819cd3fc706e9d21a6cfa19ca0db49cb49d70f5bd5388",
+            "fileCount": 16
+          }
+        },
+        "p115-s3-m1-5-base": {
+          "relPath": "29659/S3/p115-s3-m1-5-base",
+          "treeSha256": {
+            "sha256": "998beb0f6f3d5173d9c5aa6e9ef14dbe31c9dcaf9e2aac52939f31d963b1bcf2",
+            "fileCount": 16
+          }
+        },
+        "p115-s3-m1-5-candidate": {
+          "relPath": "29659/S3/p115-s3-m1-5-candidate",
+          "treeSha256": {
+            "sha256": "b863e4327597fddd048488ea9e70fc053921ba6bb84ccb2924b3a078f18cf556",
+            "fileCount": 16
+          }
+        },
+        "p115-s3-m1-6-base": {
+          "relPath": "29659/S3/p115-s3-m1-6-base",
+          "treeSha256": {
+            "sha256": "fc29d92d6f650b50fd69585e5cf16748d72c8542c3b7860257273ff22ef28803",
+            "fileCount": 16
+          }
+        },
+        "p115-s3-m1-6-candidate": {
+          "relPath": "29659/S3/p115-s3-m1-6-candidate",
+          "treeSha256": {
+            "sha256": "668da25268e25b5cbd6e8cfa8905dd0ea004aa8b5e595b9af0d6fcf38974521f",
+            "fileCount": 16
+          }
+        },
+        "p115-s4-m0-9-base": {
+          "relPath": "29659/S4/p115-s4-m0-9-base",
+          "treeSha256": {
+            "sha256": "08cc6c22359e0248f9edf23c9f707e21ae9e0a0530a868c706e0e8632e7b468b",
+            "fileCount": 14
+          }
+        },
+        "p115-s4-m0-9-candidate": {
+          "relPath": "29659/S4/p115-s4-m0-9-candidate",
+          "treeSha256": {
+            "sha256": "e8d6e0342a54738774cf9ef0644c7e21ce661ce33f4b78cb4fefc0941b9c452f",
+            "fileCount": 14
+          }
+        }
+      }
+    }
+  ],
+  "summary": {
+    "path": "docs/release/evidence/1.1.5-full/summary.json",
+    "sha256": "78e91b74f926c99ce78f21b3a1a9f1246f4a1df540fdc4d5bc492b67e7dfd10e"
+  },
+  "acceptance": {
+    "path": "docs/release/1.1.5-acceptance-a1cd657.md",
+    "sha256": "375ad0b4f2af21f9f34b32d37bb40311417d3641183e93bbc6ce4c7ea135f805"
+  },
+  "acceptanceFacts": [
+    "READY_FOR_CODEX",
+    "284f7b4a96fff05852186ba6c86fbee2ab31768ad5228726bf6fa3fe90972adb",
+    "4a081cd0130aa9a022f9c3c1555ae679803e60f98dbbb8462577b93099bb3b5f",
+    "5954e300a349a2e1c624f8937d4ebc259cba582ba5fca30d2920163474d9f5c8",
+    "+7.769%",
+    "1e0cf5b9da39d02f524425557800f91c7b5ecffd843b801e74b00a0c82206d1e",
+    "20261219-120337077-8026088c",
+    "20261219-130245141-94f9b4c3",
+    "120.06642603874207",
+    "120.1439512",
+    "483",
+    "606",
+    "676",
+    "76c8a4a45bed6b070522f8c6bd2ed2f697b4ccb4527c3f1cb0f084aac41e0d8f",
+    "10e5b0db31f1ea3425e068cc83ca4787c3357c51ed528f031862a44a39f4d55a",
+    "m2-equivalence.json",
+    "verify_115_full.py",
+    "b0b14b316ee9de75e6c232223262da5ac77f089eaa736912f57fe5dcdc3b8e8f"
+  ],
+  "m2Evidence": {
+    "path": "docs/release/evidence/1.1.5-full/m2-equivalence.json",
+    "sha256": "c4c68219d895deac9124b140a0b451400e9fdd5d1c2861b13930459825909315"
+  },
+  "m2": {
+    "schema": "titanworlds-perf115-m2-equivalence-v1",
+    "description": "Final 1.1.4 vs 1.1.5 S2 M2 strict validation and same-tick checkpoint row equality",
+    "plan": {
+      "path": "tests/Performance/Scenarios/1.1.5/m2-plan.json",
+      "sha256": "81fff7672958a98d943ae92583cf18fa0c8b83068647053192c688821f0d14f8"
+    },
+    "productManifest": {
+      "path": "tests/Performance/Scenarios/tested-products-1.1.5.json",
+      "sha256": "110c7c19569700a5f75aa440dd3b1615b6ae20d88f6202effeb6e58e857f78a0"
+    },
+    "probeManifest": {
+      "path": "docs/release/evidence/1.1.5-full/probe-builds-r9.json",
+      "sha256": "07ebbb39161eb383669c1c21a78e6e55157632df11e408c6bac6b7fb532f1edf"
+    },
+    "rawRoot": "m2",
+    "runs": [
+      {
+        "runId": "p115-m2-s2-base",
+        "relPath": "29659/S2/p115-m2-s2-base",
+        "build": "29659",
+        "scenario": "S2",
+        "productId": "baseline-1.1.4",
+        "productVersion": "1.1.4",
+        "productSha256": "1a4821bfcb2c50f45d9648ebc497aaa8616609b665bc5c55c8774c888a467a7e",
+        "probeSha256": "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832",
+        "status": "PASS",
+        "mode": "M2",
+        "assertionsPassed": 48,
+        "assertionCount": 48,
+        "checkpointRows": 88,
+        "columnsCompared": 56,
+        "ticks": [
+          10560,
+          10720,
+          10880,
+          11040,
+          11200,
+          11360,
+          11520,
+          11680,
+          11840,
+          12000,
+          12160,
+          12320,
+          12480,
+          12640,
+          12800,
+          12960,
+          13120,
+          13280,
+          13440,
+          13600,
+          13760,
+          13920
+        ],
+        "normalizedRowsSha256": "1e0cf5b9da39d02f524425557800f91c7b5ecffd843b801e74b00a0c82206d1e",
+        "normalizedRowsBytes": 270964,
+        "treeSha256": {
+          "sha256": "fc694902536163e71190ee605813e024359a71dc8dbcce7cc984a43022f3f75c",
+          "fileCount": 18
+        }
+      },
+      {
+        "runId": "p115-m2-s2-cand",
+        "relPath": "29659/S2/p115-m2-s2-cand",
+        "build": "29659",
+        "scenario": "S2",
+        "productId": "candidate-1.1.5",
+        "productVersion": "1.1.5",
+        "productSha256": "284f7b4a96fff05852186ba6c86fbee2ab31768ad5228726bf6fa3fe90972adb",
+        "probeSha256": "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832",
+        "status": "PASS",
+        "mode": "M2",
+        "assertionsPassed": 48,
+        "assertionCount": 48,
+        "checkpointRows": 88,
+        "columnsCompared": 56,
+        "ticks": [
+          10560,
+          10720,
+          10880,
+          11040,
+          11200,
+          11360,
+          11520,
+          11680,
+          11840,
+          12000,
+          12160,
+          12320,
+          12480,
+          12640,
+          12800,
+          12960,
+          13120,
+          13280,
+          13440,
+          13600,
+          13760,
+          13920
+        ],
+        "normalizedRowsSha256": "1e0cf5b9da39d02f524425557800f91c7b5ecffd843b801e74b00a0c82206d1e",
+        "normalizedRowsBytes": 270964,
+        "treeSha256": {
+          "sha256": "c89e5c65242f23a5ea0582e60b3e83313f52023fa5fcefc23ce35c5bfd8fa620",
+          "fileCount": 18
+        }
+      }
+    ],
+    "guardReceiptsSha256": {
+      "sha256": "bff884241ac2ccabe4b3d1ce9457052b802c50828cdab81a2daf3dd5ed94e69b",
+      "fileCount": 1
+    },
+    "rootFiles": {
+      "probe-builds.json": "07ebbb39161eb383669c1c21a78e6e55157632df11e408c6bac6b7fb532f1edf",
+      "samples/samples-manifest.json": "d856c06197589c740b394d6afb36b6360ac969f1c91e8a82109102790a3a29c9",
+      "samples/stress-midflight/stress-midflight.dsv": "7c677d2b542f88e6148761e4401fed0fe6cee2201e4d2a04153429ecece978bb",
+      "samples/stress-midflight/stress-midflight.dsv.twmeta": "7c73bc87b914d42093de7be2fe4801ea6f3a9bb7afb3b5d4c1b7d3fdb62a517b",
+      "samples/TitanWorlds-1.1.4.dll": "1a4821bfcb2c50f45d9648ebc497aaa8616609b665bc5c55c8774c888a467a7e",
+      "samples/TitanWorlds-1.1.5.dll": "284f7b4a96fff05852186ba6c86fbee2ab31768ad5228726bf6fa3fe90972adb"
+    },
+    "checkpointEquality": {
+      "rowsPerRun": 88,
+      "columnsCompared": 56,
+      "excludedColumns": [
+        "scan_ms"
+      ],
+      "fieldDiffs": 0,
+      "firstTick": 10560,
+      "lastTick": 13920,
+      "tickCount": 22,
+      "normalizedRowsSha256": "1e0cf5b9da39d02f524425557800f91c7b5ecffd843b801e74b00a0c82206d1e"
+    },
+    "feedSummaryNote": "Outside-window prime-adjacent feed record at tick 10400 differs only in accumulated pre-measurement provided/output counts because load timing differed slightly; all 26 common scheduled records and all 88 same-tick checkpoints match."
+  }
+}

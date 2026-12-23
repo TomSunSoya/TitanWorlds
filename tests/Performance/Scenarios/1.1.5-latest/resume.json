@@ -1,0 +1,165 @@
+{
+  "schema": "tw-115-session-resume-1",
+  "retained": [
+    {
+      "root": "clean1",
+      "id": "stb-clean1-first",
+      "receipt": "54bbfa4e754e0b86d99349d57a2c080ba94a96b5fb84f12494dcee5cd8db997a",
+      "tree": {
+        "sha256": "029d3eb3d3631736b8a4b61530d61e6727b961225a639a653c6021a184785326",
+        "fileCount": 13
+      },
+      "end": "12498f736ac9beec303d9cb9358b604ed621d16b04bbef6389d5176049cc39cd",
+      "reason": "interactive-timeout"
+    },
+    {
+      "root": "m2full",
+      "id": "p115stb-m2full-s2-base",
+      "receipt": "91c0c094554af047a348b9e091c1dd3b95b2e9ae6e6aa11ebceae52e1b511a98",
+      "tree": {
+        "sha256": "a6175ee2da00a9d3817d77c2eaca14039a4f316f7e98a806cee9dee047923a24",
+        "fileCount": 14
+      },
+      "end": "801f116984f62c323dab75d9873c22849cb2e1607c8cf8dc606b45d94bac0e97",
+      "reason": "audio-device-unavailable"
+    }
+  ],
+  "followup": {
+    "clean3/first.json": {
+      "plan": "cf9ebcfc4559e7126a42b426d16f707b6a18943ce39da048a60a40dc04b38440",
+      "runs": [
+        {
+          "runId": "stb-clean3-first",
+          "build": "29659",
+          "scenario": "Clean",
+          "mode": "FIX",
+          "slot": "archive113",
+          "product": "candidate-1.1.5-latest",
+          "warmupSeconds": 10,
+          "windowSeconds": 1,
+          "windowCount": 1,
+          "windowNames": "measure",
+          "requestedWorkers": 15,
+          "width": 1920,
+          "height": 1080,
+          "cameraPreset": "surface",
+          "displayMode": "windowed",
+          "windowAction": "steady",
+          "autoThreadStrategy": 1,
+          "feedMode": "none",
+          "checkPlan": "none"
+        }
+      ]
+    },
+    "clean3/large.json": {
+      "plan": "6a3805d3c287290bc44a43ddafbc5da3362e95564fda64109bf26b6a31a003d2",
+      "runs": [
+        {
+          "runId": "stb-clean3-large",
+          "build": "29659",
+          "scenario": "Clean",
+          "mode": "FIX",
+          "slot": "archive113",
+          "product": "candidate-1.1.5-latest",
+          "warmupSeconds": 10,
+          "windowSeconds": 1,
+          "windowCount": 1,
+          "windowNames": "measure",
+          "requestedWorkers": 15,
+          "width": 1920,
+          "height": 1080,
+          "cameraPreset": "surface",
+          "displayMode": "windowed",
+          "windowAction": "steady",
+          "autoThreadStrategy": 1,
+          "feedMode": "none",
+          "checkPlan": "none"
+        }
+      ]
+    },
+    "clean3/plain.json": {
+      "plan": "2299d4dba9b9e19770fcd7fca2545c6f0bf1def174f0879ff59c1315c3060419",
+      "runs": [
+        {
+          "runId": "stb-clean3-plain",
+          "build": "29659",
+          "scenario": "Clean",
+          "mode": "FIX",
+          "slot": "archive113",
+          "product": "candidate-1.1.5-latest",
+          "warmupSeconds": 10,
+          "windowSeconds": 1,
+          "windowCount": 1,
+          "windowNames": "measure",
+          "requestedWorkers": 15,
+          "width": 1920,
+          "height": 1080,
+          "cameraPreset": "surface",
+          "displayMode": "windowed",
+          "windowAction": "steady",
+          "autoThreadStrategy": 1,
+          "feedMode": "none",
+          "checkPlan": "none"
+        }
+      ]
+    },
+    "clean3/cold.json": {
+      "plan": "3c3d50db3fe04da4dca3405dd3723713e26ff4926d2f25143d4ae277d777bf9e",
+      "runs": [
+        {
+          "runId": "stb-clean3-cold",
+          "build": "29659",
+          "scenario": "Clean",
+          "mode": "FIX",
+          "slot": "archive113",
+          "product": "candidate-1.1.5-latest",
+          "warmupSeconds": 10,
+          "windowSeconds": 1,
+          "windowCount": 1,
+          "windowNames": "measure",
+          "requestedWorkers": 15,
+          "width": 1920,
+          "height": 1080,
+          "cameraPreset": "surface",
+          "displayMode": "windowed",
+          "windowAction": "steady",
+          "autoThreadStrategy": 1,
+          "feedMode": "none",
+          "checkPlan": "none"
+        }
+      ]
+    },
+    "clean3/back.json": {
+      "plan": "b8daa7f280377723c6693e204bbd77cd3fc5a182c0497c54510f5e85fea65294",
+      "runs": [
+        {
+          "runId": "stb-clean3-back",
+          "build": "29659",
+          "scenario": "Clean",
+          "mode": "FIX",
+          "slot": "archive113",
+          "product": "baseline-1.1.4",
+          "warmupSeconds": 10,
+          "windowSeconds": 1,
+          "windowCount": 1,
+          "windowNames": "measure",
+          "requestedWorkers": 15,
+          "width": 1920,
+          "height": 1080,
+          "cameraPreset": "surface",
+          "displayMode": "windowed",
+          "windowAction": "steady",
+          "autoThreadStrategy": 1,
+          "feedMode": "none",
+          "checkPlan": "none"
+        }
+      ]
+    }
+  },
+  "replay": "bf8c37356c654d61b1c66ff59290a3af8138c104fe786f0dff6b895446ca80a0",
+  "partial": {
+    "native-new.json": "9ddf19794f9ff94b4cecad122d6b6ee285a1d3e213ea5851e6ecea010969f2c2",
+    "native-new.dsv": "877b9672f534998fd29e39295eedc2d53b4522516f949912c3b0b826518ec17e",
+    "manual-evidence/stb-clean1-first/slots.json": "c2c8afe56675da330d8c207adf94e082cac3d17e7287796a07eebc77f57199b9"
+  }
+}

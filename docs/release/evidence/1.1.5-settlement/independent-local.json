@@ -1,0 +1,35 @@
+{
+  "code": "3c3c20667376fcb87c5ed54b08f769515a53efa3",
+  "game": "29659",
+  "steamPublicBuild": 27202173,
+  "dll": "dc73275788cb54ee74bf7f8e8cd1e8fef295374df70033fdd73f97018d1f856e",
+  "release": {
+    "entries": {
+      "manifest.json": {
+        "sha256": "1b4da4190fcb874dd9056221966fbd9aed19f744a4a1e5bb0a76c464cdfac6ef",
+        "bytes": 396
+      },
+      "README.md": {
+        "sha256": "4c4573f27cc56a4430851f751b8427d51948d45ac1856155914186ba31c22c92",
+        "bytes": 11446
+      },
+      "icon.png": {
+        "sha256": "c06a0d8826998cf6756a5d41c25f79501137d4bd68c7d35aa44b4e33ee4c1584",
+        "bytes": 89799
+      },
+      "BepInEx/plugins/TitanWorlds.dll": {
+        "sha256": "dc73275788cb54ee74bf7f8e8cd1e8fef295374df70033fdd73f97018d1f856e",
+        "bytes": 1015808
+      }
+    },
+    "sha256": "1e39685eb52b728c549ef9f2d9ae49a987b6bd7174fe99f0464b817b66a2f40c",
+    "bytes": 503798
+  },
+  "rebuild": {
+    "dll": "dc73275788cb54ee74bf7f8e8cd1e8fef295374df70033fdd73f97018d1f856e",
+    "zip": "1e39685eb52b728c549ef9f2d9ae49a987b6bd7174fe99f0464b817b66a2f40c"
+  },
+  "command": "scripts/Package-TitanWorlds.ps1",
+  "check": "scripts/Publish-TitanWorlds.ps1 -ExpectedSha256 <zip>",
+  "network": false
+}

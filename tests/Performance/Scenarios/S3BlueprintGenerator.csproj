@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Managed>$(GameCopy)/DSPGAME_Data/Managed</Managed>
+  </PropertyGroup>
+  <Target Name="CheckCopy" BeforeTargets="ResolveReferences">
+    <Error Condition="!Exists('$(Managed)/Assembly-CSharp.dll')" Text="Pass -p:GameCopy pointing to an isolated DSP copy." />
+  </Target>
+  <ItemGroup>
+    <Compile Include="S3BlueprintGenerator.cs" />
+    <Reference Include="$(Managed)/Assembly-CSharp.dll" />
+    <Reference Include="$(Managed)/UnityEngine.dll" />
+    <Reference Include="$(Managed)/UnityEngine.CoreModule.dll" />
+  </ItemGroup>
+</Project>

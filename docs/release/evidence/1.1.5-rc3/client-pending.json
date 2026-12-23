@@ -1,0 +1,20 @@
+{
+  "status": "BLOCKED",
+  "reason": "awaiting-install-confirmation",
+  "zip": "6a0efa09e7a871663e6ae88d60de38596154bb057504443dcac984966d4ad4d7",
+  "dll": "9f2fa911853b962ae3bef00e1363f9c222f5a1339cf89e3ed870c7b52ffabc92",
+  "receipts": [
+    {
+      "name": "manager-42052.json",
+      "sha256": "ce33038243eedd11f66b59d2fed2a860f744564adaee8353f7c1b8887edb19a6",
+      "version": "3.2.21.0"
+    },
+    {
+      "name": "manager-70184.json",
+      "sha256": "23437b82aaf70db52912de39f2c14d0526db7ebf942de5de097c45ff42f81391",
+      "version": "3.2.21.0"
+    }
+  ],
+  "emptyProfileSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "observations": "278f0a8c11843a06a04c64496d96e8074bd7c60e4a6e96f53b86993dfb0c5f5e"
+}

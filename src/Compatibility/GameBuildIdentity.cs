@@ -9,6 +9,18 @@ using UnityEngine;
 
 namespace TitanWorlds.Compatibility
 {
+    public enum IdentityClassification
+    {
+        Unknown,
+        Unreadable,
+        UnsupportedSeries,
+        AwaitingRuntimeVersion,
+        VersionPending,
+        ExactTested,
+        SameSeriesUnknown,
+        Contradictory
+    }
+
     public sealed class BuildIdentity
     {
         public bool StaticVerified;
@@ -25,8 +37,12 @@ namespace TitanWorlds.Compatibility
         internal int AssemblyBuild;
         public bool ExactGameVersionMatched;
         public string CompatibilityWarning;
+        public IdentityClassification Classification = IdentityClassification.Unknown;
+        public string ClassificationReason = "";
         public bool ExactBuildMatched => ExactAssemblyMatched && ExactGameVersionMatched;
         internal bool VerifiedPreloaderAssembly => AssemblyLoadedFromMemory && StaticVerified;
+        internal bool KnownSha;
+        internal bool KnownMvid;
     }
 
     /// <summary>
@@ -115,6 +131,8 @@ namespace TitanWorlds.Compatibility
             if (!TryResolveAssemblyPath(loadedLocation, managedPath, out resolvedPath, out loadedFromMemory))
             {
                 identity.AssemblyLoadedFromMemory = loadedFromMemory;
+                identity.Classification = IdentityClassification.Unreadable;
+                identity.ClassificationReason = "the loaded Assembly-CSharp.dll path is not readable.";
                 identity.Reason = "the loaded Assembly-CSharp.dll path is not readable.";
                 return identity;
             }
@@ -130,6 +148,8 @@ namespace TitanWorlds.Compatibility
             }
             catch (Exception e)
             {
+                identity.Classification = IdentityClassification.Unreadable;
+                identity.ClassificationReason = "could not read the original assembly identity: " + e.GetType().Name;
                 identity.Reason = "could not read the original assembly identity: " + e.GetType().Name;
                 return identity;
             }
@@ -137,17 +157,23 @@ namespace TitanWorlds.Compatibility
             int unityMajor;
             if (!TryParseUnityMajor(identity.UnityVersion, out unityMajor) || unityMajor != ExpectedUnityMajor)
             {
-                identity.Reason = "unsupported major Unity runtime version " + identity.UnityVersion +
+                identity.Classification = IdentityClassification.UnsupportedSeries;
+                identity.ClassificationReason = "unsupported major Unity runtime version " + identity.UnityVersion +
                     " (expected Unity " + ExpectedUnityMajor + ".x).";
+                identity.Reason = identity.ClassificationReason;
                 return identity;
             }
 
             // Each disk hash admits exactly one loaded MVID and runtime build.
             bool previous = string.Equals(identity.AssemblySha256, PreviousAssemblySha256, StringComparison.OrdinalIgnoreCase);
-            bool shaMatch = previous || string.Equals(identity.AssemblySha256, ExpectedAssemblySha256, StringComparison.OrdinalIgnoreCase);
+            bool expected = string.Equals(identity.AssemblySha256, ExpectedAssemblySha256, StringComparison.OrdinalIgnoreCase);
+            bool shaMatch = previous || expected;
             bool mvidMatch = string.Equals(identity.AssemblyMvid, previous ? PreviousAssemblyMvid : ExpectedAssemblyMvid,
                 StringComparison.OrdinalIgnoreCase);
             bool unityExact = string.Equals(identity.UnityVersion, ExpectedUnityVersion, StringComparison.Ordinal);
+            identity.KnownSha = shaMatch;
+            identity.KnownMvid = string.Equals(identity.AssemblyMvid, PreviousAssemblyMvid, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(identity.AssemblyMvid, ExpectedAssemblyMvid, StringComparison.OrdinalIgnoreCase);
             identity.ExactAssemblyMatched = shaMatch && mvidMatch && unityExact;
             if (identity.ExactAssemblyMatched) identity.AssemblyBuild = previous ? PreviousGameBuild : ExpectedGameBuild;
             if (!identity.ExactAssemblyMatched)
@@ -157,6 +183,22 @@ namespace TitanWorlds.Compatibility
                 if (!mvidMatch) mismatch = AppendWarningPart(mismatch, "Assembly-CSharp.dll MVID");
                 if (!unityExact) mismatch = AppendWarningPart(mismatch, "Unity runtime (" + identity.UnityVersion + ")");
                 identity.CompatibilityWarning = AppendWarningPart(identity.CompatibilityWarning, mismatch + " differs from tested build");
+            }
+            if (shaMatch && !identity.ExactAssemblyMatched)
+            {
+                // A known disk identity paired with another known MVID, another Unity
+                // runtime or any field of the other tested build is a contradiction.
+                // Auto-detection must never re-admit such a mixed identity.
+                identity.Classification = IdentityClassification.Contradictory;
+                identity.ClassificationReason = "the known Assembly-CSharp.dll SHA-256 is paired with a mismatched " +
+                    (mvidMatch ? "" : "loaded MVID; ") + (unityExact ? "" : "Unity runtime " + identity.UnityVersion + "; ") +
+                    "these identity fields contradict the tested build.";
+                identity.ClassificationReason = identity.ClassificationReason.Trim();
+            }
+            else
+            {
+                identity.Classification = IdentityClassification.AwaitingRuntimeVersion;
+                identity.ClassificationReason = "runtime game version has not been read yet.";
             }
             identity.BepInExVersion = string.IsNullOrEmpty(bepInExVersion) ? "unknown" : bepInExVersion;
             identity.StaticVerified = true;
@@ -321,21 +363,56 @@ namespace TitanWorlds.Compatibility
             identity.GameBuild = build;
             if (build <= 0)
             {
+                if (identity.StaticVerified && identity.Classification != IdentityClassification.Contradictory)
+                    identity.Classification = IdentityClassification.VersionPending;
                 return false; // not initialized yet
             }
             if (!IsSupportedMajorGameVersion(major, minor))
             {
                 identity.GameVersionVerified = false;
                 identity.ExactGameVersionMatched = false;
+                identity.Classification = IdentityClassification.UnsupportedSeries;
+                identity.ClassificationReason = "unsupported major game version " + fullString +
+                    " (supported series: " + ExpectedGameMajor + "." + ExpectedGameMinor + ".*).";
                 identity.Reason = "unsupported major game version " + fullString +
                     " (supported series: " + ExpectedGameMajor + "." + ExpectedGameMinor +
                     ".*, tested: " + ExpectedGameVersion + ").";
                 return false;
             }
             identity.GameVersionVerified = true;
-            string expected = identity.AssemblyBuild == PreviousGameBuild ? PreviousGameVersion : ExpectedGameVersion;
-            identity.ExactGameVersionMatched = release == 35 && build == identity.AssemblyBuild &&
+            bool previousHash = string.Equals(identity.AssemblySha256, PreviousAssemblySha256, StringComparison.OrdinalIgnoreCase);
+            string expected = previousHash ? PreviousGameVersion : ExpectedGameVersion;
+            int expectedBuild = previousHash ? PreviousGameBuild : ExpectedGameBuild;
+            bool runtimeMatchesKnownBuild = release == 35 && build == expectedBuild &&
                 string.Equals(fullString, expected, StringComparison.Ordinal);
+            identity.ExactGameVersionMatched = identity.ExactAssemblyMatched && runtimeMatchesKnownBuild;
+            if (identity.KnownSha)
+            {
+                if (!runtimeMatchesKnownBuild)
+                {
+                    identity.Classification = IdentityClassification.Contradictory;
+                    identity.ClassificationReason = "the tested Assembly-CSharp.dll identity for build " + expectedBuild +
+                        " is paired with runtime game version " + fullString +
+                        "; known assembly fields and the runtime version contradict each other.";
+                }
+                else if (identity.ExactAssemblyMatched)
+                {
+                    identity.Classification = IdentityClassification.ExactTested;
+                    identity.ClassificationReason = "all identity fields match the tested build " + expectedBuild + ".";
+                }
+                else
+                {
+                    identity.Classification = IdentityClassification.Contradictory;
+                    if (string.IsNullOrEmpty(identity.ClassificationReason))
+                        identity.ClassificationReason = "the tested assembly hash is paired with mismatched loaded fields.";
+                }
+            }
+            else
+            {
+                identity.Classification = IdentityClassification.SameSeriesUnknown;
+                identity.ClassificationReason = "same DSP/Unity series with an unknown assembly identity; " +
+                    "features require independent method and layout verification.";
+            }
             if (!identity.ExactGameVersionMatched)
             {
                 identity.CompatibilityWarning = AppendWarningPart(

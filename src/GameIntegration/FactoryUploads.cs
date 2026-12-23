@@ -5,6 +5,7 @@ using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using HarmonyLib;
+using TitanWorlds.Compatibility;
 using UnityEngine;
 
 namespace TitanWorlds.GameIntegration
@@ -69,10 +70,9 @@ namespace TitanWorlds.GameIntegration
         private static readonly ConditionalWeakTable<FactoryModel, Mirror> Mirrors =
             new ConditionalWeakTable<FactoryModel, Mirror>();
 
-        internal static int Install(Harmony harmony)
+        internal static void InstallMinimapUpload(Harmony harmony, RewriteAudit audit)
         {
             PatchHelpers.Transpiler(harmony, typeof(MiniBlockContainer), "Draw", typeof(FactoryUploads), nameof(Map));
-            return 1;
         }
 
         private static IEnumerable<CodeInstruction> Map(IEnumerable<CodeInstruction> instructions)
@@ -81,14 +81,18 @@ namespace TitanWorlds.GameIntegration
             var upload = PatchHelpers.DeclaredMethod(typeof(ComputeBuffer), "SetData",
                 typeof(Array), typeof(int), typeof(int), typeof(int));
             int i = code.FindIndex(c => c.Calls(upload));
-            if (i >= 8 && code.Count(c => c.Calls(upload)) == 1 &&
+            int calls = code.Count(c => c.Calls(upload));
+            bool shape = i >= 8 && calls == 1 &&
                 code[i - 5].LoadsField(AccessTools.Field(typeof(MiniBlockContainer), "blockPool")) &&
                 code[i - 4].opcode == OpCodes.Ldc_I4_0 && code[i - 3].opcode == OpCodes.Ldc_I4_0 &&
-                code[i - 1].LoadsField(AccessTools.Field(typeof(MiniBlockContainer), "cursor")))
-            {
-                code[i].opcode = OpCodes.Call;
-                code[i].operand = PatchHelpers.DeclaredMethod(typeof(FactoryUploads), nameof(UploadMap));
-            }
+                code[i - 1].LoadsField(AccessTools.Field(typeof(MiniBlockContainer), "cursor"));
+            if (!shape)
+                throw new InvalidOperationException("Unexpected MiniBlockContainer.Draw SetData shape (calls=" +
+                    calls + ", index=" + i + ").");
+            code[i].opcode = OpCodes.Call;
+            code[i].operand = PatchHelpers.DeclaredMethod(typeof(FactoryUploads), nameof(UploadMap));
+            RewriteAudit.Match(1);
+            RewriteAudit.Rewrite(1);
             return code;
         }
 
@@ -98,7 +102,8 @@ namespace TitanWorlds.GameIntegration
             var model = p?.factoryModel;
             var blocks = p?.factory?.blockContainer;
             if (model != null && count >= 8192 && start == 0 && offset == 0 &&
-                p.factoryLoaded && GameMain.isRunning && !GameMain.isLoading && LoadingPerformance.Owns(p) &&
+                p.factoryLoaded && GameMain.isRunning && !GameMain.isLoading &&
+                WorldFeatureState.IsActive(FeatureId.MinimapUpload, p) &&
                 blocks != null && blocks.blockPool == pool && blocks.computeBuffer == buffer)
                 Upload(Mirrors.GetOrCreateValue(model), buffer, pool, count);
             else
@@ -110,7 +115,11 @@ namespace TitanWorlds.GameIntegration
 
         private static void Upload(Mirror mirror, ComputeBuffer buffer, MiniBlock[] pool, int count)
         {
-            if (ReferenceEquals(mirror.Buffer, buffer) && mirror.Matches(pool, count)) return;
+            if (ReferenceEquals(mirror.Buffer, buffer) && mirror.Matches(pool, count))
+            {
+                WorldFeatureState.MarkTriggered(FeatureId.MinimapUpload, "unchanged minimap payload reused previous GPU upload");
+                return;
+            }
             mirror.Invalidate();
             buffer.SetData(pool, 0, 0, count);
             mirror.Buffer = buffer;
