@@ -20,6 +20,10 @@ namespace TitanWorlds.Generation
         public int TerrestrialRadius; // effective radius for terrestrial bodies
         public int GasScale;          // effective gas radius scale
         public int SizeSteps;         // resolved natural-layout multiplier in half steps
+        internal int ThemeOverride;
+        internal BodyRotationChoice Rotation;
+        internal uint IncludeVeins;
+        internal uint ExcludeVeins;
     }
 
     /// <summary>

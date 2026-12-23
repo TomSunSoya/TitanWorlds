@@ -68,7 +68,7 @@ namespace TitanWorlds.GameIntegration
             if (!remnant && !dwarf && !giant) return;
 
             int hostSeed = ContractFactory.MixSeed(galaxySeed, star.id, star.seed);
-            int reserve = remnant || dwarf ? SelectReserve(star, host.Bodies, hostSeed) : -1;
+            int reserve = remnant || dwarf ? SelectReserve(star, host.Bodies, hostSeed, host.Evolution) : -1;
             if (reserve < 0)
                 host.UnavailableReserves = host.Evolution & (StellarEvolution.Remnant | StellarEvolution.WhiteDwarfCompanion);
 
@@ -88,11 +88,28 @@ namespace TitanWorlds.GameIntegration
                 }
                 if (dwarf && (guaranteed || random.NextDouble() < 0.35))
                 {
-                    int first = random.Next(DwarfOres.Length);
-                    AddGoal(DwarfOres[first], random.Next(2, 4), guaranteed);
-                    if (random.NextDouble() < 0.40)
-                        AddGoal(DwarfOres[(first + random.Next(1, DwarfOres.Length)) % DwarfOres.Length],
-                            random.Next(2, 4), guaranteed);
+                    if (body.ExcludeVeins == 0)
+                    {
+                        int first = random.Next(DwarfOres.Length);
+                        AddGoal(DwarfOres[first], random.Next(2, 4), guaranteed);
+                        if (random.NextDouble() < 0.40)
+                            AddGoal(DwarfOres[(first + random.Next(1, DwarfOres.Length)) % DwarfOres.Length],
+                                random.Next(2, 4), guaranteed);
+                    }
+                    else
+                    {
+                        var allowedDwarf = new List<EVeinType>(DwarfOres.Length);
+                        foreach (EVeinType ore in DwarfOres)
+                            if ((body.ExcludeVeins & (1u << (int)ore)) == 0) allowedDwarf.Add(ore);
+                        if (allowedDwarf.Count > 0)
+                        {
+                            int first = random.Next(allowedDwarf.Count);
+                            AddGoal(allowedDwarf[first], random.Next(2, 4), guaranteed);
+                            if (allowedDwarf.Count > 1 && random.NextDouble() < 0.40)
+                                AddGoal(allowedDwarf[(first + random.Next(1, allowedDwarf.Count)) % allowedDwarf.Count],
+                                    random.Next(2, 4), guaranteed);
+                        }
+                    }
                 }
                 if (giant && random.NextDouble() < 0.35)
                 {
@@ -110,6 +127,7 @@ namespace TitanWorlds.GameIntegration
 
                 void AddGoal(EVeinType type, int count, bool required = false)
                 {
+                    if ((body.ExcludeVeins & (1u << (int)type)) != 0) return;
                     if (goals.TryGetValue(type, out EvolutionVeinGoal existing))
                     {
                         count = Math.Max(count, existing.Clusters);
@@ -120,12 +138,19 @@ namespace TitanWorlds.GameIntegration
             }
         }
 
-        private static int SelectReserve(StarData star, BodyContract[] bodies, int hostSeed)
+        private const uint MagMask = 1u << (int)EVeinType.Mag;
+        private const uint DwarfMask = (1u << (int)EVeinType.Diamond) | (1u << (int)EVeinType.Fractal) | (1u << (int)EVeinType.Grat);
+
+        private static int SelectReserve(StarData star, BodyContract[] bodies, int hostSeed, StellarEvolution evolution)
         {
+            bool needsMag = (evolution & StellarEvolution.Remnant) != 0;
+            bool needsDwarf = (evolution & StellarEvolution.WhiteDwarfCompanion) != 0;
             var candidates = new List<(int Index, int Priority, int Rank)>();
             foreach (BodyContract body in bodies)
             {
                 if (body.Gas || body.Birth) continue;
+                if (needsMag && (body.ExcludeVeins & MagMask) != 0) continue;
+                if (needsDwarf && (body.ExcludeVeins & DwarfMask) == DwarfMask) continue;
                 PlanetData planet = star.planets[body.Index];
                 int priority = (body.IsMoon ? 2 : 0) + (HasLiquid(planet) ? 1 : 0);
                 candidates.Add((body.Index, priority, ContractFactory.MixSeed(hostSeed, planet.id, CandidateStream)));
@@ -181,10 +206,11 @@ namespace TitanWorlds.GameIntegration
             int count = nativeCenters;
             // Both guarantees have first claim on the same center budget. The
             // caller snapshots native templates before this method appends.
+            uint excluded = DesignedVeinRules.ExcludeMask(planet);
             foreach (bool guaranteed in new[] { true, false })
             foreach (EvolutionVeinGoal goal in plan.Goals)
             {
-                if (goal.Guaranteed != guaranteed) continue;
+                if (goal.Guaranteed != guaranteed || (excluded & (1u << (int)goal.Type)) != 0) continue;
                 int existing = CountNativeGroups(data.veinPool, nativeCursor, goal.Type);
                 int remaining = goal.Clusters - existing;
                 var random = new DotNet35Random(ContractFactory.MixSeed(plan.Seed, (int)goal.Type, PlacementStream));

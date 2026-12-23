@@ -38,7 +38,10 @@ namespace TitanWorlds.GameIntegration
                 var hooks = typeof(GalaxySetupHooks);
 
                 Patch(harmony, typeof(UniverseGen), "CreateGalaxy", new[] { typeof(GameDesc) },
-                    typeof(CreateGalaxyPatch), prefix: "Prefix", postfix: "Postfix", finalizer: "Finalizer");
+                    prefix: PatchMethod(typeof(CreateGalaxyPatch), "Prefix"),
+                    postfix: PatchMethod(typeof(CreateGalaxyPatch), "Postfix"),
+                    transpiler: PatchMethod(typeof(CreateGalaxyPatch), nameof(CreateGalaxyPatch.PreserveDesignedBirthIds)),
+                    finalizer: PatchMethod(typeof(CreateGalaxyPatch), "Finalizer"));
                 ActiveGalaxyGeneration.Install(harmony);
                 count += 3;
 
@@ -153,6 +156,7 @@ namespace TitanWorlds.GameIntegration
                 count += BirthGuidePatches.Install(harmony);
                 count += GeothermalPatches.Install(harmony);
                 count += ScaledVeinClusters.Install(harmony);
+                count += DesignedVeinRules.Install(harmony);
                 count += ScaledMinerRangePatches.Install(harmony);
                 FoundationPlanePatches.Install(harmony, geometryWarnings);
                 FoundationSurfacePatches.Install(harmony);
@@ -260,8 +264,14 @@ namespace TitanWorlds.GameIntegration
                 finalizer == null ? null : PatchMethod(patchType, finalizer));
 
         private static void Patch(Harmony harmony, Type targetType, string targetName, Type[] parameterTypes,
-            HarmonyMethod prefix = null, HarmonyMethod postfix = null, HarmonyMethod finalizer = null) =>
-            harmony.Patch(Resolve(targetType, targetName, parameterTypes), prefix: prefix, postfix: postfix, finalizer: finalizer);
+            HarmonyMethod prefix = null, HarmonyMethod postfix = null, HarmonyMethod transpiler = null, HarmonyMethod finalizer = null)
+        {
+            MethodInfo target = Resolve(targetType, targetName, parameterTypes);
+            if (prefix != null || postfix != null || finalizer != null)
+                harmony.Patch(target, prefix: prefix, postfix: postfix, finalizer: finalizer);
+            if (transpiler != null)
+                harmony.Patch(target, transpiler: transpiler);
+        }
 
         private static MethodInfo Resolve(Type type, string name, Type[] parameterTypes)
         {
@@ -291,6 +301,38 @@ namespace TitanWorlds.GameIntegration
     internal static class CreateGalaxyPatch
     {
         private static int _guard;
+
+        internal static System.Collections.Generic.IEnumerable<CodeInstruction> PreserveDesignedBirthIds(
+            System.Collections.Generic.IEnumerable<CodeInstruction> instructions)
+        {
+            var code = new System.Collections.Generic.List<CodeInstruction>(instructions);
+            MethodInfo positive = typeof(Assert).GetMethod(nameof(Assert.Positive), new[] { typeof(int) });
+            FieldInfo birthPlanetId = typeof(GalaxyData).GetField(nameof(GalaxyData.birthPlanetId),
+                BindingFlags.Public | BindingFlags.Instance);
+            MethodInfo apply = PatchHelpers.DeclaredMethod(typeof(P2Runtime), nameof(P2Runtime.ApplyContractBirthIds), typeof(GalaxyData));
+            if (positive == null || birthPlanetId == null)
+                throw new InvalidOperationException("Missing UniverseGen.CreateGalaxy birth assertion members.");
+            int match = -1;
+            int matches = 0;
+            for (int i = 2; i < code.Count; i++)
+            {
+                if (code[i].Calls(positive) && code[i - 1].LoadsField(birthPlanetId) && PatchHelpers.LoadsLocal(code[i - 2]))
+                {
+                    match = i;
+                    matches++;
+                }
+            }
+            if (matches != 1)
+                throw new InvalidOperationException("UniverseGen.CreateGalaxy must contain one birthPlanetId Assert.Positive check (found " + matches + ").");
+            CodeInstruction anchor = code[match - 2];
+            var copiedAnchor = new CodeInstruction(anchor.opcode, anchor.operand);
+            code.InsertRange(match - 1, new[]
+            {
+                new CodeInstruction(System.Reflection.Emit.OpCodes.Call, apply),
+                copiedAnchor
+            });
+            return code;
+        }
 
         public static bool Prefix(GameDesc gameDesc, out GenerationAttempt __state)
         {

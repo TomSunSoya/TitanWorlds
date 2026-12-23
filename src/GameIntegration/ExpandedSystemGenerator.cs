@@ -23,6 +23,7 @@ namespace TitanWorlds.GameIntegration
             P2Contract world, bool restoring, CentralMultiStarContract central = null)
         {
             bool wide = central?.IsWide == true;
+            ContractFactory.HydrateDesignOverrides(world, contract);
             if (contract == null) throw new TitanWorlds.Validation.TitanWorldsGenerationException(
                 "Generation", "stars[" + star.index + "]", "expanded star contract is missing.");
             if (star.seed != contract.Seed)
@@ -58,6 +59,8 @@ namespace TitanWorlds.GameIntegration
                 if (planet == null)
                     throw new TitanWorlds.Validation.TitanWorldsGenerationException("Generation",
                         "stars[" + star.index + "].bodies[" + i + "]", "the vanilla planet factory returned no planet.");
+                if (body.Rotation != BodyRotationChoice.Auto)
+                    PlanetRotationRules.Apply(planet, body.IsMoon ? star.planets[body.ParentIndex] : planet, body);
 
                 // CreatePlanet has already selected the theme and resources. Sizing
                 // here consumes no additional random numbers. Set the parent's size
@@ -78,6 +81,8 @@ namespace TitanWorlds.GameIntegration
                     RockyBuildGridPatches.Register(planet, allowMoon: body.IsMoon, validateOnly: snapshotOnly);
                     if (!snapshotOnly) ScaledVeinClusters.Register(planet, world.UsesAreaVeins);
                 }
+                if (!snapshotOnly && !body.Gas && (body.IncludeVeins != 0 || body.ExcludeVeins != 0))
+                    DesignedVeinRules.Register(planet, body, world);
                 star.planets[i] = planet;
             }
 

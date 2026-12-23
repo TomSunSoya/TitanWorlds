@@ -514,6 +514,23 @@ namespace TitanWorlds.GameIntegration
         }
 
         /// <summary>Contract for one star during CreateStarPlanets, or null for vanilla.</summary>
+        internal static void ApplyContractBirthIds(GalaxyData galaxy)
+        {
+            if (!IsExpanded || galaxy == null) return;
+            P2Contract world = LoadedContract ?? BuildingContract;
+            if (world?.Edits?.For(1)?.Planets is PlanetTree tree && tree.Nodes.Any(n => n.ThemeId > 0))
+            {
+                StarContract star0 = Mode == ModeExpandedLoad
+                    ? LoadedContract?.Stars?[0]
+                    : (_buildingStars != null && _buildingStars.Count > 0 ? _buildingStars[0] : null);
+                if (star0 != null)
+                {
+                    galaxy.birthStarId = 1;
+                    galaxy.birthPlanetId = ContractFactory.BirthPlanetId(star0);
+                }
+            }
+        }
+
         internal static StarContract StarContractFor(int starIndex, int starSeed)
         {
             if (Mode == ModeExpandedLoad)

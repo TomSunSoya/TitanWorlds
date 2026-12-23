@@ -528,6 +528,11 @@ namespace TitanWorlds.Models
         public double OrbitalPeriodSeconds;
         internal AstrophysicalSurface Surface;
         internal EvolutionVeinGoal[] EvolutionVeins;
+        // In-memory designer overrides hydrated from P2Contract.Edits (not serialized separately).
+        internal int ThemeOverride;
+        internal BodyRotationChoice Rotation;
+        internal uint IncludeVeins;
+        internal uint ExcludeVeins;
     }
 }
 

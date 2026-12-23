@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TitanWorlds.Generation;
 using TitanWorlds.Models;
 
 namespace TitanWorlds.Validation
@@ -249,6 +250,8 @@ namespace TitanWorlds.Validation
                 StarSnapshot star = galaxy.Stars[i];
                 StarContract sc = contract.Stars[i];
                 string sp = "p2.stars[" + i + "]";
+                if (useSizeMultipliers && contract.Edits?.For(star.Id)?.Planets != null)
+                    ContractFactory.HydrateDesignOverrides(contract, sc);
                 Require(star.Seed == sc.Seed, sp + ".seed", "regenerated star seed differs from the contract.");
                 Require(star.Planets.Length == sc.Bodies.Length, sp + ".bodies",
                     "regenerated body count differs from the contract.");
@@ -290,6 +293,43 @@ namespace TitanWorlds.Validation
                             "the regenerated effective radius differs from the frozen radius.");
                         Require(p.OrbitRadius == body.OrbitRadiusAu && p.OrbitalPeriod == body.OrbitalPeriodSeconds,
                             pp, ".orbit", "the regenerated orbit differs from the frozen radius or period.");
+                        if (body.Rotation != BodyRotationChoice.Auto)
+                        {
+                            StarmapSingularityFlags rotFlags = StarmapFinderEngine.TryParseSingularityFlags(p.Singularity) &
+                                ~StarmapSingularityFlags.MultipleSatellites;
+                            double year = body.IsMoon ? star.Planets[body.ParentIndex].OrbitalPeriod : p.OrbitalPeriod;
+                            switch (body.Rotation)
+                            {
+                                case BodyRotationChoice.Normal:
+                                    Require(rotFlags == StarmapSingularityFlags.None && p.RotationPeriod > 0, pp, ".rotation",
+                                        "normal rotation must have no rotation singularity flags and a positive period.");
+                                    break;
+                                case BodyRotationChoice.TidalLocked:
+                                    Require(rotFlags == StarmapSingularityFlags.TidalLocked1To1 &&
+                                        Math.Abs(p.RotationPeriod - year) <= 1e-6 * Math.Max(1.0, year), pp, ".rotation",
+                                        "1:1 tidal lock must match the host solar year.");
+                                    break;
+                                case BodyRotationChoice.TidalLocked2:
+                                    Require(rotFlags == StarmapSingularityFlags.TidalLocked2 &&
+                                        Math.Abs(p.RotationPeriod - year * 0.5) <= 1e-6 * Math.Max(1.0, year * 0.5), pp, ".rotation",
+                                        "1:2 orbital resonance must match half the host solar year.");
+                                    break;
+                                case BodyRotationChoice.TidalLocked4:
+                                    Require(rotFlags == StarmapSingularityFlags.TidalLocked4 &&
+                                        Math.Abs(p.RotationPeriod - year * 0.25) <= 1e-6 * Math.Max(1.0, year * 0.25), pp, ".rotation",
+                                        "1:4 orbital resonance must match a quarter of the host solar year.");
+                                    break;
+                                case BodyRotationChoice.LaySide:
+                                    Require(rotFlags == StarmapSingularityFlags.LaySide &&
+                                        Math.Abs(p.Obliquity) >= 70.0 && p.RotationPeriod > 0, pp, ".rotation",
+                                        "horizontal rotation must set LaySide with at least 70° obliquity and a positive period.");
+                                    break;
+                                case BodyRotationChoice.ClockwiseRotate:
+                                    Require(rotFlags == StarmapSingularityFlags.ClockwiseRotate && p.RotationPeriod < 0, pp, ".rotation",
+                                        "retrograde rotation must set ClockwiseRotate and a negative period.");
+                                    break;
+                            }
+                        }
                     }
                     if (body.Gas)
                     {

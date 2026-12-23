@@ -2,7 +2,7 @@
 
 **English** · [简体中文](https://github.com/TomSunSoya/TitanWorlds/blob/main/packaging/README.zh-CN.md)
 
-**1.2.0 Development build** · Select a system on the Master designer map and edit its primary, companions and planetary layout. Available on identity-verified DSP 0.10.x builds (multi-star hosts and custom starting stars remain gated by the central physics compatibility group), with wide multi-star and Nebula sync integration. Newly edited systems reserve space for planets and moons when setting Dyson layer and swarm limits. Existing saves retain their original rules. Use isolated copies and disposable test saves only. Older plugins cannot load designed worlds.
+**1.2.0 Development build** · Select a system on the Master designer map and edit its primary, companions and planetary layout, including per-body theme, rotation traits (tidal lock, orbital resonance, horizontal, retrograde) and tri-state vein type overrides (default / include / exclude, including crude oil). Available on identity-verified DSP 0.10.x builds (multi-star hosts and custom starting stars remain gated by the central physics compatibility group), with wide multi-star and Nebula sync integration. Newly edited systems reserve space for planets and moons when setting Dyson layer and swarm limits. Existing saves retain their original rules. Use isolated copies and disposable test saves only. Older plugins cannot load designed worlds.
 
 Design your galaxy, choose a 1×–5× birth world, and hunt for a seed before landing. After landing, find planets and set waypoints from the starmap. Master supports central binaries, triples and quadruples. Dark Fog follows the new-game difficulty settings.
 

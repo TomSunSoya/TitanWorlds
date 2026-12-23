@@ -22,6 +22,15 @@ Master 当前自然布局从完整预览快照绘制可旋转星图。显示名�
 - 编辑后的系统单独投影为合法的数量和容量范围。契约校验进一步按树重建每个槽位、尺寸、母体与种子，拒绝只符合范围但不符合手工指令的存档。恢复默认时保留原模板。未选中的其他系统继续采用原配置，主题可能受原生银河宜居计数影响。
 - v14 使用紧凑 JSON，最大 524,288 个字符。原有配置仍按 16,384 字符限制。恒星和行星编辑共享固定的原始银河身份，暂不支持跨种子移植。旧插件不支持 v10 设计存档。
 
+## 单天体主题、旋转特性与矿脉种类覆写
+
+- **可选字段与向后兼容**：`DesignBody` 新增 `theme`、`rotation`、`includeVeins` 和 `excludeVeins` 四个可选 JSON 字段；仅在非默认值（非 0 / 非 `Auto`）时写入，未编辑或仅改尺寸/拓扑的既有 v14 配置和 v10 契约 JSON 与两项摘要保持字节级不变。读取时拒绝显式默认值（如 `"theme":0`、`"rotation":"Auto"`）、重复或未知字段、以及冲突位掩码。契约内存对象在 `ContractFactory.VerifyDesign` / `HydrateDesignOverrides` 中由 `Edits` 还原，不额外重复序列化。
+- **行星主题（`ThemeCatalog` + `AstrophysicalThemePatches`）**：岩质天体（含卫星）可自由选择全部岩质主题，巨行星可在全部气态/冰巨星主题间任选，不受温度带/分布限制且允许同系重复。出生星 103 允许切换为除海洋世界（ID 16 / 算法 7）外的任意岩质主题；`UniverseGen.CreateGalaxy` 在 `Assert.Positive(birthPlanetId)` 前通过 transpiler 调用 `P2Runtime.ApplyContractBirthIds` 确保出生星与出生行星编号始终保持在契约指定的 103。角色在岩质与巨行星之间切换时自动重置不兼容的主题、矿脉及潮汐/共振选项。
+- **旋转特性（`PlanetRotationRules`）**：互斥单选 `Auto`、`Normal`、`TidalLocked`（1:1）、`TidalLocked2`（1:2）、`TidalLocked4`（1:4）、`LaySide`（横躺，`|obliquity| >= 70°`）、`ClockwiseRotate`（逆向自转）。岩质主星与卫星支持全部 7 项（卫星的潮汐与共振按母行星绕恒星公转周期锁定以保持太阳日同步，不限轨道号），巨行星支持 `Auto` / `Normal` / `LaySide` / `ClockwiseRotate`。改写后同步重算 `runtimeSystemRotation` 并保留 `MultipleSatellites` 标志，轨道安置与读档的 `ResizeRotation` 均保持该特性。`GalaxyValidator` 逐项复验标志位与周期/倾角数值。
+- **矿脉种类（`DesignedVeinRules`，三态仅种类）**：对非巨行星天体的全部 14 种 `EVeinType`（含原油 ID 7）逐项在「默认 / 必出 / 禁用」之间切换。未编辑天体完全保持原生行为。
+  - 阶段 1（原生 `veinSpot` / `veinCount` / `veinOpacity` 覆写）：transpiler 在 5 个 `PlanetAlgorithm*.GenerateVeins` 的 `RareVeins` 循环后、`birthPlanetId` 判定前调用 `ApplySpotOverrides`，将禁用种类的点数与强度归零，并为缺少原生点数的必出种类以确定性种子补足基础簇数与强度。
+  - 阶段 2（兜底补矿 `EnsureIncluded`）：在 `AreaVeinClusters.AfterNative` 内（`CompanionRareVeinEnricher.Append` 之后、面积扩展之前）检查仍缺失的必出种类并补放 1 簇（固态矿最多 7 节点；原油贴地吸附并遵循原生油井产量倍率，无限资源下不置为 10 亿）。出生星始终保留开局 1、2 号铁/铜矿簇（禁用仅屏蔽额外随机矿簇）。`CompanionRareVeinEnricher` 的选址与追加均跳过已禁用矿种，`AreaVeinClusters` 在统计与模板选取时亦跳过已禁用矿种。
+
 ## 设计器状态与兼容性
 
 逐系设计绑定种子、星系数量和原生宿主。锁定换种、改数量和刷种后，规则页仍提供天体物理开关及全局出生尺寸。若已编辑出生行星树，就显示树中出生节点的只读尺寸。打开设计器和恢复历史前，先检查未提交的输入与完整候选配置。校验失败不弹出历史，生成阶段的几何错误仍可回到设计器修正。星图编辑、撤销及重做保留已加载配置的关联，保存时仍检查确认时的文件版本。

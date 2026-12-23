@@ -61,7 +61,7 @@ namespace TitanWorlds.UI
 
         private void ClearDesigner()
         {
-            _designing = _planetTab = _transferMoon = false;
+            _designing = _planetTab = _transferMoon = _themePicker = _veinEditor = false;
             _bodyKey = 0;
             _designSource = null;
             _previewedEdits = null;
@@ -117,7 +117,7 @@ namespace TitanWorlds.UI
                 else if (_designHost > _designSource.StarCount) _designHost = 1;
             }
             _designing = !_designing;
-            _transferMoon = false;
+            _transferMoon = _themePicker = _veinEditor = false;
             SetNotice(null);
             RenderTab();
             RebuildPreview(resetScroll: true);
@@ -129,7 +129,7 @@ namespace TitanWorlds.UI
             if (!_designing || _showProfiles || _confirmedAction != null || id < 1 || id > _draft.StarCount) return;
             _designHost = id;
             _bodyKey = _designMember = 0;
-            _transferMoon = false;
+            _transferMoon = _themePicker = _veinEditor = false;
             RenderTab();
             RebuildPreview(resetScroll: true);
             RestoreScroll(_leftScroll, 0);
@@ -172,15 +172,31 @@ namespace TitanWorlds.UI
                     $"恒星组变化 {delta.Stars} · 天体 +{delta.Added} / −{delta.Removed} · 类型或尺寸 {delta.Resized} · 恢复布局 {delta.Resets}"));
                 Paragraph(summary, L($"Orbits {delta.Orbits} · Themes {delta.Themes} · Changed seeds {delta.Seeds}",
                     $"轨道变化 {delta.Orbits} · 主题变化 {delta.Themes} · 生成种子变化 {delta.Seeds}"));
+                if (delta.Rotations > 0 || delta.Veins > 0)
+                    Paragraph(summary, L($"Rotations {delta.Rotations} · Vein overrides {delta.Veins}",
+                        $"旋转变化 {delta.Rotations} · 矿脉覆写变化 {delta.Veins}"));
                 if (delta.Seeds > 0) Paragraph(summary, L("Changed seeds may affect terrain and deposits.", "种子变化可能影响地形与矿点。"), DspTheme.Amber);
             }
             if (_planetTab)
             {
                 var table = _controls.Card(content, "Resolved planets", L("Resolved orbits", "实际轨道"));
-                foreach (var body in system.Bodies)
+                var editedOrder = _draft.Edits?.For(system.StarId)?.Planets?.EmissionOrder(system.StarId == 1);
+                for (int i = 0; i < system.Bodies.Count; i++)
+                {
+                    var body = system.Bodies[i];
+                    string themeName = GameIntegration.ThemeCatalog.DisplayName(body.ThemeId, _zh);
+                    string rot = SingularitySummary(body.SingularityFlags, _zh);
+                    string veinTag = "";
+                    if (editedOrder != null && editedOrder.Count == system.Bodies.Count)
+                    {
+                        int inc = CountBits(editedOrder[i].IncludeVeins);
+                        int exc = CountBits(editedOrder[i].ExcludeVeins);
+                        if (inc > 0 || exc > 0) veinTag = $" · +{inc}/−{exc}";
+                    }
                     Paragraph(table, $"#{body.Id}  " + (body.IsMoon ? $"↳ #{body.ParentId}  " : "") +
                         $"{body.SizeMultiplier:0.#}×   ·   {body.OrbitRadius:0.####} AU   ·   " +
-                        L($"Theme {body.ThemeId}", $"主题 {body.ThemeId}"));
+                        themeName + (string.IsNullOrEmpty(rot) ? "" : " · " + rot) + veinTag);
+                }
             }
             else if (system.MemberCount > 1) RenderGalacticSystemPreview(content, preview, system.StarId);
             var hosts = _controls.Card(content, "Map host list", L("Select by system number", "按星系编号选择"));

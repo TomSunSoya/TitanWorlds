@@ -8,16 +8,41 @@ using TitanWorlds.Validation;
 
 namespace TitanWorlds.Models
 {
+    internal enum BodyRotationChoice
+    {
+        Auto = 0,
+        Normal = 1,
+        TidalLocked = 2,
+        TidalLocked2 = 3,
+        TidalLocked4 = 4,
+        LaySide = 5,
+        ClockwiseRotate = 6
+    }
+
     internal sealed class DesignBody
     {
-        internal int Key, Parent, Steps, Roll;
+        internal int Key, Parent, Steps, Roll, ThemeId;
+        internal BodyRotationChoice Rotation;
+        internal uint IncludeVeins, ExcludeVeins;
         internal bool Giant, Fixed, GroupLocked;
+        internal bool HasOverrides => ThemeId != 0 || Rotation != BodyRotationChoice.Auto || IncludeVeins != 0 || ExcludeVeins != 0;
+        internal void ClearIncompatibleForRole()
+        {
+            ThemeId = 0;
+            if (!Giant) return;
+            IncludeVeins = 0;
+            ExcludeVeins = 0;
+            if (Rotation is BodyRotationChoice.TidalLocked or BodyRotationChoice.TidalLocked2 or BodyRotationChoice.TidalLocked4)
+                Rotation = BodyRotationChoice.Auto;
+        }
         internal DesignBody Clone() => (DesignBody)MemberwiseClone();
     }
 
     // Node keys survive edits. DSP IDs are assigned only when emitting a complete plan.
     internal sealed class PlanetTree
     {
+        internal const uint ValidVeinMask = 0x7FFEu;
+        internal const int WaterworldThemeId = 16;
         internal readonly List<DesignBody> Nodes = new List<DesignBody>();
         internal int BirthKey;
         private int _next = 1;
@@ -123,6 +148,24 @@ namespace TitanWorlds.Models
                 if (!seen.Add(node.Key) || node.Key < 1 || node.Key >= _next || node.Roll < 0)
                     throw Error("Invalid or repeated body key.");
                 SizeChoices.Validate(node.Steps);
+                if (node.ThemeId < 0)
+                    throw Error("Invalid planet theme override.");
+                if (node.Key == BirthKey && node.ThemeId == WaterworldThemeId)
+                    throw Error("The birth world cannot use the Waterworld theme.");
+                if (!Enum.IsDefined(typeof(BodyRotationChoice), node.Rotation))
+                    throw Error("Invalid planet rotation trait.");
+                if (node.Giant)
+                {
+                    if (node.Rotation == BodyRotationChoice.TidalLocked ||
+                        node.Rotation == BodyRotationChoice.TidalLocked2 ||
+                        node.Rotation == BodyRotationChoice.TidalLocked4)
+                        throw Error("Giants cannot use tidal lock or orbital resonance.");
+                    if (node.IncludeVeins != 0 || node.ExcludeVeins != 0)
+                        throw Error("Giants cannot configure mineral vein overrides.");
+                }
+                if ((node.IncludeVeins & ~ValidVeinMask) != 0 || (node.ExcludeVeins & ~ValidVeinMask) != 0 ||
+                    (node.IncludeVeins & node.ExcludeVeins) != 0)
+                    throw Error("Invalid or conflicting mineral vein overrides.");
                 if (node.Parent == 0) continue;
                 var parent = Find(node.Parent);
                 if (node.Giant || node.GroupLocked || parent == null || parent.Parent != 0)
@@ -196,7 +239,9 @@ namespace TitanWorlds.Models
                     ParentIndex = parent, ParentOrdinal = moon ? primary : 0, PrimaryOrdinal = primary,
                     MoonSlot = slot, OrbitIndex = moon ? slot : primary, SizeSteps = item.Steps,
                     TerrestrialRadius = item.Giant ? SizeChoices.RockyBaselineRadius : item.Steps * 100,
-                    GasScale = item.Giant ? item.Steps * 5 : 0
+                    GasScale = item.Giant ? item.Steps * 5 : 0,
+                    ThemeOverride = item.ThemeId, Rotation = item.Rotation,
+                    IncludeVeins = item.IncludeVeins, ExcludeVeins = item.ExcludeVeins
                 };
             }
             return plan;
@@ -206,10 +251,17 @@ namespace TitanWorlds.Models
         {
             var nodes = JsonValue.Array(null);
             foreach (var n in Nodes)
-                nodes.Items.Add(JsonValue.Object(null).Add("key", JsonValue.Number(n.Key))
+            {
+                var body = JsonValue.Object(null).Add("key", JsonValue.Number(n.Key))
                     .Add("parent", JsonValue.Number(n.Parent)).Add("giant", JsonValue.Bool(n.Giant))
                     .Add("steps", JsonValue.Number(n.Steps)).Add("roll", JsonValue.Number(n.Roll))
-                    .Add("fixed", JsonValue.Bool(n.Fixed)).Add("locked", JsonValue.Bool(n.GroupLocked)));
+                    .Add("fixed", JsonValue.Bool(n.Fixed)).Add("locked", JsonValue.Bool(n.GroupLocked));
+                if (n.ThemeId != 0) body.Add("theme", JsonValue.Number(n.ThemeId));
+                if (n.Rotation != BodyRotationChoice.Auto) body.Add("rotation", JsonValue.String(n.Rotation.ToString()));
+                if (n.IncludeVeins != 0) body.Add("includeVeins", JsonValue.Number(n.IncludeVeins));
+                if (n.ExcludeVeins != 0) body.Add("excludeVeins", JsonValue.Number(n.ExcludeVeins));
+                nodes.Items.Add(body);
+            }
             return JsonValue.Object(null).Add("next", JsonValue.Number(_next)).Add("birth", JsonValue.Number(BirthKey))
                 .Add("bodies", nodes);
         }
@@ -222,13 +274,70 @@ namespace TitanWorlds.Models
             if (nodes.Count > PlanetaryLayout.MaximumBodies) throw Error("Body limit reached.");
             foreach (var node in nodes)
             {
-                PlanetaryLayout.RequireFields(node, "designer.body", "key", "parent", "giant", "steps", "roll", "fixed", "locked");
-                result.Nodes.Add(new DesignBody
+                if (node.Type != JsonValue.Kind.Object) throw new FormatException("Invalid designer.body object.");
+                var seenKeys = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var member in node.Members)
+                {
+                    if (!seenKeys.Add(member.Key))
+                        throw new FormatException("Duplicate field in designer.body.");
+                    switch (member.Key)
+                    {
+                        case "key":
+                        case "parent":
+                        case "giant":
+                        case "steps":
+                        case "roll":
+                        case "fixed":
+                        case "locked":
+                        case "theme":
+                        case "rotation":
+                        case "includeVeins":
+                        case "excludeVeins":
+                            break;
+                        default:
+                            throw new FormatException("Unknown field in designer.body.");
+                    }
+                }
+                if (!seenKeys.Contains("key") || !seenKeys.Contains("parent") || !seenKeys.Contains("giant") ||
+                    !seenKeys.Contains("steps") || !seenKeys.Contains("roll") || !seenKeys.Contains("fixed") ||
+                    !seenKeys.Contains("locked"))
+                    throw new FormatException("Missing required field in designer.body.");
+                var body = new DesignBody
                 {
                     Key = node.Get("key").AsInt(), Parent = node.Get("parent").AsInt(), Giant = node.Get("giant").AsBool(),
                     Steps = node.Get("steps").AsInt(), Roll = node.Get("roll").AsInt(),
                     Fixed = node.Get("fixed").AsBool(), GroupLocked = node.Get("locked").AsBool()
-                });
+                };
+                if (seenKeys.Contains("theme"))
+                {
+                    int theme = node.Get("theme").AsInt();
+                    if (theme <= 0) throw new FormatException("Invalid theme override in designer.body.");
+                    body.ThemeId = theme;
+                }
+                if (seenKeys.Contains("rotation"))
+                {
+                    string name = node.Get("rotation").AsString();
+                    if (!Enum.TryParse(name, out BodyRotationChoice rot) || rot.ToString() != name || rot == BodyRotationChoice.Auto)
+                        throw new FormatException("Invalid rotation override in designer.body.");
+                    body.Rotation = rot;
+                }
+                if (seenKeys.Contains("includeVeins"))
+                {
+                    int include = node.Get("includeVeins").AsInt();
+                    if (include <= 0 || ((uint)include & ~ValidVeinMask) != 0)
+                        throw new FormatException("Invalid includeVeins override in designer.body.");
+                    body.IncludeVeins = (uint)include;
+                }
+                if (seenKeys.Contains("excludeVeins"))
+                {
+                    int exclude = node.Get("excludeVeins").AsInt();
+                    if (exclude <= 0 || ((uint)exclude & ~ValidVeinMask) != 0)
+                        throw new FormatException("Invalid excludeVeins override in designer.body.");
+                    body.ExcludeVeins = (uint)exclude;
+                }
+                if ((body.IncludeVeins & body.ExcludeVeins) != 0)
+                    throw new FormatException("Conflicting vein overrides in designer.body.");
+                result.Nodes.Add(body);
             }
             return result;
         }

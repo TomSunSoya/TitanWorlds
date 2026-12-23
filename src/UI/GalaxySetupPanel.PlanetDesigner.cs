@@ -10,8 +10,90 @@ namespace TitanWorlds.UI
 {
     internal sealed partial class GalaxySetupPanel
     {
-        private bool _planetTab, _transferMoon;
+        private bool _planetTab, _transferMoon, _themePicker, _veinEditor;
         private int _bodyKey;
+
+        internal static string RotationLabel(BodyRotationChoice choice, bool zh) => choice switch
+        {
+            BodyRotationChoice.Auto => zh ? "自动" : "Auto",
+            BodyRotationChoice.Normal => zh ? "普通自转" : "Normal",
+            BodyRotationChoice.TidalLocked => zh ? "1:1 潮汐锁定" : "1:1 Tidal lock",
+            BodyRotationChoice.TidalLocked2 => zh ? "1:2 轨道共振" : "1:2 Resonance",
+            BodyRotationChoice.TidalLocked4 => zh ? "1:4 轨道共振" : "1:4 Resonance",
+            BodyRotationChoice.LaySide => zh ? "横躺自转" : "Horizontal",
+            BodyRotationChoice.ClockwiseRotate => zh ? "逆向自转" : "Retrograde",
+            _ => choice.ToString()
+        };
+
+        internal static string VeinLabel(EVeinType type, bool zh) => type switch
+        {
+            EVeinType.Iron => zh ? "铁矿" : "Iron",
+            EVeinType.Copper => zh ? "铜矿" : "Copper",
+            EVeinType.Silicium => zh ? "硅矿" : "Silicon",
+            EVeinType.Titanium => zh ? "钛矿" : "Titanium",
+            EVeinType.Stone => zh ? "石矿" : "Stone",
+            EVeinType.Coal => zh ? "煤矿" : "Coal",
+            EVeinType.Oil => zh ? "原油" : "Crude oil",
+            EVeinType.Fireice => zh ? "可燃冰" : "Fire ice",
+            EVeinType.Diamond => zh ? "金伯利矿" : "Kimberlite",
+            EVeinType.Fractal => zh ? "分形硅石" : "Fractal silicon",
+            EVeinType.Crysrub => zh ? "有机晶体" : "Organic crystal",
+            EVeinType.Grat => zh ? "光栅石" : "Optical grating",
+            EVeinType.Bamboo => zh ? "刺笋结晶" : "Spiniform",
+            EVeinType.Mag => zh ? "单极磁石" : "Unipolar magnet",
+            _ => type.ToString()
+        };
+
+        internal static void CycleVeinState(DesignBody body, EVeinType type)
+        {
+            if (body == null || type <= EVeinType.None || type >= EVeinType.Max) return;
+            uint bit = 1u << (int)type;
+            if ((body.IncludeVeins & bit) != 0)
+            {
+                body.IncludeVeins &= ~bit;
+                body.ExcludeVeins |= bit;
+            }
+            else if ((body.ExcludeVeins & bit) != 0)
+            {
+                body.ExcludeVeins &= ~bit;
+            }
+            else
+            {
+                body.IncludeVeins |= bit;
+            }
+        }
+
+        private static int CountBits(uint mask)
+        {
+            int count = 0;
+            while (mask != 0) { mask &= mask - 1; count++; }
+            return count;
+        }
+
+        internal static string BodyOverrideBadge(DesignBody body, bool zh)
+        {
+            if (body == null || !body.HasOverrides) return "";
+            var parts = new System.Collections.Generic.List<string>(3);
+            if (body.ThemeId != 0) parts.Add(zh ? $"T{body.ThemeId}" : $"T{body.ThemeId}");
+            if (body.Rotation != BodyRotationChoice.Auto) parts.Add(RotationLabel(body.Rotation, zh));
+            int inc = CountBits(body.IncludeVeins);
+            int exc = CountBits(body.ExcludeVeins);
+            if (inc > 0 || exc > 0) parts.Add($"+{inc}/−{exc}");
+            return parts.Count == 0 ? "" : " · " + string.Join(" · ", parts);
+        }
+
+        internal static string SingularitySummary(StarmapSingularityFlags flags, bool zh)
+        {
+            flags &= ~StarmapSingularityFlags.MultipleSatellites;
+            if (flags == StarmapSingularityFlags.None) return "";
+            var parts = new System.Collections.Generic.List<string>(2);
+            if ((flags & StarmapSingularityFlags.TidalLocked1To1) != 0) parts.Add(zh ? "1:1潮汐" : "1:1 Tidal");
+            if ((flags & StarmapSingularityFlags.TidalLocked2) != 0) parts.Add(zh ? "1:2共振" : "1:2 Res");
+            if ((flags & StarmapSingularityFlags.TidalLocked4) != 0) parts.Add(zh ? "1:4共振" : "1:4 Res");
+            if ((flags & StarmapSingularityFlags.LaySide) != 0) parts.Add(zh ? "横躺" : "LaySide");
+            if ((flags & StarmapSingularityFlags.ClockwiseRotate) != 0) parts.Add(zh ? "逆向" : "Retrograde");
+            return string.Join("/", parts);
+        }
 
         private void MutateTree(Action<PlanetTree> action)
         {
@@ -156,12 +238,125 @@ namespace TitanWorlds.UI
             {
                 var roles = SetupControls.Row(panel);
                 _controls.StyledButton(roles, item.Giant ? L("To rocky", "改为岩质") : L("To giant", "改为巨行星"),
-                    () => Change(n => n.Giant = !n.Giant)).interactable = canMove && !item.Fixed &&
+                    () => Change(n => { n.Giant = !n.Giant; n.ClearIncompatibleForRole(); })).interactable = canMove && !item.Fixed &&
                     (!item.Giant || tree.Children(key).All(child => child.Steps <= item.Steps));
                 _controls.StyledButton(roles, L("+ Moon", "+ 添加卫星"), () =>
                     MutateTree(t => _bodyKey = t.Add(key, false, 2).Key)).interactable =
                     !protectedGroup && tree.Nodes.Count < 32 && tree.Children(key).Count < 8 &&
                     !(birth && primaryIndex == 0 && primaries.Count == 2);
+            }
+
+            OrbitPreview resolvedBody = null;
+            if (system != null)
+            {
+                var emitted = tree.EmissionOrder(birth);
+                int idx = emitted.FindIndex(n => n.Key == key);
+                if (idx >= 0 && idx < system.Bodies.Count) resolvedBody = system.Bodies[idx];
+            }
+
+            var themeCard = _controls.Card(content, "Planet theme", L("Planet theme", "行星主题"), spacing: 4);
+            string currentThemeLabel = item.ThemeId > 0
+                ? GameIntegration.ThemeCatalog.DisplayName(item.ThemeId, _zh) + $" (#{item.ThemeId})"
+                : L("Auto", "自动") + (resolvedBody != null ? " · " + GameIntegration.ThemeCatalog.DisplayName(resolvedBody.ThemeId, _zh) : "");
+            Paragraph(themeCard, currentThemeLabel, item.ThemeId > 0 ? DspTheme.Cyan : DspTheme.Ink);
+            var themeToggle = SetupControls.Row(themeCard);
+            _controls.StyledButton(themeToggle, _themePicker ? L("Hide themes ▴", "收起主题 ▴") : L("Choose theme ▾", "选择主题 ▾"), () =>
+            {
+                _themePicker = !_themePicker;
+                RenderTab();
+            }, height: 28, active: _themePicker).interactable = !protectedGroup;
+            _controls.StyledButton(themeToggle, L("Auto", "恢复自动"), () =>
+            {
+                _themePicker = false;
+                Change(n => n.ThemeId = 0);
+            }, width: 84, height: 28).interactable = !protectedGroup && item.ThemeId != 0;
+            if (_themePicker && !protectedGroup)
+            {
+                var options = GameIntegration.ThemeCatalog.EligibleThemes(item.Giant, home);
+                RectTransform gridRow = null;
+                for (int i = 0; i < options.Count; i++)
+                {
+                    if (i % 2 == 0) gridRow = SetupControls.Row(themeCard);
+                    var opt = options[i];
+                    string tag = GameIntegration.ThemeCatalog.Tag(opt, _zh);
+                    string caption = string.IsNullOrEmpty(tag) ? opt.DisplayName : $"{opt.DisplayName} · {tag}";
+                    int chosenId = opt.Id;
+                    _controls.StyledButton(gridRow, caption, () =>
+                    {
+                        _themePicker = false;
+                        Change(n => n.ThemeId = chosenId);
+                    }, height: 26, active: item.ThemeId == chosenId).interactable = item.ThemeId != chosenId;
+                }
+            }
+            if (home && item.ThemeId > 0 && item.ThemeId != 1)
+                Paragraph(themeCard, L("Starter landing and Iron/Copper clusters remain intact. Waterworld is disabled for the birth world.",
+                    "出生点与开局铁/铜矿簇保持不变；出生星禁用海洋世界主题。"), DspTheme.Cyan);
+
+            var rotationCard = _controls.Card(content, "Rotation traits", L("Rotation traits", "旋转特性"), spacing: 4);
+            var rotRow1 = SetupControls.Row(rotationCard);
+            foreach (var choice in new[] { BodyRotationChoice.Auto, BodyRotationChoice.Normal, BodyRotationChoice.LaySide, BodyRotationChoice.ClockwiseRotate })
+            {
+                var picked = choice;
+                _controls.StyledButton(rotRow1, RotationLabel(picked, _zh), () => Change(n => n.Rotation = picked),
+                    height: 28, active: item.Rotation == picked).interactable = !protectedGroup && item.Rotation != picked;
+            }
+            if (!item.Giant)
+            {
+                var rotRow2 = SetupControls.Row(rotationCard);
+                foreach (var choice in new[] { BodyRotationChoice.TidalLocked, BodyRotationChoice.TidalLocked2, BodyRotationChoice.TidalLocked4 })
+                {
+                    var picked = choice;
+                    _controls.StyledButton(rotRow2, RotationLabel(picked, _zh), () => Change(n => n.Rotation = picked),
+                        height: 28, active: item.Rotation == picked).interactable = !protectedGroup && item.Rotation != picked;
+                }
+            }
+            if (moon && (item.Rotation == BodyRotationChoice.TidalLocked ||
+                         item.Rotation == BodyRotationChoice.TidalLocked2 ||
+                         item.Rotation == BodyRotationChoice.TidalLocked4))
+                Paragraph(rotationCard, L("Locks to the parent planet's solar year for persistent day/night alignment with the star.",
+                    "按母行星绕恒星公转周期同步，保持与恒星的昼夜锁定关系。"), DspTheme.Cyan);
+
+            if (!item.Giant)
+            {
+                int incCount = CountBits(item.IncludeVeins);
+                int excCount = CountBits(item.ExcludeVeins);
+                string veinSummary = incCount == 0 && excCount == 0
+                    ? L("Default", "默认")
+                    : L($"Include {incCount} · Exclude {excCount}", $"必出 {incCount} · 禁用 {excCount}");
+                var veinCard = _controls.Card(content, "Vein types", L("Vein types", "矿脉种类") + " · " + veinSummary, spacing: 4);
+                var veinActions = SetupControls.Row(veinCard);
+                _controls.StyledButton(veinActions, _veinEditor ? L("Hide vein types ▴", "收起矿脉种类 ▴") : L("Edit vein types ▾", "编辑矿脉种类 ▾"), () =>
+                {
+                    _veinEditor = !_veinEditor;
+                    RenderTab();
+                }, height: 28, active: _veinEditor).interactable = !protectedGroup;
+                _controls.StyledButton(veinActions, L("Reset", "恢复默认"), () => Change(n =>
+                {
+                    n.IncludeVeins = 0;
+                    n.ExcludeVeins = 0;
+                }), width: 84, height: 28).interactable = !protectedGroup && (item.IncludeVeins != 0 || item.ExcludeVeins != 0);
+                if (_veinEditor && !protectedGroup)
+                {
+                    RectTransform gridRow = null;
+                    for (int t = 1; t < (int)EVeinType.Max; t++)
+                    {
+                        if ((t - 1) % 2 == 0) gridRow = SetupControls.Row(veinCard);
+                        var veinType = (EVeinType)t;
+                        uint bit = 1u << t;
+                        bool included = (item.IncludeVeins & bit) != 0;
+                        bool excluded = (item.ExcludeVeins & bit) != 0;
+                        string prefix = included ? "+ " : excluded ? "× " : "";
+                        Color? accent = included ? DspTheme.Success : excluded ? DspTheme.Danger : (Color?)null;
+                        _controls.StyledButton(gridRow, prefix + VeinLabel(veinType, _zh),
+                            () => Change(n => CycleVeinState(n, veinType)),
+                            height: 26, active: included || excluded, accentOverride: accent);
+                    }
+                }
+                if (home)
+                    Paragraph(veinCard, L("The birth world always keeps its starter Iron and Copper clusters; excluding them suppresses only extra random clusters.",
+                        "出生星始终保留开局铁矿与铜矿簇；禁用仅屏蔽额外随机矿簇。"), DspTheme.Cyan);
+                Paragraph(veinCard, L("Veins generate natively on first scan or landing and preserve large-planet area scaling.",
+                    "矿脉在首次扫描或降落时由原生算法生成，并保留大行星面积缩放。"), DspTheme.Muted);
             }
             var toolbar = SetupControls.Row(content);
             _controls.StyledButton(toolbar, L("+ Primary", "+ 主行星"), () => MutateTree(t => _bodyKey = t.Add(0, false, 2).Key))
@@ -177,8 +372,9 @@ namespace TitanWorlds.UI
                 string text = n.Key == tree.BirthKey ? L("Birth", "出生星") : n.Parent != 0 ? L("Moon", "卫星") :
                     n.Giant ? L("Giant", "巨行星") : L("Rocky", "岩质行星");
                 string state = tree.Protected(n) ? L(" · Group locked", " · 整组锁定") : n.Fixed ? L(" · Fixed", " · 已锁定") : "";
-                _controls.StyledButton(list, prefix + label + "   " + text + "   " + SizeMultiplierLabel(n.Steps) + state, () =>
+                _controls.StyledButton(list, prefix + label + "   " + text + "   " + SizeMultiplierLabel(n.Steps) + state + BodyOverrideBadge(n, _zh), () =>
                 {
+                    if (_bodyKey != n.Key) _themePicker = _veinEditor = false;
                     _bodyKey = n.Key;
                     _transferMoon = false;
                     RenderTab();

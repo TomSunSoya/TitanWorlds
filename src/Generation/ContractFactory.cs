@@ -47,7 +47,20 @@ namespace TitanWorlds.Generation
                     a.ParentOrdinal == b.ParentOrdinal && a.MoonSlot == b.MoonSlot && a.OrbitIndex == b.OrbitIndex &&
                     a.Radius == b.Radius && a.GasScale == b.GasScale && a.InfoSeed == b.InfoSeed && a.GenSeed == b.GenSeed,
                     path + ".bodies[" + i + "]", "The frozen body differs from its design.");
+                if (a.ThemeOverride > 0 && b.ThemeId != 0)
+                    P2Contract.Require(b.ThemeId == a.ThemeOverride, path + ".bodies[" + i + "].themeId",
+                        "The frozen theme differs from the designed theme.");
+                b.ThemeOverride = a.ThemeOverride;
+                b.Rotation = a.Rotation;
+                b.IncludeVeins = a.IncludeVeins;
+                b.ExcludeVeins = a.ExcludeVeins;
             }
+        }
+
+        internal static void HydrateDesignOverrides(P2Contract world, StarContract star)
+        {
+            if (world?.Edits?.For(star.Index + 1)?.Planets == null || star?.Bodies == null) return;
+            VerifyDesign(world, star);
         }
 
         private static StarContract FromPlan(int starIndex, int starSeed, P2Profile profile, int galaxySeed, BodySpec[] plan)
@@ -72,7 +85,11 @@ namespace TitanWorlds.Generation
                     Radius = spec.Gas ? 80 : natural ? (int)SizeChoices.EffectiveRadius(PlanetSizeCategory.Rocky, spec.SizeSteps) : spec.TerrestrialRadius,
                     GasScale = natural && spec.Gas ? spec.SizeSteps * 5 : spec.GasScale,
                     InfoSeed = MixSeed(bodySeed, i, InfoSeedStream),
-                    GenSeed = MixSeed(bodySeed, i, GenSeedStream)
+                    GenSeed = MixSeed(bodySeed, i, GenSeedStream),
+                    ThemeOverride = spec.ThemeOverride,
+                    Rotation = spec.Rotation,
+                    IncludeVeins = spec.IncludeVeins,
+                    ExcludeVeins = spec.ExcludeVeins
                 };
                 if (profile.UsesSizeMultipliers && !body.Gas)
                     ResolveSize(body, profile, PlanetSizeCategory.Rocky);

@@ -52,6 +52,7 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(Outer));
             run("designer birth F, giant and black hole survive contract replay and override the template count",
                 P5DysonUiTests.WithReferences(Birth));
+            RegisterBodyOverrideTests(run);
         }
 
         private static NewGameSettings Draft(int maximum = 1)
@@ -557,7 +558,16 @@ namespace TitanWorlds.ValidationTests
                     Seed = s.Seed, RequestedStarCount = s.StarCount, ResourceMultiplier = 1, IsPeaceMode = !combat,
                     Combat = combat ? new CombatSnapshot() : null };
                 world.UsesCombatLayout = combat;
-                world.EffectiveThemeIds = new[] { 1, 2 };
+                var themes = new System.Collections.Generic.List<int> { 1, 2 };
+                if (world.Edits != null)
+                {
+                    foreach (HostEdit hostEdit in world.Edits.Hosts.Values)
+                        if (hostEdit.Planets != null)
+                            foreach (DesignBody body in hostEdit.Planets.Nodes)
+                                if (body.ThemeId > 0 && !themes.Contains(body.ThemeId)) themes.Add(body.ThemeId);
+                }
+                world.EffectiveThemeIds = themes.ToArray();
+                world.Input.EffectiveThemeIds = world.EffectiveThemeIds;
                 world.Stars = new StarContract[galaxy.starCount];
                 world.BirthStarId = 1;
                 world.BirthPlanetId = 103;
@@ -568,9 +578,14 @@ namespace TitanWorlds.ValidationTests
                 {
                     var group = CentralMultiStarRuntime.Prepare(galaxy, host, desc, world, restored != null);
                     int i = host.index;
-                    if (restored == null) world.Stars[i] = GalacticCentralContractTests.SettlePlanetFixture(
-                        world.LayoutFor(i), host, group?.Contract, ContractFactory.CreateForWorld(world, i, host.seed),
-                        world.UsesDesignerDysonLimitsFor(host.id));
+                    if (restored == null)
+                    {
+                        world.Stars[i] = GalacticCentralContractTests.SettlePlanetFixture(
+                            world.LayoutFor(i), host, group?.Contract, ContractFactory.CreateForWorld(world, i, host.seed),
+                            world.UsesDesignerDysonLimitsFor(host.id));
+                        foreach (BodyContract b in world.Stars[i].Bodies)
+                            if (b.ThemeOverride > 0) b.ThemeId = b.ThemeOverride;
+                    }
                     StarContract row = world.Stars[i];
                     if (restored == null && world.UsesAstrophysicalRules)
                     {

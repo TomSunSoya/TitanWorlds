@@ -63,6 +63,8 @@ namespace TitanWorlds.ValidationTests
                 WideSpacingCardWithDesigner);
             run("ui custom birth primary notices disclose native black hole magnets and flyby protection",
                 BirthPrimaryNotices);
+            run("ui designer body override helpers format rotations, veins, badges and cycle tri-state",
+                P5DysonUiTests.WithReferences(DesignerBodyOverrideHelpers));
         }
 
         private static void StableWeights()
@@ -305,6 +307,40 @@ namespace TitanWorlds.ValidationTests
             string rgZh = GalaxySetupPanel.CustomBirthPrimaryNotice(StarChoice.RedGiant, true);
             True(rgEn.Contains("flyby") && !rgEn.Contains("verification"), "red giant EN: " + rgEn);
             True(rgZh.Contains("飞越") && !rgZh.Contains("仍待实机验证"), "red giant ZH: " + rgZh);
+        }
+
+        private static void DesignerBodyOverrideHelpers()
+        {
+            foreach (BodyRotationChoice choice in Enum.GetValues(typeof(BodyRotationChoice)))
+            {
+                True(!string.IsNullOrEmpty(GalaxySetupPanel.RotationLabel(choice, false)), "rotation EN " + choice);
+                True(!string.IsNullOrEmpty(GalaxySetupPanel.RotationLabel(choice, true)), "rotation ZH " + choice);
+            }
+            for (int t = 1; t < (int)EVeinType.Max; t++)
+            {
+                var vein = (EVeinType)t;
+                True(!string.IsNullOrEmpty(GalaxySetupPanel.VeinLabel(vein, false)), "vein EN " + vein);
+                True(!string.IsNullOrEmpty(GalaxySetupPanel.VeinLabel(vein, true)), "vein ZH " + vein);
+            }
+            var body = new DesignBody();
+            Equal("", GalaxySetupPanel.BodyOverrideBadge(body, false), "empty badge");
+            GalaxySetupPanel.CycleVeinState(body, EVeinType.Oil);
+            True(body.IncludeVeins == (1u << (int)EVeinType.Oil) && body.ExcludeVeins == 0, "cycle default -> include");
+            GalaxySetupPanel.CycleVeinState(body, EVeinType.Oil);
+            True(body.IncludeVeins == 0 && body.ExcludeVeins == (1u << (int)EVeinType.Oil), "cycle include -> exclude");
+            GalaxySetupPanel.CycleVeinState(body, EVeinType.Oil);
+            True(body.IncludeVeins == 0 && body.ExcludeVeins == 0, "cycle exclude -> default");
+
+            body.ThemeId = 9;
+            body.Rotation = BodyRotationChoice.TidalLocked;
+            body.IncludeVeins = 1u << (int)EVeinType.Mag;
+            body.ExcludeVeins = (1u << (int)EVeinType.Coal) | (1u << (int)EVeinType.Stone);
+            string badgeEn = GalaxySetupPanel.BodyOverrideBadge(body, false);
+            string badgeZh = GalaxySetupPanel.BodyOverrideBadge(body, true);
+            True(badgeEn.Contains("T9") && badgeEn.Contains("1:1 Tidal lock") && badgeEn.Contains("+1/−2"), "badge EN: " + badgeEn);
+            True(badgeZh.Contains("T9") && badgeZh.Contains("1:1 潮汐锁定") && badgeZh.Contains("+1/−2"), "badge ZH: " + badgeZh);
+            Equal("1:1潮汐", GalaxySetupPanel.SingularitySummary(StarmapSingularityFlags.TidalLocked1To1 | StarmapSingularityFlags.MultipleSatellites, true), "singularity summary ZH");
+            Equal("Retrograde", GalaxySetupPanel.SingularitySummary(StarmapSingularityFlags.ClockwiseRotate, false), "singularity summary EN");
         }
 
         private static void MultiStarSystemFilter()
