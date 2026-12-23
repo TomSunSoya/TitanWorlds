@@ -31,14 +31,73 @@ namespace TitanWorlds.Persistence
         private static JsonValue ToJson(P2Contract contract, string mainSaveSha256, long mainSaveBytes,
             string pluginVersion, int schemaVersion)
         {
-            if (contract.Master != null || contract.UsesSizeMultipliers) contract.ValidateStructure();
-            if (contract.HasMovingHierarchy) MasterRuntimePolicy.RequirePeace(contract.Input);
+            JsonValue envelope = BuildEnvelope(contract, mainSaveSha256, mainSaveBytes, pluginVersion, schemaVersion);
             if (contract.HasMovingHierarchy || contract.UsesSizeMultipliers)
             {
                 P2Contract.Require(P2ContractJson.ComputeInputFingerprint(contract) == contract.InputFingerprint &&
                     P2ContractJson.ComputeContractSha256(contract) == contract.ContractSha256, "contractSha256",
                     "the world contract changed after generation.");
             }
+            return envelope;
+        }
+
+        // Only SaveTransaction consumes this provisional text. It always runs
+        // the real parser and recomputes both fingerprints on the values that
+        // load will see before publishing the file. Standalone serializers still
+        // check the in-memory digests above.
+        internal static string SerializeForCommit(P2Contract contract, string hash, long bytes,
+            string version, bool scaled) =>
+            BuildEnvelope(contract, hash, bytes, version, scaled ? ScaledBuildPlaneSchema : SchemaVersion)
+                .ToStorageJson(true);
+
+        private static JsonValue BuildEnvelope(P2Contract contract, string mainSaveSha256, long mainSaveBytes,
+            string pluginVersion, int schemaVersion)
+        {
+            ValidateForSave(contract);
+            JsonValue doc = BuildHeader(contract, mainSaveSha256, mainSaveBytes, pluginVersion, schemaVersion);
+            doc.Add("contract", P2ContractJson.FromRoundTrip(contract));
+            return doc;
+        }
+
+        // Prepare only the large final member while the main file is hashed.
+        // No previous serialization or verification result is reused.
+        internal sealed class PreparedContract
+        {
+            private readonly JsonValue _restored;
+            private readonly Func<JsonValue, string> _wrap;
+            private readonly P2Contract _world;
+            private readonly SunMapping _suns;
+            private readonly string _input, _hash;
+
+            internal PreparedContract(P2Contract contract)
+            {
+                ValidateForSave(contract);
+                _suns = contract.Suns;
+                _wrap = P2ContractJson.FromRoundTrip(contract).PrepareStorageMember("contract", out _restored);
+                _world = ReadContract(_restored, out _input, out _hash);
+            }
+
+            internal string Finish(string hash, long bytes, string version, bool scaled) =>
+                _wrap(BuildHeader(_world, hash, bytes, version, scaled ? ScaledBuildPlaneSchema : SchemaVersion, _suns));
+
+            internal P2Contract Match(JsonValue body, out string input, out string hash)
+            {
+                if (!_restored.SameValue(body)) throw new InvalidDataException("The encoded contract changed.");
+                input = _input;
+                hash = _hash;
+                return _world;
+            }
+        }
+
+        private static void ValidateForSave(P2Contract contract)
+        {
+            if (contract.Master != null || contract.UsesSizeMultipliers) contract.ValidateStructure();
+            if (contract.HasMovingHierarchy) MasterRuntimePolicy.RequirePeace(contract.Input);
+        }
+
+        private static JsonValue BuildHeader(P2Contract contract, string mainSaveSha256, long mainSaveBytes,
+            string pluginVersion, int schemaVersion, SunMapping suns = null)
+        {
             var doc = JsonValue.Object(null);
             doc.Add("schema", JsonValue.String(SchemaName));
             doc.Add("schemaVersion", JsonValue.Number(schemaVersion));
@@ -48,18 +107,18 @@ namespace TitanWorlds.Persistence
             doc.Add("mainSaveBytes", JsonValue.Number(mainSaveBytes));
             doc.Add("contractSha256", JsonValue.String(contract.ContractSha256));
             doc.Add("inputFingerprint", JsonValue.String(contract.InputFingerprint));
-            doc.Add("contract", P2ContractJson.FromRoundTrip(contract));
-            if (contract.Suns != null) doc.Add("sunProvider", contract.Suns.ToJson());
+            SunMapping sunMapping = suns ?? contract.Suns;
+            if (sunMapping != null) doc.Add("sunProvider", sunMapping.ToJson());
             return doc;
         }
 
         public static string Serialize(P2Contract contract, string mainSaveSha256, long mainSaveBytes, string pluginVersion)
         {
-            return ToJson(contract, mainSaveSha256, mainSaveBytes, pluginVersion).ToJson(true);
+            return ToJson(contract, mainSaveSha256, mainSaveBytes, pluginVersion).ToStorageJson(true);
         }
 
         internal static string SerializeScaledFactory(P2Contract contract, string mainSaveSha256, long mainSaveBytes, string pluginVersion) =>
-            ToJson(contract, mainSaveSha256, mainSaveBytes, pluginVersion, ScaledBuildPlaneSchema).ToJson(true);
+            ToJson(contract, mainSaveSha256, mainSaveBytes, pluginVersion, ScaledBuildPlaneSchema).ToStorageJson(true);
 
         public static void WriteAtomic(string sidecarPath, string content)
         {
@@ -103,6 +162,38 @@ namespace TitanWorlds.Persistence
                 result.Error = "custom save metadata could not be read (" + e.GetType().Name + ").";
                 return result;
             }
+            // HarmonyX 2.5.5 cannot re-emit a filtered handler on DSP's Mono.
+            // Keep the two original I/O cases explicit for other callers' hooks.
+            try { return Parse(raw, expectedMainSha256, new FileInfo(savePath).Length); }
+            catch (IOException e) { return InspectionError(e); }
+            catch (UnauthorizedAccessException e) { return InspectionError(e); }
+        }
+
+        private static SidecarLoadResult InspectionError(Exception error)
+        {
+            return new SidecarLoadResult
+            {
+                Error = "the main save file could not be inspected (" + error.GetType().Name + ")."
+            };
+        }
+
+        // Both the transaction and the loader must accept exactly the same envelope.
+        private static P2Contract ReadContract(JsonValue body, out string input, out string hash)
+        {
+            P2Contract contract = P2ContractJson.FromJson(body);
+            if (!contract.UsesSizeMultipliers && !contract.UsesCombatLayout) contract.ValidateStructure();
+            if (contract.HasMovingHierarchy) MasterRuntimePolicy.RequirePeace(contract.Input);
+            P2ContractJson.ComputeStoredDigests(contract, out input, out hash);
+            return contract;
+        }
+
+        internal static SidecarLoadResult Parse(string raw, string expectedMainSha256, long expectedMainBytes) =>
+            ParseForCommit(raw, expectedMainSha256, expectedMainBytes, null);
+
+        internal static SidecarLoadResult ParseForCommit(string raw, string expectedMainSha256, long expectedMainBytes,
+            PreparedContract prepared)
+        {
+            var result = new SidecarLoadResult();
             JsonValue doc;
             try
             {
@@ -144,23 +235,23 @@ namespace TitanWorlds.Persistence
             try
             {
                 long storedBytes = doc.Get("mainSaveBytes").AsLong();
-                if (storedBytes != new FileInfo(savePath).Length)
+                if (storedBytes != expectedMainBytes)
                 {
                     result.Error = "save metadata does not belong to this save file (length mismatch).";
                     return result;
                 }
-                P2Contract contract = P2ContractJson.FromJson(doc.Get("contract"));
-                if (doc.TryGet("sunProvider", out JsonValue sunBlock)) contract.Suns = SunMapping.FromJson(sunBlock);
-                if (!contract.UsesSizeMultipliers && !contract.UsesCombatLayout) contract.ValidateStructure();
-                if (contract.HasMovingHierarchy) MasterRuntimePolicy.RequirePeace(contract.Input);
-                string inputFingerprint = P2ContractJson.ComputeInputFingerprint(contract);
+                JsonValue body = doc.Get("contract");
+                string inputFingerprint, contractHash;
+                P2Contract contract = prepared == null
+                    ? ReadContract(body, out inputFingerprint, out contractHash)
+                    : prepared.Match(body, out inputFingerprint, out contractHash);
+                contract.Suns = doc.TryGet("sunProvider", out JsonValue sunBlock) ? SunMapping.FromJson(sunBlock) : null;
                 if (inputFingerprint != contract.InputFingerprint || ((contract.Master != null || contract.UsesSizeMultipliers) &&
                     inputFingerprint != doc.Get("inputFingerprint").AsString()))
                 {
                     result.Error = "save metadata input fingerprint does not match its contract.";
                     return result;
                 }
-                string contractHash = P2ContractJson.ComputeContractSha256(contract);
                 if (contractHash != contract.ContractSha256 || contractHash != doc.Get("contractSha256").AsString())
                 {
                     result.Error = "save metadata contract hash does not match its contents.";
@@ -317,7 +408,7 @@ namespace TitanWorlds.Persistence
             return errors;
         }
 
-        private static string RetainPath(string path)
+        internal static string RetainPath(string path)
         {
             string suffix = ".retained." + DateTime.UtcNow.ToString("yyyyMMddHHmmssfff") + "." +
                 Guid.NewGuid().ToString("N").Substring(0, 8);

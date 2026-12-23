@@ -1,0 +1,147 @@
+{
+  "schema": "titanworlds-1.1.5-offline-v1",
+  "date": "2026-12-19",
+  "candidate": {
+    "version": "1.1.5",
+    "dllSha256": "f3175cd83681a86978532d51c54f667c08a3e1cdab8396774911c01bdbbe2ab2",
+    "zipSha256": "11fdf613038765c527d21fea80982aa4bc90d7844b6a9642995f45eab3b7bd37",
+    "sourceCommit": "2ed5ad74c5373fec9f76633ddce9916ab5a8c123",
+    "role": "candidate",
+    "sampleFile": "TitanWorlds-1.1.5.dll"
+  },
+  "dllBytes": 1002496,
+  "zipBytes": 497640,
+  "offlineCheck": "PASS",
+  "independentBuild": "PASS",
+  "releaseStatus": "BLOCKED",
+  "player": "NOT_RUN",
+  "builds": {
+    "29151": {
+      "assemblySha256": "ef314425dade51f529f184f07be136cd3c2660a6a81515603c7226fbe7ab1d8c",
+      "validation": {
+        "default": 485,
+        "compatibility": 25,
+        "review-fixes": 18,
+        "p5-focused": 41,
+        "ui-redesign": 44,
+        "astrophysical": 21,
+        "natural-layout": 43,
+        "dispenser-power": 9,
+        "size-production-fix": 29,
+        "size-review": 12,
+        "central-multi-star": 66,
+        "dark-fog": 107,
+        "surface-feedback": 160,
+        "galactic-central": 86,
+        "master-varied-surface": 79
+      },
+      "releaseCompat": {
+        "3": "PASS",
+        "4": "PASS"
+      },
+      "powerTests": [
+        "SetPCState before=True",
+        "SetPCState before=False",
+        "SetRequiredEnergy before=True",
+        "SetRequiredEnergy before=False"
+      ],
+      "desktopSkip": "ModelingPlanetCoroutine netstandard2.1"
+    },
+    "29659": {
+      "assemblySha256": "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c",
+      "validation": {
+        "default": 485,
+        "compatibility": 25,
+        "review-fixes": 18,
+        "p5-focused": 41,
+        "ui-redesign": 44,
+        "astrophysical": 21,
+        "natural-layout": 43,
+        "dispenser-power": 9,
+        "size-production-fix": 29,
+        "size-review": 12,
+        "central-multi-star": 66,
+        "dark-fog": 107,
+        "surface-feedback": 160,
+        "galactic-central": 86,
+        "master-varied-surface": 79
+      },
+      "releaseCompat": {
+        "3": "PASS",
+        "4": "PASS"
+      },
+      "powerTests": [
+        "SetPCState before=True",
+        "SetPCState before=False",
+        "SetRequiredEnergy before=True",
+        "SetRequiredEnergy before=False"
+      ],
+      "desktopSkip": "ModelingPlanetCoroutine netstandard2.1"
+    }
+  },
+  "performancePython": 75,
+  "probeTests": 76,
+  "portable": 23,
+  "ciPython": 16,
+  "syntheticDriver": "PASS",
+  "measuredInputs": {
+    "m2-plan.json": "afbd7d00e625014444e9d49ab66c6fd03cdfd91bdcb891dacff29f1aacf7654c",
+    "samples-manifest.json": "ada5436190fdc376cde4a0e7207957c278b69e3a420957718c3dba5ecbdb8ad7",
+    "tested-products.json": "e4a8b72dd28fc7211f5fc1efd797294678c17b01adaa26f80e54c75c589129ee"
+  },
+  "historicalReplay": {
+    "performance": "d36a36a6ba1f102d14ae03860c5870b447c7dd73f94a8446421daf5f2741b2b3",
+    "r7-r6-supplement": "2cbf29cd446f379cf233fa2661bf1de9ea1905534a7539e1f35cb34bda163dfd",
+    "r7-player": "507e371c592dac73e5dcf1dd944ae4131629300bcbf6613e6383e727dc7712eb"
+  },
+  "previousCandidate": {
+    "commit": "a1cd657f67b0f1dc1f3ae221829ec038bd708773",
+    "verdict": "NO-GO",
+    "plan": {
+      "planned": 24,
+      "included": 22,
+      "validated": 22,
+      "fraction": 0.9166666666666666,
+      "excludedPlanned": [
+        "p115-29151-s3-m0-12-base",
+        "p115-29151-s3-m0-12-candidate"
+      ],
+      "missingOrInvalid": [
+        "p115-29151-s3-m0-12-base",
+        "p115-29151-s3-m0-12-candidate"
+      ],
+      "complete": false
+    },
+    "warningCount": 7,
+    "commonFeedTicks": [
+      10720,
+      10880,
+      11040,
+      11200,
+      11360,
+      11520,
+      11680,
+      11840,
+      12000,
+      12160,
+      12320,
+      12480,
+      12640,
+      12800,
+      12830,
+      12960,
+      13120,
+      13280,
+      13440,
+      13600,
+      13760,
+      13920,
+      14080,
+      14240
+    ],
+    "missingSaveGroups": 7,
+    "m2BeforeTiming": false,
+    "historicalDigestBeforePageMove": "606e69a76203bb7f2205369577dcbb8613f1ab742feca2cb940e6566829e358b",
+    "historicalDigestAfterPageMove": "2b40d21c5fe2148c0c208c0fe6841ce4d1a3d8a409d3e6c489a5c148ddcd0c7d"
+  }
+}

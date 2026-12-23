@@ -78,6 +78,39 @@ namespace TitanWorlds.Models
                 .Select(row => (row.HostId, row.Central.Members)).ToArray();
         internal CentralMultiStarContract BirthCentral => HasGalacticMultiplicity ? Galactic?.BirthSystem : Central;
         internal bool HasMovingHierarchy => Master?.Stars?.Length > 1 && !Master.IsCentral;
+
+        /// <summary>
+        /// True only when the world actually depends on central multi-star
+        /// behaviour. Galaxy-wide multiplicity with a maximum of one, or a frozen
+        /// census whose every host has one star, keeps the ordinary single-star
+        /// contract and must not be treated as a central world.
+        /// </summary>
+        internal bool NeedsCentralMultiStar
+        {
+            get
+            {
+                if (Master == null) return false;
+                if (Master.UsesGalaxyMultiplicity)
+                {
+                    if (Galactic?.Systems != null)
+                    {
+                        foreach (GalacticSystemContract row in Galactic.Systems)
+                            if (row != null && row.Count > 1) return true;
+                        return false;
+                    }
+                    return Master.Stars != null && Master.Stars.Length > 1;
+                }
+                return Master.IsCentral && Master.Stars != null && Master.Stars.Length > 1;
+            }
+        }
+
+        internal static bool DesignNeedsCentralMultiStar(MasterDesign design)
+        {
+            if (design == null) return false;
+            if (design.UsesGalaxyMultiplicity || design.IsCentral)
+                return design.Stars != null && design.Stars.Length > 1;
+            return false;
+        }
         public bool UsesSizeMultipliers => P2Profile.IsMultiplierGenerator(GeneratorVersion);
         internal bool UsesGenOneTerrain => GeneratorVersion == P2Profile.LegacyGeneratorVersion;
         internal bool UsesVariedSurface => GeneratorVersion == P2Profile.MasterVariedSurfaceGeneratorVersion;

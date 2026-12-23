@@ -1,0 +1,569 @@
+{
+  "schema": "titanworlds-perf115-full-experiment-v1",
+  "preregistered": true,
+  "baseProduct": "baseline-1.1.4",
+  "candidateProduct": "candidate-1.1.5-rc3",
+  "primary": {
+    "scenario": "S2",
+    "build": "29659",
+    "mode": "M1",
+    "window": "measure",
+    "metric": "tps",
+    "maximize": true,
+    "thresholdPct": 5.0,
+    "minPairs": 4
+  },
+  "antiRegression": {
+    "requiredScenarios": [
+      "S0",
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "checks": [
+      {
+        "metric": "tps",
+        "direction": "maximize",
+        "maxDecreasePct": 3,
+        "required": true
+      },
+      {
+        "metric": "frame_p95_ms",
+        "direction": "minimize",
+        "maxIncreasePct": 5,
+        "required": true
+      },
+      {
+        "metric": "frame_p99_ms",
+        "direction": "minimize",
+        "maxIncreasePct": 5,
+        "required": true
+      },
+      {
+        "metric": "load_seconds",
+        "direction": "minimize",
+        "maxIncreasePct": 5,
+        "required": true
+      },
+      {
+        "metric": "peak_working_set_bytes",
+        "direction": "minimize",
+        "maxIncreasePct": 5,
+        "required": true
+      },
+      {
+        "metric": "peak_private_bytes",
+        "direction": "minimize",
+        "maxIncreasePct": 5,
+        "required": true
+      },
+      {
+        "metric": "save_seconds",
+        "direction": "minimize",
+        "maxIncreasePct": 5,
+        "required": true,
+        "scenarios": [
+          "S1",
+          "S2",
+          "S3"
+        ],
+        "mode": "M0",
+        "window": "measure"
+      }
+    ]
+  },
+  "excludedRuns": [],
+  "pairs": [
+    {
+      "pairId": 1,
+      "kind": "primary",
+      "scenario": "S2",
+      "build": "29659",
+      "mode": "M1",
+      "base": "rcc01-29659-s2-m1-1-b",
+      "candidate": "rcc01-29659-s2-m1-1-c",
+      "window": "measure",
+      "order": [
+        "rcc01-29659-s2-m1-1-b",
+        "rcc01-29659-s2-m1-1-c"
+      ]
+    },
+    {
+      "pairId": 2,
+      "kind": "primary",
+      "scenario": "S2",
+      "build": "29659",
+      "mode": "M1",
+      "base": "rcc02-29659-s2-m1-2-b",
+      "candidate": "rcc02-29659-s2-m1-2-c",
+      "window": "measure",
+      "order": [
+        "rcc02-29659-s2-m1-2-c",
+        "rcc02-29659-s2-m1-2-b"
+      ]
+    },
+    {
+      "pairId": 3,
+      "kind": "primary",
+      "scenario": "S2",
+      "build": "29659",
+      "mode": "M1",
+      "base": "rcc03-29659-s2-m1-3-b",
+      "candidate": "rcc03-29659-s2-m1-3-c",
+      "window": "measure",
+      "order": [
+        "rcc03-29659-s2-m1-3-b",
+        "rcc03-29659-s2-m1-3-c"
+      ]
+    },
+    {
+      "pairId": 4,
+      "kind": "primary",
+      "scenario": "S2",
+      "build": "29659",
+      "mode": "M1",
+      "base": "rcc04-29659-s2-m1-4-b",
+      "candidate": "rcc04-29659-s2-m1-4-c",
+      "window": "measure",
+      "order": [
+        "rcc04-29659-s2-m1-4-c",
+        "rcc04-29659-s2-m1-4-b"
+      ]
+    },
+    {
+      "pairId": 5,
+      "kind": "anti-regression",
+      "scenario": "S3",
+      "build": "29659",
+      "mode": "M1",
+      "base": "rcc05-29659-s3-m1-1-b",
+      "candidate": "rcc05-29659-s3-m1-1-c",
+      "window": "measure",
+      "order": [
+        "rcc05-29659-s3-m1-1-b",
+        "rcc05-29659-s3-m1-1-c"
+      ]
+    },
+    {
+      "pairId": 6,
+      "kind": "anti-regression",
+      "scenario": "S3",
+      "build": "29659",
+      "mode": "M1",
+      "base": "rcc06-29659-s3-m1-2-b",
+      "candidate": "rcc06-29659-s3-m1-2-c",
+      "window": "measure",
+      "order": [
+        "rcc06-29659-s3-m1-2-c",
+        "rcc06-29659-s3-m1-2-b"
+      ]
+    },
+    {
+      "pairId": 7,
+      "kind": "anti-regression",
+      "scenario": "S3",
+      "build": "29659",
+      "mode": "M1",
+      "base": "rcc07-29659-s3-m1-3-b",
+      "candidate": "rcc07-29659-s3-m1-3-c",
+      "window": "measure",
+      "order": [
+        "rcc07-29659-s3-m1-3-b",
+        "rcc07-29659-s3-m1-3-c"
+      ]
+    },
+    {
+      "pairId": 8,
+      "kind": "anti-regression",
+      "scenario": "S3",
+      "build": "29659",
+      "mode": "M1",
+      "base": "rcc08-29659-s3-m1-4-b",
+      "candidate": "rcc08-29659-s3-m1-4-c",
+      "window": "measure",
+      "order": [
+        "rcc08-29659-s3-m1-4-c",
+        "rcc08-29659-s3-m1-4-b"
+      ]
+    },
+    {
+      "pairId": 9,
+      "kind": "anti-regression",
+      "scenario": "S0",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rcc09-29659-s0-m0-1-b",
+      "candidate": "rcc09-29659-s0-m0-1-c",
+      "window": "measure",
+      "order": [
+        "rcc09-29659-s0-m0-1-b",
+        "rcc09-29659-s0-m0-1-c"
+      ]
+    },
+    {
+      "pairId": 10,
+      "kind": "anti-regression",
+      "scenario": "S0",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rcc10-29659-s0-m0-2-b",
+      "candidate": "rcc10-29659-s0-m0-2-c",
+      "window": "measure",
+      "order": [
+        "rcc10-29659-s0-m0-2-c",
+        "rcc10-29659-s0-m0-2-b"
+      ]
+    },
+    {
+      "pairId": 11,
+      "kind": "anti-regression",
+      "scenario": "S0",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rcc11-29659-s0-m0-3-b",
+      "candidate": "rcc11-29659-s0-m0-3-c",
+      "window": "measure",
+      "order": [
+        "rcc11-29659-s0-m0-3-b",
+        "rcc11-29659-s0-m0-3-c"
+      ]
+    },
+    {
+      "pairId": 12,
+      "kind": "anti-regression",
+      "scenario": "S1",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rcc12-29659-s1-m0-1-b",
+      "candidate": "rcc12-29659-s1-m0-1-c",
+      "window": "measure",
+      "order": [
+        "rcc12-29659-s1-m0-1-b",
+        "rcc12-29659-s1-m0-1-c"
+      ]
+    },
+    {
+      "pairId": 13,
+      "kind": "anti-regression",
+      "scenario": "S1",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rcc13-29659-s1-m0-2-b",
+      "candidate": "rcc13-29659-s1-m0-2-c",
+      "window": "measure",
+      "order": [
+        "rcc13-29659-s1-m0-2-c",
+        "rcc13-29659-s1-m0-2-b"
+      ]
+    },
+    {
+      "pairId": 14,
+      "kind": "anti-regression",
+      "scenario": "S1",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rcc14-29659-s1-m0-3-b",
+      "candidate": "rcc14-29659-s1-m0-3-c",
+      "window": "measure",
+      "order": [
+        "rcc14-29659-s1-m0-3-b",
+        "rcc14-29659-s1-m0-3-c"
+      ]
+    },
+    {
+      "pairId": 15,
+      "kind": "anti-regression",
+      "scenario": "S2",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rcc15-29659-s2-m0-1-b",
+      "candidate": "rcc15-29659-s2-m0-1-c",
+      "window": "measure",
+      "order": [
+        "rcc15-29659-s2-m0-1-b",
+        "rcc15-29659-s2-m0-1-c"
+      ]
+    },
+    {
+      "pairId": 16,
+      "kind": "anti-regression",
+      "scenario": "S2",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rcc16-29659-s2-m0-2-b",
+      "candidate": "rcc16-29659-s2-m0-2-c",
+      "window": "measure",
+      "order": [
+        "rcc16-29659-s2-m0-2-c",
+        "rcc16-29659-s2-m0-2-b"
+      ]
+    },
+    {
+      "pairId": 17,
+      "kind": "anti-regression",
+      "scenario": "S2",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rcc17-29659-s2-m0-3-b",
+      "candidate": "rcc17-29659-s2-m0-3-c",
+      "window": "measure",
+      "order": [
+        "rcc17-29659-s2-m0-3-b",
+        "rcc17-29659-s2-m0-3-c"
+      ]
+    },
+    {
+      "pairId": 18,
+      "kind": "anti-regression",
+      "scenario": "S3",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rcc18-29659-s3-m0-1-b",
+      "candidate": "rcc18-29659-s3-m0-1-c",
+      "window": "measure",
+      "order": [
+        "rcc18-29659-s3-m0-1-b",
+        "rcc18-29659-s3-m0-1-c"
+      ]
+    },
+    {
+      "pairId": 19,
+      "kind": "anti-regression",
+      "scenario": "S3",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rcc19-29659-s3-m0-2-b",
+      "candidate": "rcc19-29659-s3-m0-2-c",
+      "window": "measure",
+      "order": [
+        "rcc19-29659-s3-m0-2-c",
+        "rcc19-29659-s3-m0-2-b"
+      ]
+    },
+    {
+      "pairId": 20,
+      "kind": "anti-regression",
+      "scenario": "S3",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rcc20-29659-s3-m0-3-b",
+      "candidate": "rcc20-29659-s3-m0-3-c",
+      "window": "measure",
+      "order": [
+        "rcc20-29659-s3-m0-3-b",
+        "rcc20-29659-s3-m0-3-c"
+      ]
+    },
+    {
+      "pairId": 21,
+      "kind": "anti-regression",
+      "scenario": "S4",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rcc21-29659-s4-m0-1-b",
+      "candidate": "rcc21-29659-s4-m0-1-c",
+      "window": "measure",
+      "order": [
+        "rcc21-29659-s4-m0-1-b",
+        "rcc21-29659-s4-m0-1-c"
+      ]
+    },
+    {
+      "pairId": 22,
+      "kind": "anti-regression",
+      "scenario": "S4",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rcc22-29659-s4-m0-2-b",
+      "candidate": "rcc22-29659-s4-m0-2-c",
+      "window": "measure",
+      "order": [
+        "rcc22-29659-s4-m0-2-c",
+        "rcc22-29659-s4-m0-2-b"
+      ]
+    },
+    {
+      "pairId": 23,
+      "kind": "anti-regression",
+      "scenario": "S4",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rcc23-29659-s4-m0-3-b",
+      "candidate": "rcc23-29659-s4-m0-3-c",
+      "window": "measure",
+      "order": [
+        "rcc23-29659-s4-m0-3-b",
+        "rcc23-29659-s4-m0-3-c"
+      ]
+    },
+    {
+      "pairId": 24,
+      "kind": "anti-regression",
+      "scenario": "S0",
+      "build": "29151",
+      "mode": "M0",
+      "base": "rcc24-29151-s0-m0-1-b",
+      "candidate": "rcc24-29151-s0-m0-1-c",
+      "window": "measure",
+      "order": [
+        "rcc24-29151-s0-m0-1-b",
+        "rcc24-29151-s0-m0-1-c"
+      ]
+    },
+    {
+      "pairId": 25,
+      "kind": "anti-regression",
+      "scenario": "S0",
+      "build": "29151",
+      "mode": "M0",
+      "base": "rcc25-29151-s0-m0-2-b",
+      "candidate": "rcc25-29151-s0-m0-2-c",
+      "window": "measure",
+      "order": [
+        "rcc25-29151-s0-m0-2-c",
+        "rcc25-29151-s0-m0-2-b"
+      ]
+    },
+    {
+      "pairId": 26,
+      "kind": "anti-regression",
+      "scenario": "S0",
+      "build": "29151",
+      "mode": "M0",
+      "base": "rcc26-29151-s0-m0-3-b",
+      "candidate": "rcc26-29151-s0-m0-3-c",
+      "window": "measure",
+      "order": [
+        "rcc26-29151-s0-m0-3-b",
+        "rcc26-29151-s0-m0-3-c"
+      ]
+    },
+    {
+      "pairId": 27,
+      "kind": "anti-regression",
+      "scenario": "S1",
+      "build": "29151",
+      "mode": "M0",
+      "base": "rcc27-29151-s1-m0-1-b",
+      "candidate": "rcc27-29151-s1-m0-1-c",
+      "window": "measure",
+      "order": [
+        "rcc27-29151-s1-m0-1-b",
+        "rcc27-29151-s1-m0-1-c"
+      ]
+    },
+    {
+      "pairId": 28,
+      "kind": "anti-regression",
+      "scenario": "S1",
+      "build": "29151",
+      "mode": "M0",
+      "base": "rcc28-29151-s1-m0-2-b",
+      "candidate": "rcc28-29151-s1-m0-2-c",
+      "window": "measure",
+      "order": [
+        "rcc28-29151-s1-m0-2-c",
+        "rcc28-29151-s1-m0-2-b"
+      ]
+    },
+    {
+      "pairId": 29,
+      "kind": "anti-regression",
+      "scenario": "S1",
+      "build": "29151",
+      "mode": "M0",
+      "base": "rcc29-29151-s1-m0-3-b",
+      "candidate": "rcc29-29151-s1-m0-3-c",
+      "window": "measure",
+      "order": [
+        "rcc29-29151-s1-m0-3-b",
+        "rcc29-29151-s1-m0-3-c"
+      ]
+    },
+    {
+      "pairId": 30,
+      "kind": "anti-regression",
+      "scenario": "S2",
+      "build": "29151",
+      "mode": "M0",
+      "base": "rcc30-29151-s2-m0-1-b",
+      "candidate": "rcc30-29151-s2-m0-1-c",
+      "window": "measure",
+      "order": [
+        "rcc30-29151-s2-m0-1-b",
+        "rcc30-29151-s2-m0-1-c"
+      ]
+    },
+    {
+      "pairId": 31,
+      "kind": "anti-regression",
+      "scenario": "S2",
+      "build": "29151",
+      "mode": "M0",
+      "base": "rcc31-29151-s2-m0-2-b",
+      "candidate": "rcc31-29151-s2-m0-2-c",
+      "window": "measure",
+      "order": [
+        "rcc31-29151-s2-m0-2-c",
+        "rcc31-29151-s2-m0-2-b"
+      ]
+    },
+    {
+      "pairId": 32,
+      "kind": "anti-regression",
+      "scenario": "S2",
+      "build": "29151",
+      "mode": "M0",
+      "base": "rcc32-29151-s2-m0-3-b",
+      "candidate": "rcc32-29151-s2-m0-3-c",
+      "window": "measure",
+      "order": [
+        "rcc32-29151-s2-m0-3-b",
+        "rcc32-29151-s2-m0-3-c"
+      ]
+    },
+    {
+      "pairId": 33,
+      "kind": "anti-regression",
+      "scenario": "S3",
+      "build": "29151",
+      "mode": "M0",
+      "base": "rcc33-29151-s3-m0-1-b",
+      "candidate": "rcc33-29151-s3-m0-1-c",
+      "window": "measure",
+      "order": [
+        "rcc33-29151-s3-m0-1-b",
+        "rcc33-29151-s3-m0-1-c"
+      ]
+    },
+    {
+      "pairId": 34,
+      "kind": "anti-regression",
+      "scenario": "S3",
+      "build": "29151",
+      "mode": "M0",
+      "base": "rcc34-29151-s3-m0-2-b",
+      "candidate": "rcc34-29151-s3-m0-2-c",
+      "window": "measure",
+      "order": [
+        "rcc34-29151-s3-m0-2-c",
+        "rcc34-29151-s3-m0-2-b"
+      ]
+    },
+    {
+      "pairId": 35,
+      "kind": "anti-regression",
+      "scenario": "S3",
+      "build": "29151",
+      "mode": "M0",
+      "base": "rcc35-29151-s3-m0-3-b",
+      "candidate": "rcc35-29151-s3-m0-3-c",
+      "window": "measure",
+      "order": [
+        "rcc35-29151-s3-m0-3-b",
+        "rcc35-29151-s3-m0-3-c"
+      ]
+    }
+  ]
+}

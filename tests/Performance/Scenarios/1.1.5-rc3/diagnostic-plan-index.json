@@ -1,0 +1,457 @@
+{
+  "schema": "titanworlds-115-diagnostic-plans-1",
+  "groups": [
+    {
+      "root": "diag1",
+      "plan": "diagnostics.json",
+      "rawSha256": "2796eee699772e2aa2efd1285acacc9e70d0427a897288b8d09068f58a721421",
+      "signature": "7385e59bb7e00377c850245b00e4abcd51169be40af22d3ca95254a38549a641",
+      "runs": [
+        {
+          "runId": "rcc-diag1-29659-threads-b",
+          "slot": "stress-midflight",
+          "build": "29659",
+          "scenario": "S2",
+          "product": "baseline-1.1.4",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=workers",
+          "specSha256": "583dbd6401acafcfbcaf8a4fb2593bca1e4bffb72363e3e39fa38e2166848eb2"
+        },
+        {
+          "runId": "rcc-diag1-29659-threads-c",
+          "slot": "stress-midflight",
+          "build": "29659",
+          "scenario": "S2",
+          "product": "candidate-1.1.5-rc3",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=workers",
+          "specSha256": "583dbd6401acafcfbcaf8a4fb2593bca1e4bffb72363e3e39fa38e2166848eb2"
+        },
+        {
+          "runId": "rcc-diag1-29151-threads-b",
+          "slot": "stress-midflight",
+          "build": "29151",
+          "scenario": "S2",
+          "product": "baseline-1.1.4",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=workers",
+          "specSha256": "583dbd6401acafcfbcaf8a4fb2593bca1e4bffb72363e3e39fa38e2166848eb2"
+        },
+        {
+          "runId": "rcc-diag1-29151-threads-c",
+          "slot": "stress-midflight",
+          "build": "29151",
+          "scenario": "S2",
+          "product": "candidate-1.1.5-rc3",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=workers",
+          "specSha256": "583dbd6401acafcfbcaf8a4fb2593bca1e4bffb72363e3e39fa38e2166848eb2"
+        },
+        {
+          "runId": "rcc-diag1-29659-power-call",
+          "slot": "mix8-29659",
+          "build": "29659",
+          "scenario": "S3",
+          "product": "candidate-1.1.5-rc3",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=power-call",
+          "specSha256": "704837fdb882e9182e4a8bd484678bc100fa91120978a4126b6616ffc34677d5"
+        },
+        {
+          "runId": "rcc-diag1-29151-power-call",
+          "slot": "mix8-29151",
+          "build": "29151",
+          "scenario": "S3",
+          "product": "candidate-1.1.5-rc3",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=power-call",
+          "specSha256": "704837fdb882e9182e4a8bd484678bc100fa91120978a4126b6616ffc34677d5"
+        },
+        {
+          "runId": "rcc-diag1-29659-power-consumer",
+          "slot": "mix8-29659",
+          "build": "29659",
+          "scenario": "S3",
+          "product": "candidate-1.1.5-rc3",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=power-consumer",
+          "specSha256": "bb6124dc60345c9e380bb4112e14be5f949d7ecf4476c679da9685603bbcfc21"
+        },
+        {
+          "runId": "rcc-diag1-29151-power-consumer",
+          "slot": "mix8-29151",
+          "build": "29151",
+          "scenario": "S3",
+          "product": "candidate-1.1.5-rc3",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=power-consumer",
+          "specSha256": "bb6124dc60345c9e380bb4112e14be5f949d7ecf4476c679da9685603bbcfc21"
+        },
+        {
+          "runId": "rcc-diag1-29659-tour-2160-c",
+          "slot": "mix8-29659",
+          "build": "29659",
+          "scenario": "S4",
+          "product": "candidate-1.1.5-rc3",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=travel",
+          "specSha256": "2c954749727cdc247bec9b9f8cdf28d27a9e78620675d55edde4aad5c96c60ca"
+        },
+        {
+          "runId": "rcc-diag1-29659-tour-1080-c",
+          "slot": "mix8-29659",
+          "build": "29659",
+          "scenario": "S4",
+          "product": "candidate-1.1.5-rc3",
+          "size": [
+            1920,
+            1080
+          ],
+          "workers": 15,
+          "directive": "acceptance=travel",
+          "specSha256": "2c954749727cdc247bec9b9f8cdf28d27a9e78620675d55edde4aad5c96c60ca"
+        },
+        {
+          "runId": "rcc-diag1-29659-tour-2160-b",
+          "slot": "mix8-29659",
+          "build": "29659",
+          "scenario": "S4",
+          "product": "baseline-1.1.4",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=travel",
+          "specSha256": "2c954749727cdc247bec9b9f8cdf28d27a9e78620675d55edde4aad5c96c60ca"
+        },
+        {
+          "runId": "rcc-diag1-29659-tour-1080-b",
+          "slot": "mix8-29659",
+          "build": "29659",
+          "scenario": "S4",
+          "product": "baseline-1.1.4",
+          "size": [
+            1920,
+            1080
+          ],
+          "workers": 15,
+          "directive": "acceptance=travel",
+          "specSha256": "2c954749727cdc247bec9b9f8cdf28d27a9e78620675d55edde4aad5c96c60ca"
+        },
+        {
+          "runId": "rcc-diag1-29151-tour-2160-c",
+          "slot": "mix8-29151",
+          "build": "29151",
+          "scenario": "S4",
+          "product": "candidate-1.1.5-rc3",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=travel",
+          "specSha256": "2c954749727cdc247bec9b9f8cdf28d27a9e78620675d55edde4aad5c96c60ca"
+        }
+      ]
+    },
+    {
+      "root": "archive1",
+      "plan": "upgrade.json",
+      "rawSha256": "ac73e12023cc9c45ec1729821827199aab178278fc318846ec7a0c18def92de3",
+      "signature": "691d6625e12931a497e626f61c3140be4faedf67330061382ca7a9b841bfcda6",
+      "runs": [
+        {
+          "runId": "rcc-archive1-29659-113",
+          "slot": "archive113",
+          "build": "29659",
+          "scenario": "Archive",
+          "product": "candidate-1.1.5-rc3",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=archive|96fca78adbef28cc388d717ff43eb6edb1cd7ed4284b89f986e5944ea864c0b6|b88627285ba3a488bb9af0d10b45317c38fcd38e5428501b3bc70a235e97d3bd|rollback",
+          "specSha256": "98056758a53ec61a1d7fb164b122823bb01269d772de65fdfe1d4919bf76c303"
+        },
+        {
+          "runId": "rcc-archive1-29659-114",
+          "slot": "archive114",
+          "build": "29659",
+          "scenario": "Archive",
+          "product": "candidate-1.1.5-rc3",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=archive|8c56d64cb64a66c7c2d6670a846a232c704d68488108623ff6c209928a483c50|68978eaaed7e88d01b6f4536a2a8653605c9f48a4aec88a46fc811565d1d58ed|save",
+          "specSha256": "ad4dcc40a57182ffc62d204bbe9f21c1796e9b63b9bd49f7f60e730f50f41d45"
+        },
+        {
+          "runId": "rcc-archive1-29151-110",
+          "slot": "archive110",
+          "build": "29151",
+          "scenario": "Archive",
+          "product": "candidate-1.1.5-rc3",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=archive|8ba3a835e81a4e1b90d8e3b8bad2c816f510fee7abe216e4327cfeb445b12c2c|1020a193a48bfa555d4163a5e4b8bc075c69da77293048ecbf12867aa0b21fa9|rollback",
+          "specSha256": "c4d790f016783845b3027cfe2bcf00ecd9969bf0b4eed48ea96b719b1bd6c6d2"
+        },
+        {
+          "runId": "rcc-archive1-29151-090",
+          "slot": "archive090",
+          "build": "29151",
+          "scenario": "Archive",
+          "product": "candidate-1.1.5-rc3",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=archive|7ef9473659829ff2b08877cd28479a8b4962731ccef0dc090160cc0b25270b0c|e80499a8b723ec3630d4576f24057f9865a72023d39a7ade302bcf03c44a0a40|save",
+          "specSha256": "f675e969a94ccabbee7352ed66756761b6eeb50baf21aa3ca4db10a41f53ddc9"
+        },
+        {
+          "runId": "rcc-archive1-29151-p5",
+          "slot": "archiveP5",
+          "build": "29151",
+          "scenario": "Archive",
+          "product": "candidate-1.1.5-rc3",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=archive|43b98ecd66c7c7ffab722ec52d8876bac338482bcede491e4a29adf876c7d936|bbda3b1cf7370d62f5b67f728a03dcee2b1e33fe495d7d52a8d4261d7d72ec54|save",
+          "specSha256": "4409eaf8adc32386b3afc83eb5a72d422b77a328036a927f517eef0d20ac5a34"
+        }
+      ]
+    },
+    {
+      "root": "worlds1",
+      "plan": "create-worlds.json",
+      "rawSha256": "e58cec53086ba380eda5d81a01f9269a155c9d4c44a5e935f3efb40342fca52a",
+      "signature": "778fc9ce7e1421afe35cf3e1c32fcca88cc51ca1ec90f4169675f5a421839a48",
+      "runs": [
+        {
+          "runId": "rcc-worlds1-29659-single",
+          "slot": "stress-staged",
+          "build": "29659",
+          "scenario": "New",
+          "product": "candidate-1.1.5-rc3",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=single",
+          "specSha256": "87a8f70779b711bf5466be5531f1befef563f5ad24a58cb852487acb0eb2873d"
+        },
+        {
+          "runId": "rcc-worlds1-29659-central",
+          "slot": "stress-staged",
+          "build": "29659",
+          "scenario": "New",
+          "product": "candidate-1.1.5-rc3",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=central",
+          "specSha256": "19d3f8cc86a60b634fbcf18b2253126a149d5562aa39ae7dd4cbb8f6c632bc9a"
+        },
+        {
+          "runId": "rcc-worlds1-29151-single",
+          "slot": "stress-staged",
+          "build": "29151",
+          "scenario": "New",
+          "product": "candidate-1.1.5-rc3",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=single",
+          "specSha256": "87a8f70779b711bf5466be5531f1befef563f5ad24a58cb852487acb0eb2873d"
+        },
+        {
+          "runId": "rcc-worlds1-29151-central",
+          "slot": "stress-staged",
+          "build": "29151",
+          "scenario": "New",
+          "product": "candidate-1.1.5-rc3",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=central",
+          "specSha256": "19d3f8cc86a60b634fbcf18b2253126a149d5562aa39ae7dd4cbb8f6c632bc9a"
+        }
+      ]
+    },
+    {
+      "root": "worlds1",
+      "plan": "views.json",
+      "rawSha256": "0d0fe6fa40286d94219d33546751b5ffb5889104c033f8d8c1c14e2825639ab2",
+      "signature": "f01b5971af1c71424dcc98b5d81623de7ccc6149c85c683f50ce37bfe516afdc",
+      "runs": [
+        {
+          "runId": "rcc-worlds1-view-s0-2160-b",
+          "slot": "stress-staged",
+          "build": "29659",
+          "scenario": "S0",
+          "product": "baseline-1.1.4",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=views",
+          "specSha256": "067a5ef7bc9bf7a4fdd351ca8f820af8169e6b016a9ce908af3c3daba415c556"
+        },
+        {
+          "runId": "rcc-worlds1-view-s0-2160-c",
+          "slot": "stress-staged",
+          "build": "29659",
+          "scenario": "S0",
+          "product": "candidate-1.1.5-rc3",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=views",
+          "specSha256": "067a5ef7bc9bf7a4fdd351ca8f820af8169e6b016a9ce908af3c3daba415c556"
+        },
+        {
+          "runId": "rcc-worlds1-view-s0-1080-b",
+          "slot": "stress-staged",
+          "build": "29659",
+          "scenario": "S0",
+          "product": "baseline-1.1.4",
+          "size": [
+            1920,
+            1080
+          ],
+          "workers": 15,
+          "directive": "acceptance=views",
+          "specSha256": "067a5ef7bc9bf7a4fdd351ca8f820af8169e6b016a9ce908af3c3daba415c556"
+        },
+        {
+          "runId": "rcc-worlds1-view-s0-1080-c",
+          "slot": "stress-staged",
+          "build": "29659",
+          "scenario": "S0",
+          "product": "candidate-1.1.5-rc3",
+          "size": [
+            1920,
+            1080
+          ],
+          "workers": 15,
+          "directive": "acceptance=views",
+          "specSha256": "067a5ef7bc9bf7a4fdd351ca8f820af8169e6b016a9ce908af3c3daba415c556"
+        },
+        {
+          "runId": "rcc-worlds1-view-s1-2160-b",
+          "slot": "fixed-dense",
+          "build": "29659",
+          "scenario": "S1",
+          "product": "baseline-1.1.4",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=views",
+          "specSha256": "067a5ef7bc9bf7a4fdd351ca8f820af8169e6b016a9ce908af3c3daba415c556"
+        },
+        {
+          "runId": "rcc-worlds1-view-s1-2160-c",
+          "slot": "fixed-dense",
+          "build": "29659",
+          "scenario": "S1",
+          "product": "candidate-1.1.5-rc3",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=views",
+          "specSha256": "067a5ef7bc9bf7a4fdd351ca8f820af8169e6b016a9ce908af3c3daba415c556"
+        },
+        {
+          "runId": "rcc-worlds1-view-s1-1080-b",
+          "slot": "fixed-dense",
+          "build": "29659",
+          "scenario": "S1",
+          "product": "baseline-1.1.4",
+          "size": [
+            1920,
+            1080
+          ],
+          "workers": 15,
+          "directive": "acceptance=views",
+          "specSha256": "067a5ef7bc9bf7a4fdd351ca8f820af8169e6b016a9ce908af3c3daba415c556"
+        },
+        {
+          "runId": "rcc-worlds1-view-s1-1080-c",
+          "slot": "fixed-dense",
+          "build": "29659",
+          "scenario": "S1",
+          "product": "candidate-1.1.5-rc3",
+          "size": [
+            1920,
+            1080
+          ],
+          "workers": 15,
+          "directive": "acceptance=views",
+          "specSha256": "067a5ef7bc9bf7a4fdd351ca8f820af8169e6b016a9ce908af3c3daba415c556"
+        }
+      ]
+    }
+  ]
+}

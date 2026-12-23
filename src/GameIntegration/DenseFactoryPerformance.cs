@@ -4,37 +4,44 @@ using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
+using TitanWorlds.Compatibility;
 using TitanWorlds.Plugin;
 
 namespace TitanWorlds.GameIntegration
 {
-    // Installed only by LoadingPerformance on the verified game assembly.
+    // Installed as two independent optional groups: first-landing model upload
+    // batching and fully flattened surface localization.
     internal static class DenseFactoryPerformance
     {
         internal static System.Collections.IList Labels(CodeInstruction instruction) =>
             (System.Collections.IList)PatchHelpers.DeclaredField(typeof(CodeInstruction), "labels").GetValue(instruction);
 
-        internal static int Install(Harmony harmony)
+        internal static void InstallBatchDisplay(Harmony harmony, RewriteAudit audit)
         {
-            var type = typeof(DenseFactoryPerformance);
-            PatchHelpers.Prefix(harmony, typeof(PlanetFactory), nameof(PlanetFactory.LocalizeEntities),
-                type, nameof(Localization));
             PatchHelpers.Transpiler(harmony, typeof(PlanetFactory), nameof(PlanetFactory.CreateEntityDisplayComponents),
-                type, nameof(BatchDisplay));
-            return 2 + FactoryUploads.Install(harmony) + ProductionSteps.Install(harmony);
+                typeof(DenseFactoryPerformance), nameof(BatchDisplay));
         }
 
-        internal static bool Foreign(MethodBase method) =>
-            Harmony.GetPatchInfo(method)?.Owners.Any(owner => owner != TitanWorldsPlugin.Guid) == true;
+        internal static void InstallLocalization(Harmony harmony, RewriteAudit audit)
+        {
+            PatchHelpers.Prefix(harmony, typeof(PlanetFactory), nameof(PlanetFactory.LocalizeEntities),
+                typeof(DenseFactoryPerformance), nameof(Localization));
+        }
+
+        internal static bool Foreign(MethodBase method) => OptionalPatchGroups.Foreign(method);
 
         // The native stage 8 sync follows creation of all models in stage 4.
         // Ordinary building, previews and late additions still upload immediately.
         private static bool UploadImmediately(PlanetFactory factory)
         {
             var p = factory.planet;
-            return p == null || !p.factoryLoading || p.factoryLoaded || p.factingCompletedStage != 3 ||
-                p.factory != factory || p != GameMain.localPlanet || !LoadingPerformance.Owns(p) ||
+            bool immediate = p == null || !p.factoryLoading || p.factoryLoaded ||
+                p.factingCompletedStage != 3 || p.factory != factory || p != GameMain.localPlanet ||
+                !WorldFeatureState.IsActive(FeatureId.FirstLandingUpload, p) ||
                 GameMain.gpuiManager?.activeFactory != factory;
+            if (!immediate)
+                WorldFeatureState.MarkTriggered(FeatureId.FirstLandingUpload, "first landing model upload deferred to stage 8");
+            return immediate;
         }
 
         private static IEnumerable<CodeInstruction> BatchDisplay(IEnumerable<CodeInstruction> instructions)
@@ -43,13 +50,16 @@ namespace TitanWorlds.GameIntegration
             var add = PatchHelpers.DeclaredMethod(typeof(GPUInstancingManager), "AddModel", typeof(int),
                 typeof(int), typeof(UnityEngine.Vector3), typeof(UnityEngine.Quaternion), typeof(bool));
             int i = code.FindIndex(c => c.Calls(add));
-            if (i > 0 && code.Count(c => c.Calls(add)) == 1 && code[i - 1].opcode == OpCodes.Ldc_I4_1)
-            {
-                code[i - 1].opcode = OpCodes.Ldarg_0;
-                code[i - 1].operand = null;
-                code.Insert(i, new CodeInstruction(OpCodes.Call,
-                    PatchHelpers.DeclaredMethod(typeof(DenseFactoryPerformance), nameof(UploadImmediately))));
-            }
+            int calls = code.Count(c => c.Calls(add));
+            if (i <= 0 || calls != 1 || code[i - 1].opcode != OpCodes.Ldc_I4_1)
+                throw new InvalidOperationException("Unexpected CreateEntityDisplayComponents AddModel shape (calls=" +
+                    calls + ", index=" + i + ").");
+            code[i - 1].opcode = OpCodes.Ldarg_0;
+            code[i - 1].operand = null;
+            code.Insert(i, new CodeInstruction(OpCodes.Call,
+                PatchHelpers.DeclaredMethod(typeof(DenseFactoryPerformance), nameof(UploadImmediately))));
+            RewriteAudit.Match(1);
+            RewriteAudit.Rewrite(1);
             return code;
         }
 
@@ -76,13 +86,34 @@ namespace TitanWorlds.GameIntegration
             return true;
         }
 
+        internal static MethodInfo FlattenTerrainMethod() =>
+            PatchHelpers.DeclaredMethod(typeof(PlanetFactory), nameof(PlanetFactory.FlattenTerrain),
+                typeof(UnityEngine.Vector3), typeof(UnityEngine.Quaternion), typeof(UnityEngine.Bounds),
+                typeof(float), typeof(float), typeof(bool), typeof(bool), typeof(bool), typeof(bool),
+                typeof(SkillTarget), typeof(UnityEngine.Bounds));
+
+        private static bool ForeignFlattenTerrain()
+        {
+            try { return OptionalPatchGroups.Foreign(FlattenTerrainMethod()); }
+            catch { return true; }
+        }
+
         private static bool CanOmitFlatten(PlanetFactory factory)
         {
             var p = factory.planet;
-            return p != null && p.factoryLoading && !p.factoryLoaded && p.factingCompletedStage == 8 &&
-                p.factory == factory && p == GameMain.localPlanet && LoadingPerformance.Owns(p) &&
-                !Foreign(PatchHelpers.DeclaredMethod(typeof(PlanetFactory), nameof(PlanetFactory.FlattenTerrain))) &&
-                InertSurface(factory);
+            if (p == null || !p.factoryLoading || p.factoryLoaded || p.factingCompletedStage != 8 ||
+                p.factory != factory || p != GameMain.localPlanet ||
+                !WorldFeatureState.IsActive(FeatureId.FlattenLocalization, p) ||
+                ForeignFlattenTerrain() ||
+                !InertSurface(factory))
+            {
+                if (p != null && p.factory == factory && p == GameMain.localPlanet &&
+                    WorldFeatureState.IsActive(FeatureId.FlattenLocalization, p))
+                    WorldFeatureState.NoteNotApplicable(FeatureId.FlattenLocalization,
+                        "surface has vegetation, exposed veins or is not fully flattened");
+                return false;
+            }
+            return true;
         }
 
         private static bool Localization(PlanetFactory __instance)
@@ -102,6 +133,7 @@ namespace TitanWorlds.GameIntegration
                 entity.localized = true;
             }
             if (begun) f.EndFlattenTerrain();
+            WorldFeatureState.MarkTriggered(FeatureId.FlattenLocalization, "native localization skipped for inert flattened surface");
             return false;
         }
     }

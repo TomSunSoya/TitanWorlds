@@ -1,0 +1,72 @@
+{
+  "schema": "titanworlds-1.1.5-power-dependencies-v1",
+  "feature": "SingleInputSmelt",
+  "builds": [
+    {
+      "build": "29151",
+      "assemblySha256": "ef314425dade51f529f184f07be136cd3c2660a6a81515603c7226fbe7ab1d8c",
+      "mvid": "4da04a9a-1afb-4478-934f-c1a2256c5347",
+      "profileVersion": "titanworlds-compat-v1",
+      "methods": [
+        {
+          "key": "AssemblerComponent::SetPCState(PowerConsumerComponent[])",
+          "digest": "3b13d06e0cd03395ffb2711ade7d2fb83eda98c48fe5be1f4c29149979d6d991"
+        },
+        {
+          "key": "PowerConsumerComponent::SetRequiredEnergy(System.Boolean,System.Int32)",
+          "digest": "b04ec0fa3923523e59b8856bb8ba9feaf801569300741b61e78bd30cc802048a"
+        }
+      ],
+      "shapes": [
+        {
+          "typeKey": "PowerConsumerComponent{id,entityId,networkId,plugPos,plugAlt,requiredEnergy,workEnergyPerTick,idleEnergyPerTick}",
+          "typeName": "PowerConsumerComponent",
+          "fields": [
+            "id",
+            "entityId",
+            "networkId",
+            "plugPos",
+            "plugAlt",
+            "requiredEnergy",
+            "workEnergyPerTick",
+            "idleEnergyPerTick"
+          ],
+          "digest": "8f401b38f04664a38f71813afd1bdf6b7bf4cd438c08a3a560537bd0b96fa004"
+        }
+      ]
+    },
+    {
+      "build": "29659",
+      "assemblySha256": "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c",
+      "mvid": "a3d02def-bb21-4a0a-8d49-f164919b9105",
+      "profileVersion": "titanworlds-compat-v1",
+      "methods": [
+        {
+          "key": "AssemblerComponent::SetPCState(PowerConsumerComponent[])",
+          "digest": "3b13d06e0cd03395ffb2711ade7d2fb83eda98c48fe5be1f4c29149979d6d991"
+        },
+        {
+          "key": "PowerConsumerComponent::SetRequiredEnergy(System.Boolean,System.Int32)",
+          "digest": "b04ec0fa3923523e59b8856bb8ba9feaf801569300741b61e78bd30cc802048a"
+        }
+      ],
+      "shapes": [
+        {
+          "typeKey": "PowerConsumerComponent{id,entityId,networkId,plugPos,plugAlt,requiredEnergy,workEnergyPerTick,idleEnergyPerTick}",
+          "typeName": "PowerConsumerComponent",
+          "fields": [
+            "id",
+            "entityId",
+            "networkId",
+            "plugPos",
+            "plugAlt",
+            "requiredEnergy",
+            "workEnergyPerTick",
+            "idleEnergyPerTick"
+          ],
+          "digest": "8f401b38f04664a38f71813afd1bdf6b7bf4cd438c08a3a560537bd0b96fa004"
+        }
+      ]
+    }
+  ]
+}

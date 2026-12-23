@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <LangVersion>9</LangVersion>
+    <AssemblyName>TitanWorlds.PerformanceTests</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="ProbeTests.cs" />
+    <Compile Include="..\Probe\Pure\ProbeCore.cs" Link="ProbeCore.cs" />
+    <Compile Include="..\Probe\Pure\ExactColdChecks.cs" Link="ExactColdChecks.cs" />
+    <Compile Include="..\Probe\ProbeConfig.cs" Link="ProbeConfig.cs" />
+  </ItemGroup>
+</Project>

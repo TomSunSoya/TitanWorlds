@@ -255,6 +255,17 @@ namespace TitanWorlds.Diagnostics
             if (text[index] == '-') index++;
             if (index < text.Length && text[index] == '0') index++;
             else ReadDigits(text, ref index);
+            // Common IDs, counts and seeds have already passed the integer
+            // grammar. Up to 15 decimal digits fit exactly into a double.
+            // Leave negative zero and any fraction/exponent to the runtime.
+            int digits = text[start] == '-' ? start + 1 : start;
+            if (index - digits <= 15 && (digits == start || text[digits] != '0') &&
+                (index == text.Length || text[index] != '.' && text[index] != 'e' && text[index] != 'E'))
+            {
+                long integer = 0;
+                for (int i = digits; i < index; i++) integer = integer * 10 + (text[i] - '0');
+                return digits == start ? integer : -integer;
+            }
             if (index < text.Length && text[index] == '.')
             {
                 index++;
@@ -293,47 +304,120 @@ namespace TitanWorlds.Diagnostics
             while (index < text.Length && (text[index] == ' ' || text[index] == '\t' || text[index] == '\r' || text[index] == '\n')) index++;
         }
 
-        public string ToJson(bool indented = false)
+        private enum Numbers { Canonical, VerifiedCanonical, Storage }
+
+        public string ToJson(bool indented = false) => Encode(indented, Numbers.Canonical);
+
+        // Preserve the canonical spelling used by all existing fingerprints. Only
+        // persisted numbers need a spelling verified against this runtime's parser.
+        internal string ToStorageJson(bool indented = false) => Encode(indented, Numbers.Storage);
+        internal string ToVerifiedCanonicalJson() => Encode(false, Numbers.VerifiedCanonical);
+
+        // Encode the last member first, at its normal nesting depth. The header
+        // is only available after an independent I/O operation completes.
+        internal Func<JsonValue, string> PrepareStorageMember(string name, out JsonValue restored)
+        {
+            var body = new StringBuilder();
+            Write(body, true, 1, Numbers.Storage);
+            string payload = body.ToString();
+            restored = Parse(payload, 63);
+            return header =>
+            {
+                if (header.Type != Kind.Object || header.TryGet(name, out _))
+                    throw new InvalidOperationException("Invalid JSON envelope.");
+                var prefix = new StringBuilder("{");
+                header.WriteMembers(prefix, true, 0, Numbers.Storage);
+                if (header.Members.Count > 0) prefix.Append(',');
+                NewLine(prefix, true, 1);
+                WriteString(prefix, name);
+                prefix.Append(": ");
+                return prefix.ToString() + payload + "\n}";
+            };
+        }
+
+        // Compare the entire parsed value, including member order and exact
+        // numeric bits. Canonical string comparisons can miss one-ULP changes.
+        internal bool SameValue(JsonValue other)
+        {
+            if (Type != other.Type) return false;
+            switch (Type)
+            {
+                case Kind.Null: return true;
+                case Kind.Bool: return BoolValue == other.BoolValue;
+                case Kind.String: return StringValue == other.StringValue;
+                case Kind.Number: return BitConverter.DoubleToInt64Bits(NumberValue) ==
+                    BitConverter.DoubleToInt64Bits(other.NumberValue);
+                case Kind.Array:
+                    if (Items.Count != other.Items.Count) return false;
+                    for (int i = 0; i < Items.Count; i++)
+                        if (!Items[i].SameValue(other.Items[i])) return false;
+                    return true;
+                case Kind.Object:
+                    if (Members.Count != other.Members.Count) return false;
+                    for (int i = 0; i < Members.Count; i++)
+                        if (Members[i].Key != other.Members[i].Key ||
+                            !Members[i].Value.SameValue(other.Members[i].Value)) return false;
+                    return true;
+                default: return false;
+            }
+        }
+
+        private string Encode(bool indented, Numbers numbers)
         {
             var sb = new StringBuilder();
-            Write(sb, indented, 0);
+            Write(sb, indented, 0, numbers);
             return sb.ToString();
         }
 
-        private void Write(StringBuilder sb, bool indented, int depth)
+        private void Write(StringBuilder sb, bool indented, int depth, Numbers numbers)
         {
             switch (Type)
             {
                 case Kind.Null: sb.Append("null"); return;
                 case Kind.Bool: sb.Append(BoolValue ? "true" : "false"); return;
                 case Kind.String: WriteString(sb, StringValue); return;
-                case Kind.Number: sb.Append(FormatNumber(NumberValue)); return;
+                case Kind.Number: sb.Append(FormatNumber(NumberValue, numbers)); return;
                 case Kind.Array:
                     sb.Append('[');
                     for (int i = 0; i < Items.Count; i++)
                     {
                         if (i > 0) sb.Append(',');
                         NewLine(sb, indented, depth + 1);
-                        Items[i].Write(sb, indented, depth + 1);
+                        Items[i].Write(sb, indented, depth + 1, numbers);
                     }
                     if (Items.Count > 0) NewLine(sb, indented, depth);
                     sb.Append(']');
                     return;
                 default:
                     sb.Append('{');
-                    for (int i = 0; i < Members.Count; i++)
-                    {
-                        if (i > 0) sb.Append(',');
-                        NewLine(sb, indented, depth + 1);
-                        WriteString(sb, Members[i].Key);
-                        sb.Append(':');
-                        if (indented) sb.Append(' ');
-                        Members[i].Value.Write(sb, indented, depth + 1);
-                    }
+                    WriteMembers(sb, indented, depth, numbers);
                     if (Members.Count > 0) NewLine(sb, indented, depth);
                     sb.Append('}');
                     return;
             }
+        }
+
+        private void WriteMembers(StringBuilder sb, bool indented, int depth, Numbers numbers)
+        {
+            for (int i = 0; i < Members.Count; i++)
+            {
+                if (i > 0) sb.Append(',');
+                NewLine(sb, indented, depth + 1);
+                WriteString(sb, Members[i].Key);
+                sb.Append(':');
+                if (indented) sb.Append(' ');
+                Members[i].Value.Write(sb, indented, depth + 1, numbers);
+            }
+        }
+
+        // A contiguous group of fields in a canonical, unindented object.
+        internal string CanonicalMembers()
+        {
+            if (Type != Kind.Object || Members.Count == 0)
+                throw new InvalidOperationException("Expected a non-empty JSON object.");
+            var sb = new StringBuilder();
+            WriteMembers(sb, false, 0, Numbers.Canonical);
+            return sb.ToString();
         }
 
         private static void NewLine(StringBuilder sb, bool indented, int depth)
@@ -343,12 +427,24 @@ namespace TitanWorlds.Diagnostics
             sb.Append(' ', depth * 2);
         }
 
-        private static string FormatNumber(double value)
+        private static string FormatNumber(double value, Numbers numbers)
         {
-            if (value != Math.Floor(value) || value < -1e15 || value > 1e15)
-                return value.ToString("R", CultureInfo.InvariantCulture);
-            return ((long)value).ToString(CultureInfo.InvariantCulture);
+            // Contract integers (including either sign of zero) have always been normalized.
+            if (value == Math.Floor(value) && value >= -1e15 && value <= 1e15)
+                return ((long)value).ToString(CultureInfo.InvariantCulture);
+            string text = value.ToString("R", CultureInfo.InvariantCulture);
+            if (numbers == Numbers.Canonical || IsExact(value, text)) return text;
+
+            // Unity Mono can round "R" to the adjacent double on input.
+            string precise = value.ToString("G17", CultureInfo.InvariantCulture);
+            if (IsExact(value, precise)) return numbers == Numbers.Storage ? precise : text;
+            throw new FormatException("A save number cannot be read back exactly on this runtime.");
         }
+
+        private static bool IsExact(double value, string text) =>
+            !double.IsNaN(value) && !double.IsInfinity(value) &&
+            double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed) &&
+            BitConverter.DoubleToInt64Bits(parsed) == BitConverter.DoubleToInt64Bits(value);
 
         private static void WriteString(StringBuilder sb, string value)
         {

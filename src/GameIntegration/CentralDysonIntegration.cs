@@ -40,9 +40,9 @@ namespace TitanWorlds.GameIntegration
             EditorViews.Clear();
         }
 
-        // The one gate for the shared sphere; #9's TakeOver adds !system.TakenOver here when integrated.
+        // Single gate for the shared sphere: wide hosts and taken-over systems stay native.
         internal static bool TryGetSharedSphere(StarData star, out CentralMultiStarSystem system) =>
-            CentralMultiStarRuntime.TryGet(star, out system) && system.SharesSphere;
+            CentralMultiStarRuntime.TryGet(star, out system) && system.SharesSphere && !system.TakenOver;
 
         internal static void FinishLuminosity(StarData __instance, ref float __result)
         {
@@ -50,9 +50,13 @@ namespace TitanWorlds.GameIntegration
                 __result = (float)system.Contract.DysonLumino;
         }
 
+        internal static CentralMultiStarSystem SphereSystem(DysonSphere sphere) =>
+            TryGetSharedSphere(sphere.starData, out CentralMultiStarSystem system) ? system : null;
+
         internal static void FinishInitialization(DysonSphere __instance)
         {
-            if (!TryGetSharedSphere(__instance.starData, out CentralMultiStarSystem system)) return;
+            CentralMultiStarSystem system = SphereSystem(__instance);
+            if (system == null) return;
             ModeConfig mode = Configs.freeMode;
             ApplySystem(__instance, system.Contract, mode.solarSailEnergyPerTick, mode.dysonNodeEnergyPerTick,
                 mode.dysonFrameEnergyPerTick, mode.dysonShellEnergyPerTick);

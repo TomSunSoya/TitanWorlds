@@ -1,0 +1,94 @@
+{
+  "schema": "titanworlds-115-cold-r10-1",
+  "initialPlan": {
+    "path": "tests/Performance/Scenarios/1.1.5-settlement/state-cold-plan.json",
+    "sha256": "cbc6c3c8f70257f6bdc2f0aa8d06595d0c5aa0e140994560268702fc65d7c40f"
+  },
+  "splitPlan": {
+    "path": "tests/Performance/Scenarios/1.1.5-settlement/split-cold-plan.json",
+    "sha256": "d0c66f503b7dced1e2294e6ddfdc920cb425e3027eb6f1d7e752c1efb565dc65"
+  },
+  "sources": {
+    "stb-29659-s3-b": {
+      "root": "checks",
+      "original": "checks/29659/S3/stb-29659-s3-b",
+      "files": {
+        "run-probe-report.json": "31213e86cc7326a142d64764894c59739b4b38d249535b9a8351d80b280cac07",
+        "saved-fingerprint.json": "44fd2ae70abe6f9f680f1d02a6257e03c3e2d1000c839fad656fc728dd19206e",
+        "saved/mixb29659.dsv": "84012e2779126a0ef664989ea30d240f56b5b0b252b6f1dfdd0df1fffd8f2785",
+        "saved/mixb29659.dsv.twmeta": "48c7947f8ecfd281f77be0165d1e22ad65fabcdadad119d0e8fb4ca61b9b0a48"
+      }
+    },
+    "stb-29659-s3-c": {
+      "root": "checks",
+      "original": "checks/29659/S3/stb-29659-s3-c",
+      "files": {
+        "run-probe-report.json": "495a3fefbbbd50b2d316f2deea2d0ffa354d401c7d8fb67983d59b6ea5eddcc8",
+        "saved-fingerprint.json": "e66305c14c1a277efe9107fbf2dbb03459c07776fba5b6ad703a9b5037c87095",
+        "saved/mixc29659.dsv": "ca1487de62f140f16ec840f0c4983c55e1ca33a6ee453a6706aed9f5386a9779",
+        "saved/mixc29659.dsv.twmeta": "667a2196703a6eaa2893234cdfc529c1bf13e0101a75be54f477b9e8f186416b"
+      }
+    },
+    "stb-29659-s1-b": {
+      "root": "checks",
+      "original": "checks/29659/S1/stb-29659-s1-b",
+      "files": {
+        "run-probe-report.json": "2ac87c10b6f4c64fa55ae40bfd62671f50209d4cb80053526b9ac414b5a7211b",
+        "saved-fingerprint.json": "15a0824991ad6e827fb076523ec38264da22fca32252c948389b69cac5ae5a45",
+        "saved/idleb29659.dsv": "6ef30d0812e3ba9c2ce3a5139472b5463a84991c61a3da54330fa880b3d0a0e2",
+        "saved/idleb29659.dsv.twmeta": "f6344ed0a9f2de0dbfa620c3bc44d659b68057d5764e0b9258b45b4cfa18d389"
+      }
+    },
+    "stb-29659-s1-c": {
+      "root": "checks",
+      "original": "checks/29659/S1/stb-29659-s1-c",
+      "files": {
+        "run-probe-report.json": "499a968152b7b940e4943b4a3a63afb4ff60e6363b5c007197a74334a49b9ccd",
+        "saved-fingerprint.json": "22609f5b8d8ef1f70184de008016d1448726061d18eeebdde1e27089796402a3",
+        "saved/idlec29659.dsv": "3480c9148cec975620468a4190c7bc9de5483412779a385f85a83ecc23a20044",
+        "saved/idlec29659.dsv.twmeta": "b25f2995ed4c955e4f5266bdcd45098811f92f266c1784adfa1eea4f9f4ffb4b"
+      }
+    },
+    "stb-29659-s2-base": {
+      "root": "checks",
+      "original": "checks/29659/S2/stb-29659-s2-base",
+      "files": {
+        "run-probe-report.json": "e50b8389b28c4b8087c419829fc2213400b1da4d3c0489467369caa5e7097dd2",
+        "saved-fingerprint.json": "d133b16404975b7148a01dec72d7c68c28d79f8401e9c1ae3fb14aa2a66c259c",
+        "saved/manyb29659.dsv": "d297721cf9a095d59dfaf3cfc7747ffad2b9caec3f704b779ffe20693906082f",
+        "saved/manyb29659.dsv.twmeta": "921523664b8d5118e4b8b9405f6db7f0552a2f0e8050200b8e4afccf47e500c7"
+      }
+    },
+    "stb-29659-s2-cand": {
+      "root": "checks",
+      "original": "checks/29659/S2/stb-29659-s2-cand",
+      "files": {
+        "run-probe-report.json": "59b030d71c67fd4656c4d583a3f8ac954cab354af6f6b9694d2ac44b59bf0cfe",
+        "saved-fingerprint.json": "d73eaf0b29ef0c373d221d67f5bcca4b5151cc0b3286ba658d0411bb02fbfb09",
+        "saved/manyc29659.dsv": "d967145ced8f7689b684ea00c4f45d330fe857b6da82c9e283264a6ca51d911d",
+        "saved/manyc29659.dsv.twmeta": "967f4803b60487f0c341e5486c24286cc43d3f76e523148c8ff7444a5c1746f8"
+      }
+    },
+    "stb-flow-flow8-29659-s3-b": {
+      "root": "flow",
+      "original": "flow/29659/S3/stb-flow-flow8-29659-s3-b",
+      "files": {
+        "run-probe-report.json": "fd5c007f417f8123db96d43862422c99525b5e94243c496a4cf8dc76088e3575",
+        "saved-fingerprint.json": "93b24cb4a2452519efb3a23c447c6a1807d02f2964ae305312927740c119f487",
+        "saved/lineb29659.dsv": "03004b143ea6cae0468f2eb978a5ed7747a5dda0d7a7292ee7aeb4befab1ceec",
+        "saved/lineb29659.dsv.twmeta": "26f08299d3410ab9cf5dd480b77f4001b5cb090d24230bb710c52e3844278f3d"
+      }
+    },
+    "stb-flow-flow8-29659-s3-c": {
+      "root": "flow",
+      "original": "flow/29659/S3/stb-flow-flow8-29659-s3-c",
+      "files": {
+        "run-probe-report.json": "105d1f42f72d02d32595104f274c1e99377eff948f53584441c7d9d55fc8af8f",
+        "saved-fingerprint.json": "bb42c0b1c1fac47b72340c0e11059ca21247d71327f40a60d6c14753c91d81f2",
+        "saved/linec29659.dsv": "486bd2e590aa57998b6db8a3c2f1ef09182a7aceb5bb9257e7b5eaefb23d9608",
+        "saved/linec29659.dsv.twmeta": "025e1be0fe5bb10d9d488b83810746c27a603d5527a7a4c672454cc7f4076707"
+      }
+    }
+  },
+  "precisionFix": "169dac1"
+}

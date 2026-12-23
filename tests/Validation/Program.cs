@@ -28,6 +28,12 @@ namespace TitanWorlds.ValidationTests
 
         private static int Main(string[] args)
         {
+            if (args.Length == 1 && args[0] == "--save-readback")
+            {
+                SaveReadbackTests.Register(Run);
+                Run("sidecar exact storage and verified transactions", SaveRoundTripIntegrity);
+                return Report();
+            }
             bool surfaceFeedback = args.Length > 0 && args[0] == "--surface-feedback";
             bool galacticCentral = args.Length > 0 && args[0] == "--galactic-central";
             bool darkFog = args.Length > 0 && args[0] == "--dark-fog";
@@ -86,6 +92,7 @@ namespace TitanWorlds.ValidationTests
                     GalacticCentralContractTests.Register(Run);
                     CentralSpecialStarTests.Register(Run);
                     CentralMultiHostPresentationTests.Register(Run);
+                    CentralApiTests.Register(Run);
                     if (args.Length == 3)
                         Run("archived v5 main save remains birth-only with native member values",
                             P5DysonUiTests.WithReferences(() => GalacticCentralContractTests.LegacyCenterPair(args[2])));
@@ -147,6 +154,11 @@ namespace TitanWorlds.ValidationTests
                 RegisterReviewFixes();
                 return Report();
             }
+            if (args.Length == 1 && args[0] == "--compatibility")
+            {
+                CompatibilityTests.Register(Run);
+                return Report();
+            }
             if (args.Length > 0 && args[0] == "--p5-review")
             {
                 if (args.Length > 2) throw new ArgumentException("Use --p5-review [archived runs directory].");
@@ -161,6 +173,8 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.Register(Run);
                 SaveCompanionTests.Register(Run);
                 Run("multi-block main file pairs, corruption and rollback", LargeSaveIntegrity);
+                Run("sidecar exact storage and verified transactions", SaveRoundTripIntegrity);
+                SaveReadbackTests.Register(Run);
                 Run("save transaction rolls back when metadata fails", SaveTransactionRollback);
                 Run("vanilla overwrite removes orphan sidecar", VanillaSaveRemovesSidecar);
                 Run("autosave rotation retains mismatched metadata",
@@ -181,6 +195,7 @@ namespace TitanWorlds.ValidationTests
                 return Report();
             }
             DenseFactoryTests.Register(Run);
+            CompatibilityTests.Register(Run);
             Run("valid 20/64/80-shaped galaxy passes", ValidGalaxyPasses);
             Run("255-star CPU/GPU address boundary passes", CapacityBoundaryPasses);
             Run("256/257 stars rejected before unsafe astro indexing", UnsafeStarCountsRejected);
@@ -230,6 +245,8 @@ namespace TitanWorlds.ValidationTests
             Run("p2 contract fingerprints are stable", P2ContractFingerprintStable);
             SaveCompanionTests.Register(Run);
             Run("multi-block main file pairs, corruption and rollback", LargeSaveIntegrity);
+            Run("sidecar exact storage and verified transactions", SaveRoundTripIntegrity);
+            SaveReadbackTests.Register(Run);
             Run("save transaction rolls back when metadata fails", SaveTransactionRollback);
             Run("vanilla overwrite removes orphan sidecar", VanillaSaveRemovesSidecar);
             Run("autosave rotation retains mismatched metadata",
@@ -650,27 +667,7 @@ namespace TitanWorlds.ValidationTests
             return galaxy;
         }
 
-        private static P2Contract MakeSaveContract()
-        {
-            var profile = new P2Profile();
-            var input = new GenerationInput();
-            input.AlgorithmVersion = P2Contract.CustomGalaxyAlgorithm;
-            input.Seed = 1;
-            input.RequestedStarCount = 20;
-            input.ResourceMultiplier = 1;
-            input.CreationVersion = "0.10.35.29151";
-            input.IsPeaceMode = true;
-            input.IsSandboxMode = true;
-            input.EffectiveThemeIds = new[] { 1 };
-            var contract = new P2Contract();
-            contract.Profile = profile;
-            contract.Input = input;
-            contract.Stars = new StarContract[0];
-            contract.EffectiveThemeIds = new[] { 1 };
-            contract.InputFingerprint = "fingerprint";
-            contract.ContractSha256 = "contract";
-            return contract;
-        }
+        private static P2Contract MakeSaveContract() => P2ValidContract(out _);
 
         private static string TempDir()
         {
@@ -877,6 +874,8 @@ namespace TitanWorlds.ValidationTests
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         private static void AutosaveLatestResult()
         {
+            RetryAfterInterruptedMetadataMove(false);
+            RetryAfterInterruptedMetadataMove(true);
             string dir = TempDir();
             string tmp = Path.Combine(dir, "_autosave_tmp.dsv");
             string latest = Path.Combine(dir, "_autosave_0.dsv");
@@ -918,6 +917,43 @@ namespace TitanWorlds.ValidationTests
                 File.WriteAllText(latest, "after!");
                 SaveMetadataStore.RotateAutosaves(dir, true, out ready);
                 Assert(!ready, "a mismatched latest slot cannot report success");
+            }
+            finally
+            {
+                Directory.Delete(dir, recursive: true);
+            }
+        }
+
+        private static void RetryAfterInterruptedMetadataMove(bool custom)
+        {
+            string dir = TempDir();
+            string tmp = Path.Combine(dir, "_autosave_tmp.dsv");
+            string latest = Path.Combine(dir, "_autosave_0.dsv");
+            string old = Path.Combine(dir, "_autosave_1.dsv");
+            try
+            {
+                WriteAutosavePair(dir, "_autosave_tmp", "interrupted");
+                string orphan = File.ReadAllText(tmp + ".twmeta");
+                RotateVanillaMains(dir);
+                Directory.CreateDirectory(latest + ".twmeta");
+                SaveMetadataStore.RotateAutosaves(dir, true, out bool ready);
+                Assert(!ready && !File.Exists(tmp) && File.Exists(tmp + ".twmeta"), "no interrupted move");
+                Directory.Delete(latest + ".twmeta");
+
+                var retry = SaveTransaction.Begin(tmp, custom);
+                File.WriteAllText(tmp, "next");
+                Assert(retry.Prepared && retry.Commit(custom ? MakeSaveContract() : null, "test", out _),
+                    "retry after interrupted rotation");
+                RotateVanillaMains(dir);
+                SaveMetadataStore.RotateAutosaves(dir, custom, out ready);
+                Assert(ready && File.Exists(latest + ".twmeta") == custom, "wrong metadata attached to latest main");
+                var retained = Directory.GetFiles(dir, "*.retained.*");
+                Assert(retained.Length == 1 && File.ReadAllText(retained[0]) == orphan &&
+                    retry.Messages.Exists(m => m.Contains(Path.GetFileName(retained[0]))), "orphan metadata lost");
+                Assert(!File.Exists(old + ".twmeta"), "orphan was silently reattached");
+                File.Copy(retained[0], old + ".twmeta");
+                Assert(SaveMetadataStore.Load(old, SaveMetadataStore.HashFile(old)).Contract != null,
+                    "retained metadata cannot recover the old main");
             }
             finally
             {

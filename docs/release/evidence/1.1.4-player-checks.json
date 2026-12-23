@@ -1,0 +1,243 @@
+{
+  "schema": "titanworlds-1.1.4-review-fix-player-checks",
+  "date": "2026-12-15",
+  "candidateSha256": "dfa0687c411cefcad5b91422e5444d2a1b3700c7c8de0030bb6969a5193a4770",
+  "environment": {
+    "dsp29659": "0.10.35.29659",
+    "dsp29151": "0.10.35.29151",
+    "bepInEx": "5.4.17.0",
+    "isolation": "isolated game/profile copies; real options protected by read lock; real options hash unchanged; all runs exit 0, 0 residual processes",
+    "audioNote": "FMOD audio device warning occurred in isolated session; probes skipped PlanetAudio.Update equally; 0 NullReferenceException in all recorded runs",
+    "realInventory": {
+      "steamFiles": 606,
+      "documentsFiles": 676,
+      "contentTopologyChanges": 0,
+      "note": "Real options.xml content SHA-256 stayed 76C8A4A45BED6B070522F8C6BD2ED2F697B4CCB4527C3F1CB0F084AAC41E0D8F. Its mtime changed at least twice in the earlier DeepSeek 16-process batch (tails about 15 s): 2026-12-15T10:45:09.7326931Z, then 2026-12-15T11:25:26.5549211Z between tourlightfix1 end and tourlightfix2 start; writer unknown. Codex later added 29659 new1/cold1 with 120.01 s protections each and 606 install files plus 676 real document files unchanged relative to that batch start. Revision 3 new1/cold1 completed 120.03 s and 120.01 s protections with options hash+mtime unchanged relative to its start and 606/676 inventory unchanged. Batches are recorded separately; real config/timestamps were never edited to hide differences."
+    }
+  },
+  "r3FirstLandingAndReturn": {
+    "run": "r3first3",
+    "build": "29659",
+    "status": "PASS",
+    "assertions": 18,
+    "slot": "fixed-dense",
+    "snapshotHash": "e73a6974f5bc4d6b6cbd7024ee57377a2b86c9fb23836a3aee964fb240d78394",
+    "firstLanding": {
+      "planetId": 103,
+      "total": 16870,
+      "assemblers": 1000,
+      "badModel": 0,
+      "badCollider": 0,
+      "badAssembler": 0,
+      "entities": 16870,
+      "triggered": true,
+      "realRadius": 1000
+    },
+    "away": {
+      "planetId": 101,
+      "entities": 0
+    },
+    "return": {
+      "planetId": 103,
+      "total": 16870,
+      "assemblers": 1000,
+      "badModel": 0,
+      "badCollider": 0,
+      "badAssembler": 0,
+      "entities": 16870,
+      "triggered": true
+    },
+    "installs": 7,
+    "uninstalls": 7,
+    "disabledBeforeLoad": 0
+  },
+  "r3ResaveAndColdReload": {
+    "resaveRun": "r3save1",
+    "resaveStatus": "PASS",
+    "resaveAssertions": 16,
+    "resaveSlotData": {
+      "saving": true,
+      "slot": "fixed-dense",
+      "planetId": 103,
+      "total": 16870,
+      "belts": 11015,
+      "assemblers": 1000,
+      "badModel": 0,
+      "badCollider": 0,
+      "badAssembler": 0,
+      "entities": 16870,
+      "seed": 24681357
+    },
+    "savedHashes": {
+      "mainBytes": 25506601,
+      "mainSha": "fd308b0511b98f6d01ad43b10467c18baf3129af203a94a3a08e170d2e504eba",
+      "sideSha": "440265eb268af2517ca4c7a0f2647af16ab8c7adff2f11908cd43f001f4b2f51"
+    },
+    "coldLoadRun": "r3load1",
+    "coldLoadStatus": "PASS",
+    "coldLoadAssertions": 14,
+    "coldLoadSlotData": {
+      "saving": false,
+      "slot": "review-fix-cold",
+      "planetId": 103,
+      "total": 16870,
+      "belts": 11015,
+      "assemblers": 1000,
+      "badModel": 0,
+      "badCollider": 0,
+      "badAssembler": 0,
+      "entities": 16870,
+      "seed": 24681357
+    },
+    "snapshotBeforeResave": "e73a6974f5bc4d6b6cbd7024ee57377a2b86c9fb23836a3aee964fb240d78394",
+    "snapshotAfterColdLoad": "e73a6974f5bc4d6b6cbd7024ee57377a2b86c9fb23836a3aee964fb240d78394",
+    "mainSha256AfterColdLoad": "fd308b0511b98f6d01ad43b10467c18baf3129af203a94a3a08e170d2e504eba",
+    "sidecarSha256AfterColdLoad": "440265eb268af2517ca4c7a0f2647af16ab8c7adff2f11908cd43f001f4b2f51"
+  },
+  "fourStarNewAndColdReload": {
+    "newRun": "r3compactnew1",
+    "newStatus": "PASS",
+    "newAssertions": 28,
+    "newData": {
+      "saving": true,
+      "seed": 24681357,
+      "starCount": 20,
+      "bodies": 300,
+      "stars": 20,
+      "planetId": 103,
+      "realRadius": 1000
+    },
+    "newSnapshot": "aeb387f444eb4e504b552652b39e2a1f1f6653638e398ffc6b9df3a0414dd13f",
+    "newSaveHashes": {
+      "mainSha256": "8c56d64cb64a66c7c2d6670a846a232c704d68488108623ff6c209928a483c50",
+      "sidecarSha256": "68978eaaed7e88d01b6f4536a2a8653605c9f48a4aec88a46fc811565d1d58ed"
+    },
+    "coldLoadRun": "r3compactload1",
+    "coldLoadStatus": "PASS",
+    "coldLoadAssertions": 15,
+    "coldLoadData": {
+      "saving": false,
+      "seed": 24681357,
+      "starCount": 20,
+      "bodies": 300,
+      "stars": 20,
+      "planetId": 103,
+      "realRadius": 1000
+    },
+    "coldLoadSnapshot": "aeb387f444eb4e504b552652b39e2a1f1f6653638e398ffc6b9df3a0414dd13f"
+  },
+  "r7UiAcceptance": {
+    "run": "r7ui3",
+    "build": "29659",
+    "status": "PASS",
+    "assertions": 28,
+    "launcherWatch": {
+      "_r7WatchDone": true,
+      "_r7SawSplash": true,
+      "_r7SplashFrames": 1881,
+      "_r7SawLauncher": true,
+      "_r7LauncherFrames": 310,
+      "_r7VisibleDuringSplash": false,
+      "_r7VisibleBeforeReady": false,
+      "_r7VisibleAfterReady": true,
+      "_r7WatchError": null
+    },
+    "pauseOpen": {
+      "launcher": true
+    },
+    "pauseClose": {
+      "launcher": false
+    },
+    "menuSummaryChecks": [
+      "menu-demo world kind",
+      "waiting-world rows",
+      "main menu open/close",
+      "new game panel entry open/close",
+      "expanded active/enabled/not-applicable rows",
+      "pause menu launcher show/hide"
+    ],
+    "installs": 7,
+    "uninstalls": 7,
+    "disabledBeforeLoad": 0
+  },
+  "preserved29151CrossSystem": {
+    "run": "tourlightfix2",
+    "build": "29151",
+    "status": "PASS",
+    "assertions": 15,
+    "slot": "stress-staged",
+    "snapshotHash": "9d227ce10bb5555043210c2c1ce83738966aca10003c85534b8f6695931bf8c2",
+    "enteredTravelSeconds": 0.049,
+    "land": {
+      "targetId": 211,
+      "count": 0,
+      "invalid": 0,
+      "entities": 16
+    },
+    "installs": 7,
+    "uninstalls": 7
+  },
+  "gpuMapReadbackAndSnapshot": {
+    "note": "Every one of the 9 R1 benchmark runs executed the probe CheckMap sequence twice per process: GPU map live/new/repeat/removed, recycled same index, direct write, new compute buffer, clear and refill; all 32 assertions passed with the stress-midflight generation snapshot 9d227c... on 29659."
+  },
+  "historicalCandidateSha256ForExistingSections": "672cc4b1f0fd11f2239a9f65703242df041fcee53f7ca90f6f1b54a2ad4fb493",
+  "candidateScopeNote": "All pre-existing sections other than reviewRevision3 were measured on review-revision-2 candidate 672cc4b1f0fd11f2239a9f65703242df041fcee53f7ca90f6f1b54a2ad4fb493 and were not repeated on dfa0687c411cefcad5b91422e5444d2a1b3700c7c8de0030bb6969a5193a4770 or the latest log-sanitization candidate 1a4821bfcb2c50f45d9648ebc497aaa8616609b665bc5c55c8774c888a467a7e; they are preserved as historical evidence. Only reviewRevision3 belongs to dfa0687c. The log-sanitization candidate 1a4821bf was verified offline only and did not re-run Unity Player.",
+  "reviewRevision3": {
+    "candidateSha256": "dfa0687c411cefcad5b91422e5444d2a1b3700c7c8de0030bb6969a5193a4770",
+    "build": "29659",
+    "status": "PASS (targeted R7/R6 and single-star new/cold checks; full matrix NOT_RUN)",
+    "runs": {
+      "new1": {
+        "status": "PASS",
+        "assertions": 28,
+        "exitCode": 0,
+        "seed": 24681357,
+        "starCount": 20,
+        "bodies": 300,
+        "snapshotHash": "8b950a7bbfda62aedd22a344643df938010bf7a3c7272f53d393c5f20755af1e",
+        "centralRowBeforeRestore": "not-applicable/scene-not-applicable",
+        "centralRowAfterRestore": "not-applicable/scene-not-applicable",
+        "globalUnavailableNoticeBeforeRestore": true,
+        "globalUnavailableNoticeAfterRestore": false,
+        "lateConflict": "SingleInputSmelt state=native reason=plugin-conflict; conflicts unverified-plugin (synthetic probe owner redacted)",
+        "saveMainBytes": 4603571,
+        "saveMainSha256": "6907416b7239dc2aac991d2e506231417b32cda1f0e30ffae01c8e5159a4ddc2",
+        "saveSidecarSha256": "852bff9f903b3eb9507f0c0624967b4f0fa83c01d194c6a018a107e6b8b910e5",
+        "optionsPostExitSeconds": 120.03013329999999
+      },
+      "cold1": {
+        "status": "PASS",
+        "assertions": 23,
+        "exitCode": 0,
+        "seed": 24681357,
+        "starCount": 20,
+        "bodies": 300,
+        "snapshotHash": "8b950a7bbfda62aedd22a344643df938010bf7a3c7272f53d393c5f20755af1e",
+        "centralRowBeforeRestore": "not-applicable/scene-not-applicable",
+        "centralRowAfterRestore": "not-applicable/scene-not-applicable",
+        "globalUnavailableNoticeBeforeRestore": true,
+        "globalUnavailableNoticeAfterRestore": false,
+        "coldLoad": "new process; no injected conflict; conflicts (none); save and sidecar hashes unchanged by load",
+        "saveMainBytes": 4603571,
+        "saveMainSha256": "6907416b7239dc2aac991d2e506231417b32cda1f0e30ffae01c8e5159a4ddc2",
+        "saveSidecarSha256": "852bff9f903b3eb9507f0c0624967b4f0fa83c01d194c6a018a107e6b8b910e5",
+        "optionsPostExitSeconds": 120.01179839999999
+      }
+    },
+    "method": "Simulated central capability mismatch through internal product setter; empty Harmony prefix local.review.singletest only in fresh new1; cold1 is a fresh process with no injected conflict; save and readback through real Unity Player; mouse and system clipboard NOT_RUN.",
+    "codexProof29659": {
+      "candidateSha256": "672cc4b1f0fd11f2239a9f65703242df041fcee53f7ca90f6f1b54a2ad4fb493",
+      "newRun": "new1",
+      "coldRun": "cold1",
+      "seed": 24681357,
+      "starCount": 20,
+      "bodies": 300,
+      "snapshotHash": "8b950a7bbfda62aedd22a344643df938010bf7a3c7272f53d393c5f20755af1e",
+      "newSaveMainSha256": "904b44e863eae49886968f796d71d336ce86a3d0560a0a55111776dfab06afab",
+      "newSaveSidecarSha256": "c321a1253c4ceabb3a71b41b85474a11f7db86a869a48432a7a94a28cb9ec35d",
+      "newSaveBytes": 4602939,
+      "contractSha256": "d4c5531cf16de78a99c2aac885be34a3f8d4d5158a88bc493ca3eddcb9160a28",
+      "note": "Codex 29659 single-star fixture on previous 672cc4 candidate: simulated central capability mismatch, empty Harmony prefix local.review.singletest only in new1 (only SingleInputSmelt revoked), new-process cold load without injected conflict; snapshot equal; save/readback through real Player; mouse/system clipboard NOT_RUN. Its old report displayed central row as blocked, which revision 3 fixes."
+    }
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "schema": "titanworlds-1.1.5-galaxy-save-dependencies-v1",
+  "build": "29659",
+  "assemblySha256": "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c",
+  "mvid": "a3d02def-bb21-4a0a-8d49-f164919b9105",
+  "profileVersion": "titanworlds-compat-v1",
+  "feature": {
+    "feature": "GalaxySaveLock",
+    "variant": "",
+    "methods": [
+      {
+        "key": "GameSave::SaveCurrentGame(System.String)",
+        "digest": "7e2a3e22febe6bc611ad70fb9ea745c768e2d91a18c018951142d0869a38bcf3"
+      },
+      {
+        "key": "GameData::Export(System.IO.BinaryWriter)",
+        "digest": "1ed13e005bbea4c68ea990eea039ef66d7b5ce256db342feb33deb88c95af3df"
+      },
+      {
+        "key": "GalaxyData::ExportRuntimeData(System.IO.BinaryWriter)",
+        "digest": "b888044b42ddc3d96ba03a777f6ff7376971f56dd37656d88d8f79a234208831"
+      },
+      {
+        "key": "PlanetData::get_astroId()",
+        "digest": "a60be578d97bcb8cd7d7b1cda0a4e606293bb930dbf2da09f3b589c238b7e7d9"
+      },
+      {
+        "key": "PlanetData::ValidateScanningStatus(System.Boolean&)",
+        "digest": "e0b6a032bd27aa6772255b181af4166858eb5db67ecdebaf92726969f9410219"
+      },
+      {
+        "key": "PlanetData::ExportScannedData(System.IO.BinaryWriter)",
+        "digest": "f934c3109f71a10365eb4e367bebb90eb26d295d11c0747c58468137e5bc5929"
+      },
+      {
+        "key": "VeinGroup::Export(System.IO.BinaryWriter)",
+        "digest": "53c63403641548570816accc1f47b84357f50e8e5cd4b045609e7e8f9d2bb551"
+      },
+      {
+        "key": "PlanetModelingManager::PlanetScanThreadMain()",
+        "digest": "92069c612864d513ab58d9235157bd06ac0929a4262721d0c2352d26820aee73"
+      },
+      {
+        "key": "PlanetModelingManager::PlanetComputeThreadMain()",
+        "digest": "2b4e7857685330bfcc3e34e575f95b81cfe70c6ce092e3d9d27d725b183a1046"
+      }
+    ],
+    "shapes": [
+      {
+        "typeKey": "PlanetModelingManager{planetProcessingLock,scanBusy,computeBusy}",
+        "typeName": "PlanetModelingManager",
+        "fields": [
+          "planetProcessingLock",
+          "scanBusy",
+          "computeBusy"
+        ],
+        "digest": "f5ec18b48fc0e28a9aba97de5f083a1e29dd32e59c81b9367151c56984677611"
+      },
+      {
+        "typeKey": "GalaxyData{stars,starCount}",
+        "typeName": "GalaxyData",
+        "fields": [
+          "stars",
+          "starCount"
+        ],
+        "digest": "2ccf6f88009d8bd943c850c89885aff4df57005f23a21403c70a3385c2f6a7f5"
+      },
+      {
+        "typeKey": "StarData{planets,planetCount}",
+        "typeName": "StarData",
+        "fields": [
+          "planets",
+          "planetCount"
+        ],
+        "digest": "9f2725488a298a50bae3684abb7745322727bf15e08f5bd7a56f2366c333af30"
+      },
+      {
+        "typeKey": "PlanetData{scanned,birthPoint,veinGroups,veinGroupsLock,vegeCollectionActive}",
+        "typeName": "PlanetData",
+        "fields": [
+          "scanned",
+          "birthPoint",
+          "veinGroups",
+          "veinGroupsLock",
+          "vegeCollectionActive"
+        ],
+        "digest": "95986468315874580e455434109cf197d2aa4d928063a78cd66dea53c6109a6d"
+      },
+      {
+        "typeKey": "VeinGroup{type,pos,count,amount}",
+        "typeName": "VeinGroup",
+        "fields": [
+          "type",
+          "pos",
+          "count",
+          "amount"
+        ],
+        "digest": "2fb7803e6a675b4445e4539dc57f2a59afb8e56025242337fe5b62250d9e9c83"
+      }
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "fixed-dense": {
+    "writerBuild": "29659",
+    "mainBytes": 25340838,
+    "mainSha256": "69dc065d56a336c2035ca289687c45048a07d6d8049774cb8186e13925616c96",
+    "sidecarSha256": "52ddcdb992090a9ebe4051e250de5a358fc5efdac63a71d8b3afc06d5572360f"
+  },
+  "stress-staged": {
+    "writerBuild": "29151",
+    "mainBytes": 28051094,
+    "mainSha256": "bf3a5b7a71dd21e11d160ec33804b8f02aa41debc588c8d10a1400ce050b3700",
+    "sidecarSha256": "73b3adc91aead672c9b71dc7828c6d6fd6b0c378f717032f80ee05dedb7c5f2d"
+  },
+  "stress-midflight": {
+    "writerBuild": "29151",
+    "mainBytes": 616097210,
+    "mainSha256": "7c677d2b542f88e6148761e4401fed0fe6cee2201e4d2a04153429ecece978bb",
+    "sidecarSha256": "7c73bc87b914d42093de7be2fe4801ea6f3a9bb7afb3b5d4c1b7d3fdb62a517b"
+  },
+  "flow8-29659": {
+    "writerBuild": "29659",
+    "slot": "flow8-29659",
+    "sourceRun": "p115fix-make8-flow8-29659",
+    "tick": 6693,
+    "mainSha256": "1a577f896e0e47805bb1bc61f34dca8ca94149fe9cbc0065ec07226d3d25e061",
+    "mainBytes": 32871291,
+    "sidecarSha256": "69b62453a2a2b23dfd0c39d7764932d58cadcc9b912f2f25f67c86508638f032"
+  }
+}

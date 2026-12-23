@@ -42,6 +42,8 @@ namespace TitanWorlds.ValidationTests
                     return plugin == null ? null : Assembly.LoadFrom(plugin);
                 };
                 Assembly.LoadFrom(Path.Combine(args[1], "0Harmony.dll"));
+                CompatibilityReleaseChecks.EnsureSyntheticBepInExPaths();
+                CompatibilityReleaseChecks.CheckMetadataObservers();
                 CheckNativeVeinQueries();
                 if (args.Length == 3)
                 {
@@ -88,6 +90,7 @@ namespace TitanWorlds.ValidationTests
         private static void RunCases()
         {
             LogAssembly("TW_COMPAT_HARMONY", typeof(PatchProcessor).Assembly);
+            CompatibilityReleaseChecks.RunReview3();
             CheatEnablerCompatTests.RegisterCases((name, check) =>
             {
                 check();

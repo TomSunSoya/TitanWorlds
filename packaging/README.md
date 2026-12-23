@@ -4,9 +4,17 @@
 
 Design your galaxy, choose a 1×–5× birth world, and hunt for a seed before landing. After landing, find planets and set waypoints from the starmap. Master supports central binaries, triples and quadruples. Dark Fog follows the new-game difficulty settings.
 
-**1.1.3**  支持 DSP 0.10.35.29659，恢复加载与密集工厂优化。开启环境伤害后，中心多星系统按各颗恒星的实际位置和类型结算伤害。升级前请备份主档和副档，不要用旧版 DSP 覆盖新版存档。
+**1.1.5** 优化扩展世界的单原料冶炼。游戏方法或布局不匹配、启用 UXAssist 或其他模组改写冶炼及供电依赖时，该组使用原版更新。普通世界及其他配方沿用原生行为。无需重开世界，旧存档沿用原有生成契约。升级前成套备份主档、副档和适用的 DSPModSave 文件，用副本试读并另存。请勿用旧版 DSP 打开 29659 写出的存档。菜单中的兼容性面板显示检测结果和回退原因。
 
-**1.1.3** restores loading and factory optimizations on DSP 0.10.35.29659. Environmental damage follows each moving star and its type in central multi-star systems. Back up your save and sidecar before upgrading. Keep saves written by the newer game on that version or later.
+**1.1.5** targets single-input smelting in expanded worlds. If a method or layout differs, UXAssist is present, or another mod patches the relevant smelting or power methods, this group falls back to native updates. Existing saves keep their generation contract. Back up the main save and all companion files together, test a copy, and save to a new slot. Do not open saves written by 29659 in an older build. Check the compatibility panel for fallback reasons.
+
+1.1.5 修复了个别轨道周期保存后精度变化、导致扩展档无法读回的问题。保存时会检查新副档，失败则尝试恢复原文件。自动保存中断后若出现 `.retained.` 文件，请保留它，并优先从同一次备份恢复全部文件。已损坏或不配对的存档不会自动修复。
+
+1.1.5 fixes a rare rounding error that could prevent an expanded save from loading. It checks the new metadata and attempts to restore the previous files if the write fails. Keep any `.retained.` files after an interrupted autosave. Prefer restoring all files from a single matching backup. The update cannot automatically repair an already damaged or mismatched pair.
+
+后台扫描行星时，保存扩展世界可连续写出已完成的扫描数据，减少多次等待。游戏仍会先等当前扫描结束，再逐颗校验。扫描空闲、方法不匹配或其他模组改写相关方法时，沿用原版保存流程。
+
+While a background scan is running, expanded saves can write the completed planet data in one pass. The game still waits for the current scan and checks each planet. Idle scans, unrecognized code or conflicting patches keep native saving.
 
 ## 实机预览 / Screenshots
 
@@ -51,11 +59,11 @@ For both starmap shots, start with a fresh default setup and select **Master →
 
 ## 安装与探索 / Install & explore
 
-1. 在 r2modman 中安装 **TitanWorlds** 和 **xiaoye97-BepInEx 5.4.17**，点击 **Start modded**。已适配 Windows DSP **0.10.35.29659** 与 **0.10.35.29151**。同系列 `0.10.x` / Unity `2022.x` 其他版本会显示兼容提示。
+1. 在 r2modman 中安装 **TitanWorlds** 和 **xiaoye97-BepInEx 5.4.17**，点击 **Start modded**。本版测试使用 Windows DSP **0.10.35.29659**。保留 **0.10.35.29151** 的历史识别和回退，本版未在旧构建上复测。其他 `0.10.x` / Unity `2022.x` 构建会显示兼容提示。
 2. 在新游戏星图打开 **Titan Worlds**。选择预设后，按 0.5× 步进设置出生行星尺寸（默认 1×）。展开「条件刷种」，组合尺寸、卫星、主题、潮汐锁定与恒星条件。命中时预览会定位到目标，按 `Esc` 可中途取消。
 3. 游戏中按 `V` 打开星图，再按 `Ctrl+F` 打开左下角的「天体检索」。点击「定位」查看行星详情，点击「导航」设置或取消航点。资源筛选遵循宇宙探索等级，可在后台扫描已观测星系。
 
-Install **TitanWorlds** and **xiaoye97-BepInEx 5.4.17** in r2modman and select **Start modded**. Supported Windows DSP builds are **0.10.35.29659** and **0.10.35.29151**. Other `0.10.x` / Unity `2022.x` builds show a compatibility notice.
+Install **TitanWorlds** and **xiaoye97-BepInEx 5.4.17** in r2modman and select **Start modded**. This release is tested on Windows DSP **0.10.35.29659**. Recognition and fallback for **0.10.35.29151** remain available without a new test run on that build. Other `0.10.x` / Unity `2022.x` builds show a compatibility notice.
 
 On the new-game star map, open **Titan Worlds** and choose a preset. Birth world size defaults to 1× and goes up to 5× in half steps. In Simple, Expert or Master, expand **Seed Hunter** to combine size, moon, theme, rotation and star filters. The preview jumps to the match. Press `Esc` to stop a hunt. In game, press `V`, then `Ctrl+F`. Use **Focus** for details or **Nav** to toggle a waypoint. Resource searches follow Universe Exploration and can scan observed systems in the background.
 
@@ -72,10 +80,6 @@ Back up each `.dsv` with its matching `.dsv.twmeta` and, for DSPModSave mods, th
 
 If the log reports `TW_PLUGIN_DISABLED`, restore the supported game, plugin and theme set before opening an expanded save. Changing creation-time settings such as resource multiplier blocks overwriting the slot. Older wide-orbit saves need peaceful mode and `EnableMovingStarSystems=true`.
 
-Version 1.0.0 aligns older belts, so rolling back to an early development build requires restoring the backup made before the upgrade. Early `gen-1` saves whose rocky primary planet radius is not 200 m need the original plugin version.
-
 Titan Worlds supports single-player. Compatibility testing covers the mod versions listed above. With UXAssist, turn off peace-to-combat conversion for expanded peaceful saves and use manual or blueprint miner placement on resized rocky worlds. Other galaxy generators are incompatible. Nebula multiplayer is untested.
-
-The mod versions covered are CommonAPI 1.6.7, LDBTool 3.0.2, DSPModSave 1.2.2, BlueprintTweaks, LogisticsBotsTweaks 1.1.0, CheatEnabler 2.4.8 and UXAssist 1.6.4.
 
 以 MIT 许可开源。本模组由社区独立开发。 / Titan Worlds is an independent community mod distributed under the MIT License. [源码与完整说明 / Source and full documentation](https://github.com/TomSunSoya/TitanWorlds)

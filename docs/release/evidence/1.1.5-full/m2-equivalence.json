@@ -1,0 +1,136 @@
+{
+  "schema": "titanworlds-perf115-m2-equivalence-v1",
+  "description": "Final 1.1.4 vs 1.1.5 S2 M2 strict validation and same-tick checkpoint row equality",
+  "plan": {
+    "path": "tests/Performance/Scenarios/1.1.5/m2-plan.json",
+    "sha256": "81fff7672958a98d943ae92583cf18fa0c8b83068647053192c688821f0d14f8"
+  },
+  "productManifest": {
+    "path": "tests/Performance/Scenarios/tested-products-1.1.5.json",
+    "sha256": "110c7c19569700a5f75aa440dd3b1615b6ae20d88f6202effeb6e58e857f78a0"
+  },
+  "probeManifest": {
+    "path": "docs/release/evidence/1.1.5-full/probe-builds-r9.json",
+    "sha256": "07ebbb39161eb383669c1c21a78e6e55157632df11e408c6bac6b7fb532f1edf"
+  },
+  "rawRoot": "m2",
+  "runs": [
+    {
+      "runId": "p115-m2-s2-base",
+      "relPath": "29659/S2/p115-m2-s2-base",
+      "build": "29659",
+      "scenario": "S2",
+      "productId": "baseline-1.1.4",
+      "productVersion": "1.1.4",
+      "productSha256": "1a4821bfcb2c50f45d9648ebc497aaa8616609b665bc5c55c8774c888a467a7e",
+      "probeSha256": "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832",
+      "status": "PASS",
+      "mode": "M2",
+      "assertionsPassed": 48,
+      "assertionCount": 48,
+      "checkpointRows": 88,
+      "columnsCompared": 56,
+      "ticks": [
+        10560,
+        10720,
+        10880,
+        11040,
+        11200,
+        11360,
+        11520,
+        11680,
+        11840,
+        12000,
+        12160,
+        12320,
+        12480,
+        12640,
+        12800,
+        12960,
+        13120,
+        13280,
+        13440,
+        13600,
+        13760,
+        13920
+      ],
+      "normalizedRowsSha256": "1e0cf5b9da39d02f524425557800f91c7b5ecffd843b801e74b00a0c82206d1e",
+      "normalizedRowsBytes": 270964,
+      "treeSha256": {
+        "sha256": "fc694902536163e71190ee605813e024359a71dc8dbcce7cc984a43022f3f75c",
+        "fileCount": 18
+      }
+    },
+    {
+      "runId": "p115-m2-s2-cand",
+      "relPath": "29659/S2/p115-m2-s2-cand",
+      "build": "29659",
+      "scenario": "S2",
+      "productId": "candidate-1.1.5",
+      "productVersion": "1.1.5",
+      "productSha256": "284f7b4a96fff05852186ba6c86fbee2ab31768ad5228726bf6fa3fe90972adb",
+      "probeSha256": "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832",
+      "status": "PASS",
+      "mode": "M2",
+      "assertionsPassed": 48,
+      "assertionCount": 48,
+      "checkpointRows": 88,
+      "columnsCompared": 56,
+      "ticks": [
+        10560,
+        10720,
+        10880,
+        11040,
+        11200,
+        11360,
+        11520,
+        11680,
+        11840,
+        12000,
+        12160,
+        12320,
+        12480,
+        12640,
+        12800,
+        12960,
+        13120,
+        13280,
+        13440,
+        13600,
+        13760,
+        13920
+      ],
+      "normalizedRowsSha256": "1e0cf5b9da39d02f524425557800f91c7b5ecffd843b801e74b00a0c82206d1e",
+      "normalizedRowsBytes": 270964,
+      "treeSha256": {
+        "sha256": "c89e5c65242f23a5ea0582e60b3e83313f52023fa5fcefc23ce35c5bfd8fa620",
+        "fileCount": 18
+      }
+    }
+  ],
+  "guardReceiptsSha256": {
+    "sha256": "bff884241ac2ccabe4b3d1ce9457052b802c50828cdab81a2daf3dd5ed94e69b",
+    "fileCount": 1
+  },
+  "rootFiles": {
+    "probe-builds.json": "07ebbb39161eb383669c1c21a78e6e55157632df11e408c6bac6b7fb532f1edf",
+    "samples/samples-manifest.json": "d856c06197589c740b394d6afb36b6360ac969f1c91e8a82109102790a3a29c9",
+    "samples/stress-midflight/stress-midflight.dsv": "7c677d2b542f88e6148761e4401fed0fe6cee2201e4d2a04153429ecece978bb",
+    "samples/stress-midflight/stress-midflight.dsv.twmeta": "7c73bc87b914d42093de7be2fe4801ea6f3a9bb7afb3b5d4c1b7d3fdb62a517b",
+    "samples/TitanWorlds-1.1.4.dll": "1a4821bfcb2c50f45d9648ebc497aaa8616609b665bc5c55c8774c888a467a7e",
+    "samples/TitanWorlds-1.1.5.dll": "284f7b4a96fff05852186ba6c86fbee2ab31768ad5228726bf6fa3fe90972adb"
+  },
+  "checkpointEquality": {
+    "rowsPerRun": 88,
+    "columnsCompared": 56,
+    "excludedColumns": [
+      "scan_ms"
+    ],
+    "fieldDiffs": 0,
+    "firstTick": 10560,
+    "lastTick": 13920,
+    "tickCount": 22,
+    "normalizedRowsSha256": "1e0cf5b9da39d02f524425557800f91c7b5ecffd843b801e74b00a0c82206d1e"
+  },
+  "feedSummaryNote": "Outside-window prime-adjacent feed record at tick 10400 differs only in accumulated pre-measurement provided/output counts because load timing differed slightly; all 26 common scheduled records and all 88 same-tick checkpoints match."
+}

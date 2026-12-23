@@ -1,0 +1,1641 @@
+{
+  "schema": "titanworlds-compat-method-profiles-v1",
+  "profileVersion": "titanworlds-compat-v1",
+  "corpus": {
+    "scannedAssemblyCopies": 75,
+    "uniqueSha256": {
+      "ef314425dade51f529f184f07be136cd3c2660a6a81515603c7226fbe7ab1d8c": 72,
+      "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c": 3
+    }
+  },
+  "note": "Only canonical signatures, field names and SHA-256 digests are recorded. No game assembly or raw instruction bytes are included.",
+  "builds": {
+    "29151": {
+      "build": "29151",
+      "assemblySha256": "ef314425dade51f529f184f07be136cd3c2660a6a81515603c7226fbe7ab1d8c",
+      "mvid": "4da04a9a-1afb-4478-934f-c1a2256c5347",
+      "profileVersion": "titanworlds-compat-v1",
+      "features": [
+        {
+          "feature": "LoadingWaitDraw",
+          "variant": "",
+          "methods": [
+            {
+              "key": "FactoryModel::LateUpdate()",
+              "digest": "bae591c1a1156e72869cc53132b84a779bf5e84c81727314a7612a8dbb1c015e"
+            },
+            {
+              "key": "FactoryModel::DrawInstancedBatches(UnityEngine.Camera,System.Boolean)",
+              "digest": "c692d4e53d21a1374b6e72732a158e01e163fec675d06dced3fbb6e7e4a5b5ea"
+            },
+            {
+              "key": "FactoryModel::DrawMinimapBatches(UnityEngine.Camera)",
+              "digest": "b3f897ba1450abf14e86e752eea4da3a3e08c5c5593078a774d5c1858464ae70"
+            },
+            {
+              "key": "GameMain::get_isLoading()",
+              "digest": "1870dfe742d0a9cdf9dc48b1ddca173ba35373e45baa650bb65514f279bb5725"
+            },
+            {
+              "key": "GameMain::get_isRunning()",
+              "digest": "b03fa137f9a564bb1a9ebf46969427522cfa6da8ae650e6c477e4f41257a2fc2"
+            },
+            {
+              "key": "GameMain::get_gameTick()",
+              "digest": "b56c8b9aa384e0c266b1280cb32aa2a5f74761ee9dc7f8d45f3af638b5ecbab5"
+            },
+            {
+              "key": "GameMain::get_localPlanet()",
+              "digest": "5b4957d050acc0187017aa6291b43886b1df0eccb5f6d2caa7f4ec408dd520b2"
+            },
+            {
+              "key": "GameMain::get_localStar()",
+              "digest": "46a769b1358fcf750b68a60a150c0f74110911f2fea255a5177f50fdc32c403f"
+            },
+            {
+              "key": "GameMain::get_instance()",
+              "digest": "f9f4ea265e87dd5c5faf2282e4ff73244540f449f70de8c0bdbccf0978cc53cf"
+            },
+            {
+              "key": "StarData::get_loaded()",
+              "digest": "946cda17b7b9d4123b667f3a6057a4aed9d34ca888d0e66c09184af474924a34"
+            }
+          ],
+          "shapes": [
+            {
+              "typeKey": "FactoryModel{planet}",
+              "typeName": "FactoryModel",
+              "fields": [
+                "planet"
+              ],
+              "digest": "ff652d8ce108b0cdf3c17a8997cf4b8d0d510715ba3491060c0fe56e5df0e2b7"
+            },
+            {
+              "typeKey": "PlanetData{galaxy,star,factoryModel,factoryLoaded,factoryLoading,factory,wanted,loaded,factingCompletedStage}",
+              "typeName": "PlanetData",
+              "fields": [
+                "galaxy",
+                "star",
+                "factoryModel",
+                "factoryLoaded",
+                "factoryLoading",
+                "factory",
+                "wanted",
+                "loaded",
+                "factingCompletedStage"
+              ],
+              "digest": "1625fecc4580a94c2a2eaf73392430973ca59da17d2525b25043863a3dd8ca6f"
+            },
+            {
+              "typeKey": "StarData{galaxy,id,planetCount,planets}",
+              "typeName": "StarData",
+              "fields": [
+                "galaxy",
+                "id",
+                "planetCount",
+                "planets"
+              ],
+              "digest": "43b50f333144cd2d174a84a18d825d329c2267fe0fbbe216e5b969bb3de4bafc"
+            }
+          ]
+        },
+        {
+          "feature": "ModelingAdvance",
+          "variant": "",
+          "methods": [
+            {
+              "key": "PlanetModelingManager::ModelingPlanetCoroutine()",
+              "digest": "cf65fda12cbc3ad5404ef5facaa5b85d139a98bb81a5a1e8690f0d9cbebf9e26"
+            },
+            {
+              "key": "PlanetModelingManager::ModelingPlanetMain(PlanetData)",
+              "digest": "5f432a2de8077256386b635165d6f45172261cf887c6b29522bd67d3f1d45977"
+            },
+            {
+              "key": "GameMain::get_isRunning()",
+              "digest": "b03fa137f9a564bb1a9ebf46969427522cfa6da8ae650e6c477e4f41257a2fc2"
+            },
+            {
+              "key": "GameMain::get_isLoading()",
+              "digest": "1870dfe742d0a9cdf9dc48b1ddca173ba35373e45baa650bb65514f279bb5725"
+            },
+            {
+              "key": "GameMain::get_isPaused()",
+              "digest": "f9c8f383fe2518622d45eddd12e2c82d5f47389a433f3d499cea36f29d32ac10"
+            },
+            {
+              "key": "GameMain::get_localPlanet()",
+              "digest": "5b4957d050acc0187017aa6291b43886b1df0eccb5f6d2caa7f4ec408dd520b2"
+            },
+            {
+              "key": "GameMain::get_localStar()",
+              "digest": "46a769b1358fcf750b68a60a150c0f74110911f2fea255a5177f50fdc32c403f"
+            },
+            {
+              "key": "GameMain::get_instance()",
+              "digest": "f9f4ea265e87dd5c5faf2282e4ff73244540f449f70de8c0bdbccf0978cc53cf"
+            },
+            {
+              "key": "StarData::get_loaded()",
+              "digest": "946cda17b7b9d4123b667f3a6057a4aed9d34ca888d0e66c09184af474924a34"
+            }
+          ],
+          "shapes": [
+            {
+              "typeKey": "PlanetModelingManager{currentModelingPlanet,currentModelingStage,currentModelingSeamNormal}",
+              "typeName": "PlanetModelingManager",
+              "fields": [
+                "currentModelingPlanet",
+                "currentModelingStage",
+                "currentModelingSeamNormal"
+              ],
+              "digest": "6b356bd00ada0784402179adbb94067a36c0dd550ffa82bf07079d327e23a9cc"
+            },
+            {
+              "typeKey": "PlanetData{wanted,loaded,star,galaxy,factoryLoaded}",
+              "typeName": "PlanetData",
+              "fields": [
+                "wanted",
+                "loaded",
+                "star",
+                "galaxy",
+                "factoryLoaded"
+              ],
+              "digest": "1e0a2ebebe247a27d8cea4b4bb014f4b65d4ed99ce8bb8df5feaf960f7d16cfe"
+            },
+            {
+              "typeKey": "StarData{galaxy,id,planets,planetCount}",
+              "typeName": "StarData",
+              "fields": [
+                "galaxy",
+                "id",
+                "planets",
+                "planetCount"
+              ],
+              "digest": "1b7a4deebdd46e080ad56b5856cbd7db30b208a10e83da54efa00890b1aa121c"
+            }
+          ]
+        },
+        {
+          "feature": "MinimapUpload",
+          "variant": "",
+          "methods": [
+            {
+              "key": "MiniBlockContainer::Draw(UnityEngine.Camera)",
+              "digest": "50af8652fe7b81339f1ed0f9f11bc6b6d67d7b04ba752ccea2452d20c585bf55"
+            },
+            {
+              "key": "GameMain::get_localPlanet()",
+              "digest": "5b4957d050acc0187017aa6291b43886b1df0eccb5f6d2caa7f4ec408dd520b2"
+            },
+            {
+              "key": "GameMain::get_isRunning()",
+              "digest": "b03fa137f9a564bb1a9ebf46969427522cfa6da8ae650e6c477e4f41257a2fc2"
+            },
+            {
+              "key": "GameMain::get_isLoading()",
+              "digest": "1870dfe742d0a9cdf9dc48b1ddca173ba35373e45baa650bb65514f279bb5725"
+            },
+            {
+              "key": "GameMain::get_instance()",
+              "digest": "f9f4ea265e87dd5c5faf2282e4ff73244540f449f70de8c0bdbccf0978cc53cf"
+            },
+            {
+              "key": "PlanetFactory::get_planet()",
+              "digest": "8578727da7fd2d6ea4dbde8d29d4614a3b0b449465a996e6394a9cb61b680297"
+            }
+          ],
+          "shapes": [
+            {
+              "typeKey": "MiniBlockContainer{blockPool,cursor,computeBuffer}",
+              "typeName": "MiniBlockContainer",
+              "fields": [
+                "blockPool",
+                "cursor",
+                "computeBuffer"
+              ],
+              "digest": "134312596081c9602611adf9e542c42da3ddf19c5303f5e4f8341098fe65cbf1"
+            },
+            {
+              "typeKey": "MiniBlock{objectId,type,position,rotation,scale,dataLen}",
+              "typeName": "MiniBlock",
+              "fields": [
+                "objectId",
+                "type",
+                "position",
+                "rotation",
+                "scale",
+                "dataLen"
+              ],
+              "digest": "4e6e105307fbbac026a68ce302740d1b75488f615e82291f63ab2d97547429ef"
+            },
+            {
+              "typeKey": "PlanetData{factoryModel,factory,factoryLoaded}",
+              "typeName": "PlanetData",
+              "fields": [
+                "factoryModel",
+                "factory",
+                "factoryLoaded"
+              ],
+              "digest": "4f2c70f9bfbbd82a7a85491f9cc8269bea51c5d8c2723a2aa25a3bbcc37e393c"
+            }
+          ]
+        },
+        {
+          "feature": "FirstLandingUpload",
+          "variant": "",
+          "methods": [
+            {
+              "key": "PlanetModelingManager::LoadingPlanetFactoryMain(PlanetData)",
+              "digest": "5cab4432d16ebfae2d4abcb03d7c4c25cfca671949f3a67851082572a13cc6e4"
+            },
+            {
+              "key": "PlanetFactory::CreateEntityDisplayComponents(System.Int32)",
+              "digest": "cbf7f68eab54478eebb7775c881f629c38005d80ea8183b423105c215b2c90f8"
+            },
+            {
+              "key": "GPUInstancingManager::AddModel(System.Int32,System.Int32,UnityEngine.Vector3,UnityEngine.Quaternion,System.Boolean)",
+              "digest": "d94c8ae10288ad24beb117bedca72320ec6638e62aba46a4dfb3536a15a50670"
+            },
+            {
+              "key": "GPUInstancingManager::get_activeFactory()",
+              "digest": "4092c11e6c5b29202f838b10de2238a497ae9a742b176fe5e03ab1156434ab22"
+            },
+            {
+              "key": "PlanetFactory::get_planet()",
+              "digest": "8578727da7fd2d6ea4dbde8d29d4614a3b0b449465a996e6394a9cb61b680297"
+            },
+            {
+              "key": "GameMain::get_localPlanet()",
+              "digest": "5b4957d050acc0187017aa6291b43886b1df0eccb5f6d2caa7f4ec408dd520b2"
+            },
+            {
+              "key": "GameMain::get_gpuiManager()",
+              "digest": "70c4a44ec7efb8eb4a2885629b98b6d18460a113010dbbafe9ba8f1eef31fe61"
+            },
+            {
+              "key": "GameMain::get_instance()",
+              "digest": "f9f4ea265e87dd5c5faf2282e4ff73244540f449f70de8c0bdbccf0978cc53cf"
+            }
+          ],
+          "shapes": [
+            {
+              "typeKey": "PlanetModelingManager{currentFactingPlanet,currentFactingStage}",
+              "typeName": "PlanetModelingManager",
+              "fields": [
+                "currentFactingPlanet",
+                "currentFactingStage"
+              ],
+              "digest": "27a896dfbb8d24ce8e34c01181a1f318c7cd1d6a0bf4274513abd1484a4cab31"
+            },
+            {
+              "typeKey": "PlanetData{factoryLoading,factoryLoaded,factingCompletedStage,factory}",
+              "typeName": "PlanetData",
+              "fields": [
+                "factoryLoading",
+                "factoryLoaded",
+                "factingCompletedStage",
+                "factory"
+              ],
+              "digest": "4232b76f13bba26efe4ac22f678a9231dd64b269c9aa9d072dc2803ec6c3105c"
+            }
+          ]
+        },
+        {
+          "feature": "FlattenLocalization",
+          "variant": "",
+          "methods": [
+            {
+              "key": "PlanetFactory::LocalizeEntities()",
+              "digest": "55cb7cab8615a0ef64d24fa340f4d3c27c651ad39bf42e6ddc82eb9b14173d8a"
+            },
+            {
+              "key": "PlanetFactory::FlattenTerrain(UnityEngine.Vector3,UnityEngine.Quaternion,UnityEngine.Bounds,System.Single,System.Single,System.Boolean,System.Boolean,System.Boolean,System.Boolean,SkillTarget,UnityEngine.Bounds)",
+              "digest": "61d612d19438cb8c481856fdf6d5e34cc52823dfbabc4b6a22c01f67acca74be"
+            },
+            {
+              "key": "PlanetFactory::BeginFlattenTerrain()",
+              "digest": "679ad6742a6f8b9d1f13eb7ca60f43cf20e3df3c96d8513ccb21bcb5619b7066"
+            },
+            {
+              "key": "PlanetFactory::EndFlattenTerrain()",
+              "digest": "f4ddef4e773cb9c7aaa6ab37aaae3e412f2c1634f1beab325615ce4e1add5b4b"
+            },
+            {
+              "key": "PlanetFactory::get_planet()",
+              "digest": "8578727da7fd2d6ea4dbde8d29d4614a3b0b449465a996e6394a9cb61b680297"
+            },
+            {
+              "key": "PlanetData::get_realRadius()",
+              "digest": "ec190690d1496170114aebcea05f0bdab2d5e3a9d758dd774a4f3b6adfdaf29c"
+            },
+            {
+              "key": "EntityData::get_localized()",
+              "digest": "3a4d5330c6e94564bc24a94c2c491fb7f35ac67bc7c08eabb55c4772c2336303"
+            },
+            {
+              "key": "PlanetRawData::get_dataLength()",
+              "digest": "cb02da16560cfc08609d34f6e3a2e39b46653882021ed89b2b53d65cd7b5a8cb"
+            },
+            {
+              "key": "GameMain::get_localPlanet()",
+              "digest": "5b4957d050acc0187017aa6291b43886b1df0eccb5f6d2caa7f4ec408dd520b2"
+            },
+            {
+              "key": "GameMain::get_instance()",
+              "digest": "f9f4ea265e87dd5c5faf2282e4ff73244540f449f70de8c0bdbccf0978cc53cf"
+            }
+          ],
+          "shapes": [
+            {
+              "typeKey": "PlanetFactory{entityPool,entityCursor,vegePool,vegeCursor,veinPool,veinCursor}",
+              "typeName": "PlanetFactory",
+              "fields": [
+                "entityPool",
+                "entityCursor",
+                "vegePool",
+                "vegeCursor",
+                "veinPool",
+                "veinCursor"
+              ],
+              "digest": "f727cb913e074e8a03ba3e42da9878f62ca7854e1bc76e064215357cc6258c84"
+            },
+            {
+              "typeKey": "PlanetData{data,modData,type,factoryLoading,factoryLoaded,factingCompletedStage,factory}",
+              "typeName": "PlanetData",
+              "fields": [
+                "data",
+                "modData",
+                "type",
+                "factoryLoading",
+                "factoryLoaded",
+                "factingCompletedStage",
+                "factory"
+              ],
+              "digest": "e190b249b20aed8fd4190b79b8a78aaa19f745b8ad228ea84474ae8293632d3b"
+            },
+            {
+              "typeKey": "EntityData{id}",
+              "typeName": "EntityData",
+              "fields": [
+                "id"
+              ],
+              "digest": "2a66160786e15b9dd164773c38e98fdec0003943a83d9d345866654795a233ba"
+            },
+            {
+              "typeKey": "VeinData{id,pos}",
+              "typeName": "VeinData",
+              "fields": [
+                "id",
+                "pos"
+              ],
+              "digest": "5690403d5e0d5eff45d5cceedff84ecb2556ee1737582bd154f99b521cd684c6"
+            },
+            {
+              "typeKey": "VegeData{id}",
+              "typeName": "VegeData",
+              "fields": [
+                "id"
+              ],
+              "digest": "182feeaabd47cffbf8ef979a0680e6c9dee51cd3b548c910a6fd8904ada29dec"
+            },
+            {
+              "typeKey": "PlanetRawData{modData}",
+              "typeName": "PlanetRawData",
+              "fields": [
+                "modData"
+              ],
+              "digest": "a6f9e366df308d5621d04d305a6d0a88376a2683253113e8e3e4cc15ba8fb188"
+            }
+          ]
+        },
+        {
+          "feature": "SingleInputSmelt",
+          "variant": "",
+          "methods": [
+            {
+              "key": "GameLogic::_assembler_parallel(System.Int32,System.Int32,System.Int32,System.Int32)",
+              "digest": "1474d38d77a5a70d5c9a78b69ac89a5cd54f62fd9a49544bffb2da52bd23e1c6"
+            },
+            {
+              "key": "FactorySystem::GameTick(System.Int64,System.Boolean)",
+              "digest": "84792e4e0894290bbe059883aabecc9c597496926c1f74603e36d7be59b40173"
+            },
+            {
+              "key": "AssemblerComponent::UpdateNeeds()",
+              "digest": "1a8eb28beee1f85940582b2b977b69a7b1489ce2a1a9e5a7f0847c067a44b5b4"
+            },
+            {
+              "key": "AssemblerComponent::InternalUpdate(System.Single,System.Int32[],System.Int32[])",
+              "digest": "82d714d87c7c1999303e827e9b7469ee0f1a9b20d29a6b5539b6af2a24c2b105"
+            },
+            {
+              "key": "GameMain::Begin()",
+              "digest": "42a35bb52ef9603e9769c75134ddf378a1e86c376e21782cbbdd846ee7825368"
+            },
+            {
+              "key": "GameMain::End()",
+              "digest": "e6021f4f8658fc6ea2d51e962ec59b52ba4b24031ea44b1012f075e8a63b4f09"
+            },
+            {
+              "key": "GameMain::get_galaxy()",
+              "digest": "85fe79994230a5220d7762fc1b158ee7ed65efe2685c8793199f82cd0b1ff3ee"
+            },
+            {
+              "key": "GameMain::get_isPaused()",
+              "digest": "f9c8f383fe2518622d45eddd12e2c82d5f47389a433f3d499cea36f29d32ac10"
+            },
+            {
+              "key": "GameMain::get_instance()",
+              "digest": "f9f4ea265e87dd5c5faf2282e4ff73244540f449f70de8c0bdbccf0978cc53cf"
+            }
+          ],
+          "shapes": [
+            {
+              "typeKey": "AssemblerComponent{id,entityId,pcId,speed,replicating,recipeType,forceAccMode,incUsed,speedOverride,time,extraTime,cycleCount,extraCycleCount,extraSpeed,extraPowerRatio,recipeId,recipeExecuteData,served,incServed,needs,produced}",
+              "typeName": "AssemblerComponent",
+              "fields": [
+                "id",
+                "entityId",
+                "pcId",
+                "speed",
+                "replicating",
+                "recipeType",
+                "forceAccMode",
+                "incUsed",
+                "speedOverride",
+                "time",
+                "extraTime",
+                "cycleCount",
+                "extraCycleCount",
+                "extraSpeed",
+                "extraPowerRatio",
+                "recipeId",
+                "recipeExecuteData",
+                "served",
+                "incServed",
+                "needs",
+                "produced"
+              ],
+              "digest": "6603d065a385fd2032ce3506603ff82a704bd0cb588d9bc08327e6e7299776fb"
+            },
+            {
+              "typeKey": "RecipeExecuteData{requires,requireCounts,products,productCounts,timeSpend,extraTimeSpend,productive}",
+              "typeName": "RecipeExecuteData",
+              "fields": [
+                "requires",
+                "requireCounts",
+                "products",
+                "productCounts",
+                "timeSpend",
+                "extraTimeSpend",
+                "productive"
+              ],
+              "digest": "6c8f6c84476c7b878818faa4299439c6b6295d014f01b4b443bc96bc439072a6"
+            }
+          ]
+        },
+        {
+          "feature": "ProliferatorGoalRead",
+          "variant": "",
+          "methods": [
+            {
+              "key": "GD_ProliferatorIncEffect::Determine()",
+              "digest": "507fddcd47371e3536439b06fc5cf987a79b3cc98ffdf2bde33193e0276d1e0a"
+            }
+          ],
+          "shapes": [
+            {
+              "typeKey": "AssemblerComponent{id,entityId,pcId,speed,replicating,recipeType,forceAccMode,incUsed,speedOverride,time,extraTime,cycleCount,extraCycleCount,extraSpeed,extraPowerRatio,recipeId,recipeExecuteData,served,incServed,needs,produced}",
+              "typeName": "AssemblerComponent",
+              "fields": [
+                "id",
+                "entityId",
+                "pcId",
+                "speed",
+                "replicating",
+                "recipeType",
+                "forceAccMode",
+                "incUsed",
+                "speedOverride",
+                "time",
+                "extraTime",
+                "cycleCount",
+                "extraCycleCount",
+                "extraSpeed",
+                "extraPowerRatio",
+                "recipeId",
+                "recipeExecuteData",
+                "served",
+                "incServed",
+                "needs",
+                "produced"
+              ],
+              "digest": "6603d065a385fd2032ce3506603ff82a704bd0cb588d9bc08327e6e7299776fb"
+            }
+          ]
+        },
+        {
+          "feature": "CentralMultiStarPhysics",
+          "variant": "legacy-flight",
+          "methods": [
+            {
+              "key": "PlayerController::ApplyGravity()",
+              "digest": "874983da3ef3f38a74e1ccb1e512e648fc48d3626d596565db2f9bc81066f6ce"
+            },
+            {
+              "key": "PlayerMove_Sail::GameTick(System.Int64)",
+              "digest": "743d5b90e96804f0ecba238ee0c8faa4525d8064a7b49c723acaf5d19820a31a"
+            },
+            {
+              "key": "ArmorWreckage::UpdatePhysic()",
+              "digest": "0666c0f4aff005a5a1e6dcfc7d7051a94c55b964710f1a0492903494755d7899"
+            },
+            {
+              "key": "UIGame::_OnUpdate()",
+              "digest": "d98675cab1e874377dd33285e89c4e21b464e0621cc4ea275017d1d3fda71766"
+            },
+            {
+              "key": "GuideMissionStandardMode::CalculateCurve()",
+              "digest": "269d0b1f537e8f75804cf0ad8da7ab2056519e08c2bfcd0a505b94260330c58b"
+            },
+            {
+              "key": "PlayerMove_Sail::SoftLimit(VectorLF3,System.Double,System.Double,System.Single,VectorLF3&,VectorLF3&)",
+              "digest": "3df6a2dc62fc65748b06a9fa04298ff041095173c37b95a329eb7217a0f429f3"
+            },
+            {
+              "key": "StarData::get_physicsRadius()",
+              "digest": "615774fdc77adec0b3dde800f50e7535ac8afa324537f54c7bb7c884726f2737"
+            },
+            {
+              "key": "StarData::get_viewRadius()",
+              "digest": "3d9ed6650645beddadaa41af659ae7ef6fd20348cb51a667c1fa97aa4f27eb04"
+            },
+            {
+              "key": "GameMain::get_localStar()",
+              "digest": "46a769b1358fcf750b68a60a150c0f74110911f2fea255a5177f50fdc32c403f"
+            },
+            {
+              "key": "GameMain::get_localPlanet()",
+              "digest": "5b4957d050acc0187017aa6291b43886b1df0eccb5f6d2caa7f4ec408dd520b2"
+            },
+            {
+              "key": "GameMain::get_gameTick()",
+              "digest": "b56c8b9aa384e0c266b1280cb32aa2a5f74761ee9dc7f8d45f3af638b5ecbab5"
+            },
+            {
+              "key": "GameMain::get_instance()",
+              "digest": "f9f4ea265e87dd5c5faf2282e4ff73244540f449f70de8c0bdbccf0978cc53cf"
+            }
+          ],
+          "shapes": [
+            {
+              "typeKey": "GameDesc{creationTime,creationVersion,galaxyAlgo,galaxySeed,starCount,starNameLCID,playerProto,resourceMultiplier,savedThemeIds,achievementEnable,isPeaceMode,isSandboxMode,combatSettings,goalLevel,RARE_RESOURCE_MULTIPLIER,INFINITE_RESOURCE_MULTIPLIER}",
+              "typeName": "GameDesc",
+              "fields": [
+                "creationTime",
+                "creationVersion",
+                "galaxyAlgo",
+                "galaxySeed",
+                "starCount",
+                "starNameLCID",
+                "playerProto",
+                "resourceMultiplier",
+                "savedThemeIds",
+                "achievementEnable",
+                "isPeaceMode",
+                "isSandboxMode",
+                "combatSettings",
+                "goalLevel",
+                "RARE_RESOURCE_MULTIPLIER",
+                "INFINITE_RESOURCE_MULTIPLIER"
+              ],
+              "digest": "66a921e927d721ecbd84ac4231a4f5bcd1da3f2463914aa22dacc10b342fcd90"
+            },
+            {
+              "typeKey": "PlayerController{player,gameData}",
+              "typeName": "PlayerController",
+              "fields": [
+                "player",
+                "gameData"
+              ],
+              "digest": "378195aa0416dc7634efb004485849a3fbd8744065d384bb9c0f8a04fab416d7"
+            },
+            {
+              "typeKey": "Player{uPosition,uVelocity}",
+              "typeName": "Player",
+              "fields": [
+                "uPosition",
+                "uVelocity"
+              ],
+              "digest": "440e0b171fb703b8fd0bb8e59e33443b675ae36d92b87d0dff94acad00c8c641"
+            },
+            {
+              "typeKey": "PlayerAction{player,controller}",
+              "typeName": "PlayerAction",
+              "fields": [
+                "player",
+                "controller"
+              ],
+              "digest": "52524dbed5185787e2d235fe4fcb0db69bef913f11c98190698754678ce3bc93"
+            },
+            {
+              "typeKey": "PlayerMove_Sail{uForce,visual_uvel,input_aff_1,input_aff_2,sailPoser}",
+              "typeName": "PlayerMove_Sail",
+              "fields": [
+                "uForce",
+                "visual_uvel",
+                "input_aff_1",
+                "input_aff_2",
+                "sailPoser"
+              ],
+              "digest": "a083aba10d16af390dd5b1f145d61a825e14511dc6c51e7060d5f503df89c174"
+            },
+            {
+              "typeKey": "ArmorWreckage{uVel,nearStar}",
+              "typeName": "ArmorWreckage",
+              "fields": [
+                "uVel",
+                "nearStar"
+              ],
+              "digest": "f4b98c86511a9c0b6385ca5c98141965d6e1c09ee93fb33e60facea3860237f1"
+            },
+            {
+              "typeKey": "StarData{galaxy,id,type,radius,mass,uPosition}",
+              "typeName": "StarData",
+              "fields": [
+                "galaxy",
+                "id",
+                "type",
+                "radius",
+                "mass",
+                "uPosition"
+              ],
+              "digest": "5234afe37bef16dcf488b32c8ba619aa3fc3c19385569f4094d0306bbbfa995c"
+            }
+          ]
+        },
+        {
+          "feature": "CentralMultiStarPhysics",
+          "variant": "environment-damage",
+          "methods": [
+            {
+              "key": "PlayerController::ApplyGravity()",
+              "digest": "874983da3ef3f38a74e1ccb1e512e648fc48d3626d596565db2f9bc81066f6ce"
+            },
+            {
+              "key": "PlayerController::UpdateAstroEnvironmentDamage()",
+              "digest": "",
+              "error": "method not found"
+            },
+            {
+              "key": "PlayerMove_Sail::GameTick(System.Int64)",
+              "digest": "743d5b90e96804f0ecba238ee0c8faa4525d8064a7b49c723acaf5d19820a31a"
+            },
+            {
+              "key": "ArmorWreckage::UpdatePhysic()",
+              "digest": "0666c0f4aff005a5a1e6dcfc7d7051a94c55b964710f1a0492903494755d7899"
+            },
+            {
+              "key": "UIGame::_OnUpdate()",
+              "digest": "d98675cab1e874377dd33285e89c4e21b464e0621cc4ea275017d1d3fda71766"
+            },
+            {
+              "key": "GuideMissionStandardMode::CalculateCurve()",
+              "digest": "269d0b1f537e8f75804cf0ad8da7ab2056519e08c2bfcd0a505b94260330c58b"
+            },
+            {
+              "key": "PlayerMove_Sail::SoftLimit(VectorLF3,System.Double,System.Double,System.Single,VectorLF3&,VectorLF3&)",
+              "digest": "3df6a2dc62fc65748b06a9fa04298ff041095173c37b95a329eb7217a0f429f3"
+            },
+            {
+              "key": "StarData::get_physicsRadius()",
+              "digest": "615774fdc77adec0b3dde800f50e7535ac8afa324537f54c7bb7c884726f2737"
+            },
+            {
+              "key": "StarData::get_viewRadius()",
+              "digest": "3d9ed6650645beddadaa41af659ae7ef6fd20348cb51a667c1fa97aa4f27eb04"
+            },
+            {
+              "key": "GameMain::get_localStar()",
+              "digest": "46a769b1358fcf750b68a60a150c0f74110911f2fea255a5177f50fdc32c403f"
+            },
+            {
+              "key": "GameMain::get_localPlanet()",
+              "digest": "5b4957d050acc0187017aa6291b43886b1df0eccb5f6d2caa7f4ec408dd520b2"
+            },
+            {
+              "key": "GameMain::get_gameTick()",
+              "digest": "b56c8b9aa384e0c266b1280cb32aa2a5f74761ee9dc7f8d45f3af638b5ecbab5"
+            },
+            {
+              "key": "GameMain::get_instance()",
+              "digest": "f9f4ea265e87dd5c5faf2282e4ff73244540f449f70de8c0bdbccf0978cc53cf"
+            }
+          ],
+          "shapes": [
+            {
+              "typeKey": "GameDesc{creationTime,creationVersion,galaxyAlgo,galaxySeed,starCount,starNameLCID,playerProto,resourceMultiplier,savedThemeIds,achievementEnable,isPeaceMode,isSandboxMode,combatSettings,goalLevel,RARE_RESOURCE_MULTIPLIER,INFINITE_RESOURCE_MULTIPLIER}",
+              "typeName": "GameDesc",
+              "fields": [
+                "creationTime",
+                "creationVersion",
+                "galaxyAlgo",
+                "galaxySeed",
+                "starCount",
+                "starNameLCID",
+                "playerProto",
+                "resourceMultiplier",
+                "savedThemeIds",
+                "achievementEnable",
+                "isPeaceMode",
+                "isSandboxMode",
+                "combatSettings",
+                "goalLevel",
+                "RARE_RESOURCE_MULTIPLIER",
+                "INFINITE_RESOURCE_MULTIPLIER"
+              ],
+              "digest": "66a921e927d721ecbd84ac4231a4f5bcd1da3f2463914aa22dacc10b342fcd90"
+            },
+            {
+              "typeKey": "PlayerController{player,gameData}",
+              "typeName": "PlayerController",
+              "fields": [
+                "player",
+                "gameData"
+              ],
+              "digest": "378195aa0416dc7634efb004485849a3fbd8744065d384bb9c0f8a04fab416d7"
+            },
+            {
+              "typeKey": "Player{uPosition,uVelocity}",
+              "typeName": "Player",
+              "fields": [
+                "uPosition",
+                "uVelocity"
+              ],
+              "digest": "440e0b171fb703b8fd0bb8e59e33443b675ae36d92b87d0dff94acad00c8c641"
+            },
+            {
+              "typeKey": "PlayerAction{player,controller}",
+              "typeName": "PlayerAction",
+              "fields": [
+                "player",
+                "controller"
+              ],
+              "digest": "52524dbed5185787e2d235fe4fcb0db69bef913f11c98190698754678ce3bc93"
+            },
+            {
+              "typeKey": "PlayerMove_Sail{uForce,visual_uvel,input_aff_1,input_aff_2,sailPoser}",
+              "typeName": "PlayerMove_Sail",
+              "fields": [
+                "uForce",
+                "visual_uvel",
+                "input_aff_1",
+                "input_aff_2",
+                "sailPoser"
+              ],
+              "digest": "a083aba10d16af390dd5b1f145d61a825e14511dc6c51e7060d5f503df89c174"
+            },
+            {
+              "typeKey": "ArmorWreckage{uVel,nearStar}",
+              "typeName": "ArmorWreckage",
+              "fields": [
+                "uVel",
+                "nearStar"
+              ],
+              "digest": "f4b98c86511a9c0b6385ca5c98141965d6e1c09ee93fb33e60facea3860237f1"
+            },
+            {
+              "typeKey": "StarData{galaxy,id,type,radius,mass,uPosition}",
+              "typeName": "StarData",
+              "fields": [
+                "galaxy",
+                "id",
+                "type",
+                "radius",
+                "mass",
+                "uPosition"
+              ],
+              "digest": "5234afe37bef16dcf488b32c8ba619aa3fc3c19385569f4094d0306bbbfa995c"
+            }
+          ]
+        }
+      ]
+    },
+    "29659": {
+      "build": "29659",
+      "assemblySha256": "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c",
+      "mvid": "a3d02def-bb21-4a0a-8d49-f164919b9105",
+      "profileVersion": "titanworlds-compat-v1",
+      "features": [
+        {
+          "feature": "LoadingWaitDraw",
+          "variant": "",
+          "methods": [
+            {
+              "key": "FactoryModel::LateUpdate()",
+              "digest": "bae591c1a1156e72869cc53132b84a779bf5e84c81727314a7612a8dbb1c015e"
+            },
+            {
+              "key": "FactoryModel::DrawInstancedBatches(UnityEngine.Camera,System.Boolean)",
+              "digest": "c692d4e53d21a1374b6e72732a158e01e163fec675d06dced3fbb6e7e4a5b5ea"
+            },
+            {
+              "key": "FactoryModel::DrawMinimapBatches(UnityEngine.Camera)",
+              "digest": "b3f897ba1450abf14e86e752eea4da3a3e08c5c5593078a774d5c1858464ae70"
+            },
+            {
+              "key": "GameMain::get_isLoading()",
+              "digest": "1870dfe742d0a9cdf9dc48b1ddca173ba35373e45baa650bb65514f279bb5725"
+            },
+            {
+              "key": "GameMain::get_isRunning()",
+              "digest": "b03fa137f9a564bb1a9ebf46969427522cfa6da8ae650e6c477e4f41257a2fc2"
+            },
+            {
+              "key": "GameMain::get_gameTick()",
+              "digest": "b56c8b9aa384e0c266b1280cb32aa2a5f74761ee9dc7f8d45f3af638b5ecbab5"
+            },
+            {
+              "key": "GameMain::get_localPlanet()",
+              "digest": "5b4957d050acc0187017aa6291b43886b1df0eccb5f6d2caa7f4ec408dd520b2"
+            },
+            {
+              "key": "GameMain::get_localStar()",
+              "digest": "46a769b1358fcf750b68a60a150c0f74110911f2fea255a5177f50fdc32c403f"
+            },
+            {
+              "key": "GameMain::get_instance()",
+              "digest": "f9f4ea265e87dd5c5faf2282e4ff73244540f449f70de8c0bdbccf0978cc53cf"
+            },
+            {
+              "key": "StarData::get_loaded()",
+              "digest": "946cda17b7b9d4123b667f3a6057a4aed9d34ca888d0e66c09184af474924a34"
+            }
+          ],
+          "shapes": [
+            {
+              "typeKey": "FactoryModel{planet}",
+              "typeName": "FactoryModel",
+              "fields": [
+                "planet"
+              ],
+              "digest": "ff652d8ce108b0cdf3c17a8997cf4b8d0d510715ba3491060c0fe56e5df0e2b7"
+            },
+            {
+              "typeKey": "PlanetData{galaxy,star,factoryModel,factoryLoaded,factoryLoading,factory,wanted,loaded,factingCompletedStage}",
+              "typeName": "PlanetData",
+              "fields": [
+                "galaxy",
+                "star",
+                "factoryModel",
+                "factoryLoaded",
+                "factoryLoading",
+                "factory",
+                "wanted",
+                "loaded",
+                "factingCompletedStage"
+              ],
+              "digest": "1625fecc4580a94c2a2eaf73392430973ca59da17d2525b25043863a3dd8ca6f"
+            },
+            {
+              "typeKey": "StarData{galaxy,id,planetCount,planets}",
+              "typeName": "StarData",
+              "fields": [
+                "galaxy",
+                "id",
+                "planetCount",
+                "planets"
+              ],
+              "digest": "43b50f333144cd2d174a84a18d825d329c2267fe0fbbe216e5b969bb3de4bafc"
+            }
+          ]
+        },
+        {
+          "feature": "ModelingAdvance",
+          "variant": "",
+          "methods": [
+            {
+              "key": "PlanetModelingManager::ModelingPlanetCoroutine()",
+              "digest": "cf65fda12cbc3ad5404ef5facaa5b85d139a98bb81a5a1e8690f0d9cbebf9e26"
+            },
+            {
+              "key": "PlanetModelingManager::ModelingPlanetMain(PlanetData)",
+              "digest": "5f432a2de8077256386b635165d6f45172261cf887c6b29522bd67d3f1d45977"
+            },
+            {
+              "key": "GameMain::get_isRunning()",
+              "digest": "b03fa137f9a564bb1a9ebf46969427522cfa6da8ae650e6c477e4f41257a2fc2"
+            },
+            {
+              "key": "GameMain::get_isLoading()",
+              "digest": "1870dfe742d0a9cdf9dc48b1ddca173ba35373e45baa650bb65514f279bb5725"
+            },
+            {
+              "key": "GameMain::get_isPaused()",
+              "digest": "f9c8f383fe2518622d45eddd12e2c82d5f47389a433f3d499cea36f29d32ac10"
+            },
+            {
+              "key": "GameMain::get_localPlanet()",
+              "digest": "5b4957d050acc0187017aa6291b43886b1df0eccb5f6d2caa7f4ec408dd520b2"
+            },
+            {
+              "key": "GameMain::get_localStar()",
+              "digest": "46a769b1358fcf750b68a60a150c0f74110911f2fea255a5177f50fdc32c403f"
+            },
+            {
+              "key": "GameMain::get_instance()",
+              "digest": "f9f4ea265e87dd5c5faf2282e4ff73244540f449f70de8c0bdbccf0978cc53cf"
+            },
+            {
+              "key": "StarData::get_loaded()",
+              "digest": "946cda17b7b9d4123b667f3a6057a4aed9d34ca888d0e66c09184af474924a34"
+            }
+          ],
+          "shapes": [
+            {
+              "typeKey": "PlanetModelingManager{currentModelingPlanet,currentModelingStage,currentModelingSeamNormal}",
+              "typeName": "PlanetModelingManager",
+              "fields": [
+                "currentModelingPlanet",
+                "currentModelingStage",
+                "currentModelingSeamNormal"
+              ],
+              "digest": "6b356bd00ada0784402179adbb94067a36c0dd550ffa82bf07079d327e23a9cc"
+            },
+            {
+              "typeKey": "PlanetData{wanted,loaded,star,galaxy,factoryLoaded}",
+              "typeName": "PlanetData",
+              "fields": [
+                "wanted",
+                "loaded",
+                "star",
+                "galaxy",
+                "factoryLoaded"
+              ],
+              "digest": "1e0a2ebebe247a27d8cea4b4bb014f4b65d4ed99ce8bb8df5feaf960f7d16cfe"
+            },
+            {
+              "typeKey": "StarData{galaxy,id,planets,planetCount}",
+              "typeName": "StarData",
+              "fields": [
+                "galaxy",
+                "id",
+                "planets",
+                "planetCount"
+              ],
+              "digest": "1b7a4deebdd46e080ad56b5856cbd7db30b208a10e83da54efa00890b1aa121c"
+            }
+          ]
+        },
+        {
+          "feature": "MinimapUpload",
+          "variant": "",
+          "methods": [
+            {
+              "key": "MiniBlockContainer::Draw(UnityEngine.Camera)",
+              "digest": "50af8652fe7b81339f1ed0f9f11bc6b6d67d7b04ba752ccea2452d20c585bf55"
+            },
+            {
+              "key": "GameMain::get_localPlanet()",
+              "digest": "5b4957d050acc0187017aa6291b43886b1df0eccb5f6d2caa7f4ec408dd520b2"
+            },
+            {
+              "key": "GameMain::get_isRunning()",
+              "digest": "b03fa137f9a564bb1a9ebf46969427522cfa6da8ae650e6c477e4f41257a2fc2"
+            },
+            {
+              "key": "GameMain::get_isLoading()",
+              "digest": "1870dfe742d0a9cdf9dc48b1ddca173ba35373e45baa650bb65514f279bb5725"
+            },
+            {
+              "key": "GameMain::get_instance()",
+              "digest": "f9f4ea265e87dd5c5faf2282e4ff73244540f449f70de8c0bdbccf0978cc53cf"
+            },
+            {
+              "key": "PlanetFactory::get_planet()",
+              "digest": "8578727da7fd2d6ea4dbde8d29d4614a3b0b449465a996e6394a9cb61b680297"
+            }
+          ],
+          "shapes": [
+            {
+              "typeKey": "MiniBlockContainer{blockPool,cursor,computeBuffer}",
+              "typeName": "MiniBlockContainer",
+              "fields": [
+                "blockPool",
+                "cursor",
+                "computeBuffer"
+              ],
+              "digest": "134312596081c9602611adf9e542c42da3ddf19c5303f5e4f8341098fe65cbf1"
+            },
+            {
+              "typeKey": "MiniBlock{objectId,type,position,rotation,scale,dataLen}",
+              "typeName": "MiniBlock",
+              "fields": [
+                "objectId",
+                "type",
+                "position",
+                "rotation",
+                "scale",
+                "dataLen"
+              ],
+              "digest": "4e6e105307fbbac026a68ce302740d1b75488f615e82291f63ab2d97547429ef"
+            },
+            {
+              "typeKey": "PlanetData{factoryModel,factory,factoryLoaded}",
+              "typeName": "PlanetData",
+              "fields": [
+                "factoryModel",
+                "factory",
+                "factoryLoaded"
+              ],
+              "digest": "4f2c70f9bfbbd82a7a85491f9cc8269bea51c5d8c2723a2aa25a3bbcc37e393c"
+            }
+          ]
+        },
+        {
+          "feature": "FirstLandingUpload",
+          "variant": "",
+          "methods": [
+            {
+              "key": "PlanetModelingManager::LoadingPlanetFactoryMain(PlanetData)",
+              "digest": "5e7669e569dea9dccb402efb09cc425933d0de7020ba88719a6c5e9022d9c703"
+            },
+            {
+              "key": "PlanetFactory::CreateEntityDisplayComponents(System.Int32)",
+              "digest": "cbf7f68eab54478eebb7775c881f629c38005d80ea8183b423105c215b2c90f8"
+            },
+            {
+              "key": "GPUInstancingManager::AddModel(System.Int32,System.Int32,UnityEngine.Vector3,UnityEngine.Quaternion,System.Boolean)",
+              "digest": "d94c8ae10288ad24beb117bedca72320ec6638e62aba46a4dfb3536a15a50670"
+            },
+            {
+              "key": "GPUInstancingManager::get_activeFactory()",
+              "digest": "4092c11e6c5b29202f838b10de2238a497ae9a742b176fe5e03ab1156434ab22"
+            },
+            {
+              "key": "PlanetFactory::get_planet()",
+              "digest": "8578727da7fd2d6ea4dbde8d29d4614a3b0b449465a996e6394a9cb61b680297"
+            },
+            {
+              "key": "GameMain::get_localPlanet()",
+              "digest": "5b4957d050acc0187017aa6291b43886b1df0eccb5f6d2caa7f4ec408dd520b2"
+            },
+            {
+              "key": "GameMain::get_gpuiManager()",
+              "digest": "70c4a44ec7efb8eb4a2885629b98b6d18460a113010dbbafe9ba8f1eef31fe61"
+            },
+            {
+              "key": "GameMain::get_instance()",
+              "digest": "f9f4ea265e87dd5c5faf2282e4ff73244540f449f70de8c0bdbccf0978cc53cf"
+            }
+          ],
+          "shapes": [
+            {
+              "typeKey": "PlanetModelingManager{currentFactingPlanet,currentFactingStage}",
+              "typeName": "PlanetModelingManager",
+              "fields": [
+                "currentFactingPlanet",
+                "currentFactingStage"
+              ],
+              "digest": "27a896dfbb8d24ce8e34c01181a1f318c7cd1d6a0bf4274513abd1484a4cab31"
+            },
+            {
+              "typeKey": "PlanetData{factoryLoading,factoryLoaded,factingCompletedStage,factory}",
+              "typeName": "PlanetData",
+              "fields": [
+                "factoryLoading",
+                "factoryLoaded",
+                "factingCompletedStage",
+                "factory"
+              ],
+              "digest": "4232b76f13bba26efe4ac22f678a9231dd64b269c9aa9d072dc2803ec6c3105c"
+            }
+          ]
+        },
+        {
+          "feature": "FlattenLocalization",
+          "variant": "",
+          "methods": [
+            {
+              "key": "PlanetFactory::LocalizeEntities()",
+              "digest": "55cb7cab8615a0ef64d24fa340f4d3c27c651ad39bf42e6ddc82eb9b14173d8a"
+            },
+            {
+              "key": "PlanetFactory::FlattenTerrain(UnityEngine.Vector3,UnityEngine.Quaternion,UnityEngine.Bounds,System.Single,System.Single,System.Boolean,System.Boolean,System.Boolean,System.Boolean,SkillTarget,UnityEngine.Bounds)",
+              "digest": "39f443cd575f9ced7c52fa0ab226c5c4c2f5e3344e9ba29e712ff30cb12700cc"
+            },
+            {
+              "key": "PlanetFactory::BeginFlattenTerrain()",
+              "digest": "679ad6742a6f8b9d1f13eb7ca60f43cf20e3df3c96d8513ccb21bcb5619b7066"
+            },
+            {
+              "key": "PlanetFactory::EndFlattenTerrain()",
+              "digest": "f4ddef4e773cb9c7aaa6ab37aaae3e412f2c1634f1beab325615ce4e1add5b4b"
+            },
+            {
+              "key": "PlanetFactory::get_planet()",
+              "digest": "8578727da7fd2d6ea4dbde8d29d4614a3b0b449465a996e6394a9cb61b680297"
+            },
+            {
+              "key": "PlanetData::get_realRadius()",
+              "digest": "ec190690d1496170114aebcea05f0bdab2d5e3a9d758dd774a4f3b6adfdaf29c"
+            },
+            {
+              "key": "EntityData::get_localized()",
+              "digest": "3a4d5330c6e94564bc24a94c2c491fb7f35ac67bc7c08eabb55c4772c2336303"
+            },
+            {
+              "key": "PlanetRawData::get_dataLength()",
+              "digest": "cb02da16560cfc08609d34f6e3a2e39b46653882021ed89b2b53d65cd7b5a8cb"
+            },
+            {
+              "key": "GameMain::get_localPlanet()",
+              "digest": "5b4957d050acc0187017aa6291b43886b1df0eccb5f6d2caa7f4ec408dd520b2"
+            },
+            {
+              "key": "GameMain::get_instance()",
+              "digest": "f9f4ea265e87dd5c5faf2282e4ff73244540f449f70de8c0bdbccf0978cc53cf"
+            }
+          ],
+          "shapes": [
+            {
+              "typeKey": "PlanetFactory{entityPool,entityCursor,vegePool,vegeCursor,veinPool,veinCursor}",
+              "typeName": "PlanetFactory",
+              "fields": [
+                "entityPool",
+                "entityCursor",
+                "vegePool",
+                "vegeCursor",
+                "veinPool",
+                "veinCursor"
+              ],
+              "digest": "f727cb913e074e8a03ba3e42da9878f62ca7854e1bc76e064215357cc6258c84"
+            },
+            {
+              "typeKey": "PlanetData{data,modData,type,factoryLoading,factoryLoaded,factingCompletedStage,factory}",
+              "typeName": "PlanetData",
+              "fields": [
+                "data",
+                "modData",
+                "type",
+                "factoryLoading",
+                "factoryLoaded",
+                "factingCompletedStage",
+                "factory"
+              ],
+              "digest": "e190b249b20aed8fd4190b79b8a78aaa19f745b8ad228ea84474ae8293632d3b"
+            },
+            {
+              "typeKey": "EntityData{id}",
+              "typeName": "EntityData",
+              "fields": [
+                "id"
+              ],
+              "digest": "2a66160786e15b9dd164773c38e98fdec0003943a83d9d345866654795a233ba"
+            },
+            {
+              "typeKey": "VeinData{id,pos}",
+              "typeName": "VeinData",
+              "fields": [
+                "id",
+                "pos"
+              ],
+              "digest": "5690403d5e0d5eff45d5cceedff84ecb2556ee1737582bd154f99b521cd684c6"
+            },
+            {
+              "typeKey": "VegeData{id}",
+              "typeName": "VegeData",
+              "fields": [
+                "id"
+              ],
+              "digest": "182feeaabd47cffbf8ef979a0680e6c9dee51cd3b548c910a6fd8904ada29dec"
+            },
+            {
+              "typeKey": "PlanetRawData{modData}",
+              "typeName": "PlanetRawData",
+              "fields": [
+                "modData"
+              ],
+              "digest": "a6f9e366df308d5621d04d305a6d0a88376a2683253113e8e3e4cc15ba8fb188"
+            }
+          ]
+        },
+        {
+          "feature": "SingleInputSmelt",
+          "variant": "",
+          "methods": [
+            {
+              "key": "GameLogic::_assembler_parallel(System.Int32,System.Int32,System.Int32,System.Int32)",
+              "digest": "1474d38d77a5a70d5c9a78b69ac89a5cd54f62fd9a49544bffb2da52bd23e1c6"
+            },
+            {
+              "key": "FactorySystem::GameTick(System.Int64,System.Boolean)",
+              "digest": "84792e4e0894290bbe059883aabecc9c597496926c1f74603e36d7be59b40173"
+            },
+            {
+              "key": "AssemblerComponent::UpdateNeeds()",
+              "digest": "1a8eb28beee1f85940582b2b977b69a7b1489ce2a1a9e5a7f0847c067a44b5b4"
+            },
+            {
+              "key": "AssemblerComponent::InternalUpdate(System.Single,System.Int32[],System.Int32[])",
+              "digest": "82d714d87c7c1999303e827e9b7469ee0f1a9b20d29a6b5539b6af2a24c2b105"
+            },
+            {
+              "key": "GameMain::Begin()",
+              "digest": "42a35bb52ef9603e9769c75134ddf378a1e86c376e21782cbbdd846ee7825368"
+            },
+            {
+              "key": "GameMain::End()",
+              "digest": "e6021f4f8658fc6ea2d51e962ec59b52ba4b24031ea44b1012f075e8a63b4f09"
+            },
+            {
+              "key": "GameMain::get_galaxy()",
+              "digest": "85fe79994230a5220d7762fc1b158ee7ed65efe2685c8793199f82cd0b1ff3ee"
+            },
+            {
+              "key": "GameMain::get_isPaused()",
+              "digest": "f9c8f383fe2518622d45eddd12e2c82d5f47389a433f3d499cea36f29d32ac10"
+            },
+            {
+              "key": "GameMain::get_instance()",
+              "digest": "f9f4ea265e87dd5c5faf2282e4ff73244540f449f70de8c0bdbccf0978cc53cf"
+            }
+          ],
+          "shapes": [
+            {
+              "typeKey": "AssemblerComponent{id,entityId,pcId,speed,replicating,recipeType,forceAccMode,incUsed,speedOverride,time,extraTime,cycleCount,extraCycleCount,extraSpeed,extraPowerRatio,recipeId,recipeExecuteData,served,incServed,needs,produced}",
+              "typeName": "AssemblerComponent",
+              "fields": [
+                "id",
+                "entityId",
+                "pcId",
+                "speed",
+                "replicating",
+                "recipeType",
+                "forceAccMode",
+                "incUsed",
+                "speedOverride",
+                "time",
+                "extraTime",
+                "cycleCount",
+                "extraCycleCount",
+                "extraSpeed",
+                "extraPowerRatio",
+                "recipeId",
+                "recipeExecuteData",
+                "served",
+                "incServed",
+                "needs",
+                "produced"
+              ],
+              "digest": "6603d065a385fd2032ce3506603ff82a704bd0cb588d9bc08327e6e7299776fb"
+            },
+            {
+              "typeKey": "RecipeExecuteData{requires,requireCounts,products,productCounts,timeSpend,extraTimeSpend,productive}",
+              "typeName": "RecipeExecuteData",
+              "fields": [
+                "requires",
+                "requireCounts",
+                "products",
+                "productCounts",
+                "timeSpend",
+                "extraTimeSpend",
+                "productive"
+              ],
+              "digest": "6c8f6c84476c7b878818faa4299439c6b6295d014f01b4b443bc96bc439072a6"
+            }
+          ]
+        },
+        {
+          "feature": "ProliferatorGoalRead",
+          "variant": "",
+          "methods": [
+            {
+              "key": "GD_ProliferatorIncEffect::Determine()",
+              "digest": "507fddcd47371e3536439b06fc5cf987a79b3cc98ffdf2bde33193e0276d1e0a"
+            }
+          ],
+          "shapes": [
+            {
+              "typeKey": "AssemblerComponent{id,entityId,pcId,speed,replicating,recipeType,forceAccMode,incUsed,speedOverride,time,extraTime,cycleCount,extraCycleCount,extraSpeed,extraPowerRatio,recipeId,recipeExecuteData,served,incServed,needs,produced}",
+              "typeName": "AssemblerComponent",
+              "fields": [
+                "id",
+                "entityId",
+                "pcId",
+                "speed",
+                "replicating",
+                "recipeType",
+                "forceAccMode",
+                "incUsed",
+                "speedOverride",
+                "time",
+                "extraTime",
+                "cycleCount",
+                "extraCycleCount",
+                "extraSpeed",
+                "extraPowerRatio",
+                "recipeId",
+                "recipeExecuteData",
+                "served",
+                "incServed",
+                "needs",
+                "produced"
+              ],
+              "digest": "6603d065a385fd2032ce3506603ff82a704bd0cb588d9bc08327e6e7299776fb"
+            }
+          ]
+        },
+        {
+          "feature": "CentralMultiStarPhysics",
+          "variant": "legacy-flight",
+          "methods": [
+            {
+              "key": "PlayerController::ApplyGravity()",
+              "digest": "a36e9626472ddf9d249744106ae4b4836d968469799ba1cdd25898e74ba468ff"
+            },
+            {
+              "key": "PlayerMove_Sail::GameTick(System.Int64)",
+              "digest": "77fb34e163ba25f9ce20309d6547d64fdf9189b87de0f452f259c366e7309869"
+            },
+            {
+              "key": "ArmorWreckage::UpdatePhysic()",
+              "digest": "59bfb3acb401714167577d316f064efabd8d5975911ea1a7a9ae43cefad8ee89"
+            },
+            {
+              "key": "UIGame::_OnUpdate()",
+              "digest": "741cc30c71fea40e8d1b9b2b745f3876b67be93e785971b9872fd08143dfb4df"
+            },
+            {
+              "key": "GuideMissionStandardMode::CalculateCurve()",
+              "digest": "269d0b1f537e8f75804cf0ad8da7ab2056519e08c2bfcd0a505b94260330c58b"
+            },
+            {
+              "key": "PlayerMove_Sail::SoftLimit(VectorLF3,System.Double,System.Double,System.Single,VectorLF3&,VectorLF3&)",
+              "digest": "3df6a2dc62fc65748b06a9fa04298ff041095173c37b95a329eb7217a0f429f3"
+            },
+            {
+              "key": "StarData::get_physicsRadius()",
+              "digest": "615774fdc77adec0b3dde800f50e7535ac8afa324537f54c7bb7c884726f2737"
+            },
+            {
+              "key": "StarData::get_viewRadius()",
+              "digest": "3d9ed6650645beddadaa41af659ae7ef6fd20348cb51a667c1fa97aa4f27eb04"
+            },
+            {
+              "key": "GameMain::get_localStar()",
+              "digest": "46a769b1358fcf750b68a60a150c0f74110911f2fea255a5177f50fdc32c403f"
+            },
+            {
+              "key": "GameMain::get_localPlanet()",
+              "digest": "5b4957d050acc0187017aa6291b43886b1df0eccb5f6d2caa7f4ec408dd520b2"
+            },
+            {
+              "key": "GameMain::get_gameTick()",
+              "digest": "b56c8b9aa384e0c266b1280cb32aa2a5f74761ee9dc7f8d45f3af638b5ecbab5"
+            },
+            {
+              "key": "GameMain::get_instance()",
+              "digest": "f9f4ea265e87dd5c5faf2282e4ff73244540f449f70de8c0bdbccf0978cc53cf"
+            }
+          ],
+          "shapes": [
+            {
+              "typeKey": "GameDesc{creationTime,creationVersion,galaxyAlgo,galaxySeed,starCount,starNameLCID,playerProto,resourceMultiplier,savedThemeIds,achievementEnable,isPeaceMode,isSandboxMode,isDamageEnvMode,isEnvDamageMode,combatSettings,goalLevel,RARE_RESOURCE_MULTIPLIER,INFINITE_RESOURCE_MULTIPLIER}",
+              "typeName": "GameDesc",
+              "fields": [
+                "creationTime",
+                "creationVersion",
+                "galaxyAlgo",
+                "galaxySeed",
+                "starCount",
+                "starNameLCID",
+                "playerProto",
+                "resourceMultiplier",
+                "savedThemeIds",
+                "achievementEnable",
+                "isPeaceMode",
+                "isSandboxMode",
+                "isDamageEnvMode",
+                "isEnvDamageMode",
+                "combatSettings",
+                "goalLevel",
+                "RARE_RESOURCE_MULTIPLIER",
+                "INFINITE_RESOURCE_MULTIPLIER"
+              ],
+              "digest": "ea95097eec72a35dc29e73713c5789bd25150481289b5a342dd05b5ff08c0347"
+            },
+            {
+              "typeKey": "PlayerController{player,gameData}",
+              "typeName": "PlayerController",
+              "fields": [
+                "player",
+                "gameData"
+              ],
+              "digest": "378195aa0416dc7634efb004485849a3fbd8744065d384bb9c0f8a04fab416d7"
+            },
+            {
+              "typeKey": "Player{uPosition,uVelocity}",
+              "typeName": "Player",
+              "fields": [
+                "uPosition",
+                "uVelocity"
+              ],
+              "digest": "fab6d9b36755795777aa0046e599445b0be5e56367401d9a1566fa40fa609864"
+            },
+            {
+              "typeKey": "PlayerAction{player,controller}",
+              "typeName": "PlayerAction",
+              "fields": [
+                "player",
+                "controller"
+              ],
+              "digest": "52524dbed5185787e2d235fe4fcb0db69bef913f11c98190698754678ce3bc93"
+            },
+            {
+              "typeKey": "PlayerMove_Sail{uForce,visual_uvel,input_aff_1,input_aff_2,sailPoser}",
+              "typeName": "PlayerMove_Sail",
+              "fields": [
+                "uForce",
+                "visual_uvel",
+                "input_aff_1",
+                "input_aff_2",
+                "sailPoser"
+              ],
+              "digest": "a083aba10d16af390dd5b1f145d61a825e14511dc6c51e7060d5f503df89c174"
+            },
+            {
+              "typeKey": "ArmorWreckage{uVel,nearStar}",
+              "typeName": "ArmorWreckage",
+              "fields": [
+                "uVel",
+                "nearStar"
+              ],
+              "digest": "f4b98c86511a9c0b6385ca5c98141965d6e1c09ee93fb33e60facea3860237f1"
+            },
+            {
+              "typeKey": "StarData{galaxy,id,type,radius,mass,uPosition}",
+              "typeName": "StarData",
+              "fields": [
+                "galaxy",
+                "id",
+                "type",
+                "radius",
+                "mass",
+                "uPosition"
+              ],
+              "digest": "5234afe37bef16dcf488b32c8ba619aa3fc3c19385569f4094d0306bbbfa995c"
+            }
+          ]
+        },
+        {
+          "feature": "CentralMultiStarPhysics",
+          "variant": "environment-damage",
+          "methods": [
+            {
+              "key": "PlayerController::ApplyGravity()",
+              "digest": "a36e9626472ddf9d249744106ae4b4836d968469799ba1cdd25898e74ba468ff"
+            },
+            {
+              "key": "PlayerController::UpdateAstroEnvironmentDamage()",
+              "digest": "5a3fb6405d24368ac6cc6ee568befd73f7d4132d7621c26c9a284118255a3d97"
+            },
+            {
+              "key": "PlayerMove_Sail::GameTick(System.Int64)",
+              "digest": "77fb34e163ba25f9ce20309d6547d64fdf9189b87de0f452f259c366e7309869"
+            },
+            {
+              "key": "ArmorWreckage::UpdatePhysic()",
+              "digest": "59bfb3acb401714167577d316f064efabd8d5975911ea1a7a9ae43cefad8ee89"
+            },
+            {
+              "key": "UIGame::_OnUpdate()",
+              "digest": "741cc30c71fea40e8d1b9b2b745f3876b67be93e785971b9872fd08143dfb4df"
+            },
+            {
+              "key": "GuideMissionStandardMode::CalculateCurve()",
+              "digest": "269d0b1f537e8f75804cf0ad8da7ab2056519e08c2bfcd0a505b94260330c58b"
+            },
+            {
+              "key": "PlayerMove_Sail::SoftLimit(VectorLF3,System.Double,System.Double,System.Single,VectorLF3&,VectorLF3&)",
+              "digest": "3df6a2dc62fc65748b06a9fa04298ff041095173c37b95a329eb7217a0f429f3"
+            },
+            {
+              "key": "StarData::get_physicsRadius()",
+              "digest": "615774fdc77adec0b3dde800f50e7535ac8afa324537f54c7bb7c884726f2737"
+            },
+            {
+              "key": "StarData::get_viewRadius()",
+              "digest": "3d9ed6650645beddadaa41af659ae7ef6fd20348cb51a667c1fa97aa4f27eb04"
+            },
+            {
+              "key": "GameMain::get_localStar()",
+              "digest": "46a769b1358fcf750b68a60a150c0f74110911f2fea255a5177f50fdc32c403f"
+            },
+            {
+              "key": "GameMain::get_localPlanet()",
+              "digest": "5b4957d050acc0187017aa6291b43886b1df0eccb5f6d2caa7f4ec408dd520b2"
+            },
+            {
+              "key": "GameMain::get_gameTick()",
+              "digest": "b56c8b9aa384e0c266b1280cb32aa2a5f74761ee9dc7f8d45f3af638b5ecbab5"
+            },
+            {
+              "key": "GameMain::get_instance()",
+              "digest": "f9f4ea265e87dd5c5faf2282e4ff73244540f449f70de8c0bdbccf0978cc53cf"
+            }
+          ],
+          "shapes": [
+            {
+              "typeKey": "GameDesc{creationTime,creationVersion,galaxyAlgo,galaxySeed,starCount,starNameLCID,playerProto,resourceMultiplier,savedThemeIds,achievementEnable,isPeaceMode,isSandboxMode,isDamageEnvMode,isEnvDamageMode,combatSettings,goalLevel,RARE_RESOURCE_MULTIPLIER,INFINITE_RESOURCE_MULTIPLIER}",
+              "typeName": "GameDesc",
+              "fields": [
+                "creationTime",
+                "creationVersion",
+                "galaxyAlgo",
+                "galaxySeed",
+                "starCount",
+                "starNameLCID",
+                "playerProto",
+                "resourceMultiplier",
+                "savedThemeIds",
+                "achievementEnable",
+                "isPeaceMode",
+                "isSandboxMode",
+                "isDamageEnvMode",
+                "isEnvDamageMode",
+                "combatSettings",
+                "goalLevel",
+                "RARE_RESOURCE_MULTIPLIER",
+                "INFINITE_RESOURCE_MULTIPLIER"
+              ],
+              "digest": "ea95097eec72a35dc29e73713c5789bd25150481289b5a342dd05b5ff08c0347"
+            },
+            {
+              "typeKey": "PlayerController{player,gameData}",
+              "typeName": "PlayerController",
+              "fields": [
+                "player",
+                "gameData"
+              ],
+              "digest": "378195aa0416dc7634efb004485849a3fbd8744065d384bb9c0f8a04fab416d7"
+            },
+            {
+              "typeKey": "Player{uPosition,uVelocity}",
+              "typeName": "Player",
+              "fields": [
+                "uPosition",
+                "uVelocity"
+              ],
+              "digest": "fab6d9b36755795777aa0046e599445b0be5e56367401d9a1566fa40fa609864"
+            },
+            {
+              "typeKey": "PlayerAction{player,controller}",
+              "typeName": "PlayerAction",
+              "fields": [
+                "player",
+                "controller"
+              ],
+              "digest": "52524dbed5185787e2d235fe4fcb0db69bef913f11c98190698754678ce3bc93"
+            },
+            {
+              "typeKey": "PlayerMove_Sail{uForce,visual_uvel,input_aff_1,input_aff_2,sailPoser}",
+              "typeName": "PlayerMove_Sail",
+              "fields": [
+                "uForce",
+                "visual_uvel",
+                "input_aff_1",
+                "input_aff_2",
+                "sailPoser"
+              ],
+              "digest": "a083aba10d16af390dd5b1f145d61a825e14511dc6c51e7060d5f503df89c174"
+            },
+            {
+              "typeKey": "ArmorWreckage{uVel,nearStar}",
+              "typeName": "ArmorWreckage",
+              "fields": [
+                "uVel",
+                "nearStar"
+              ],
+              "digest": "f4b98c86511a9c0b6385ca5c98141965d6e1c09ee93fb33e60facea3860237f1"
+            },
+            {
+              "typeKey": "StarData{galaxy,id,type,radius,mass,uPosition}",
+              "typeName": "StarData",
+              "fields": [
+                "galaxy",
+                "id",
+                "type",
+                "radius",
+                "mass",
+                "uPosition"
+              ],
+              "digest": "5234afe37bef16dcf488b32c8ba619aa3fc3c19385569f4094d0306bbbfa995c"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "schema": "titanworlds-115-superseded-rca-1",
+  "previousHead": "49450f2615061e4cbfc830ae9ae13d77f77c6fec",
+  "identity": "candidate-1.1.5-rc",
+  "package": {
+    "version": "1.1.5",
+    "dll": "ea06dc02844481b93eb7caefc58aa4a52d34268382f3a1c45d0e3a03fcc3566d",
+    "zip": "2a684adf969373b3c17cc9f2e42f2bea65eace101734c8c9a01f8bce5ecf46dd",
+    "bytes": 499224,
+    "sourceSha256": "a5a278d322f853fad8ecf0be9dd555c890f1b18e55db5b9a610ea22668f8658f",
+    "originalLogs": 47,
+    "netPublish": false
+  },
+  "decision": "NO-GO",
+  "reason": "HarmonyX 2.5.5 on Unity Mono cannot instrument SaveMetadataStore.Load with an exception filter.",
+  "sessions": 12,
+  "normalExits": 11,
+  "failedExits": 1,
+  "carriedForward": 0,
+  "formalPairs": 0,
+  "qualifiedBeforeM2": {
+    "processes": 10,
+    "batches": 8,
+    "minGuardSeconds": 120.0534761,
+    "qualified": 10,
+    "excluded": 0,
+    "missingTerminalLog": []
+  },
+  "ids": [
+    "p115rca-m2-s2-base",
+    "p115rca-m2-s2-cand",
+    "rca-clean1-back",
+    "rca-clean1-cold",
+    "rca-clean1-first",
+    "rca-clean1-large",
+    "rca-clean1-plain",
+    "rca-clean2-english",
+    "rca-period-29151-cold",
+    "rca-period-29151-new",
+    "rca-period-29659-cold",
+    "rca-period-29659-new"
+  ],
+  "earlierDetails": "e501157dc6d96ca3be6679ea752fc1f32be2f9258c5ebeb29bd9b1bb7211eb67",
+  "pairedChecks": "d344fed1b51b105dc39dae7c855e839fba21bf014ccc04f2816a43b7b95b3b19",
+  "failedStage": {
+    "runId": "p115rca-m2-s2-cand",
+    "where": "menu",
+    "instrument": "r9",
+    "error": "HarmonyException",
+    "cleanupFailure": true,
+    "uploadGuard": true,
+    "measuredWindows": 0,
+    "pluginUnloaded": true,
+    "exitCode": 3,
+    "files": {
+      "sha256": "e76fed1536b49f06247bb8b668295a4851a8cf5b2d5dd85e09213f98f847ca34",
+      "fileCount": 13
+    }
+  },
+  "baselineM2": {
+    "runId": "p115rca-m2-s2-base",
+    "files": {
+      "sha256": "29edc4d72f3d9355bd5a949f6fc028cfa9e4761b10a299693e7b9e59405b4fe7",
+      "fileCount": 18
+    }
+  },
+  "m2Guard": {
+    "guard": "db59ef8b5662ef6c110dce725af7ab0a5e7e88814619b4790826b6bc93775bc6",
+    "tail": 120.2581661,
+    "remaining": 0
+  },
+  "monoFailure": {
+    "29151": "6afc6e32cec7f7afef43cb4d7ab6a81890fba427a4224264dba71ec1603acc17",
+    "29659": "b2050d11d974b04372ddd016ac23a80aca6bf1a39cbcbc93e989ff69d30dd169"
+  }
+}

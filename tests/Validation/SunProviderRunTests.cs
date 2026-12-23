@@ -33,6 +33,7 @@ namespace TitanWorlds.ValidationTests
             run("a star that is no central host has no shared sphere", NoCentralHostSphere);
             run("sun check before a save: a cleared or renumbered slot blocks it and keeps the previous pair", SaveCheck);
             run("sidecar keeps the sun mapping outside the contract hashes", Sidecar);
+            run("large save prepared contract preserves and verifies sun mapping", LargeSavePreparedContract);
             run("wide contract JSON has no wideProvider", NoWideProvider);
         }
 
@@ -440,6 +441,40 @@ namespace TitanWorlds.ValidationTests
                 File.WriteAllText(sidecar, plain);
                 Check(SaveMetadataStore.Load(path, hash).Contract.Suns == null, "no record, no mapping");
             });
+        }
+
+        private static void LargeSavePreparedContract()
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "tw-suns-large-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try
+            {
+                string savePath = Path.Combine(folder, "large.dsv");
+                byte[] mainBytes = new byte[SaveFileHash.BlockSize + 4096];
+                for (int i = 0; i < mainBytes.Length; i++) mainBytes[i] = (byte)(i * 31 + 7);
+                File.WriteAllBytes(savePath, mainBytes);
+
+                P2Contract contract = P4PersistenceTests.Contract(P4PersistenceTests.Settings());
+                contract.Suns = new SunMapping { Provider = Id, Spans = new[] { new SunSpan(2, 81, 3), new SunSpan(5, 84, 2) } };
+                SaveTransaction tx = SaveTransaction.Begin(savePath, true);
+                Check(tx.Prepared, tx.PrepareError ?? "transaction preparation failed");
+                Check(tx.Commit(contract, "1.1.5", out string error), error ?? "large save commit failed");
+
+                string mainHash = SaveMetadataStore.HashFile(savePath);
+                SidecarLoadResult loaded = SaveMetadataStore.Load(savePath, mainHash);
+                Check(loaded.Error == null && loaded.Contract?.Suns != null &&
+                    loaded.Contract.Suns.ToString() == "2:81+3,5:84+2" &&
+                    loaded.Contract.Suns.Provider.Guid == Id.Guid &&
+                    loaded.Contract.Suns.Provider.Revision == Id.Revision,
+                    loaded.Error ?? "large save lost sunProvider");
+                Check(loaded.Contract.InputFingerprint == contract.InputFingerprint &&
+                    loaded.Contract.ContractSha256 == contract.ContractSha256,
+                    "large save contract hashes changed");
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
         }
 
         private static void NoWideProvider()

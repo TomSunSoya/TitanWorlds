@@ -36,7 +36,9 @@ namespace TitanWorlds.GameIntegration
 
         private static StarData Body(StarData host, VectorLF3 point, out VectorLF3 velocity)
         {
-            if (TitanWorldsPlugin.ExactBuildMatched && CentralMultiStarRuntime.TryGet(host, out var system))
+            if (TitanWorldsPlugin.CentralPhysicsAvailable &&
+                TitanWorldsPlugin.CentralPhysicsVariant == "environment-damage" &&
+                CentralMultiStarRuntime.TryGet(host, out var system))
                 return Select(system, point, GameMain.gameTick, out velocity);
             velocity = VectorLF3.zero;
             return host;

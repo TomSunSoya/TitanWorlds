@@ -11,6 +11,19 @@ namespace TitanWorlds.Persistence
     {
         internal const int BlockSize = 1024 * 1024;
 
+        // The same SHA-256 provider and fallback for already encoded, in-memory
+        // contract documents. The main save continues to use the stream path.
+        internal static byte[] Compute(byte[] bytes)
+        {
+            if (bytes.Length >= 64 * 1024 && RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+            {
+                using var input = new MemoryStream(bytes, writable: false);
+                return Compute(input, WindowsSha256);
+            }
+            using var sha = SHA256.Create();
+            return sha.ComputeHash(bytes);
+        }
+
         internal static byte[] Compute(Stream input)
         {
             if (input.Length >= BlockSize && RuntimeInformation.IsOSPlatform(OSPlatform.Windows))

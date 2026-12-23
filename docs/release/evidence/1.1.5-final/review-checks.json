@@ -1,0 +1,52 @@
+{
+  "history": {
+    "r4": "d36a36a6ba1f102d14ae03860c5870b447c7dd73f94a8446421daf5f2741b2b3",
+    "r6": "2cbf29cd446f379cf233fa2661bf1de9ea1905534a7539e1f35cb34bda163dfd",
+    "r7": "507e371c592dac73e5dcf1dd944ae4131629300bcbf6613e6383e727dc7712eb"
+  },
+  "previous": {
+    "status": "BLOCKED",
+    "coverage": {
+      "planned": 24,
+      "included": 22,
+      "validated": 22,
+      "fraction": 0.9166666666666666,
+      "excludedPlanned": [
+        "p115-29151-s3-m0-12-base",
+        "p115-29151-s3-m0-12-candidate"
+      ],
+      "missingOrInvalid": [
+        "p115-29151-s3-m0-12-base",
+        "p115-29151-s3-m0-12-candidate"
+      ],
+      "complete": false
+    },
+    "sha256": "b05f523b496f27ecdcdc74498651b12d906124c35c45df4866ff036fec7fdc59"
+  },
+  "offline": {
+    "python": {
+      "passed": 124,
+      "sha256": "1818b9883c1ff1a281b002da008f5416b08f0ab075e95fad1f6b28dafaae7dc7"
+    },
+    "ci": {
+      "passed": 16,
+      "sha256": "f2e02e50c1864e864a94202f4d10500865e5af5bfa0ffc44a4c38d8484434437"
+    },
+    "probe": {
+      "passed": 84,
+      "sha256": "fd83eb363657c3688697302f95050aefbca349be3f36dd0abc9fcdfab5d7a1c6"
+    },
+    "portable": {
+      "passed": 23,
+      "sha256": "8c4cf60ce2bf9c21ee91051c15bd8c9b089ebdaa29f2e1da5336811075d63592"
+    },
+    "driver": {
+      "passed": 1,
+      "sha256": "3f070289ba5ff1fde1c48f1aa9a8f5f8f28fcdfc74d7cb391edce5ebe36af06e"
+    },
+    "package": {
+      "passed": 1,
+      "sha256": "c350cc7e03075593ba7511475630a6e7b4fc48b82862fbf38138d46e5e735fda"
+    }
+  }
+}
