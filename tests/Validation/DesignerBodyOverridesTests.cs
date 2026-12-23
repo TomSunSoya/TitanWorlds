@@ -311,6 +311,14 @@ namespace TitanWorlds.ValidationTests
                     P2Runtime.Mode = prevMode;
                     P2Runtime.LoadedContract = prevLoaded;
                 }
+
+                // Guard GenerationHooks.Patch parameter order so finalizer is never routed into transpiler.
+                MethodInfo patchOverload = typeof(GenerationHooks).GetMethods(BindingFlags.Static | BindingFlags.NonPublic)
+                    .Single(m => m.Name == "Patch" && m.GetParameters().Length == 8 &&
+                                 m.GetParameters()[4].ParameterType == typeof(HarmonyMethod));
+                ParameterInfo[] hookParams = patchOverload.GetParameters().Skip(4).ToArray();
+                Require(hookParams.Select(p => p.Name).SequenceEqual(new[] { "prefix", "postfix", "finalizer", "transpiler" }) &&
+                        hookParams.All(p => p.IsOptional && p.ParameterType == typeof(HarmonyMethod)));
             });
         }
 

@@ -259,12 +259,12 @@ namespace TitanWorlds.GameIntegration
         private static void Patch(Harmony harmony, Type targetType, string targetName, Type[] parameterTypes,
             Type patchType, string prefix = null, string postfix = null, string finalizer = null) =>
             Patch(harmony, targetType, targetName, parameterTypes,
-                prefix == null ? null : PatchMethod(patchType, prefix),
-                postfix == null ? null : PatchMethod(patchType, postfix),
-                finalizer == null ? null : PatchMethod(patchType, finalizer));
+                prefix: prefix == null ? null : PatchMethod(patchType, prefix),
+                postfix: postfix == null ? null : PatchMethod(patchType, postfix),
+                finalizer: finalizer == null ? null : PatchMethod(patchType, finalizer));
 
         private static void Patch(Harmony harmony, Type targetType, string targetName, Type[] parameterTypes,
-            HarmonyMethod prefix = null, HarmonyMethod postfix = null, HarmonyMethod transpiler = null, HarmonyMethod finalizer = null)
+            HarmonyMethod prefix = null, HarmonyMethod postfix = null, HarmonyMethod finalizer = null, HarmonyMethod transpiler = null)
         {
             MethodInfo target = Resolve(targetType, targetName, parameterTypes);
             if (prefix != null || postfix != null || finalizer != null)
