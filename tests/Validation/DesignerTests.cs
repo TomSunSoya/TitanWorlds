@@ -26,6 +26,12 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(DesignerDysonPersistence));
             run("designer integrates cleanly with 1.1.6 digests, Nebula sync, Dyson gating and preview reflection",
                 P5DysonUiTests.WithReferences(IntegrationWith116));
+            run("designer opens to auto-detected 0.10.x builds while gating central physics and birth flyby",
+                P5DysonUiTests.WithReferences(AutoDetectedCompatibilityMatrix));
+            run("designer edits coexist with wide multi-star sun spans, parallel saves and Dyson limits",
+                P5DysonUiTests.WithReferences(MixedWideDesignerLifecycle));
+            run("designer Nebula sync covers wide contracts, lobby pre-checks, deferred previews and LobbyStart",
+                P5DysonUiTests.WithReferences(NebulaSyncWithDesignerAndWide));
             run("designer restores history only after visible rule errors are fixed",
                 P5DysonUiTests.WithReferences(HistoryRules));
             run("designer astronomical layouts with hive slots reload under both save envelopes",
@@ -163,7 +169,10 @@ namespace TitanWorlds.ValidationTests
             string reason = TitanWorldsPlugin.CentralUnavailableReason;
             try
             {
-                TitanWorldsPlugin.Identity = new BuildIdentity { ExactAssemblyMatched = true, ExactGameVersionMatched = true };
+                TitanWorldsPlugin.Identity = new BuildIdentity
+                {
+                    StaticVerified = true, ExactAssemblyMatched = true, ExactGameVersionMatched = true
+                };
                 TitanWorldsPlugin.SetCentralCompatibility(false, "", "test");
                 Require(world.RequiresCentralPhysics && !world.NeedsCentralMultiStar);
                 try

@@ -209,9 +209,9 @@ namespace TitanWorlds.GameIntegration
 
         private static void RequireDesignerBuild(bool designed)
         {
-            if (designed && TitanWorldsPlugin.Identity?.ExactBuildMatched != true)
-                throw new TitanWorldsGenerationException("Compatibility", "designer",
-                    "System designs require a verified DSP build (29151 or 29659).");
+            if (designed && TitanWorldsPlugin.Identity?.StaticVerified != true)
+                throw new TitanWorldsGenerationException("Compatibility", "assembly",
+                    "the original assembly identity is not verified.");
         }
 
         private static void RequireCentralCompatibility(bool birthFlyby)
@@ -355,6 +355,28 @@ namespace TitanWorlds.GameIntegration
                 throw new TitanWorldsGenerationException("Persistence", "save", loaded.Error);
             }
             AdoptContract(input, loaded.Contract, loaded.LegacyBuildPlane);
+        }
+
+        /// <summary>
+        /// Pre-checks a Nebula host's previewed settings before a client adopts them, so an install lacking
+        /// central physics, a sun provider or clean optional patches refuses before the host pauses for it.
+        /// </summary>
+        internal static void RequireAdoptableSettings(FrozenNewGameSettings settings)
+        {
+            if (settings == null || settings.VirtualAnchor) return;
+            MasterDesign master = settings.CopyMaster();
+            if (!settings.Expanded && master == null) return;
+            if (TitanWorldsPlugin.Identity == null || !TitanWorldsPlugin.Identity.StaticVerified)
+            {
+                throw new TitanWorldsGenerationException("Compatibility", "assembly",
+                    "the original assembly identity is not verified.");
+            }
+            RequireNoResidualBlock();
+            RequireDesignerBuild(settings.HasEdits);
+            if (P2Contract.DesignNeedsCentralMultiStar(master) || settings.RequiresDesignedPhysics)
+                RequireCentralCompatibility(settings.RequiresBirthFlyby);
+            if (WideSystems.NewGameBlockReason(master?.UsesWideSystems == true) is string wideReason)
+                throw new TitanWorldsGenerationException("Sun provider", "master.wide", wideReason);
         }
 
         /// <summary>

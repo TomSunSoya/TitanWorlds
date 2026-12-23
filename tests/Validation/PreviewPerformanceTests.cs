@@ -37,9 +37,15 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(DesignerTests.PreviewDigests));
             Run("designer integrates cleanly with 1.1.6 digests, Nebula sync, Dyson gating and preview reflection",
                 P5DysonUiTests.WithReferences(DesignerTests.IntegrationWith116));
+            Run("designer opens to auto-detected 0.10.x builds while gating central physics and birth flyby",
+                P5DysonUiTests.WithReferences(DesignerTests.AutoDetectedCompatibilityMatrix));
+            Run("designer edits coexist with wide multi-star sun spans, parallel saves and Dyson limits",
+                P5DysonUiTests.WithReferences(DesignerTests.MixedWideDesignerLifecycle));
+            Run("designer Nebula sync covers wide contracts, lobby pre-checks, deferred previews and LobbyStart",
+                P5DysonUiTests.WithReferences(DesignerTests.NebulaSyncWithDesignerAndWide));
         }
 
-        private static P2Contract DenseWorld(int count = 20, bool astro = true)
+        internal static P2Contract DenseWorld(int count = 20, bool astro = true)
         {
             var settings = NewGameSettings.CreateNaturalGeneration();
             var world = P2Runtime.PrepareNewSurfaceContract(settings.Layout, null, astro);
@@ -107,7 +113,7 @@ namespace TitanWorlds.ValidationTests
             }
         }
 
-        private static void WaitForAnalysis(PreviewRequest request)
+        internal static void WaitForAnalysis(PreviewRequest request)
         {
             Assert(SpinWait.SpinUntil(() => request.Analysis.Ready, TimeSpan.FromSeconds(10)), "preview worker timeout");
         }

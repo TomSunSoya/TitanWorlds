@@ -392,6 +392,11 @@ namespace TitanWorlds.Persistence
                 try { P2Runtime.RequireAdoptable(world.Contract); }
                 catch (TitanWorldsGenerationException e) { world = Unsupported(e.Reason).WithFinal(world.Final); }
             }
+            else if (world.Kind == Kind.Settings && world.Frozen != null)
+            {
+                try { P2Runtime.RequireAdoptableSettings(world.Frozen); }
+                catch (TitanWorldsGenerationException e) { world = Unsupported(e.Reason).WithFinal(world.Final); }
+            }
             Current = world;
             TitanWorldsPlugin.SafeLogInfo("TW_NEBULA_IMPORT kind=" + world.Kind + " final=" + world.Final +
                 (world.Kind == Kind.Unsupported ? " reason=" + world.Reason : ""));

@@ -44,6 +44,18 @@ namespace TitanWorlds.UI
         private readonly List<GalaxyEdits> _undo = new List<GalaxyEdits>();
         private readonly List<GalaxyEdits> _redo = new List<GalaxyEdits>();
 
+        internal static string CustomBirthPrimaryNotice(StarChoice choice, bool zh)
+        {
+            if (choice == StarChoice.Auto) return null;
+            if (choice == StarChoice.BlackHole)
+                return zh
+                    ? "自定义黑洞出生主星会按原版规则在出生星生成少量单极磁石矿点，开场飞越将启用保护。"
+                    : "Custom black hole birth star keeps DSP's native unipolar magnet veins on the birth world. Opening flight uses central flyby protection.";
+            return zh
+                ? "自定义出生主星会启用开场飞越保护，并沿用对应恒星类型的原生资源规则。"
+                : "Custom starting star adjusts the opening flight with central flyby protection and follows native star-type resource rules.";
+        }
+
         private bool CanDesign => _draft.Mode == GenerationMode.Master &&
             _draft.Master?.UsesGalaxyMultiplicity == true && _draft.Layout.PlanetaryLayout?.UsesBirthSize == true;
 
@@ -301,6 +313,9 @@ namespace TitanWorlds.UI
                     else EditHost(h => h.Resize(requested));
                 }, active: count == i).interactable = count != i;
             }
+            if (_draft.Master.UsesWideSystems && count > 1)
+                Paragraph(group, L("Wide spacing is enabled: each star keeps its own room for a Dyson sphere and Dark Fog hives.",
+                    "已启用宽距多星模式：本系每颗恒星保留独立的戴森球与黑雾巢穴空间。"), DspTheme.Cyan);
             if (edit == null)
                 _controls.StyledButton(group, L("Fix current count", "固定当前星数"), () => EditHost(h => h.Resize(count)));
             var tabs = SetupControls.Row(group);
@@ -345,8 +360,11 @@ namespace TitanWorlds.UI
                 _controls.StyledButton(types, L("Restore generated stars", "恢复恒星默认值"), () =>
                     Ask(L("Clear this system's stellar choices?", "恢复本系恒星规则并保留行星编辑？"), () => ResetPart(false)));
             if (_designHost == 1 && edit?.HasPrimary == true)
-                Paragraph(types, L("Experimental birth star. Landing, resources and the opening flight still need in-game verification.",
-                    "实验性出生主星，落地、资源和开场飞行仍待实机验证。"), DspTheme.Amber);
+            {
+                string notice = CustomBirthPrimaryNotice(edit.Members[0], _zh);
+                if (notice != null)
+                    Paragraph(types, notice, edit.Members[0] == StarChoice.BlackHole ? DspTheme.Amber : DspTheme.Cyan);
+            }
         }
     }
 }

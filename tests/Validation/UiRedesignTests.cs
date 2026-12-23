@@ -59,6 +59,10 @@ namespace TitanWorlds.ValidationTests
             run("ui shared luminosity line shows only for a central system that is not wide", SharedLuminosityLine);
             run("ui rare-reserve filtering requires a guaranteed evolution vein goal",
                 P5DysonUiTests.WithReferences(RareReserveSystemFilter));
+            run("ui wide spacing card remains visible when starting stars are edited in the designer",
+                WideSpacingCardWithDesigner);
+            run("ui custom birth primary notices disclose native black hole magnets and flyby protection",
+                BirthPrimaryNotices);
         }
 
         private static void StableWeights()
@@ -271,6 +275,36 @@ namespace TitanWorlds.ValidationTests
             True(!compact.IsWide && GalaxySetupPanel.ShowsSharedLuminosity(compact), "compact central shows the line");
             True(wide.IsWide && !GalaxySetupPanel.ShowsSharedLuminosity(wide), "wide central hides the line");
             True(!GalaxySetupPanel.ShowsSharedLuminosity(null), "no contract shows no line");
+        }
+
+        private static void WideSpacingCardWithDesigner()
+        {
+            NewGameSettings draft = NewGameSettings.CreateNaturalGeneration();
+            draft.Mode = GenerationMode.Master;
+            draft.Master = MasterDesign.CreateGalacticTemplate(2);
+            True(!GalaxySetupPanel.ShowsWideSpacingCardSeparately(draft, true), "unedited birth keeps normal card");
+            draft.Edits = new GalaxyEdits(draft.Seed, draft.StarCount);
+            draft.Edits.Hosts.Add(1, new HostEdit { HostId = 1, Members = new[] { StarChoice.F, StarChoice.M }, Rolls = new int[2] });
+            True(GalaxySetupPanel.ShowsWideSpacingCardSeparately(draft, true), "provider shows separate card");
+            True(!GalaxySetupPanel.ShowsWideSpacingCardSeparately(draft, false), "hidden when compact without provider");
+            draft.Master.UsesWideSystems = true;
+            True(GalaxySetupPanel.ShowsWideSpacingCardSeparately(draft, false), "shown when wide already active");
+            draft.Master = MasterDesign.CreateGalacticTemplate(1);
+            True(!GalaxySetupPanel.ShowsWideSpacingCardSeparately(draft, true), "single-star template has no wide card");
+        }
+
+        private static void BirthPrimaryNotices()
+        {
+            True(GalaxySetupPanel.CustomBirthPrimaryNotice(StarChoice.Auto, false) == null, "auto EN");
+            True(GalaxySetupPanel.CustomBirthPrimaryNotice(StarChoice.Auto, true) == null, "auto ZH");
+            string bhEn = GalaxySetupPanel.CustomBirthPrimaryNotice(StarChoice.BlackHole, false);
+            string bhZh = GalaxySetupPanel.CustomBirthPrimaryNotice(StarChoice.BlackHole, true);
+            True(bhEn.Contains("unipolar magnet") && bhEn.Contains("flyby"), "black hole EN: " + bhEn);
+            True(bhZh.Contains("单极磁石") && bhZh.Contains("飞越"), "black hole ZH: " + bhZh);
+            string rgEn = GalaxySetupPanel.CustomBirthPrimaryNotice(StarChoice.RedGiant, false);
+            string rgZh = GalaxySetupPanel.CustomBirthPrimaryNotice(StarChoice.RedGiant, true);
+            True(rgEn.Contains("flyby") && !rgEn.Contains("verification"), "red giant EN: " + rgEn);
+            True(rgZh.Contains("飞越") && !rgZh.Contains("仍待实机验证"), "red giant ZH: " + rgZh);
         }
 
         private static void MultiStarSystemFilter()

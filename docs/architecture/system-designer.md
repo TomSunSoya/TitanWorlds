@@ -1,12 +1,12 @@
 # Master 系统设计器 · 1.2.0 开发记录
 
-此分支从 1.1.5 本地候选 52fd84b 分出。逐系编辑只用于新建的 Master 自然布局世界，保存事务保护也适用于已有世界。尚未发布，未替换 1.1.5 候选包。
+此分支已 rebase 到 1.1.6（`e8677ba`）之上。逐系编辑用于新建的 Master 自然布局世界，保存事务保护也适用于已有世界，尚未发布。
 
 ## 恒星
 
 - 原生先确定星位与宿主身份。在逐宿主行星创建前，CentralMultiStarRuntime.PrepareGalactic 使用当前银河的实际宿主和固定的原生种子校验独立设计。指定 A 时从原生生成器确定性采样，保留宿主编号、原生种子、坐标、资源梯度和原有驻军参数。恒星的物理字段取同一合法候选。单星也执行这一分支。
 - 模板仍是无覆盖时的生成规则。手工覆盖可独立选 1–4 颗恒星。伴星自动槽沿用系统抽样，指定槽的源种子与其他槽的重试轮次无关。无可用空间时报错，不能把指定星型偷偷换掉。
-- 手工设计使用 v14 配置和 v10 Master 内层契约，按宿主号排序，参与两项规范校验。加载时重新核对原生宿主、A 的采样结果、成员与边界。旧版仍走旧规则。只为已核验的 29151 和 29659 开放新设计。
+- 手工设计使用 v14 配置和 v10 Master 内层契约，按宿主号排序，参与两项规范校验。加载时重新核对原生宿主、A 的采样结果、成员与边界。旧版仍走旧规则。新设计向已通过身份核验（`StaticVerified`）的 DSP 0.10.x 自动检测构建开放，多星宿主与自定义出生主星仍由 `CentralMultiStarPhysics` 兼容组门禁控制。
 
 ## 可交互星图
 
@@ -26,7 +26,15 @@ Master 当前自然布局从完整预览快照绘制可旋转星图。显示名�
 
 逐系设计绑定种子、星系数量和原生宿主。锁定换种、改数量和刷种后，规则页仍提供天体物理开关及全局出生尺寸。若已编辑出生行星树，就显示树中出生节点的只读尺寸。打开设计器和恢复历史前，先检查未提交的输入与完整候选配置。校验失败不弹出历史，生成阶段的几何错误仍可回到设计器修正。星图编辑、撤销及重做保留已加载配置的关联，保存时仍检查确认时的文件版本。
 
-`NeedsCentralMultiStar` 表示多星拓扑。手工选择出生主星 A，即使全银河都是单星，仍需开场飞越保护。读档守卫和兼容性报告共同使用 `RequiresCentralPhysics` 区分这两类依赖。外围单星、自动出生主星和单独的行星编辑不引入飞越依赖。
+`NeedsCentralMultiStar` 表示多星拓扑。手工选择出生主星 A，即使全银河都是单星，仍需开场飞越保护。读档守卫和兼容性报告共同使用 `RequiresCentralPhysics` 区分这两类依赖。外围单星、自动出生主星和单独的行星编辑不引入飞越依赖，因此在已通过身份核验但未命中中心多星物理组的 DSP 0.10.x 构建上仍可使用。
+
+自定义黑洞出生主星沿用原版 `PlanetAlgorithm.GenerateVeins` 规则，在出生星保留原生单极磁石矿点，并在设计器界面明确提示玩家。其他自定义出生主星也会提示启用了开场飞越保护并沿用对应恒星类型的原生资源规则。
+
+## 与 1.1.6 宽距多星及 Nebula 同步集成
+
+- **宽距多星 UI 与生命周期隔离**：编辑出生系恒星后会隐藏常规层级轨道编辑卡片，但只要当前处于中心多星自然布局且已注册 `ISunProvider` 或已开启宽距模式，规则页会单独显示「多星间距模式」切换卡片；设计器内亦会提示宽距多星状态。同一世界中，被改写为单星的宿主不进入 `WideHosts()`，仍走 `CentralDysonIntegration.ApplyDesignedSingle`；保留多星的宽距宿主只由 `SunProviderRun` 管理恒星，且跳过 `ApplySystem` 与 `ApplyDesignedSingle`。
+- **Nebula 联机同步**：`HostWorldSync.FromSettings` 会随大厅预览保留 `Edits`；`HostWorldSync.Import` 会同时预检 `Kind.Contract`（`P2Runtime.RequireAdoptable`）与 `Kind.Settings`（`P2Runtime.RequireAdoptableSettings`），在主机暂停等待之前拦截缺少 `ISunProvider`、缺少中心多星/飞越保护兼容组、身份未核验或存在残余补丁阻断的客户端。高密度预览（≥ 512 天体）在后台 `PreviewAnalysis` 完成并由主线程授权之前，`setup.PreviewIsCurrent` 为 `false`，大厅导出只返回 `Kind.None`。
+- **反射兼容**：`GalaxySetupHooks.GeneratePreview` 保持严格 5 参数无重载签名以兼容 `ApiProbe`/`WideProbe`/`NebulaProbe`，带 `PreviewRequest` 的内部入口独立命名为 `GeneratePreviewForRequest`。
 
 ## 新设计的戴森区间
 
