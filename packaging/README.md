@@ -4,6 +4,10 @@
 
 Design your galaxy, choose a 1×–5× birth world, and hunt for a seed before landing. After landing, find planets and set waypoints from the starmap. Master supports central binaries, triples and quadruples. Dark Fog follows the new-game difficulty settings.
 
+**1.1.6** 集成公开 `CentralSystems` API、可选的宽距多星系统接口（`WideSystems` / `ISunProvider` 与 `.dsv.twmeta` 的 `sunProvider` 校验）以及随包附带的可选 `TitanWorlds.Nebula.dll` 联机同步桥接插件（详见 [CHANGELOG](https://github.com/TomSunSoya/TitanWorlds/blob/main/CHANGELOG.md)）。未安装 Nebula 时单机行为不变（BepInEx 仅记录一次因缺少依赖而跳过加载）；安装 Nebula 后，主机与客户端须同时安装 Titan Worlds。未注册 `ISunProvider` 模组时，单星与紧凑多星世界保持不变。
+
+**1.1.6** adds the public `CentralSystems` API, opt-in wide multi-star system support (`WideSystems` / `ISunProvider` with `.dsv.twmeta` `sunProvider` validation), and the optional `TitanWorlds.Nebula.dll` multiplayer sync bridge (see [CHANGELOG](https://github.com/TomSunSoya/TitanWorlds/blob/main/CHANGELOG.md)). Without Nebula, single-player behavior is unchanged (BepInEx logs once that the bridge is skipped for its missing dependency); with Nebula installed, both host and client must have Titan Worlds. Without a registered `ISunProvider` mod, single-star and compact multi-star worlds remain unchanged.
+
 **1.1.5** 优化扩展世界的单原料冶炼。游戏方法或布局不匹配、启用 UXAssist 或其他模组改写冶炼及供电依赖时，该组使用原版更新。普通世界及其他配方沿用原生行为。无需重开世界，旧存档沿用原有生成契约。升级前成套备份主档、副档和适用的 DSPModSave 文件，用副本试读并另存。请勿用旧版 DSP 打开 29659 写出的存档。菜单中的兼容性面板显示检测结果和回退原因。
 
 **1.1.5** targets single-input smelting in expanded worlds. If a method or layout differs, UXAssist is present, or another mod patches the relevant smelting or power methods, this group falls back to native updates. Existing saves keep their generation contract. Back up the main save and all companion files together, test a copy, and save to a new slot. Do not open saves written by 29659 in an older build. Check the compatibility panel for fallback reasons.
@@ -74,12 +78,12 @@ On the new-game star map, open **Titan Worlds** and choose a preset. Birth world
 - 升级前请成对备份同次保存的 `.dsv` 和 `.dsv.twmeta`。使用依赖 DSPModSave 的模组时，也须保存同次写入的 `.moddsv`。保留原主题包与加载顺序，先用存档副本试读。DSPModSave 1.2.2 建议用根目录存档名。CompressSave 解压所得的副本与原副档哈希不匹配。
 - 从 1.1.1 起，新建且开启天体物理规则的 `layout-4` 世界会按地形压缩前的高度筛选原油等矿点。旧档沿用原有矿点规则，另存后也不会补矿。新规则写入 `.dsv.twmeta`，请使用 1.1.1 或更新版本读档。出生尺寸仅在开局时设置。
 - 若日志出现 `TW_PLUGIN_DISABLED`，请先恢复受支持的游戏、插件和主题包，再打开扩展档。修改资源倍率等开局参数会阻止覆盖存档。1.0.0 会对齐旧传送带，回退早期开发版须恢复升级前备份。载入旧宽距多星档需要和平模式和 `EnableMovingStarSystems=true`。早期 `gen-1` 岩质主行星半径非 200 米的存档需要原版本插件。
-- 支持单机。已适配 CommonAPI 1.6.7、LDBTool 3.0.2、DSPModSave 1.2.2、BlueprintTweaks、LogisticsBotsTweaks 1.1.0、CheatEnabler 2.4.8 和 UXAssist 1.6.4。用 UXAssist 读扩展和平档时，请关闭「和平存档转战斗」。放大岩星上放矿机请用手动或蓝图。其他星系生成器不兼容，Nebula 联机尚未验证。
+- 已适配 CommonAPI 1.6.7、LDBTool 3.0.2、DSPModSave 1.2.2、BlueprintTweaks、LogisticsBotsTweaks 1.1.0、CheatEnabler 2.4.8 和 UXAssist 1.6.4。用 UXAssist 读扩展和平档时，请关闭「和平存档转战斗」。放大岩星上放矿机请用手动或蓝图。其他星系生成器不兼容。安装 Nebula 后，随包附带的 `TitanWorlds.Nebula.dll` 会同步主机世界与大厅预览（主机和客户端须同时安装 Titan Worlds；未在 Windows 原生联机中验收）。
 
 Back up each `.dsv` with its matching `.dsv.twmeta` and, for DSPModSave mods, the matching `.moddsv`. Keep your theme packs and their load order. Test an upgrade on a copy, save under a new name, quit, then reload. Use root-level slot names with DSPModSave 1.2.2. A CompressSave-decompressed copy has a different hash from its original sidecar. New `layout-4` worlds created in 1.1.1 or later with Astrophysical Rules enabled use the original terrain elevation to select oil and other deposits. Older saves keep their previous rules, including after a resave. Load worlds that use the new rule with 1.1.1 or later.
 
 If the log reports `TW_PLUGIN_DISABLED`, restore the supported game, plugin and theme set before opening an expanded save. Changing creation-time settings such as resource multiplier blocks overwriting the slot. Older wide-orbit saves need peaceful mode and `EnableMovingStarSystems=true`.
 
-Titan Worlds supports single-player. Compatibility testing covers the mod versions listed above. With UXAssist, turn off peace-to-combat conversion for expanded peaceful saves and use manual or blueprint miner placement on resized rocky worlds. Other galaxy generators are incompatible. Nebula multiplayer is untested.
+Compatibility testing covers the mod versions listed above. With UXAssist, turn off peace-to-combat conversion for expanded peaceful saves and use manual or blueprint miner placement on resized rocky worlds. Other galaxy generators are incompatible. With Nebula installed, the bundled `TitanWorlds.Nebula.dll` bridge syncs host worlds and lobby previews (both host and client must have Titan Worlds; native Windows multiplayer acceptance is pending).
 
 以 MIT 许可开源。本模组由社区独立开发。 / Titan Worlds is an independent community mod distributed under the MIT License. [源码与完整说明 / Source and full documentation](https://github.com/TomSunSoya/TitanWorlds)

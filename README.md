@@ -4,15 +4,15 @@
 
 Design a galaxy in Dyson Sphere Program. Choose a 1×–5× birth world, search seeds before landing and press `Ctrl+F` to find planets in game.
 
-**1.1.5** 优化扩展世界的单原料冶炼，减少保存时等待行星扫描的次数，修复少数轨道周期因舍入而导致存档无法读回的问题。在主菜单、暂停菜单或新游戏设置中打开「兼容性」，可查看各项优化的启用状态和回退原因。
+**1.1.6** 新增公开 `CentralSystems` API、可选的宽距多星系统（`WideSystems` / `ISunProvider`）以及随包附带的可选 `TitanWorlds.Nebula.dll` 联机同步桥接插件；保留 1.1.5 的单原料冶炼优化、保存扫描等待优化、轨道周期精度保护与「兼容性」面板。
 
-**1.1.5** optimizes single-input smelting in expanded worlds, reduces repeated waits for planet scans during saves and fixes a rounding issue that could prevent a world from loading. Open **Compatibility** in the main menu, pause menu or galaxy setup to see which features are active and why a feature fell back to the base game.
+**1.1.6** adds the public `CentralSystems` API, opt-in wide multi-star systems (`WideSystems` / `ISunProvider`), and the optional `TitanWorlds.Nebula.dll` multiplayer sync bridge, building on 1.1.5's smelting, save-lock, orbital-period precision and **Compatibility** panel improvements.
 
 升级时先成套备份 `.dsv`、`.dsv.twmeta` 和可能存在的 `.moddsv`。1.1.5 修复了少数轨道周期保存精度不足导致的拒读，并在提交前检查副档能否读回。已损坏的文件仍需从同一次备份恢复。若自动存档轮换中断，请保留带 `.retained.` 的文件。
 
 Back up the matching `.dsv`, `.dsv.twmeta` and any `.moddsv` before upgrading. Version 1.1.5 preserves precise orbital periods and checks that the new metadata can be read before committing the save. Already damaged files require a matching backup. Keep any `.retained.` files after interrupted autosaves.
 
-感谢 [sp00ktober](https://github.com/TomSunSoya/TitanWorlds/pull/8) 为项目文档补充英文。 Thanks to [sp00ktober](https://github.com/TomSunSoya/TitanWorlds/pull/8) for the English translations.
+感谢 [sp00ktober](https://github.com/sp00ktober) 为项目文档补充英文（[#8](https://github.com/TomSunSoya/TitanWorlds/pull/8)）以及贡献多星 API、宽距多星、Nebula 同步桥接与浮点往返回归用例（[#9](https://github.com/TomSunSoya/TitanWorlds/pull/9)、[#10](https://github.com/TomSunSoya/TitanWorlds/pull/10)、[#11](https://github.com/TomSunSoya/TitanWorlds/pull/11)、[#13](https://github.com/TomSunSoya/TitanWorlds/pull/13)）。 Thanks to [sp00ktober](https://github.com/sp00ktober) for the English documentation ([#8](https://github.com/TomSunSoya/TitanWorlds/pull/8)) and contributing the multi-star API, wide systems, Nebula sync bridge, and rounding regression test ([#9](https://github.com/TomSunSoya/TitanWorlds/pull/9), [#10](https://github.com/TomSunSoya/TitanWorlds/pull/10), [#11](https://github.com/TomSunSoya/TitanWorlds/pull/11), [#13](https://github.com/TomSunSoya/TitanWorlds/pull/13)).
 
 ## 实机预览 / Screenshots
 
@@ -146,10 +146,8 @@ The [1.1.5 test report](docs/release/1.1.5-acceptance.md) covers installation, s
     When loading an existing expanded peaceful save with `UXAssist`, turn off "peaceful save to combat". On enlarged rocky planets or small moons, place miners with the vanilla manual placement or blueprints, and do not use the quick vein-laying estimate of `UXAssist`.
 - **暂不支持 / 不兼容**：
   **Not supported / incompatible**:
-  - 未验证 `Nebula` 多人联机。
-    `Nebula` multiplayer is not verified.
-  - 安装 `Nebula` 后，未安装本 Mod 的主机无法被本 Mod 的客户端加入（`Nebula` 会拒绝缺少 Mod 的一方）。未安装 `Nebula` 时本 Mod 的行为不变，BepInEx 只会记录一次 Titan Worlds Nebula 因缺少依赖而未加载。
-    With `Nebula` installed, a Titan Worlds client cannot join a host without Titan Worlds (Nebula refuses a client with a mod the host lacks). Without `Nebula` nothing changes; BepInEx logs once that Titan Worlds Nebula is skipped for its missing dependency.
+  - 安装 `Nebula` 后，未安装本 Mod 的主机无法被本 Mod 的客户端加入（`Nebula` 会拒绝缺少 Mod 的一方）。未安装 `Nebula` 时本 Mod 的行为不变，BepInEx 只会记录一次 Titan Worlds Nebula 因缺少依赖而未加载。`TitanWorlds.Nebula.dll` 的原生 Windows 联机验收尚待维护者确认。
+    With `Nebula` installed, a Titan Worlds client cannot join a host without Titan Worlds (Nebula refuses a client with a mod the host lacks). Without `Nebula` nothing changes; BepInEx logs once that Titan Worlds Nebula is skipped for its missing dependency. Native Windows multiplayer acceptance of `TitanWorlds.Nebula.dll` is pending maintainer verification.
   - 与其他星系生成类 Mod（如 Galactic Scale 2、MultiStarSystems、WanderingPlanetIII）不兼容。
     Incompatible with other galaxy-generating mods (such as Galactic Scale 2, MultiStarSystems and WanderingPlanetIII).
 
@@ -179,7 +177,7 @@ Requirements: the .NET SDK (supporting `netstandard2.1` plugin compilation and t
 
 ```powershell
 # 1. 编译插件并打包为 Thunderstore ZIP（输出到 dist/TitanWorlds.zip）
-./scripts/Package-TitanWorlds.ps1 -GameCopy "<path-to-dsp-copy>" -BepInExCore "<path-to-bepinex-5.4.17-core>"
+./scripts/Package-TitanWorlds.ps1 -GameCopy "<path-to-dsp-copy>" -BepInExCore "<path-to-bepinex-5.4.17-core>" -NebulaApi "<path-to-NebulaAPI.dll>"
 
 # 2. 编译并运行离线回归测试
 dotnet build tests/Validation/TitanWorlds.ValidationTests.csproj -c Release -p:GameCopy="<path-to-dsp-copy>" -p:BepInExCore="<path-to-bepinex-5.4.17-core>"
