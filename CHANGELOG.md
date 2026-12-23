@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.1.5 (2026-12-23)
+
+### 中文
+
+- 修复少数轨道周期在保存时发生舍入、导致扩展存档无法读回的问题。保存时校验副档，写入失败时尝试恢复原文件。自动存档轮换中断后请保留 `.retained.` 文件。已损坏的存档需要从同一次备份成套恢复。
+- 保存扩展世界时减少重复等待行星扫描，并行处理大档的主档摘要和副档校验。保留完整的 SHA-256 配对检查。
+- 优化扩展世界的单原料冶炼，保留原有生产周期、物料、电力和统计时序。若检测到 UXAssist 或冶炼、供电补丁冲突，该组回退到原版逻辑。
+- 新增「兼容性」面板，可在主菜单、暂停菜单和新游戏设置中查看优化状态、回退原因并复制诊断摘要。
+- 本次在 Windows DSP 0.10.35.29659 上验证。现有世界沿用原生成规则，无需重开。升级前请成套备份 `.dsv`、`.dsv.twmeta` 和适用的 `.moddsv`，用副本试读并另存。不要用旧版 DSP 回写 29659 的存档。
+
+### English
+
+- Fixed a rounding issue with some orbital periods that could prevent expanded saves from loading. Titan Worlds now checks the sidecar and attempts to restore the original files if a write fails. Keep any `.retained.` files after an interrupted autosave rotation. Already damaged saves require a matching backup.
+- Expanded saves wait less often for planet scans. Large saves can hash the main file while validating the sidecar. Full SHA-256 pairing checks remain in place.
+- Optimized single-input smelting in expanded worlds while preserving production cycles, material use, power and statistics timing. UXAssist or conflicting smelting or power patches cause this feature to fall back to the base game.
+- Added a Compatibility panel to the main menu, pause menu and galaxy setup. Check feature status, see fallback reasons and copy a diagnostic summary.
+- Tested on Windows DSP 0.10.35.29659. Existing worlds keep their generation rules. Back up the matching `.dsv`, `.dsv.twmeta` and any `.moddsv` before upgrading. Load a copy and save to a new slot. Avoid writing a 29659 save with an older DSP build.
+
 ## 1.1.4 (2026-12-21)
 
 ### 中文

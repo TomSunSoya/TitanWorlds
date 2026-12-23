@@ -1,0 +1,95 @@
+{
+  "schema": "titanworlds-115-noninteractive-1",
+  "launch": "-batchmode",
+  "probeOnly": true,
+  "loader": "dd0a3b509f9dd3163ba1ed5b69810abbf797b9ca654e829970efc3e44735485b",
+  "source": "82307cd50dbebbfc1501002d2d6b65b19ccce9f25c1ab993d9b60a0d77159787",
+  "groups": {
+    "audiocheck": {
+      "products": "422e798c3a1c33fcccba4db148c77d456c3e8004e4514a23c000808b45a4d64b",
+      "probe": "07ebbb39161eb383669c1c21a78e6e55157632df11e408c6bac6b7fb532f1edf",
+      "samples": "3aff3c45cf7948da81303269788abfb4af86002abe88c11feb8b0f8d53034bc0"
+    },
+    "m2next": {
+      "products": "422e798c3a1c33fcccba4db148c77d456c3e8004e4514a23c000808b45a4d64b",
+      "probe": "07ebbb39161eb383669c1c21a78e6e55157632df11e408c6bac6b7fb532f1edf",
+      "samples": "19b4e1542b38232eece66d6711cf3c3843b0423531e5a3e85f49d6762c03a7b1"
+    },
+    "checks": {
+      "products": "422e798c3a1c33fcccba4db148c77d456c3e8004e4514a23c000808b45a4d64b",
+      "probe": "07ebbb39161eb383669c1c21a78e6e55157632df11e408c6bac6b7fb532f1edf",
+      "samples": "ea8662127b2ef3624859960a75499bf76968153c8398a570db3bec9bea702511"
+    },
+    "flow": {
+      "products": "422e798c3a1c33fcccba4db148c77d456c3e8004e4514a23c000808b45a4d64b",
+      "probe": "07ebbb39161eb383669c1c21a78e6e55157632df11e408c6bac6b7fb532f1edf",
+      "samples": "b26039fe914c8fad08f6b5d55dfa1ba6bef89cfb2d0e863bf6624ee625a0320c"
+    },
+    "read10": {
+      "products": "98d745b122f03c97cc9b271336e8a69b96ec0729b6227b0c7ca1a4eabaa9dd33",
+      "probe": "ef07791bcef8022148639d52bc1b591884f35b4c38fb158f9dd8081cb91bbf2d",
+      "samples": "1cdbb241ab12643fdfe26a344215dfb36ab88b016bae7f6da5037a3aebb34f31"
+    },
+    "archive1": {
+      "products": "25c482abce8cf88ab43817a7af818194db21b13f1499049d2e53229561d27015",
+      "probe": "983a6903a5d0c07a8e75e201caeef402caa89008c2ed68733100aa7d9a22ad15",
+      "samples": "19a3dd81603d89aa09aa4d518b7f49c34427dc68cd7f4714b5e2805b677f38f7"
+    },
+    "diag1": {
+      "products": "25c482abce8cf88ab43817a7af818194db21b13f1499049d2e53229561d27015",
+      "probe": "983a6903a5d0c07a8e75e201caeef402caa89008c2ed68733100aa7d9a22ad15",
+      "samples": "4868833efa6c38d2b105c114363af889250022ea5f800f2b8e17bde93cfd11f1"
+    },
+    "fault2": {
+      "products": "25c482abce8cf88ab43817a7af818194db21b13f1499049d2e53229561d27015",
+      "probe": "983a6903a5d0c07a8e75e201caeef402caa89008c2ed68733100aa7d9a22ad15",
+      "samples": "dceb81ffa8a8fe80f19f090eed75cd899c7235596c4453098accc47ab0b1383b"
+    },
+    "goals": {
+      "products": "7b1e12d76b42d4eb6c4e9e967756648be92427fac653a9f82a6e0eea8e328e51",
+      "probe": "4a6f213ec516bbc397c87a192f2b2cf3b9b70be54ff82321947740aa8b2732e2",
+      "samples": "dceb81ffa8a8fe80f19f090eed75cd899c7235596c4453098accc47ab0b1383b"
+    },
+    "backlog": {
+      "products": "0f4be97f099ac509606406ae0c5beffd64c076888afff6bad5896ff04cf52ed9",
+      "probe": "3ed0502553c9e293948b38a844ff162bedd149f6b1efe1bafaff2502edcbfe34",
+      "samples": "dceb81ffa8a8fe80f19f090eed75cd899c7235596c4453098accc47ab0b1383b"
+    },
+    "calibration": {
+      "products": "422e798c3a1c33fcccba4db148c77d456c3e8004e4514a23c000808b45a4d64b",
+      "probe": "07ebbb39161eb383669c1c21a78e6e55157632df11e408c6bac6b7fb532f1edf",
+      "samples": "acd3a33e14f7863fc9c04f64db9d7ee1bd7e8aa16c280e0fbfecb6d4b4236922"
+    },
+    "formal": {
+      "products": "422e798c3a1c33fcccba4db148c77d456c3e8004e4514a23c000808b45a4d64b",
+      "probe": "07ebbb39161eb383669c1c21a78e6e55157632df11e408c6bac6b7fb532f1edf",
+      "samples": "acd3a33e14f7863fc9c04f64db9d7ee1bd7e8aa16c280e0fbfecb6d4b4236922"
+    }
+  },
+  "retained": [
+    {
+      "root": "clean3",
+      "id": "stb-clean3-first",
+      "receipt": "595d9f930012921e075cdefbd1139f245331ac0552f7ba37b182d2be332d6811",
+      "tree": {
+        "sha256": "7ddf30f94d03b14cd3898c5f4da0f01e8b2772e7825f8debcfdfbda022675bb8",
+        "fileCount": 12
+      },
+      "end": "07943768d656b47dfa40409fea5e1b29bb4ff18cd1dc630275998bd0fd9facee",
+      "reason": "manual-testing-stopped"
+    },
+    {
+      "root": "nativecheck",
+      "id": "native-batch-s1-control",
+      "receipt": "3201c3d6f111fe9d39c1f2daf336d04fe54d10dedd6d1c83a403b514e7dd17f6",
+      "tree": {
+        "sha256": "48b53b65c0454e7f6dbe940ed65de707a8b5e89e1dd9b305dcfc23ebf4029f9c",
+        "fileCount": 14
+      },
+      "end": "4a91010f626b477b5c6325e412024517c696780c6f5f616b8a866a643a96de37",
+      "reason": "no-audio-control"
+    }
+  ],
+  "autoPlan": "4d6e24fd47ecd2a6e24de7a5b94ec2feeedf21a9ec38b54816453a1a1e1635b9",
+  "qualificationControl": "b3088bda149cedfc5fd1c05cd6de5e35e22b52b5e5037662bbbda53ff0745ea2"
+}

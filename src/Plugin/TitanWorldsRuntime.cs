@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TitanWorlds.Diagnostics;
 using UnityEngine;
 
 namespace TitanWorlds.Plugin
@@ -49,8 +50,14 @@ namespace TitanWorlds.Plugin
                 try { TitanWorldsPlugin.TryVerifyRuntimeVersion(); }
                 catch (Exception e)
                 {
-                    TitanWorldsPlugin.SafeLogWarning("TW_VERSION_CHECK_ERROR " + e.GetType().Name + ": " + e.Message);
+                    TitanWorldsPlugin.SafeLogWarning(CompatibilityReport.FormatCompatibilityErrorLog(
+                        "TW_VERSION_CHECK_ERROR", "runtime-version", "version-check-exception", e));
                 }
+            }
+            if (TitanWorldsPlugin.IsActive)
+            {
+                TitanWorldsPlugin.TickCompatibility();
+                TitanWorlds.UI.CompatibilityUi.Tick();
             }
 
             if (_pendingCount == 0 || Time.unscaledTime < _nextNotificationAttempt ||
@@ -78,7 +85,7 @@ namespace TitanWorlds.Plugin
             }
             catch (Exception e)
             {
-                RetryLater(notification, e.GetType().Name + ": " + e.Message);
+                RetryLater(notification, "exception=" + CompatibilityReport.SafeExceptionType(e));
             }
         }
 

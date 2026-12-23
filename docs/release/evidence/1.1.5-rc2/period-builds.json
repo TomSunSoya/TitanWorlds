@@ -1,0 +1,49 @@
+{
+  "schema": "titanworlds-perf115-probe-builds-v1",
+  "algorithm": "probe-source-tree-v1",
+  "sourceCommit": "95916e15c4f162e46e080cc4a4deb0092d6bac33",
+  "sourceSha256": "1fb9ce6a07b68f6a308b654f4ed2170bd89e2baca3cec06d87159969056526a7",
+  "sdkVersion": "10.0.401",
+  "buildArgs": "Configuration=Release|Deterministic=true|TreatWarningsAsErrors=true|ProbeSourceTreeAlgorithm=probe-source-tree-v1|NoMachinePaths=true",
+  "commandTemplate": "-c Release -p:GameCopy=<isolated-game> -p:OutputPath=<out> -p:ProbeSourceCommit=95916e15c4f162e46e080cc4a4deb0092d6bac33 -p:ProbeSourceSha256=1fb9ce6a07b68f6a308b654f4ed2170bd89e2baca3cec06d87159969056526a7 -p:ProbeSdkVersion=10.0.401 -p:ProbeSourceTreeAlgorithm=probe-source-tree-v1 -p:ProbeBuildArguments=Release|deterministic|treat-warnings-as-errors|no-machine-paths",
+  "builds": {
+    "29151": {
+      "dllSha256": "964325950a3ed6a2127fbd2d1bff6924050f70bc5f13f969bb58568fe83e2cde",
+      "gameAssemblySha256": "ef314425dade51f529f184f07be136cd3c2660a6a81515603c7226fbe7ab1d8c",
+      "productSha256": "1a4821bfcb2c50f45d9648ebc497aaa8616609b665bc5c55c8774c888a467a7e",
+      "bepInExVersion": "5.4.17.0",
+      "harmonyVersion": "2.5.5.0",
+      "builds": [
+        {
+          "label": "primary",
+          "dllSha256": "964325950a3ed6a2127fbd2d1bff6924050f70bc5f13f969bb58568fe83e2cde",
+          "dllBytes": 440320
+        },
+        {
+          "label": "independent",
+          "dllSha256": "964325950a3ed6a2127fbd2d1bff6924050f70bc5f13f969bb58568fe83e2cde",
+          "dllBytes": 440320
+        }
+      ]
+    },
+    "29659": {
+      "dllSha256": "964325950a3ed6a2127fbd2d1bff6924050f70bc5f13f969bb58568fe83e2cde",
+      "gameAssemblySha256": "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c",
+      "productSha256": "1a4821bfcb2c50f45d9648ebc497aaa8616609b665bc5c55c8774c888a467a7e",
+      "bepInExVersion": "5.4.17.0",
+      "harmonyVersion": "2.5.5.0",
+      "builds": [
+        {
+          "label": "primary",
+          "dllSha256": "964325950a3ed6a2127fbd2d1bff6924050f70bc5f13f969bb58568fe83e2cde",
+          "dllBytes": 440320
+        },
+        {
+          "label": "independent",
+          "dllSha256": "964325950a3ed6a2127fbd2d1bff6924050f70bc5f13f969bb58568fe83e2cde",
+          "dllBytes": 440320
+        }
+      ]
+    }
+  }
+}

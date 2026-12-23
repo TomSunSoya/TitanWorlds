@@ -1,0 +1,66 @@
+{
+  "schema": "titanworlds-115-noninteractive-1",
+  "launch": "-batchmode",
+  "probeOnly": true,
+  "loader": "dd0a3b509f9dd3163ba1ed5b69810abbf797b9ca654e829970efc3e44735485b",
+  "source": "82307cd50dbebbfc1501002d2d6b65b19ccce9f25c1ab993d9b60a0d77159787",
+  "groups": {
+    "m2next": {
+      "products": "617ba92a9e60a2bebe2ff66aef07f236a0bd76e1a4e4f90fda85383e7f5570f2",
+      "probe": "07ebbb39161eb383669c1c21a78e6e55157632df11e408c6bac6b7fb532f1edf",
+      "samples": "19b4e1542b38232eece66d6711cf3c3843b0423531e5a3e85f49d6762c03a7b1"
+    },
+    "checks": {
+      "products": "617ba92a9e60a2bebe2ff66aef07f236a0bd76e1a4e4f90fda85383e7f5570f2",
+      "probe": "07ebbb39161eb383669c1c21a78e6e55157632df11e408c6bac6b7fb532f1edf",
+      "samples": "ea8662127b2ef3624859960a75499bf76968153c8398a570db3bec9bea702511"
+    },
+    "flow": {
+      "products": "617ba92a9e60a2bebe2ff66aef07f236a0bd76e1a4e4f90fda85383e7f5570f2",
+      "probe": "07ebbb39161eb383669c1c21a78e6e55157632df11e408c6bac6b7fb532f1edf",
+      "samples": "b26039fe914c8fad08f6b5d55dfa1ba6bef89cfb2d0e863bf6624ee625a0320c"
+    },
+    "archive1": {
+      "products": "f406d3315b53177085b0c7d9815aac861cb118a58d52f741837cbd76b25b96b1",
+      "probe": "983a6903a5d0c07a8e75e201caeef402caa89008c2ed68733100aa7d9a22ad15",
+      "samples": "19a3dd81603d89aa09aa4d518b7f49c34427dc68cd7f4714b5e2805b677f38f7"
+    },
+    "read10": {
+      "products": "9428141d9664791c745dd06f939f2aebf0fc6534c621c5d376b6476f579df6e8",
+      "probe": "ef07791bcef8022148639d52bc1b591884f35b4c38fb158f9dd8081cb91bbf2d",
+      "samples": "1cdbb241ab12643fdfe26a344215dfb36ab88b016bae7f6da5037a3aebb34f31"
+    },
+    "diag1": {
+      "products": "f406d3315b53177085b0c7d9815aac861cb118a58d52f741837cbd76b25b96b1",
+      "probe": "983a6903a5d0c07a8e75e201caeef402caa89008c2ed68733100aa7d9a22ad15",
+      "samples": "4868833efa6c38d2b105c114363af889250022ea5f800f2b8e17bde93cfd11f1"
+    },
+    "fault2": {
+      "products": "f406d3315b53177085b0c7d9815aac861cb118a58d52f741837cbd76b25b96b1",
+      "probe": "983a6903a5d0c07a8e75e201caeef402caa89008c2ed68733100aa7d9a22ad15",
+      "samples": "dceb81ffa8a8fe80f19f090eed75cd899c7235596c4453098accc47ab0b1383b"
+    },
+    "goals": {
+      "products": "86a8ddd385912390b3076a59bf0948e7415223f7956cdd5cb838beac5ddcee1c",
+      "probe": "4a6f213ec516bbc397c87a192f2b2cf3b9b70be54ff82321947740aa8b2732e2",
+      "samples": "dceb81ffa8a8fe80f19f090eed75cd899c7235596c4453098accc47ab0b1383b"
+    },
+    "backlog": {
+      "products": "49d420adb604fe57516fb372c96b366d07acb1d1173ae616e2c585edeb98a145",
+      "probe": "3ed0502553c9e293948b38a844ff162bedd149f6b1efe1bafaff2502edcbfe34",
+      "samples": "dceb81ffa8a8fe80f19f090eed75cd899c7235596c4453098accc47ab0b1383b"
+    },
+    "calibration": {
+      "products": "617ba92a9e60a2bebe2ff66aef07f236a0bd76e1a4e4f90fda85383e7f5570f2",
+      "probe": "07ebbb39161eb383669c1c21a78e6e55157632df11e408c6bac6b7fb532f1edf",
+      "samples": "acd3a33e14f7863fc9c04f64db9d7ee1bd7e8aa16c280e0fbfecb6d4b4236922"
+    },
+    "formal": {
+      "products": "617ba92a9e60a2bebe2ff66aef07f236a0bd76e1a4e4f90fda85383e7f5570f2",
+      "probe": "07ebbb39161eb383669c1c21a78e6e55157632df11e408c6bac6b7fb532f1edf",
+      "samples": "acd3a33e14f7863fc9c04f64db9d7ee1bd7e8aa16c280e0fbfecb6d4b4236922"
+    }
+  },
+  "retained": [],
+  "autoPlan": "b2cff646111a5a7e0d4e9afec3e969af23ed0e430be7c3239abbdec10ef860eb"
+}

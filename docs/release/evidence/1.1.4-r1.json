@@ -1,0 +1,750 @@
+{
+  "schema": "titanworlds-1.1.4-r1-performance",
+  "date": "2026-12-15",
+  "host": {
+    "dsp": "0.10.35.29659",
+    "bepInEx": "5.4.17.0",
+    "resolution": "3840x2160",
+    "cpu": "AMD Ryzen 7 9700X 8-Core Processor",
+    "logicalCores": 16,
+    "gpu": "NVIDIA GeForce RTX 5070 Ti",
+    "workers": 15
+  },
+  "save": {
+    "slot": "stress-midflight",
+    "seed": 24681357,
+    "entities": 1993717,
+    "activeDevices": 1992602,
+    "servicedDevices": 1992602,
+    "generationSnapshot": "9d227ce10bb5555043210c2c1ce83738966aca10003c85534b8f6695931bf8c2"
+  },
+  "methodology": "3 independent processes per arm (9 total), interleaved within each round; each process runs 3 windows of about 8 s; reported values are the median of the per-run window medians; 32 live assertions per process.",
+  "environmentCaveat": "The isolated interactive session had no initializable audio device, so FMOD ran with the no-sound output and native PlanetAudio.Update logged NullReferenceException. The test probe (not product code) skipped PlanetAudio.Update identically in all three arms; all runs had 0 NullReferenceException and no fatal overlay after that probe hook.",
+  "comparison": {
+    "fixVsBasePercent": {
+      "FPS": -1.05,
+      "TPS": -0.59,
+      "facility_ms": 0.17,
+      "tick_ms": 0.45
+    },
+    "assessment": "Medians differ by <=1.1% and the per-run ranges overlap; the fix restores the 1.1.3 baseline and removes the rejected candidate regression. The native-smelt fallback group is lower as expected (old smelt path; facility/tick higher)."
+  },
+  "arms": {
+    "base": {
+      "pluginVersion": "1.1.3",
+      "sha256": "c096469ab4a375a45eb81de81339feb5bd143a09e26ce00aa1a016f89efaabd2",
+      "probeSha256": "92148db2771ca5094b74cca1d3d9f6ee8166340317cbfe8fe6189e09e827cee2",
+      "median": {
+        "FPS": 13.899,
+        "TPS": 27.921,
+        "facility_ms": 19.327,
+        "tick_ms": 25.837
+      },
+      "range": {
+        "FPS": [
+          13.85,
+          13.903
+        ],
+        "TPS": [
+          27.825,
+          27.923
+        ],
+        "facility_ms": [
+          19.32,
+          19.35
+        ],
+        "tick_ms": [
+          25.803,
+          25.886
+        ]
+      },
+      "runs": [
+        {
+          "run": "tourbase2",
+          "status": "PASS",
+          "assertions": 32,
+          "exitCode": 0,
+          "remainingProcesses": 0,
+          "optionsUnchangedDuringRun": true,
+          "generationSnapshot": "9d227ce10bb5555043210c2c1ce83738966aca10003c85534b8f6695931bf8c2",
+          "installs": 0,
+          "uninstalls": 0,
+          "disabledBeforeLoad": 0,
+          "disabledReason": [],
+          "playerNullReferenceExceptions": 0,
+          "windows": [
+            {
+              "mode": "bench0",
+              "seconds": 8.023,
+              "FPS": 14.085,
+              "TPS": 27.921,
+              "frames": 113,
+              "ticks": 224,
+              "sampled": 224,
+              "workers": 15,
+              "facility_ms": 19.32,
+              "tick_ms": 25.787,
+              "active": 1992602,
+              "serviced": 1992602,
+              "feedMs": 133.02
+            },
+            {
+              "mode": "bench1",
+              "seconds": 8.056,
+              "FPS": 13.903,
+              "TPS": 28.054,
+              "frames": 112,
+              "ticks": 226,
+              "sampled": 226,
+              "workers": 15,
+              "facility_ms": 19.318,
+              "tick_ms": 25.803,
+              "active": 1992602,
+              "serviced": 1992602,
+              "feedMs": 134.374
+            },
+            {
+              "mode": "bench2",
+              "seconds": 8.014,
+              "FPS": 13.726,
+              "TPS": 27.702,
+              "frames": 110,
+              "ticks": 222,
+              "sampled": 222,
+              "workers": 15,
+              "facility_ms": 19.395,
+              "tick_ms": 25.933,
+              "active": 1992602,
+              "serviced": 1992602,
+              "feedMs": 133.016
+            }
+          ],
+          "median": {
+            "FPS": 13.903,
+            "TPS": 27.921,
+            "facility_ms": 19.32,
+            "tick_ms": 25.803
+          }
+        },
+        {
+          "run": "tourbase3",
+          "status": "PASS",
+          "assertions": 32,
+          "exitCode": 0,
+          "remainingProcesses": 0,
+          "optionsUnchangedDuringRun": true,
+          "generationSnapshot": "9d227ce10bb5555043210c2c1ce83738966aca10003c85534b8f6695931bf8c2",
+          "installs": 0,
+          "uninstalls": 0,
+          "disabledBeforeLoad": 0,
+          "disabledReason": [],
+          "playerNullReferenceExceptions": 0,
+          "windows": [
+            {
+              "mode": "bench0",
+              "seconds": 8.032,
+              "FPS": 13.944,
+              "TPS": 27.639,
+              "frames": 112,
+              "ticks": 222,
+              "sampled": 222,
+              "workers": 15,
+              "facility_ms": 19.327,
+              "tick_ms": 25.881,
+              "active": 1992602,
+              "serviced": 1992602,
+              "feedMs": 141.029
+            },
+            {
+              "mode": "bench1",
+              "seconds": 8.014,
+              "FPS": 13.85,
+              "TPS": 27.825,
+              "frames": 111,
+              "ticks": 223,
+              "sampled": 223,
+              "workers": 15,
+              "facility_ms": 19.321,
+              "tick_ms": 25.831,
+              "active": 1992602,
+              "serviced": 1992602,
+              "feedMs": 153.851
+            },
+            {
+              "mode": "bench2",
+              "seconds": 8.041,
+              "FPS": 13.804,
+              "TPS": 27.856,
+              "frames": 111,
+              "ticks": 224,
+              "sampled": 224,
+              "workers": 15,
+              "facility_ms": 19.349,
+              "tick_ms": 25.837,
+              "active": 1992602,
+              "serviced": 1992602,
+              "feedMs": 132.136
+            }
+          ],
+          "median": {
+            "FPS": 13.85,
+            "TPS": 27.825,
+            "facility_ms": 19.327,
+            "tick_ms": 25.837
+          }
+        },
+        {
+          "run": "tourbase4",
+          "status": "PASS",
+          "assertions": 32,
+          "exitCode": 0,
+          "remainingProcesses": 0,
+          "optionsUnchangedDuringRun": true,
+          "generationSnapshot": "9d227ce10bb5555043210c2c1ce83738966aca10003c85534b8f6695931bf8c2",
+          "installs": 0,
+          "uninstalls": 0,
+          "disabledBeforeLoad": 0,
+          "disabledReason": [],
+          "playerNullReferenceExceptions": 0,
+          "windows": [
+            {
+              "mode": "bench0",
+              "seconds": 8.06,
+              "FPS": 14.02,
+              "TPS": 27.792,
+              "frames": 113,
+              "ticks": 224,
+              "sampled": 224,
+              "workers": 15,
+              "facility_ms": 19.354,
+              "tick_ms": 25.886,
+              "active": 1992602,
+              "serviced": 1992602,
+              "feedMs": 137.523
+            },
+            {
+              "mode": "bench1",
+              "seconds": 8.058,
+              "FPS": 13.899,
+              "TPS": 27.923,
+              "frames": 112,
+              "ticks": 225,
+              "sampled": 225,
+              "workers": 15,
+              "facility_ms": 19.332,
+              "tick_ms": 25.868,
+              "active": 1992602,
+              "serviced": 1992602,
+              "feedMs": 139.475
+            },
+            {
+              "mode": "bench2",
+              "seconds": 8.017,
+              "FPS": 13.845,
+              "TPS": 27.939,
+              "frames": 111,
+              "ticks": 224,
+              "sampled": 224,
+              "workers": 15,
+              "facility_ms": 19.35,
+              "tick_ms": 25.91,
+              "active": 1992602,
+              "serviced": 1992602,
+              "feedMs": 139.569
+            }
+          ],
+          "median": {
+            "FPS": 13.899,
+            "TPS": 27.923,
+            "facility_ms": 19.35,
+            "tick_ms": 25.886
+          }
+        }
+      ]
+    },
+    "fix": {
+      "pluginVersion": "1.1.4",
+      "sha256": "672cc4b1f0fd11f2239a9f65703242df041fcee53f7ca90f6f1b54a2ad4fb493",
+      "probeSha256": "92148db2771ca5094b74cca1d3d9f6ee8166340317cbfe8fe6189e09e827cee2",
+      "median": {
+        "FPS": 13.753,
+        "TPS": 27.755,
+        "facility_ms": 19.36,
+        "tick_ms": 25.953
+      },
+      "range": {
+        "FPS": [
+          13.707,
+          13.942
+        ],
+        "TPS": [
+          27.48,
+          28.008
+        ],
+        "facility_ms": [
+          19.236,
+          19.419
+        ],
+        "tick_ms": [
+          25.742,
+          26.084
+        ]
+      },
+      "runs": [
+        {
+          "run": "tourbenchfix2",
+          "status": "PASS",
+          "assertions": 32,
+          "exitCode": 0,
+          "remainingProcesses": 0,
+          "optionsUnchangedDuringRun": true,
+          "generationSnapshot": "9d227ce10bb5555043210c2c1ce83738966aca10003c85534b8f6695931bf8c2",
+          "installs": 7,
+          "uninstalls": 7,
+          "disabledBeforeLoad": 0,
+          "disabledReason": [],
+          "playerNullReferenceExceptions": 0,
+          "windows": [
+            {
+              "mode": "bench0",
+              "seconds": 8.025,
+              "FPS": 13.707,
+              "TPS": 27.04,
+              "frames": 110,
+              "ticks": 217,
+              "sampled": 217,
+              "workers": 15,
+              "facility_ms": 19.419,
+              "tick_ms": 25.953,
+              "active": 1992602,
+              "serviced": 1992602,
+              "feedMs": 133.479
+            },
+            {
+              "mode": "bench1",
+              "seconds": 8.011,
+              "FPS": 13.856,
+              "TPS": 27.963,
+              "frames": 111,
+              "ticks": 224,
+              "sampled": 224,
+              "workers": 15,
+              "facility_ms": 19.39,
+              "tick_ms": 25.898,
+              "active": 1992602,
+              "serviced": 1992602,
+              "feedMs": 135.982
+            },
+            {
+              "mode": "bench2",
+              "seconds": 8.042,
+              "FPS": 13.678,
+              "TPS": 27.48,
+              "frames": 110,
+              "ticks": 221,
+              "sampled": 221,
+              "workers": 15,
+              "facility_ms": 19.463,
+              "tick_ms": 26.103,
+              "active": 1992602,
+              "serviced": 1992602,
+              "feedMs": 135.278
+            }
+          ],
+          "median": {
+            "FPS": 13.707,
+            "TPS": 27.48,
+            "facility_ms": 19.419,
+            "tick_ms": 25.953
+          }
+        },
+        {
+          "run": "tourbenchfix3",
+          "status": "PASS",
+          "assertions": 32,
+          "exitCode": 0,
+          "remainingProcesses": 0,
+          "optionsUnchangedDuringRun": true,
+          "generationSnapshot": "9d227ce10bb5555043210c2c1ce83738966aca10003c85534b8f6695931bf8c2",
+          "installs": 7,
+          "uninstalls": 7,
+          "disabledBeforeLoad": 0,
+          "disabledReason": [],
+          "playerNullReferenceExceptions": 0,
+          "windows": [
+            {
+              "mode": "bench0",
+              "seconds": 8.028,
+              "FPS": 14.075,
+              "TPS": 27.777,
+              "frames": 113,
+              "ticks": 223,
+              "sampled": 223,
+              "workers": 15,
+              "facility_ms": 19.329,
+              "tick_ms": 25.877,
+              "active": 1992602,
+              "serviced": 1992602,
+              "feedMs": 151.961
+            },
+            {
+              "mode": "bench1",
+              "seconds": 8.032,
+              "FPS": 13.696,
+              "TPS": 27.64,
+              "frames": 110,
+              "ticks": 222,
+              "sampled": 222,
+              "workers": 15,
+              "facility_ms": 19.36,
+              "tick_ms": 26.119,
+              "active": 1992602,
+              "serviced": 1992602,
+              "feedMs": 141.016
+            },
+            {
+              "mode": "bench2",
+              "seconds": 8.071,
+              "FPS": 13.753,
+              "TPS": 27.755,
+              "frames": 111,
+              "ticks": 224,
+              "sampled": 224,
+              "workers": 15,
+              "facility_ms": 19.369,
+              "tick_ms": 26.084,
+              "active": 1992602,
+              "serviced": 1992602,
+              "feedMs": 149.052
+            }
+          ],
+          "median": {
+            "FPS": 13.753,
+            "TPS": 27.755,
+            "facility_ms": 19.36,
+            "tick_ms": 26.084
+          }
+        },
+        {
+          "run": "tourbenchfix4",
+          "status": "PASS",
+          "assertions": 32,
+          "exitCode": 0,
+          "remainingProcesses": 0,
+          "optionsUnchangedDuringRun": true,
+          "generationSnapshot": "9d227ce10bb5555043210c2c1ce83738966aca10003c85534b8f6695931bf8c2",
+          "installs": 7,
+          "uninstalls": 7,
+          "disabledBeforeLoad": 0,
+          "disabledReason": [],
+          "playerNullReferenceExceptions": 0,
+          "windows": [
+            {
+              "mode": "bench0",
+              "seconds": 8.01,
+              "FPS": 14.108,
+              "TPS": 27.966,
+              "frames": 113,
+              "ticks": 224,
+              "sampled": 224,
+              "workers": 15,
+              "facility_ms": 19.236,
+              "tick_ms": 25.742,
+              "active": 1992602,
+              "serviced": 1992602,
+              "feedMs": 134.147
+            },
+            {
+              "mode": "bench1",
+              "seconds": 8.036,
+              "FPS": 13.938,
+              "TPS": 28.124,
+              "frames": 112,
+              "ticks": 226,
+              "sampled": 226,
+              "workers": 15,
+              "facility_ms": 19.223,
+              "tick_ms": 25.718,
+              "active": 1992602,
+              "serviced": 1992602,
+              "feedMs": 140.066
+            },
+            {
+              "mode": "bench2",
+              "seconds": 8.033,
+              "FPS": 13.942,
+              "TPS": 28.008,
+              "frames": 112,
+              "ticks": 225,
+              "sampled": 225,
+              "workers": 15,
+              "facility_ms": 19.278,
+              "tick_ms": 25.818,
+              "active": 1992602,
+              "serviced": 1992602,
+              "feedMs": 135.311
+            }
+          ],
+          "median": {
+            "FPS": 13.942,
+            "TPS": 28.008,
+            "facility_ms": 19.236,
+            "tick_ms": 25.742
+          }
+        }
+      ]
+    },
+    "native": {
+      "pluginVersion": "1.1.4",
+      "sha256": "672cc4b1f0fd11f2239a9f65703242df041fcee53f7ca90f6f1b54a2ad4fb493",
+      "probeSha256": "511c23cb0d6050510553a9f97df2a89de1c0720415dffc8e7ddcf41954056817",
+      "median": {
+        "FPS": 12.884,
+        "TPS": 26.037,
+        "facility_ms": 21.851,
+        "tick_ms": 28.409
+      },
+      "range": {
+        "FPS": [
+          12.047,
+          13.137
+        ],
+        "TPS": [
+          24.239,
+          26.248
+        ],
+        "facility_ms": [
+          21.649,
+          21.968
+        ],
+        "tick_ms": [
+          28.269,
+          29.652
+        ]
+      },
+      "runs": [
+        {
+          "run": "tourbenchnative2",
+          "status": "PASS",
+          "assertions": 32,
+          "exitCode": 0,
+          "remainingProcesses": 0,
+          "optionsUnchangedDuringRun": true,
+          "generationSnapshot": "9d227ce10bb5555043210c2c1ce83738966aca10003c85534b8f6695931bf8c2",
+          "installs": 7,
+          "uninstalls": 7,
+          "disabledBeforeLoad": 1,
+          "disabledReason": [
+            "SingleInputSmelt reason=third-party patch conflict appeared on GameLogic::_assembler_parallel(System.Int32,System.Int32,System.Int32,System.Int32)"
+          ],
+          "playerNullReferenceExceptions": 0,
+          "windows": [
+            {
+              "mode": "bench0",
+              "seconds": 8.069,
+              "FPS": 13.137,
+              "TPS": 26.027,
+              "frames": 106,
+              "ticks": 210,
+              "sampled": 210,
+              "workers": 15,
+              "facility_ms": 21.649,
+              "tick_ms": 28.269,
+              "active": 1992602,
+              "serviced": 1992602,
+              "feedMs": 136.735
+            },
+            {
+              "mode": "bench1",
+              "seconds": 8.077,
+              "FPS": 13.0,
+              "TPS": 26.248,
+              "frames": 105,
+              "ticks": 212,
+              "sampled": 212,
+              "workers": 15,
+              "facility_ms": 21.644,
+              "tick_ms": 28.241,
+              "active": 1992602,
+              "serviced": 1992602,
+              "feedMs": 135.119
+            },
+            {
+              "mode": "bench2",
+              "seconds": 8.019,
+              "FPS": 13.219,
+              "TPS": 26.438,
+              "frames": 106,
+              "ticks": 212,
+              "sampled": 212,
+              "workers": 15,
+              "facility_ms": 21.693,
+              "tick_ms": 28.332,
+              "active": 1992602,
+              "serviced": 1992602,
+              "feedMs": 87.629
+            }
+          ],
+          "median": {
+            "FPS": 13.137,
+            "TPS": 26.248,
+            "facility_ms": 21.649,
+            "tick_ms": 28.269
+          }
+        },
+        {
+          "run": "tourbenchnative3",
+          "status": "PASS",
+          "assertions": 32,
+          "exitCode": 0,
+          "remainingProcesses": 0,
+          "optionsUnchangedDuringRun": true,
+          "generationSnapshot": "9d227ce10bb5555043210c2c1ce83738966aca10003c85534b8f6695931bf8c2",
+          "installs": 7,
+          "uninstalls": 7,
+          "disabledBeforeLoad": 1,
+          "disabledReason": [
+            "SingleInputSmelt reason=third-party patch conflict appeared on GameLogic::_assembler_parallel(System.Int32,System.Int32,System.Int32,System.Int32)"
+          ],
+          "playerNullReferenceExceptions": 0,
+          "windows": [
+            {
+              "mode": "bench0",
+              "seconds": 8.072,
+              "FPS": 12.884,
+              "TPS": 25.645,
+              "frames": 104,
+              "ticks": 207,
+              "sampled": 207,
+              "workers": 15,
+              "facility_ms": 21.865,
+              "tick_ms": 28.395,
+              "active": 1992602,
+              "serviced": 1992602,
+              "feedMs": 151.559
+            },
+            {
+              "mode": "bench1",
+              "seconds": 8.027,
+              "FPS": 12.707,
+              "TPS": 26.037,
+              "frames": 102,
+              "ticks": 209,
+              "sampled": 209,
+              "workers": 15,
+              "facility_ms": 21.851,
+              "tick_ms": 28.409,
+              "active": 1992602,
+              "serviced": 1992602,
+              "feedMs": 139.862
+            },
+            {
+              "mode": "bench2",
+              "seconds": 8.023,
+              "FPS": 13.212,
+              "TPS": 26.05,
+              "frames": 106,
+              "ticks": 209,
+              "sampled": 209,
+              "workers": 15,
+              "facility_ms": 21.783,
+              "tick_ms": 28.409,
+              "active": 1992602,
+              "serviced": 1992602,
+              "feedMs": 88.725
+            }
+          ],
+          "median": {
+            "FPS": 12.884,
+            "TPS": 26.037,
+            "facility_ms": 21.851,
+            "tick_ms": 28.409
+          }
+        },
+        {
+          "run": "tourbenchnative4",
+          "status": "PASS",
+          "assertions": 32,
+          "exitCode": 0,
+          "remainingProcesses": 0,
+          "optionsUnchangedDuringRun": true,
+          "generationSnapshot": "9d227ce10bb5555043210c2c1ce83738966aca10003c85534b8f6695931bf8c2",
+          "installs": 7,
+          "uninstalls": 7,
+          "disabledBeforeLoad": 1,
+          "disabledReason": [
+            "SingleInputSmelt reason=third-party patch conflict appeared on GameLogic::_assembler_parallel(System.Int32,System.Int32,System.Int32,System.Int32)"
+          ],
+          "playerNullReferenceExceptions": 0,
+          "windows": [
+            {
+              "mode": "bench0",
+              "seconds": 8.052,
+              "FPS": 12.047,
+              "TPS": 23.845,
+              "frames": 97,
+              "ticks": 192,
+              "sampled": 192,
+              "workers": 15,
+              "facility_ms": 21.912,
+              "tick_ms": 29.652,
+              "active": 1992602,
+              "serviced": 1992602,
+              "feedMs": 153.868
+            },
+            {
+              "mode": "bench1",
+              "seconds": 8.062,
+              "FPS": 12.032,
+              "TPS": 24.313,
+              "frames": 97,
+              "ticks": 196,
+              "sampled": 196,
+              "workers": 15,
+              "facility_ms": 21.968,
+              "tick_ms": 29.704,
+              "active": 1992602,
+              "serviced": 1992602,
+              "feedMs": 108.139
+            },
+            {
+              "mode": "bench2",
+              "seconds": 8.045,
+              "FPS": 12.057,
+              "TPS": 24.239,
+              "frames": 97,
+              "ticks": 195,
+              "sampled": 195,
+              "workers": 15,
+              "facility_ms": 21.98,
+              "tick_ms": 29.123,
+              "active": 1992602,
+              "serviced": 1992602,
+              "feedMs": 146.942
+            }
+          ],
+          "median": {
+            "FPS": 12.047,
+            "TPS": 24.239,
+            "facility_ms": 21.968,
+            "tick_ms": 29.652
+          }
+        }
+      ],
+      "fallback": "Each run logged exactly one TW_FEATURE_DISABLED_BEFORE_LOAD for SingleInputSmelt, reason \"third-party patch conflict appeared on GameLogic::_assembler_parallel(System.Int32,System.Int32,System.Int32,System.Int32)\" (probe owner local.review.nativesmelt); all seven groups still installed/uninstalled 7/7."
+    }
+  },
+  "verified": {
+    "runs": 9,
+    "assertionsPerRun": 32,
+    "exitCodesZero": true,
+    "remainingProcessesZero": true,
+    "allProtectedOptionsEqualBeforeAfter": true,
+    "historicalRejectedCandidate": {
+      "sha256": "8dc84945e88087d73e406317fbb9be1fe4a4ed3499720211cd1881ed2bd3c1d6",
+      "note": "Rejected 1.1.4 candidate was reviewed separately (old review evidence: 1.60 FPS / 3.31 TPS / 283.835 ms facility stage). It is not the fix candidate; historical review numbers are not reused as final validation."
+    },
+    "finalRevision3CandidatePolicy": "dfa0687c performance in a real Unity Player: NOT_RUN by instruction; offline R1 regressions passed."
+  },
+  "candidateScopeNote": "All nine measured processes used review-revision-2 candidate 672cc4b1f0fd11f2239a9f65703242df041fcee53f7ca90f6f1b54a2ad4fb493. Per revision 3 scope, the nine-process performance stress was not repeated on final candidate dfa0687c411cefcad5b91422e5444d2a1b3700c7c8de0030bb6969a5193a4770. This file is historical performance evidence for 672cc4 only; do not attribute it to dfa0687c. Revision 3 revalidated the lock-free mask, IL call chain and per-tick smelting equivalence offline on both builds."
+}

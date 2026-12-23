@@ -1,0 +1,82 @@
+{
+  "29151": {
+    "scans": {
+      "bef5000": {
+        "worlds": 5000,
+        "bodies": 1163664,
+        "numericFailures": 1,
+        "unreadable": 1,
+        "replayed": 251,
+        "files": "505fed5cc8382e7331c90998f0327704134f36e0407ffa363944bfa9d196c0dc",
+        "contracts": "53a58349cd246748f58a0e2f2a8c7df093fd794c6a43a54158d7a3d32064ca2d",
+        "seed4645": [
+          "361609dd1485d0a9abf83a2ed8926a0422b04deb2f0c3cc122e2d7d7754c65a3",
+          "f39d9fbba6abb024d19d153912c9fc905338bccafb2022a84aeb66e5486bae16"
+        ]
+      },
+      "final5000": {
+        "worlds": 5000,
+        "bodies": 1163664,
+        "numericFailures": 0,
+        "unreadable": 0,
+        "replayed": 252,
+        "files": "0418b077499f73644f3ffb83ace37377f7c5b944b88c31eb850b11909e9ed7f8",
+        "contracts": "53a58349cd246748f58a0e2f2a8c7df093fd794c6a43a54158d7a3d32064ca2d",
+        "seed4645": [
+          "361609dd1485d0a9abf83a2ed8926a0422b04deb2f0c3cc122e2d7d7754c65a3",
+          "f39d9fbba6abb024d19d153912c9fc905338bccafb2022a84aeb66e5486bae16"
+        ]
+      }
+    },
+    "logs": {
+      "redhook": "6afc6e32cec7f7afef43cb4d7ab6a81890fba427a4224264dba71ec1603acc17",
+      "greenhooks": "d28e71d5afc1aae356f560fcad3ef9475f4e8b356365c45bc6d4a9a2c0388360",
+      "bef5000": "5f72967858a72b4fb49239c7a3138837dd423d1e007ea6980a81bdcb15210d8b",
+      "final5000": "2c09d761be79fe1e87227316a63804de40e6c3f95890ade69426abc8dc854cab",
+      "orig": "6bfa6e51a578257a4f67d8d94ee66637f02ce51a2c313197dcfea617852fdc0c",
+      "filterok": "5d188bbc39636be9566579558e29b5511d50c6c7edb4d52ae13d5b2597e9a866",
+      "finaldmg": "7fee6fd0a99c9dfad3786a90111d9dc6bc19590517973dc68be4702b9214a9d2"
+    },
+    "successfulPostWriteRollbacks": 2
+  },
+  "29659": {
+    "scans": {
+      "bef5000": {
+        "worlds": 5000,
+        "bodies": 1163664,
+        "numericFailures": 1,
+        "unreadable": 1,
+        "replayed": 251,
+        "files": "b02beb8ded51259e3b529751b2400e8ceca4ea52baf5b31848486ffc73cf2ffa",
+        "contracts": "bfab679037e5533f97b2c701e049754a602734a2d2e66aab3fc94ee9a9ebade0",
+        "seed4645": [
+          "791ecd992b0a7f8aea0b7893f0ff3323e712632327d89e0884e9ecbd5c07d067",
+          "818f44e09f38154cbc512c7b9f9409d772a88b3173ca3ec2b9501fc70bb8b9ee"
+        ]
+      },
+      "final5000": {
+        "worlds": 5000,
+        "bodies": 1163664,
+        "numericFailures": 0,
+        "unreadable": 0,
+        "replayed": 252,
+        "files": "55e032131f6c169260e224d2a5ec38f58c56e139efe9b344baab145c3bf8e6ff",
+        "contracts": "bfab679037e5533f97b2c701e049754a602734a2d2e66aab3fc94ee9a9ebade0",
+        "seed4645": [
+          "791ecd992b0a7f8aea0b7893f0ff3323e712632327d89e0884e9ecbd5c07d067",
+          "818f44e09f38154cbc512c7b9f9409d772a88b3173ca3ec2b9501fc70bb8b9ee"
+        ]
+      }
+    },
+    "logs": {
+      "redhook": "b2050d11d974b04372ddd016ac23a80aca6bf1a39cbcbc93e989ff69d30dd169",
+      "greenhooks": "d28e71d5afc1aae356f560fcad3ef9475f4e8b356365c45bc6d4a9a2c0388360",
+      "bef5000": "bb83bf1911fcac888ad3f009e78a41688f6240ac1331d6c8489d35c06c304d0f",
+      "final5000": "6da41848d10dd107d8c8c6df74182005608065f7dec1b830a91e22b4cb43cf81",
+      "orig": "b0e41f4987529f0d25903a6d73db4c4bbba985e699027d3973965b798640257a",
+      "filterok": "e9584b796f7572fe2a64e378caf016f49ae06ccc7c2b133befa968b76aa26141",
+      "finaldmg": "7fee6fd0a99c9dfad3786a90111d9dc6bc19590517973dc68be4702b9214a9d2"
+    },
+    "successfulPostWriteRollbacks": 2
+  }
+}

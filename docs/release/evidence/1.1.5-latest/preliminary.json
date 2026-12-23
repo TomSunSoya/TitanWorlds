@@ -1,0 +1,3909 @@
+{
+  "scope": "Prior RC3 review, diagnostics and isolated screening only. Excluded from the final comparison.",
+  "results": {
+    "latest-S1": {
+      "sha": "8a3bc9da1fa79068439163f59dbbfcfa5a1e2661ce5dd84fed5a69cb74cec76e",
+      "data": {
+        "scope": "RC3 diagnostic only, original guard intentionally cancelled after 46",
+        "guard": "ef77c73cf34d4a24df97172dfea0f54b8174073f6defb97f4986f53af14e48fe",
+        "firstGuard": "6d9059f595ccf6654b91e054a0cb8f1b7bf195bdbaa0bcd0d362ce97bd5e3823",
+        "initial": "75525ed3836f0a610e8db8a63afa9fdcfa85247dbb1605c41fd7957d1f1450a6",
+        "rows": [
+          {
+            "rid": "rcc12-29659-s1-m0-1-b",
+            "report": "89a6186a158b2284d2492196df4cc7d3e3e88105e7cae66673af51d077b1f283",
+            "csv": "e7ac73e8d51413a9beb2924e04e6bbbe15031ae748719ce628c1e308af0d2991",
+            "base": true,
+            "sample": [
+              "69dc065d56a336c2035ca289687c45048a07d6d8049774cb8186e13925616c96",
+              "52ddcdb992090a9ebe4051e250de5a358fc5efdac63a71d8b3afc06d5572360f",
+              "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832"
+            ],
+            "metrics": {
+              "window": "measure",
+              "seconds": 30.0028015,
+              "frames": 3424,
+              "ticks": 1800,
+              "fps": 114.12267617742296,
+              "tps": 59.99439752317796,
+              "frame_p50_ms": 7.86215,
+              "frame_p95_ms": 15.2528,
+              "frame_p99_ms": 15.9003,
+              "frame_max_ms": 18.6432,
+              "frame_mean_ms": 8.762500438084112,
+              "frac_over_33": 0.0,
+              "frac_over_50": 0.0,
+              "frac_over_100": 0.0,
+              "peak_working_set_bytes": 5216718848,
+              "peak_private_bytes": 13465968640,
+              "load_seconds": 4.585532200000003,
+              "save_seconds": 0.3540433000000007,
+              "gc0": 0,
+              "gc1": 0,
+              "gc2": 0,
+              "report_tps": 59.99439752317798,
+              "report_fps": 114.122676177423,
+              "report_frame_p95_ms": 15.252799999998956,
+              "report_frame_p99_ms": 15.900299999998424,
+              "logged_native_ms": 313.8029,
+              "outer_other_ms": 40.240400000000704
+            }
+          },
+          {
+            "rid": "rcc12-29659-s1-m0-1-c",
+            "report": "565e3e7d1d328b53ff77d0860610a24c73c9e3ed9809761762aecd7231955213",
+            "csv": "ba9711b65ceb743870eb44bd18dcea2e0f55933a28827c6280b70ac01a437900",
+            "base": false,
+            "sample": [
+              "69dc065d56a336c2035ca289687c45048a07d6d8049774cb8186e13925616c96",
+              "52ddcdb992090a9ebe4051e250de5a358fc5efdac63a71d8b3afc06d5572360f",
+              "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832"
+            ],
+            "metrics": {
+              "window": "measure",
+              "seconds": 30.0018373,
+              "frames": 3396,
+              "ticks": 1800,
+              "fps": 113.19306767922511,
+              "tps": 59.99632562503098,
+              "frame_p50_ms": 7.89195,
+              "frame_p95_ms": 15.2803,
+              "frame_p99_ms": 15.8419,
+              "frame_max_ms": 19.5151,
+              "frame_mean_ms": 8.8344632803298,
+              "frac_over_33": 0.0,
+              "frac_over_50": 0.0,
+              "frac_over_100": 0.0,
+              "peak_working_set_bytes": 5160034304,
+              "peak_private_bytes": 13356204032,
+              "load_seconds": 4.604384600000003,
+              "save_seconds": 0.41900300000000357,
+              "gc0": 0,
+              "gc1": 0,
+              "gc2": 0,
+              "report_tps": 59.99632562503098,
+              "report_fps": 113.19306767922511,
+              "report_frame_p95_ms": 15.28030000000058,
+              "report_frame_p99_ms": 15.841899999998077,
+              "logged_native_ms": 370.62420000000003,
+              "outer_other_ms": 48.37880000000354
+            }
+          },
+          {
+            "rid": "rcc13-29659-s1-m0-2-c",
+            "report": "e6da34b5bbebf794de255d18386cc9f4ebc139d62aff195765d740ef3378e12b",
+            "csv": "2ee6f246058491cfa7a3c45da3d7ddca3ca9f91082f84e7e8a0689532a992657",
+            "base": false,
+            "sample": [
+              "69dc065d56a336c2035ca289687c45048a07d6d8049774cb8186e13925616c96",
+              "52ddcdb992090a9ebe4051e250de5a358fc5efdac63a71d8b3afc06d5572360f",
+              "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832"
+            ],
+            "metrics": {
+              "window": "measure",
+              "seconds": 30.0069656,
+              "frames": 3336,
+              "ticks": 1801,
+              "fps": 111.17418683613914,
+              "tps": 60.019397629462404,
+              "frame_p50_ms": 8.3209,
+              "frame_p95_ms": 15.0557,
+              "frame_p99_ms": 15.6902,
+              "frame_max_ms": 24.608,
+              "frame_mean_ms": 8.99489376498801,
+              "frac_over_33": 0.0,
+              "frac_over_50": 0.0,
+              "frac_over_100": 0.0,
+              "peak_working_set_bytes": 5137379328,
+              "peak_private_bytes": 13427032064,
+              "load_seconds": 4.569114299999995,
+              "save_seconds": 0.41804989999999975,
+              "gc0": 0,
+              "gc1": 0,
+              "gc2": 0,
+              "report_tps": 60.01939762946242,
+              "report_fps": 111.17418683613916,
+              "report_frame_p95_ms": 15.05570000000489,
+              "report_frame_p99_ms": 15.690199999994547,
+              "logged_native_ms": 375.8203,
+              "outer_other_ms": 42.22959999999978
+            }
+          },
+          {
+            "rid": "rcc13-29659-s1-m0-2-b",
+            "report": "45581d6a49d30f4d22604e9ef8642e0dd4bba066d954f9f447387fcf8abc5795",
+            "csv": "8d84f7facca0886eedd872466f3ba95f0c5dd1ae358895f1d97a9a1ad720de94",
+            "base": true,
+            "sample": [
+              "69dc065d56a336c2035ca289687c45048a07d6d8049774cb8186e13925616c96",
+              "52ddcdb992090a9ebe4051e250de5a358fc5efdac63a71d8b3afc06d5572360f",
+              "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832"
+            ],
+            "metrics": {
+              "window": "measure",
+              "seconds": 30.013749400000002,
+              "frames": 3358,
+              "ticks": 1801,
+              "fps": 111.8820562951725,
+              "tps": 60.0058318605139,
+              "frame_p50_ms": 7.9099,
+              "frame_p95_ms": 15.1207,
+              "frame_p99_ms": 15.6908,
+              "frame_max_ms": 19.3205,
+              "frame_mean_ms": 8.93798374032162,
+              "frac_over_33": 0.0,
+              "frac_over_50": 0.0,
+              "frac_over_100": 0.0,
+              "peak_working_set_bytes": 5230190592,
+              "peak_private_bytes": 13424095232,
+              "load_seconds": 4.559491599999994,
+              "save_seconds": 0.3185511999999875,
+              "gc0": 0,
+              "gc1": 0,
+              "gc2": 0,
+              "report_tps": 60.005831860513915,
+              "report_fps": 111.88205629517252,
+              "report_frame_p95_ms": 15.1206999999971,
+              "report_frame_p99_ms": 15.690800000001559,
+              "logged_native_ms": 278.31080000000003,
+              "outer_other_ms": 40.24039999998746
+            }
+          },
+          {
+            "rid": "rcc14-29659-s1-m0-3-b",
+            "report": "acc7a48b0ba5515ec765313cb1539b37faeaefeb9ad433251e0c049654c97588",
+            "csv": "bbec49a8fae32c86a467e479cc5a2debc7c6fb5e2c39d304b84913e36e1030da",
+            "base": true,
+            "sample": [
+              "69dc065d56a336c2035ca289687c45048a07d6d8049774cb8186e13925616c96",
+              "52ddcdb992090a9ebe4051e250de5a358fc5efdac63a71d8b3afc06d5572360f",
+              "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832"
+            ],
+            "metrics": {
+              "window": "measure",
+              "seconds": 30.0012649,
+              "frames": 3446,
+              "ticks": 1801,
+              "fps": 114.86182370930634,
+              "tps": 60.03080223460845,
+              "frame_p50_ms": 7.9126,
+              "frame_p95_ms": 15.1984,
+              "frame_p99_ms": 15.8463,
+              "frame_max_ms": 19.8603,
+              "frame_mean_ms": 8.70611285548462,
+              "frac_over_33": 0.0,
+              "frac_over_50": 0.0,
+              "frac_over_100": 0.0,
+              "peak_working_set_bytes": 5157519360,
+              "peak_private_bytes": 13363601408,
+              "load_seconds": 4.5947967999999975,
+              "save_seconds": 0.3457195000000013,
+              "gc0": 0,
+              "gc1": 0,
+              "gc2": 0,
+              "report_tps": 60.030802234608444,
+              "report_fps": 114.86182370930632,
+              "report_frame_p95_ms": 15.19840000000272,
+              "report_frame_p99_ms": 15.846300000006863,
+              "logged_native_ms": 306.6746,
+              "outer_other_ms": 39.04490000000129
+            }
+          },
+          {
+            "rid": "rcc14-29659-s1-m0-3-c",
+            "report": "f79c6ef6a55f43c260a0ead154b608e91db25c3c1034e33246cebdae08cddf1d",
+            "csv": "c134f2db9d83860e510a53947caf057c84c9e02a3f0a65b49897acb013274afe",
+            "base": false,
+            "sample": [
+              "69dc065d56a336c2035ca289687c45048a07d6d8049774cb8186e13925616c96",
+              "52ddcdb992090a9ebe4051e250de5a358fc5efdac63a71d8b3afc06d5572360f",
+              "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832"
+            ],
+            "metrics": {
+              "window": "measure",
+              "seconds": 30.0047269,
+              "frames": 3382,
+              "ticks": 1801,
+              "fps": 112.71557349185537,
+              "tps": 60.0238757713872,
+              "frame_p50_ms": 7.89265,
+              "frame_p95_ms": 15.177,
+              "frame_p99_ms": 15.7301,
+              "frame_max_ms": 24.8353,
+              "frame_mean_ms": 8.87188849793022,
+              "frac_over_33": 0.0,
+              "frac_over_50": 0.0,
+              "frac_over_100": 0.0,
+              "peak_working_set_bytes": 5147922432,
+              "peak_private_bytes": 13336371200,
+              "load_seconds": 4.5835427999999965,
+              "save_seconds": 0.459406400000006,
+              "gc0": 0,
+              "gc1": 0,
+              "gc2": 0,
+              "report_tps": 60.0238757713872,
+              "report_fps": 112.71557349185537,
+              "report_frame_p95_ms": 15.177000000001328,
+              "report_frame_p99_ms": 15.73009999999897,
+              "logged_native_ms": 417.1822,
+              "outer_other_ms": 42.224200000005965
+            }
+          },
+          {
+            "rid": "rc3-ext-29659-s1-m0-4-c",
+            "report": "f2efae9735d36bf07d610e2b8991bde4e3768f4a2454f1f8b118024e53f31934",
+            "csv": "612e9cf6bb808312b1453451e820e29a6beadb14c0855b030e664c72c9a99186",
+            "base": false,
+            "sample": [
+              "69dc065d56a336c2035ca289687c45048a07d6d8049774cb8186e13925616c96",
+              "52ddcdb992090a9ebe4051e250de5a358fc5efdac63a71d8b3afc06d5572360f",
+              "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832"
+            ],
+            "metrics": {
+              "window": "measure",
+              "seconds": 30.0138053,
+              "frames": 3281,
+              "ticks": 1801,
+              "fps": 109.31636182766867,
+              "tps": 60.005720101076285,
+              "frame_p50_ms": 8.6045,
+              "frame_p95_ms": 14.9197,
+              "frame_p99_ms": 15.4553,
+              "frame_max_ms": 26.0925,
+              "frame_mean_ms": 9.1477614446815,
+              "frac_over_33": 0.0,
+              "frac_over_50": 0.0,
+              "frac_over_100": 0.0,
+              "peak_working_set_bytes": 5164765184,
+              "peak_private_bytes": 13476896768,
+              "load_seconds": 5.311447199999996,
+              "save_seconds": 0.43142319999999756,
+              "gc0": 0,
+              "gc1": 0,
+              "gc2": 0,
+              "report_tps": 60.005720101076285,
+              "report_fps": 109.31636182766867,
+              "report_frame_p95_ms": 14.919699999992986,
+              "report_frame_p99_ms": 15.455299999999284,
+              "logged_native_ms": 390.26959999999997,
+              "outer_other_ms": 41.153599999997596
+            }
+          },
+          {
+            "rid": "rc3-ext-29659-s1-m0-4-b",
+            "report": "c2a15c357fafb98ea164218981affae5b5520dce47823028909df39f43c184b9",
+            "csv": "ca6dbeb1d16721ffe88ae59e8241353a2a3700199fa5e4f420dcc97159bf6f14",
+            "base": true,
+            "sample": [
+              "69dc065d56a336c2035ca289687c45048a07d6d8049774cb8186e13925616c96",
+              "52ddcdb992090a9ebe4051e250de5a358fc5efdac63a71d8b3afc06d5572360f",
+              "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832"
+            ],
+            "metrics": {
+              "window": "measure",
+              "seconds": 30.0035364,
+              "frames": 3293,
+              "ticks": 1800,
+              "fps": 109.75372889710427,
+              "tps": 59.99292803364339,
+              "frame_p50_ms": 8.4016,
+              "frame_p95_ms": 15.0795,
+              "frame_p99_ms": 15.6211,
+              "frame_max_ms": 22.6966,
+              "frame_mean_ms": 9.111307743698756,
+              "frac_over_33": 0.0,
+              "frac_over_50": 0.0,
+              "frac_over_100": 0.0,
+              "peak_working_set_bytes": 5138771968,
+              "peak_private_bytes": 13327982592,
+              "load_seconds": 4.593129099999999,
+              "save_seconds": 0.32623189999999624,
+              "gc0": 0,
+              "gc1": 0,
+              "gc2": 0,
+              "report_tps": 59.9929280336434,
+              "report_fps": 109.7537288971043,
+              "report_frame_p95_ms": 15.079499999998802,
+              "report_frame_p99_ms": 15.621099999997057,
+              "logged_native_ms": 286.26590000000004,
+              "outer_other_ms": 39.9659999999962
+            }
+          },
+          {
+            "rid": "rc3-ext-29659-s1-m0-5-b",
+            "report": "1f81c9d5553824dd9dcf1c91c19eae5a063a6c48f90277d2b082a6b3cadd7d0f",
+            "csv": "f91e4578cc2297aa023b200e679a9abef099641787c6768c47f50e004eaed3f9",
+            "base": true,
+            "sample": [
+              "69dc065d56a336c2035ca289687c45048a07d6d8049774cb8186e13925616c96",
+              "52ddcdb992090a9ebe4051e250de5a358fc5efdac63a71d8b3afc06d5572360f",
+              "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832"
+            ],
+            "metrics": {
+              "window": "measure",
+              "seconds": 30.002287,
+              "frames": 3297,
+              "ticks": 1800,
+              "fps": 109.89162259530416,
+              "tps": 59.99542634866469,
+              "frame_p50_ms": 8.2988,
+              "frame_p95_ms": 15.1414,
+              "frame_p99_ms": 15.7305,
+              "frame_max_ms": 21.1132,
+              "frame_mean_ms": 9.09987473460722,
+              "frac_over_33": 0.0,
+              "frac_over_50": 0.0,
+              "frac_over_100": 0.0,
+              "peak_working_set_bytes": 5155483648,
+              "peak_private_bytes": 13341499392,
+              "load_seconds": 4.5847397,
+              "save_seconds": 0.43081580000000486,
+              "gc0": 0,
+              "gc1": 0,
+              "gc2": 0,
+              "report_tps": 59.99542634866468,
+              "report_fps": 109.89162259530414,
+              "report_frame_p95_ms": 15.141400000004523,
+              "report_frame_p99_ms": 15.730500000003644,
+              "logged_native_ms": 390.83250000000004,
+              "outer_other_ms": 39.98330000000482
+            }
+          },
+          {
+            "rid": "rc3-ext-29659-s1-m0-5-c",
+            "report": "bf6dc7dbea2eebe5c3dedac32b41fe8c21c13708d35e3a285b88f59f8a1b1c6a",
+            "csv": "230e9b3452d8f73a93795146dfe08aff59103514f773d2ea851db3f4cc3f5720",
+            "base": false,
+            "sample": [
+              "69dc065d56a336c2035ca289687c45048a07d6d8049774cb8186e13925616c96",
+              "52ddcdb992090a9ebe4051e250de5a358fc5efdac63a71d8b3afc06d5572360f",
+              "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832"
+            ],
+            "metrics": {
+              "window": "measure",
+              "seconds": 30.012061699999997,
+              "frames": 3296,
+              "ticks": 1801,
+              "fps": 109.82251179364997,
+              "tps": 60.009206231906425,
+              "frame_p50_ms": 8.370000000000001,
+              "frame_p95_ms": 15.0373,
+              "frame_p99_ms": 15.5652,
+              "frame_max_ms": 24.0224,
+              "frame_mean_ms": 9.105601243932039,
+              "frac_over_33": 0.0,
+              "frac_over_50": 0.0,
+              "frac_over_100": 0.0,
+              "peak_working_set_bytes": 5130260480,
+              "peak_private_bytes": 13450956800,
+              "load_seconds": 4.5525420000000025,
+              "save_seconds": 0.35795149999999865,
+              "gc0": 0,
+              "gc1": 0,
+              "gc2": 0,
+              "report_tps": 60.00920623190641,
+              "report_fps": 109.82251179364994,
+              "report_frame_p95_ms": 15.037300000003029,
+              "report_frame_p99_ms": 15.565199999997503,
+              "logged_native_ms": 317.0728,
+              "outer_other_ms": 40.87869999999867
+            }
+          }
+        ],
+        "pairs": [
+          {
+            "seconds": {
+              "base": 30.0028015,
+              "candidate": 30.0018373,
+              "diff": -0.0009642000000020801,
+              "pct": -0.0032136998940002215
+            },
+            "frames": {
+              "base": 3424,
+              "candidate": 3396,
+              "diff": -28,
+              "pct": -0.8177570093457986
+            },
+            "ticks": {
+              "base": 1800,
+              "candidate": 1800,
+              "diff": 0,
+              "pct": 0.0
+            },
+            "fps": {
+              "base": 114.12267617742296,
+              "candidate": 113.19306767922511,
+              "diff": -0.929608498197851,
+              "pct": -0.8145694872705334
+            },
+            "tps": {
+              "base": 59.99439752317796,
+              "candidate": 59.99632562503098,
+              "diff": 0.0019281018530179495,
+              "pct": 0.0032138031759831875
+            },
+            "frame_p50_ms": {
+              "base": 7.86215,
+              "candidate": 7.89195,
+              "diff": 0.029799999999999827,
+              "pct": 0.3790311810382585
+            },
+            "frame_p95_ms": {
+              "base": 15.2528,
+              "candidate": 15.2803,
+              "diff": 0.027499999999999858,
+              "pct": 0.18029476555123658
+            },
+            "frame_p99_ms": {
+              "base": 15.9003,
+              "candidate": 15.8419,
+              "diff": -0.0583999999999989,
+              "pct": -0.36728866750941336
+            },
+            "frame_max_ms": {
+              "base": 18.6432,
+              "candidate": 19.5151,
+              "diff": 0.8719000000000001,
+              "pct": 4.676772227943693
+            },
+            "frame_mean_ms": {
+              "base": 8.762500438084112,
+              "candidate": 8.8344632803298,
+              "diff": 0.0719628422456875,
+              "pct": 0.8212592142411657
+            },
+            "frac_over_33": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "frac_over_50": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "frac_over_100": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "peak_working_set_bytes": {
+              "base": 5216718848,
+              "candidate": 5160034304,
+              "diff": -56684544,
+              "pct": -1.0865938083232551
+            },
+            "peak_private_bytes": {
+              "base": 13465968640,
+              "candidate": 13356204032,
+              "diff": -109764608,
+              "pct": -0.815125973737596
+            },
+            "load_seconds": {
+              "base": 4.585532200000003,
+              "candidate": 4.604384600000003,
+              "diff": 0.018852400000000102,
+              "pct": 0.41112785120123174
+            },
+            "save_seconds": {
+              "base": 0.3540433000000007,
+              "candidate": 0.41900300000000357,
+              "diff": 0.06495970000000284,
+              "pct": 18.347953484786373
+            },
+            "gc0": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "gc1": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "gc2": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "report_tps": {
+              "base": 59.99439752317798,
+              "candidate": 59.99632562503098,
+              "diff": 0.0019281018529966332,
+              "pct": 0.003213803175960983
+            },
+            "report_fps": {
+              "base": 114.122676177423,
+              "candidate": 113.19306767922511,
+              "diff": -0.9296084981978936,
+              "pct": -0.8145694872705778
+            },
+            "report_frame_p95_ms": {
+              "base": 15.252799999998956,
+              "candidate": 15.28030000000058,
+              "diff": 0.027500000001623448,
+              "pct": 0.18029476556189472
+            },
+            "report_frame_p99_ms": {
+              "base": 15.900299999998424,
+              "candidate": 15.841899999998077,
+              "diff": -0.05840000000034706,
+              "pct": -0.3672886675116338
+            },
+            "logged_native_ms": {
+              "base": 313.8029,
+              "candidate": 370.62420000000003,
+              "diff": 56.82130000000001,
+              "pct": 18.107321506589003
+            },
+            "outer_other_ms": {
+              "base": 40.240400000000704,
+              "candidate": 48.37880000000354,
+              "diff": 8.138400000002832,
+              "pct": 20.22445104920103
+            }
+          },
+          {
+            "seconds": {
+              "base": 30.013749400000002,
+              "candidate": 30.0069656,
+              "diff": -0.006783800000000895,
+              "pct": -0.022602307727670468
+            },
+            "frames": {
+              "base": 3358,
+              "candidate": 3336,
+              "diff": -22,
+              "pct": -0.655151876116733
+            },
+            "ticks": {
+              "base": 1801,
+              "candidate": 1801,
+              "diff": 0,
+              "pct": 0.0
+            },
+            "fps": {
+              "base": 111.8820562951725,
+              "candidate": 111.17418683613914,
+              "diff": -0.7078694590333612,
+              "pct": -0.6326925715110399
+            },
+            "tps": {
+              "base": 60.0058318605139,
+              "candidate": 60.019397629462404,
+              "diff": 0.013565768948502921,
+              "pct": 0.022607417525755125
+            },
+            "frame_p50_ms": {
+              "base": 7.9099,
+              "candidate": 8.3209,
+              "diff": 0.4109999999999996,
+              "pct": 5.19602017724623
+            },
+            "frame_p95_ms": {
+              "base": 15.1207,
+              "candidate": 15.0557,
+              "diff": -0.0649999999999995,
+              "pct": -0.42987427830721847
+            },
+            "frame_p99_ms": {
+              "base": 15.6908,
+              "candidate": 15.6902,
+              "diff": -0.0005999999999986017,
+              "pct": -0.0038238968057657807
+            },
+            "frame_max_ms": {
+              "base": 19.3205,
+              "candidate": 24.608,
+              "diff": 5.287500000000001,
+              "pct": 27.36730415879507
+            },
+            "frame_mean_ms": {
+              "base": 8.93798374032162,
+              "candidate": 8.99489376498801,
+              "diff": 0.05691002466639006,
+              "pct": 0.6367210583484662
+            },
+            "frac_over_33": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "frac_over_50": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "frac_over_100": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "peak_working_set_bytes": {
+              "base": 5230190592,
+              "candidate": 5137379328,
+              "diff": -92811264,
+              "pct": -1.7745292904232324
+            },
+            "peak_private_bytes": {
+              "base": 13424095232,
+              "candidate": 13427032064,
+              "diff": 2936832,
+              "pct": 0.0218773179811782
+            },
+            "load_seconds": {
+              "base": 4.559491599999994,
+              "candidate": 4.569114299999995,
+              "diff": 0.009622700000001316,
+              "pct": 0.21104765276902526
+            },
+            "save_seconds": {
+              "base": 0.3185511999999875,
+              "candidate": 0.41804989999999975,
+              "diff": 0.09949870000001226,
+              "pct": 31.23475912192959
+            },
+            "gc0": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "gc1": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "gc2": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "report_tps": {
+              "base": 60.005831860513915,
+              "candidate": 60.01939762946242,
+              "diff": 0.013565768948502921,
+              "pct": 0.022607417525755125
+            },
+            "report_fps": {
+              "base": 111.88205629517252,
+              "candidate": 111.17418683613916,
+              "diff": -0.7078694590333612,
+              "pct": -0.6326925715110399
+            },
+            "report_frame_p95_ms": {
+              "base": 15.1206999999971,
+              "candidate": 15.05570000000489,
+              "diff": -0.06499999999221018,
+              "pct": -0.42987427825578184
+            },
+            "report_frame_p99_ms": {
+              "base": 15.690800000001559,
+              "candidate": 15.690199999994547,
+              "diff": -0.0006000000070116585,
+              "pct": -0.0038238968504522575
+            },
+            "logged_native_ms": {
+              "base": 278.31080000000003,
+              "candidate": 375.8203,
+              "diff": 97.50949999999995,
+              "pct": 35.0361897562006
+            },
+            "outer_other_ms": {
+              "base": 40.24039999998746,
+              "candidate": 42.22959999999978,
+              "diff": 1.9892000000123176,
+              "pct": 4.943290822190982
+            }
+          },
+          {
+            "seconds": {
+              "base": 30.0012649,
+              "candidate": 30.0047269,
+              "diff": 0.0034620000000025186,
+              "pct": 0.01153951345564952
+            },
+            "frames": {
+              "base": 3446,
+              "candidate": 3382,
+              "diff": -64,
+              "pct": -1.8572257690075422
+            },
+            "ticks": {
+              "base": 1801,
+              "candidate": 1801,
+              "diff": 0,
+              "pct": 0.0
+            },
+            "fps": {
+              "base": 114.86182370930634,
+              "candidate": 112.71557349185537,
+              "diff": -2.1462502174509694,
+              "pct": -1.8685496609236574
+            },
+            "tps": {
+              "base": 60.03080223460845,
+              "candidate": 60.0238757713872,
+              "diff": -0.006926463221248014,
+              "pct": -0.011538182005599307
+            },
+            "frame_p50_ms": {
+              "base": 7.9126,
+              "candidate": 7.89265,
+              "diff": -0.01995000000000058,
+              "pct": -0.25212951495084956
+            },
+            "frame_p95_ms": {
+              "base": 15.1984,
+              "candidate": 15.177,
+              "diff": -0.021399999999999864,
+              "pct": -0.14080429518896764
+            },
+            "frame_p99_ms": {
+              "base": 15.8463,
+              "candidate": 15.7301,
+              "diff": -0.11619999999999919,
+              "pct": -0.7332942074806059
+            },
+            "frame_max_ms": {
+              "base": 19.8603,
+              "candidate": 24.8353,
+              "diff": 4.975000000000001,
+              "pct": 25.049974068871084
+            },
+            "frame_mean_ms": {
+              "base": 8.70611285548462,
+              "candidate": 8.87188849793022,
+              "diff": 0.16577564244560072,
+              "pct": 1.9041292617883565
+            },
+            "frac_over_33": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "frac_over_50": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "frac_over_100": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "peak_working_set_bytes": {
+              "base": 5157519360,
+              "candidate": 5147922432,
+              "diff": -9596928,
+              "pct": -0.18607643190698964
+            },
+            "peak_private_bytes": {
+              "base": 13363601408,
+              "candidate": 13336371200,
+              "diff": -27230208,
+              "pct": -0.2037639942156555
+            },
+            "load_seconds": {
+              "base": 4.5947967999999975,
+              "candidate": 4.5835427999999965,
+              "diff": -0.011254000000000985,
+              "pct": -0.24492922080908697
+            },
+            "save_seconds": {
+              "base": 0.3457195000000013,
+              "candidate": 0.459406400000006,
+              "diff": 0.1136869000000047,
+              "pct": 32.88414451600337
+            },
+            "gc0": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "gc1": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "gc2": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "report_tps": {
+              "base": 60.030802234608444,
+              "candidate": 60.0238757713872,
+              "diff": -0.006926463221240908,
+              "pct": -0.011538182005588205
+            },
+            "report_fps": {
+              "base": 114.86182370930632,
+              "candidate": 112.71557349185537,
+              "diff": -2.1462502174509552,
+              "pct": -1.8685496609236463
+            },
+            "report_frame_p95_ms": {
+              "base": 15.19840000000272,
+              "candidate": 15.177000000001328,
+              "diff": -0.021400000001392527,
+              "pct": -0.14080429519810478
+            },
+            "report_frame_p99_ms": {
+              "base": 15.846300000006863,
+              "candidate": 15.73009999999897,
+              "diff": -0.11620000000789332,
+              "pct": -0.7332942075300997
+            },
+            "logged_native_ms": {
+              "base": 306.6746,
+              "candidate": 417.1822,
+              "diff": 110.50760000000002,
+              "pct": 36.0341547686049
+            },
+            "outer_other_ms": {
+              "base": 39.04490000000129,
+              "candidate": 42.224200000005965,
+              "diff": 3.179300000004673,
+              "pct": 8.14267676445468
+            }
+          },
+          {
+            "seconds": {
+              "base": 30.0035364,
+              "candidate": 30.0138053,
+              "diff": 0.010268899999999803,
+              "pct": 0.03422563214914298
+            },
+            "frames": {
+              "base": 3293,
+              "candidate": 3281,
+              "diff": -12,
+              "pct": -0.3644093531734005
+            },
+            "ticks": {
+              "base": 1800,
+              "candidate": 1801,
+              "diff": 1,
+              "pct": 0.05555555555556424
+            },
+            "fps": {
+              "base": 109.75372889710427,
+              "candidate": 109.31636182766867,
+              "diff": -0.4373670694355951,
+              "pct": -0.3984985966587362
+            },
+            "tps": {
+              "base": 59.99292803364339,
+              "candidate": 60.005720101076285,
+              "diff": 0.012792067432897625,
+              "pct": 0.021322625603015233
+            },
+            "frame_p50_ms": {
+              "base": 8.4016,
+              "candidate": 8.6045,
+              "diff": 0.20289999999999964,
+              "pct": 2.415016187392882
+            },
+            "frame_p95_ms": {
+              "base": 15.0795,
+              "candidate": 14.9197,
+              "diff": -0.15979999999999883,
+              "pct": -1.059716834112534
+            },
+            "frame_p99_ms": {
+              "base": 15.6211,
+              "candidate": 15.4553,
+              "diff": -0.16580000000000084,
+              "pct": -1.061384921676456
+            },
+            "frame_max_ms": {
+              "base": 22.6966,
+              "candidate": 26.0925,
+              "diff": 3.395900000000001,
+              "pct": 14.962152921582984
+            },
+            "frame_mean_ms": {
+              "base": 9.111307743698756,
+              "candidate": 9.1477614446815,
+              "diff": 0.0364537009827437,
+              "pct": 0.4000929614956128
+            },
+            "frac_over_33": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "frac_over_50": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "frac_over_100": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "peak_working_set_bytes": {
+              "base": 5138771968,
+              "candidate": 5164765184,
+              "diff": 25993216,
+              "pct": 0.5058254416009156
+            },
+            "peak_private_bytes": {
+              "base": 13327982592,
+              "candidate": 13476896768,
+              "diff": 148914176,
+              "pct": 1.1173047006332704
+            },
+            "load_seconds": {
+              "base": 4.593129099999999,
+              "candidate": 5.311447199999996,
+              "diff": 0.7183180999999976,
+              "pct": 15.638970391666064
+            },
+            "save_seconds": {
+              "base": 0.32623189999999624,
+              "candidate": 0.43142319999999756,
+              "diff": 0.10519130000000132,
+              "pct": 32.244332942303465
+            },
+            "gc0": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "gc1": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "gc2": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "report_tps": {
+              "base": 59.9929280336434,
+              "candidate": 60.005720101076285,
+              "diff": 0.012792067432883414,
+              "pct": 0.02132262560299303
+            },
+            "report_fps": {
+              "base": 109.7537288971043,
+              "candidate": 109.31636182766867,
+              "diff": -0.43736706943562353,
+              "pct": -0.3984985966587584
+            },
+            "report_frame_p95_ms": {
+              "base": 15.079499999998802,
+              "candidate": 14.919699999992986,
+              "diff": -0.1598000000058164,
+              "pct": -1.059716834151192
+            },
+            "report_frame_p99_ms": {
+              "base": 15.621099999997057,
+              "candidate": 15.455299999999284,
+              "diff": -0.16579999999777328,
+              "pct": -1.0613849216624005
+            },
+            "logged_native_ms": {
+              "base": 286.26590000000004,
+              "candidate": 390.26959999999997,
+              "diff": 104.00369999999992,
+              "pct": 36.33115226088748
+            },
+            "outer_other_ms": {
+              "base": 39.9659999999962,
+              "candidate": 41.153599999997596,
+              "diff": 1.187600000001396,
+              "pct": 2.9715257969311626
+            }
+          },
+          {
+            "seconds": {
+              "base": 30.002287,
+              "candidate": 30.012061699999997,
+              "diff": 0.009774699999997694,
+              "pct": 0.03257984966278382
+            },
+            "frames": {
+              "base": 3297,
+              "candidate": 3296,
+              "diff": -1,
+              "pct": -0.03033060357900963
+            },
+            "ticks": {
+              "base": 1800,
+              "candidate": 1801,
+              "diff": 1,
+              "pct": 0.05555555555556424
+            },
+            "fps": {
+              "base": 109.89162259530416,
+              "candidate": 109.82251179364997,
+              "diff": -0.06911080165419037,
+              "pct": -0.06288996378613909
+            },
+            "tps": {
+              "base": 59.99542634866469,
+              "candidate": 60.009206231906425,
+              "diff": 0.013779883241738844,
+              "pct": 0.022968222880281886
+            },
+            "frame_p50_ms": {
+              "base": 8.2988,
+              "candidate": 8.370000000000001,
+              "diff": 0.07120000000000104,
+              "pct": 0.85795536704103
+            },
+            "frame_p95_ms": {
+              "base": 15.1414,
+              "candidate": 15.0373,
+              "diff": -0.10410000000000075,
+              "pct": -0.6875189876761723
+            },
+            "frame_p99_ms": {
+              "base": 15.7305,
+              "candidate": 15.5652,
+              "diff": -0.16529999999999845,
+              "pct": -1.0508248307428136
+            },
+            "frame_max_ms": {
+              "base": 21.1132,
+              "candidate": 24.0224,
+              "diff": 2.909200000000002,
+              "pct": 13.779057651137695
+            },
+            "frame_mean_ms": {
+              "base": 9.09987473460722,
+              "candidate": 9.105601243932039,
+              "diff": 0.005726509324819773,
+              "pct": 0.0629295401511687
+            },
+            "frac_over_33": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "frac_over_50": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "frac_over_100": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "peak_working_set_bytes": {
+              "base": 5155483648,
+              "candidate": 5130260480,
+              "diff": -25223168,
+              "pct": -0.48924930660549926
+            },
+            "peak_private_bytes": {
+              "base": 13341499392,
+              "candidate": 13450956800,
+              "diff": 109457408,
+              "pct": 0.8204280852093238
+            },
+            "load_seconds": {
+              "base": 4.5847397,
+              "candidate": 4.5525420000000025,
+              "diff": -0.03219769999999755,
+              "pct": -0.7022797826449656
+            },
+            "save_seconds": {
+              "base": 0.43081580000000486,
+              "candidate": 0.35795149999999865,
+              "diff": -0.07286430000000621,
+              "pct": -16.913098358975088
+            },
+            "gc0": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "gc1": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "gc2": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "report_tps": {
+              "base": 59.99542634866468,
+              "candidate": 60.00920623190641,
+              "diff": 0.013779883241731739,
+              "pct": 0.022968222880281886
+            },
+            "report_fps": {
+              "base": 109.89162259530414,
+              "candidate": 109.82251179364994,
+              "diff": -0.06911080165420458,
+              "pct": -0.0628899637861502
+            },
+            "report_frame_p95_ms": {
+              "base": 15.141400000004523,
+              "candidate": 15.037300000003029,
+              "diff": -0.10410000000149466,
+              "pct": -0.6875189876858423
+            },
+            "report_frame_p99_ms": {
+              "base": 15.730500000003644,
+              "candidate": 15.565199999997503,
+              "diff": -0.1653000000061411,
+              "pct": -1.050824830781616
+            },
+            "logged_native_ms": {
+              "base": 390.83250000000004,
+              "candidate": 317.0728,
+              "diff": -73.75970000000007,
+              "pct": -18.87245815023061
+            },
+            "outer_other_ms": {
+              "base": 39.98330000000482,
+              "candidate": 40.87869999999867,
+              "diff": 0.895399999993856,
+              "pct": 2.2394349640818767
+            }
+          }
+        ],
+        "median": {
+          "seconds": {
+            "diff": 0.0034620000000025186,
+            "pct": 0.01153951345564952
+          },
+          "frames": {
+            "diff": -22,
+            "pct": -0.655151876116733
+          },
+          "ticks": {
+            "diff": 0,
+            "pct": 0.0
+          },
+          "fps": {
+            "diff": -0.7078694590333612,
+            "pct": -0.6326925715110399
+          },
+          "tps": {
+            "diff": 0.012792067432897625,
+            "pct": 0.021322625603015233
+          },
+          "frame_p50_ms": {
+            "diff": 0.07120000000000104,
+            "pct": 0.85795536704103
+          },
+          "frame_p95_ms": {
+            "diff": -0.0649999999999995,
+            "pct": -0.42987427830721847
+          },
+          "frame_p99_ms": {
+            "diff": -0.11619999999999919,
+            "pct": -0.7332942074806059
+          },
+          "frame_max_ms": {
+            "diff": 3.395900000000001,
+            "pct": 14.962152921582984
+          },
+          "frame_mean_ms": {
+            "diff": 0.05691002466639006,
+            "pct": 0.6367210583484662
+          },
+          "peak_working_set_bytes": {
+            "diff": -25223168,
+            "pct": -0.48924930660549926
+          },
+          "peak_private_bytes": {
+            "diff": 2936832,
+            "pct": 0.0218773179811782
+          },
+          "load_seconds": {
+            "diff": 0.009622700000001316,
+            "pct": 0.21104765276902526
+          },
+          "save_seconds": {
+            "diff": 0.09949870000001226,
+            "pct": 31.23475912192959
+          },
+          "report_tps": {
+            "diff": 0.012792067432883414,
+            "pct": 0.02132262560299303
+          },
+          "report_fps": {
+            "diff": -0.7078694590333612,
+            "pct": -0.6326925715110399
+          },
+          "report_frame_p95_ms": {
+            "diff": -0.06499999999221018,
+            "pct": -0.42987427825578184
+          },
+          "report_frame_p99_ms": {
+            "diff": -0.11620000000789332,
+            "pct": -0.7332942075300997
+          },
+          "logged_native_ms": {
+            "diff": 97.50949999999995,
+            "pct": 35.0361897562006
+          },
+          "outer_other_ms": {
+            "diff": 1.9892000000123176,
+            "pct": 4.943290822190982
+          }
+        }
+      }
+    },
+    "lockstate-proof": {
+      "sha": "e579b5a218ea3149974184d9c919b4a531fa051761d65b86d25ea470937f9deb",
+      "data": {
+        "cases": {
+          "lock-state-r": {
+            "saved": {
+              "writer": "29659",
+              "plugin": "1.1.5",
+              "schema": 2,
+              "mainBytes": 26212258,
+              "sidecarBytes": 375646,
+              "main": "1adbe5afcafbc591259901bd371cecdbfe693f0f4ebf31aac51c802335db25cb",
+              "sidecar": "1ae96dec8aaccc15fd4ad6ef97c917a4618b5007318c3ffa129bd6da5900decd",
+              "parsedContractSha256": "f71d5031fd49b5e6842a884602dea100c3dafa5d0b88cd969faefdb5a41510b8"
+            },
+            "report": "9a0accaee7ad40feb80db8f7192017191d827a322baa1b8f1a8bc0f212ab9eb3",
+            "timingSeconds": 0.4558254999999889,
+            "nativeSec": 0.4159907,
+            "product": "candidate-1.1.5-rc3",
+            "state": null
+          },
+          "lock-state-l": {
+            "saved": {
+              "writer": "29659",
+              "plugin": "1.1.5",
+              "schema": 2,
+              "mainBytes": 26201119,
+              "sidecarBytes": 375646,
+              "main": "79d8fe05506068fc0d773a89c19ac68b31c312e76954ee3145d044698397ddab",
+              "sidecar": "74cb87cc94797cf363da813aaceadc41a230047973b58caf207ae270e289ddce",
+              "parsedContractSha256": "f71d5031fd49b5e6842a884602dea100c3dafa5d0b88cd969faefdb5a41510b8"
+            },
+            "report": "4d799cfd8f18d8b640f72c76bf309f85502812a5fe8d94262271848b77a7cd40",
+            "timingSeconds": 0.19638140000000703,
+            "nativeSec": 0.1534268,
+            "product": "candidate-1.1.5-scan",
+            "state": "active|Saved planet data in one pass while scanning was active."
+          }
+        },
+        "receipt": "2d471ee0d700f94daa10f8dd8848ff64ae5040ad9bfbbecb08c54e83f8bdb070",
+        "planDigest": "8a8497d3b1cef99b0c4f7cfc7e6567c95ba3010e5808b0b4a4e09fb929b5280f",
+        "checkpoints": {
+          "rows": 7,
+          "cols": 55,
+          "digest": "ca66773f26edd58cd9cb0e7b921f45a7e73226683f74af62ea11f9464d1baa8f"
+        },
+        "components": {
+          "rows": 11312,
+          "cols": 19,
+          "digest": "9977b7e058cdd07106afb44c2000231c938d8be5a9c400241398f29a25c3abcb"
+        }
+      }
+    },
+    "lockscreen-proof": {
+      "sha": "74f5bfa3a8195c07c476c9f2be60a0744855fbb1fd9c1b8ae869fff8c254f0f2",
+      "data": {
+        "cases": {
+          "lock-s1-1-r": {
+            "saved": {
+              "writer": "29659",
+              "plugin": "1.1.5",
+              "schema": 2,
+              "mainBytes": 26328126,
+              "sidecarBytes": 375646,
+              "main": "c2e993bfb9dfa38cba5ecd6914f5825ea3e92c6254dd8623daba7b5d7f6aa50b",
+              "sidecar": "3170234cce47e2f49d3808f71f36824b9f9cfac59baa8131935f940651ce0a9a",
+              "parsedContractSha256": "f71d5031fd49b5e6842a884602dea100c3dafa5d0b88cd969faefdb5a41510b8"
+            },
+            "report": "44e9ae3c2cc57e604eb37541e7a9a6f2a10a9dd1f2186a705145a040d441e1fd",
+            "timingSeconds": 0.45936840000000245,
+            "nativeSec": 0.4175133,
+            "product": "candidate-1.1.5-rc3",
+            "state": null
+          },
+          "lock-s1-1-l": {
+            "saved": {
+              "writer": "29659",
+              "plugin": "1.1.5",
+              "schema": 2,
+              "mainBytes": 26311715,
+              "sidecarBytes": 375646,
+              "main": "a62a9572604e0d9d39915fbd827acc4508398edeeead9d519178520599b21d8a",
+              "sidecar": "219f1af9a720314cc1012a5fb32bd138482d22720cf17291583d45f7eaf06e95",
+              "parsedContractSha256": "f71d5031fd49b5e6842a884602dea100c3dafa5d0b88cd969faefdb5a41510b8"
+            },
+            "report": "4c3edf1bf4b882b20be5fb1e13ac7200207860ad9fbd1d8e19c71836b9730502",
+            "timingSeconds": 0.17321830000000205,
+            "nativeSec": 0.1181637,
+            "product": "candidate-1.1.5-scan",
+            "state": "active|Saved planet data in one pass while scanning was active."
+          },
+          "lock-s1-2-l": {
+            "saved": {
+              "writer": "29659",
+              "plugin": "1.1.5",
+              "schema": 2,
+              "mainBytes": 26311999,
+              "sidecarBytes": 375646,
+              "main": "dfabf09969355a904a1ff4d5948545cf4189338249ee82d94e6f40baffd1b083",
+              "sidecar": "c271c41fd98e8aef16f9b50496428a963683a98f9f0ab173990c8d9b4d9811e1",
+              "parsedContractSha256": "f71d5031fd49b5e6842a884602dea100c3dafa5d0b88cd969faefdb5a41510b8"
+            },
+            "report": "d4d7d70ab5f97a3dc0afa5133ef7c0e58bf097897eabe7ec2ca43337eb2755e8",
+            "timingSeconds": 0.17160169999999653,
+            "nativeSec": 0.1185961,
+            "product": "candidate-1.1.5-scan",
+            "state": "active|Saved planet data in one pass while scanning was active."
+          },
+          "lock-s1-2-r": {
+            "saved": {
+              "writer": "29659",
+              "plugin": "1.1.5",
+              "schema": 2,
+              "mainBytes": 26311705,
+              "sidecarBytes": 375646,
+              "main": "dcbcc47007b039e5e776467d7354dbfba8d88990f83d3aeafdcd273b1eed3555",
+              "sidecar": "b326fdae2ce08e71fed3028a9319643b943cfc18dbad5a1d51b2c60ef4c85a4b",
+              "parsedContractSha256": "f71d5031fd49b5e6842a884602dea100c3dafa5d0b88cd969faefdb5a41510b8"
+            },
+            "report": "b0f19a7eb9c018129727f559b0e650fb657e63fbdb769e399e015873a5667997",
+            "timingSeconds": 0.3751590000000107,
+            "nativeSec": 0.3329747,
+            "product": "candidate-1.1.5-rc3",
+            "state": null
+          },
+          "lock-s1-3-r": {
+            "saved": {
+              "writer": "29659",
+              "plugin": "1.1.5",
+              "schema": 2,
+              "mainBytes": 26328128,
+              "sidecarBytes": 375646,
+              "main": "538d6fcd3ea848d470b02a89d7f293f398681695cd099de83b8ff18805e1634c",
+              "sidecar": "cf4c515984dfade7acb3582e12d262678db8d5dd4c44890ec512fccbca531f84",
+              "parsedContractSha256": "f71d5031fd49b5e6842a884602dea100c3dafa5d0b88cd969faefdb5a41510b8"
+            },
+            "report": "92732dddc1b690aa7a9538b96eaca5e0ca6a4cd3a22ecce971ab1ceaa05bf06f",
+            "timingSeconds": 0.4671823000000046,
+            "nativeSec": 0.4268112,
+            "product": "candidate-1.1.5-rc3",
+            "state": null
+          },
+          "lock-s1-3-l": {
+            "saved": {
+              "writer": "29659",
+              "plugin": "1.1.5",
+              "schema": 2,
+              "mainBytes": 26311827,
+              "sidecarBytes": 375646,
+              "main": "14252b730bc7809ab2444c2b652a874e2415ed68ef0c9174941b38a81b573ff3",
+              "sidecar": "f9c86154b333cf781f823736d4ae701914f815b7a0654c9f9b186c0949ee9560",
+              "parsedContractSha256": "f71d5031fd49b5e6842a884602dea100c3dafa5d0b88cd969faefdb5a41510b8"
+            },
+            "report": "08dcf5b6699a5c8ec03f35813bd97b649c01256914e175ad4f680c6f4ea49c71",
+            "timingSeconds": 0.20965490000000386,
+            "nativeSec": 0.1574349,
+            "product": "candidate-1.1.5-scan",
+            "state": "active|Saved planet data in one pass while scanning was active."
+          }
+        },
+        "receipt": "4036e96dc4145d088102634caaf4a4c8937462bb3fe15f08a0356be09fc5588b",
+        "planDigest": "b38eebc8a05b32bf457745c7c7ec838b71a0b799830023fc442fee1813479df0",
+        "paired": [
+          -62.292073203119514,
+          -54.25894087573758,
+          -55.123535288044565
+        ]
+      }
+    },
+    "tracewait-proof": {
+      "sha": "479a568616b92c9614c6297e24370d200de752d08353e02f449d0d71daa47b01",
+      "data": {
+        "products": "2c1de22b80b832ebb157409dd68cf0f2fca66e064701ee15b3fc8faa03f37020",
+        "plan": "f0b56977d2b86c7c21bfd35aab92b09644be047d7d7ccb8652d6f856ea181e98",
+        "probe": "80b94cdf0002fdca3f2cdb8d27145778a3a6282425d11ddde88acb1a00d789f3",
+        "receipt": "b1f1d7e27e60188ffe86881393ac8309366fe1570decbb69da08b0c3a95ec6aa",
+        "rows": [
+          {
+            "run": "trace-save-wait-1-b",
+            "arm": "baseline-1.1.4",
+            "ms": 453.3157999999986,
+            "galaxy": 301.1667,
+            "game": 386.3946,
+            "factory": 53.28649999999999,
+            "screenshot": 20.1021,
+            "collections": 1,
+            "bytes": 26332389,
+            "hash": "7a1f3c59dfdabe82aca9f62ead462c1a75c251d261fdd7e21eabe1ac547512c6",
+            "main": "ed6a61ba7f2658e5a5b0b9b2d20b89509870b86a07b22032f6331ded318710e4",
+            "side": "53ad8bfe0802d8567ab36644d6eb78c3ea4895c262df906ed0d89886e3ff49a2",
+            "wait": 289.6061,
+            "nonWait": 11.560599999999965,
+            "acquisitions": 300,
+            "slow": [
+              {
+                "beginMs": 31.9733,
+                "compute": false,
+                "index": 0,
+                "scan": true,
+                "waitMs": 195.4829
+              },
+              {
+                "beginMs": 231.3178,
+                "compute": false,
+                "index": 65,
+                "scan": true,
+                "waitMs": 94.1066
+              }
+            ]
+          },
+          {
+            "run": "trace-save-wait-1-c",
+            "arm": "candidate-1.1.5-rc3",
+            "ms": 427.99699999999063,
+            "galaxy": 281.09540000000004,
+            "game": 360.7999,
+            "factory": 57.75819999999999,
+            "screenshot": 20.827099999999998,
+            "collections": 1,
+            "bytes": 26327698,
+            "hash": "7f574f542b55e9370b59a0131931dd0767c188db4debbde37e34b71f3e65df27",
+            "main": "0f02e65b0e3fca94e0cd0fe072549ec2b2d29067f35245be85a8d291b5e040fa",
+            "side": "8469fc6c005cbe4dee7abe22d707eef0b9fc5bd5dca7fe4ecf2ed38d6d099884",
+            "wait": 267.0797,
+            "nonWait": 14.015700000000038,
+            "acquisitions": 300,
+            "slow": [
+              {
+                "beginMs": 33.7697,
+                "compute": false,
+                "index": 0,
+                "scan": true,
+                "waitMs": 2.5034
+              },
+              {
+                "beginMs": 40.9221,
+                "compute": false,
+                "index": 39,
+                "scan": true,
+                "waitMs": 173.1382
+              },
+              {
+                "beginMs": 223.2226,
+                "compute": false,
+                "index": 236,
+                "scan": true,
+                "waitMs": 91.4239
+              }
+            ]
+          },
+          {
+            "run": "trace-save-wait-2-c",
+            "arm": "candidate-1.1.5-rc3",
+            "ms": 326.99819999999136,
+            "galaxy": 185.53150000000002,
+            "game": 263.4368,
+            "factory": 59.173599999999965,
+            "screenshot": 16.3722,
+            "collections": 1,
+            "bytes": 26328214,
+            "hash": "78aaf9faaa7765af7dfbff2398f7511a473c75736fe467082ea939c8870230dd",
+            "main": "a8b44e37fb8c159319b1a37c9e7b7656050835bece082e0b80b65d07d5f8af18",
+            "side": "4a2ff615c303ef58591ab8e378bf4602b1f43765cd6bbcba31d824c570854b80",
+            "wait": 174.40570000000002,
+            "nonWait": 11.125799999999998,
+            "acquisitions": 300,
+            "slow": [
+              {
+                "beginMs": 24.1337,
+                "compute": false,
+                "index": 0,
+                "scan": true,
+                "waitMs": 2.7659
+              },
+              {
+                "beginMs": 35.5882,
+                "compute": false,
+                "index": 180,
+                "scan": true,
+                "waitMs": 171.6288
+              }
+            ]
+          },
+          {
+            "run": "trace-save-wait-2-b",
+            "arm": "baseline-1.1.4",
+            "ms": 430.9732999999909,
+            "galaxy": 289.8802,
+            "game": 366.74,
+            "factory": 50.86270000000002,
+            "screenshot": 19.5455,
+            "collections": 1,
+            "bytes": 26327562,
+            "hash": "69099b107b1df47ed54a89f797f92792ff1615e63cbc48128a3ed41b7be5e93c",
+            "main": "e200227eec000e3d893226be9145759721d9e136a5080a8dc151e384b23caa1d",
+            "side": "0c8b909bb5d9552fc1c2b324b895241916e5a11864805734b3887f69b25cc014",
+            "wait": 278.3677,
+            "nonWait": 11.512499999999989,
+            "acquisitions": 300,
+            "slow": [
+              {
+                "beginMs": 28.431,
+                "compute": false,
+                "index": 0,
+                "scan": true,
+                "waitMs": 14.7758
+              },
+              {
+                "beginMs": 52.0149,
+                "compute": false,
+                "index": 180,
+                "scan": true,
+                "waitMs": 172.6156
+              },
+              {
+                "beginMs": 227.1822,
+                "compute": false,
+                "index": 233,
+                "scan": true,
+                "waitMs": 90.961
+              }
+            ]
+          },
+          {
+            "run": "trace-save-wait-3-b",
+            "arm": "baseline-1.1.4",
+            "ms": 362.26120000000606,
+            "galaxy": 217.6487,
+            "game": 295.2251,
+            "factory": 57.63900000000004,
+            "screenshot": 21.3715,
+            "collections": 1,
+            "bytes": 26312073,
+            "hash": "124438312c7fc09ac23be2f2390d1028e92ebf72fb53dc55d4c1462102e9492a",
+            "main": "7289bf2bd8f90214ca1ea4d8835403dd6096968c7d44b5e5c9165c50bf1847cc",
+            "side": "26ba906e7d3715268bd59576e2be7cf9602642756fb7c4fb6927dc3038d26a7e",
+            "wait": 206.0352,
+            "nonWait": 11.613499999999988,
+            "acquisitions": 300,
+            "slow": [
+              {
+                "beginMs": 33.3557,
+                "compute": false,
+                "index": 0,
+                "scan": true,
+                "waitMs": 33.0218
+              },
+              {
+                "beginMs": 77.7874,
+                "compute": false,
+                "index": 230,
+                "scan": true,
+                "waitMs": 172.9985
+              }
+            ]
+          },
+          {
+            "run": "trace-save-wait-3-c",
+            "arm": "candidate-1.1.5-rc3",
+            "ms": 369.88010000000315,
+            "galaxy": 228.4586,
+            "game": 306.22170000000006,
+            "factory": 59.19720000000001,
+            "screenshot": 17.2955,
+            "collections": 1,
+            "bytes": 26313234,
+            "hash": "21f717acf1462549f71e30b4910e57b1ed8951dcd1979a541719470c82a316c1",
+            "main": "7ee398500d1a5e85f9ba1ebc138bc8d8fca705fa3a664ad467a7a93edf8d05af",
+            "side": "570f81d402946ca11f8e8d7551d8655622dd92553c2e89d0d2230ea24bf33d8f",
+            "wait": 217.13299999999998,
+            "nonWait": 11.325600000000009,
+            "acquisitions": 300,
+            "slow": [
+              {
+                "beginMs": 26.12,
+                "compute": false,
+                "index": 0,
+                "scan": true,
+                "waitMs": 45.4335
+              },
+              {
+                "beginMs": 82.6628,
+                "compute": false,
+                "index": 241,
+                "scan": true,
+                "waitMs": 171.683
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "trace11-proof": {
+      "sha": "43e0f6ed16231d24acede6402bad610556b24fc702b286a2f220b4cd177568e5",
+      "data": {
+        "products": "25d4ed51fab1a2baf9636f4ec9f6ddc77043e5bb2e8925947ca5d1a71c0210ac",
+        "plan": "21795b4526ee16a8ec549744676853f2b878339cea679251741ec4d235ab0c57",
+        "probe": "3ca87ebac123132ee17d6631a335a5bde420907662a39c52e88bc0f3d110df71",
+        "receipt": "7c66f00fbfe2826fce22047635890d72bfde92331e78eaf0607a073f7fadc0ed",
+        "rows": [
+          {
+            "run": "trace-save-rc3-1-b",
+            "arm": "baseline-1.1.4",
+            "ms": 344.61500000000456,
+            "galaxy": 199.939,
+            "game": 278.8017,
+            "factory": 58.35049999999998,
+            "screenshot": 20.1128,
+            "collections": 1,
+            "bytes": 26328435,
+            "hash": "877591757dfc0fec94f1d08d27c35a417afef80e5e07b3ab0909df84ee06ef0c",
+            "main": "73e28d872a10667c7fb9c6be01e6147be6bd7a313c11520dbc883be928863e3c",
+            "side": "5b233fdfaa6147deafb839139a79db793c434bd135f13f6a05fe63b130832b4e"
+          },
+          {
+            "run": "trace-save-rc3-1-c",
+            "arm": "candidate-1.1.5-rc3",
+            "ms": 402.60770000000434,
+            "galaxy": 266.2279,
+            "game": 341.24800000000005,
+            "factory": 56.76429999999999,
+            "screenshot": 16.2046,
+            "collections": 1,
+            "bytes": 26331171,
+            "hash": "065a941560a77f8a85405d166b08bb6cd493c0ae914a774fac24a7a83e0d5a80",
+            "main": "4dd0a3c58cd965705a55fbb1d09445fbea12fef8d01087b742add20a768bf282",
+            "side": "e99ce2b1a009ad3736b55ec6059b1cb9b098c0b775e5860be847cb4f6698aafe"
+          },
+          {
+            "run": "trace-save-rc3-2-c",
+            "arm": "candidate-1.1.5-rc3",
+            "ms": 417.1527000000026,
+            "galaxy": 272.69590000000005,
+            "game": 349.81039999999996,
+            "factory": 57.629700000000014,
+            "screenshot": 20.1671,
+            "collections": 1,
+            "bytes": 26331745,
+            "hash": "00d9514da397f10764afffa60c212c66aa04e4d5091fff2a1699292ddc419abb",
+            "main": "9b5e2225e806793561235b3ceafe65c97b011e2604028df89fb4cab7fe7e61ce",
+            "side": "dba02cbde473372c1aab099734918496919fcdbd29eeb0f3d32821d1774e05d5"
+          },
+          {
+            "run": "trace-save-rc3-2-b",
+            "arm": "baseline-1.1.4",
+            "ms": 354.3322999999958,
+            "galaxy": 214.9194,
+            "game": 294.47589999999997,
+            "factory": 60.154799999999994,
+            "screenshot": 15.315999999999999,
+            "collections": 1,
+            "bytes": 26311717,
+            "hash": "7ce847372e9e512511a39707486c5cf4b45013e73840d92ba46f87a69620a6a0",
+            "main": "e020f94318ec75c0a28c4d3c39cbbbe7b4cf25cb6aaa0e10ea64a77d10201b56",
+            "side": "f3cf72e81ccf42066013cea2cf2610debe0d8c156d307b1615162143cbeb4c78"
+          },
+          {
+            "run": "trace-save-rc3-3-b",
+            "arm": "baseline-1.1.4",
+            "ms": 355.4584000000034,
+            "galaxy": 212.2211,
+            "game": 294.74109999999996,
+            "factory": 63.16239999999999,
+            "screenshot": 15.913,
+            "collections": 1,
+            "bytes": 26312312,
+            "hash": "3df3008e8c85615fd2ce24a448b77014ff249165bdd6586b23a48827fda1e7e2",
+            "main": "39a4bbb21b5b4bc1ee74f8abb25f90105ad3b625cabcc1e1e57f865e31783b96",
+            "side": "dfe3d05ba16de8dc9705296fbcadcb16cc2563b0e0319af58215f57e9d8e8f2c"
+          },
+          {
+            "run": "trace-save-rc3-3-c",
+            "arm": "candidate-1.1.5-rc3",
+            "ms": 328.9683999999937,
+            "galaxy": 190.86939999999998,
+            "game": 269.3013,
+            "factory": 59.87020000000001,
+            "screenshot": 13.8651,
+            "collections": 1,
+            "bytes": 26312255,
+            "hash": "ab25e5613541184ca095224676b5abf1c741e76256a0077ad7eac78b71b7a445",
+            "main": "6551727f3458b4a54a12791207380c827c27b327f031f71197972328ed891c0c",
+            "side": "a930deddb2cd1d3b6d3e97a5e081e45319403ba61cc2c4d589d8cd67c3280e91"
+          }
+        ]
+      }
+    },
+    "latest-S4": {
+      "sha": "be59e9708feb4bb2c2538a6ab3183ad1dad891e772acd876ab383553ca2cb5bd",
+      "data": {
+        "scope": "RC3 diagnostic only, original guard intentionally cancelled after 46",
+        "guard": "a3f0526eb2ef98d479e8d564c2693026be2df61ba7eb2263d824eee019085f98",
+        "firstGuard": "6d9059f595ccf6654b91e054a0cb8f1b7bf195bdbaa0bcd0d362ce97bd5e3823",
+        "initial": "75525ed3836f0a610e8db8a63afa9fdcfa85247dbb1605c41fd7957d1f1450a6",
+        "rows": [
+          {
+            "rid": "rcc21-29659-s4-m0-1-b",
+            "report": "1e32b607237cfadefea7b4fe47f8949bca8ef5829174c17b9858784da25ddc54",
+            "csv": "775a905c9f50e1377b77a29fae7bc60ec9d351260536d8d04a590123d96f31a8",
+            "base": true,
+            "sample": [
+              "1a577f896e0e47805bb1bc61f34dca8ca94149fe9cbc0065ec07226d3d25e061",
+              "69b62453a2a2b23dfd0c39d7764932d58cadcc9b912f2f25f67c86508638f032",
+              "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832"
+            ],
+            "metrics": {
+              "window": "measure",
+              "seconds": 60.0046085,
+              "frames": 9112,
+              "ticks": 3601,
+              "fps": 151.85500293698274,
+              "tps": 60.01205724057011,
+              "frame_p50_ms": 5.89215,
+              "frame_p95_ms": 9.5529,
+              "frame_p99_ms": 13.1315,
+              "frame_max_ms": 17.8096,
+              "frame_mean_ms": 6.585229203248463,
+              "frac_over_33": 0.0,
+              "frac_over_50": 0.0,
+              "frac_over_100": 0.0,
+              "peak_working_set_bytes": 5200379904,
+              "peak_private_bytes": 13398970368,
+              "load_seconds": 4.611282099999997,
+              "save_seconds": null,
+              "gc0": 0,
+              "gc1": 0,
+              "gc2": 0,
+              "report_tps": 60.012057240570115,
+              "report_fps": 151.85500293698277,
+              "report_frame_p95_ms": 9.55290000000275,
+              "report_frame_p99_ms": 13.131500000000074,
+              "frac_over_12": 0.03731343283582089
+            }
+          },
+          {
+            "rid": "rcc21-29659-s4-m0-1-c",
+            "report": "69a6762241d9ec1ea7b2be4543a9f7c21da25fa47078eda6104ca89c4e59e1b7",
+            "csv": "95e5fdf604ce4866283fbb1170f2675c02e2c9ce4e710915046d6f2d79ad0e8d",
+            "base": false,
+            "sample": [
+              "1a577f896e0e47805bb1bc61f34dca8ca94149fe9cbc0065ec07226d3d25e061",
+              "69b62453a2a2b23dfd0c39d7764932d58cadcc9b912f2f25f67c86508638f032",
+              "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832"
+            ],
+            "metrics": {
+              "window": "measure",
+              "seconds": 60.0003539,
+              "frames": 8941,
+              "ticks": 3600,
+              "fps": 149.01578772187875,
+              "tps": 59.99964610208741,
+              "frame_p50_ms": 5.8989,
+              "frame_p95_ms": 11.9665,
+              "frame_p99_ms": 13.3118,
+              "frame_max_ms": 16.2579,
+              "frame_mean_ms": 6.710698344704172,
+              "frac_over_33": 0.0,
+              "frac_over_50": 0.0,
+              "frac_over_100": 0.0,
+              "peak_working_set_bytes": 5240381440,
+              "peak_private_bytes": 13365534720,
+              "load_seconds": 4.657028100000005,
+              "save_seconds": null,
+              "gc0": 0,
+              "gc1": 0,
+              "gc2": 0,
+              "report_tps": 59.999646102087404,
+              "report_fps": 149.01578772187872,
+              "report_frame_p95_ms": 11.966499999999769,
+              "report_frame_p99_ms": 13.311799999996765,
+              "frac_over_12": 0.04943518622078067
+            }
+          },
+          {
+            "rid": "rcc22-29659-s4-m0-2-c",
+            "report": "5af8d2716d59a56c6f27974211c283ab3c59e975bd22c571828c49bc1d588dd2",
+            "csv": "d0d531d33e6c6c5f356c2627678133dd697cfffc2a7727e9fde07abf8acb3fde",
+            "base": false,
+            "sample": [
+              "1a577f896e0e47805bb1bc61f34dca8ca94149fe9cbc0065ec07226d3d25e061",
+              "69b62453a2a2b23dfd0c39d7764932d58cadcc9b912f2f25f67c86508638f032",
+              "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832"
+            ],
+            "metrics": {
+              "window": "measure",
+              "seconds": 60.002280299999995,
+              "frames": 8750,
+              "ticks": 3600,
+              "fps": 145.82779114813076,
+              "tps": 59.99771978665951,
+              "frame_p50_ms": 5.982749999999999,
+              "frame_p95_ms": 12.4941,
+              "frame_p99_ms": 13.544,
+              "frame_max_ms": 15.4863,
+              "frame_mean_ms": 6.8574034628571425,
+              "frac_over_33": 0.0,
+              "frac_over_50": 0.0,
+              "frac_over_100": 0.0,
+              "peak_working_set_bytes": 5127806976,
+              "peak_private_bytes": 13395341312,
+              "load_seconds": 4.6467369000000005,
+              "save_seconds": null,
+              "gc0": 0,
+              "gc1": 0,
+              "gc2": 0,
+              "report_tps": 59.997719786659495,
+              "report_fps": 145.82779114813073,
+              "report_frame_p95_ms": 12.494099999997843,
+              "report_frame_p99_ms": 13.543999999996004,
+              "frac_over_12": 0.06822857142857143
+            }
+          },
+          {
+            "rid": "rcc22-29659-s4-m0-2-b",
+            "report": "90afc814405339fd85e6a1a836c1e5fd83a7c74aaa338eed6e222c2a0b663550",
+            "csv": "052db623913c9c8be83f1d061e79162c4eb503b30c232eff6fd3f12984ba2150",
+            "base": true,
+            "sample": [
+              "1a577f896e0e47805bb1bc61f34dca8ca94149fe9cbc0065ec07226d3d25e061",
+              "69b62453a2a2b23dfd0c39d7764932d58cadcc9b912f2f25f67c86508638f032",
+              "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832"
+            ],
+            "metrics": {
+              "window": "measure",
+              "seconds": 60.0028733,
+              "frames": 8925,
+              "ticks": 3601,
+              "fps": 148.7428769515276,
+              "tps": 60.01379270615696,
+              "frame_p50_ms": 6.021,
+              "frame_p95_ms": 11.8664,
+              "frame_p99_ms": 13.3871,
+              "frame_max_ms": 15.8631,
+              "frame_mean_ms": 6.7230110140056025,
+              "frac_over_33": 0.0,
+              "frac_over_50": 0.0,
+              "frac_over_100": 0.0,
+              "peak_working_set_bytes": 5223505920,
+              "peak_private_bytes": 13410832384,
+              "load_seconds": 4.636767800000001,
+              "save_seconds": null,
+              "gc0": 0,
+              "gc1": 0,
+              "gc2": 0,
+              "report_tps": 60.013792706156956,
+              "report_fps": 148.74287695152756,
+              "report_frame_p95_ms": 11.866400000002386,
+              "report_frame_p99_ms": 13.38710000000276,
+              "frac_over_12": 0.04728291316526611
+            }
+          },
+          {
+            "rid": "rcc23-29659-s4-m0-3-b",
+            "report": "465f0dc53e44fbfd72d14b480c6ad47c03bf2776fa2945b71fc4a750a032b6e1",
+            "csv": "c6c41f53b8660f63f3e4ffb30f1703f97dbced0790d7be88bd3aa1aff1ef8769",
+            "base": true,
+            "sample": [
+              "1a577f896e0e47805bb1bc61f34dca8ca94149fe9cbc0065ec07226d3d25e061",
+              "69b62453a2a2b23dfd0c39d7764932d58cadcc9b912f2f25f67c86508638f032",
+              "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832"
+            ],
+            "metrics": {
+              "window": "measure",
+              "seconds": 60.0010647,
+              "frames": 8891,
+              "ticks": 3600,
+              "fps": 148.18070386674322,
+              "tps": 59.99893531889276,
+              "frame_p50_ms": 5.9248,
+              "frame_p95_ms": 12.1765,
+              "frame_p99_ms": 13.3381,
+              "frame_max_ms": 15.9223,
+              "frame_mean_ms": 6.748517005961085,
+              "frac_over_33": 0.0,
+              "frac_over_50": 0.0,
+              "frac_over_100": 0.0,
+              "peak_working_set_bytes": 5220818944,
+              "peak_private_bytes": 13529161728,
+              "load_seconds": 4.5927719999999965,
+              "save_seconds": null,
+              "gc0": 0,
+              "gc1": 0,
+              "gc2": 0,
+              "report_tps": 59.99893531889277,
+              "report_fps": 148.18070386674324,
+              "report_frame_p95_ms": 12.176499999995372,
+              "report_frame_p99_ms": 13.338099999998576,
+              "frac_over_12": 0.054774491058373634
+            }
+          },
+          {
+            "rid": "rcc23-29659-s4-m0-3-c",
+            "report": "d0e9a1c1755e644ff084afb939a461602da6a92d702c50d8edc8228876318fe6",
+            "csv": "ed09fee4fc27366af3018ee5b39fa357685d7afcfaec1bb5588d672144539560",
+            "base": false,
+            "sample": [
+              "1a577f896e0e47805bb1bc61f34dca8ca94149fe9cbc0065ec07226d3d25e061",
+              "69b62453a2a2b23dfd0c39d7764932d58cadcc9b912f2f25f67c86508638f032",
+              "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832"
+            ],
+            "metrics": {
+              "window": "measure",
+              "seconds": 60.0077627,
+              "frames": 8816,
+              "ticks": 3601,
+              "fps": 146.9143258027182,
+              "tps": 60.008902814835324,
+              "frame_p50_ms": 5.8942499999999995,
+              "frame_p95_ms": 12.3042,
+              "frame_p99_ms": 13.4977,
+              "frame_max_ms": 16.8466,
+              "frame_mean_ms": 6.806688146551724,
+              "frac_over_33": 0.0,
+              "frac_over_50": 0.0,
+              "frac_over_100": 0.0,
+              "peak_working_set_bytes": 5089337344,
+              "peak_private_bytes": 13404360704,
+              "load_seconds": 4.6788317999999975,
+              "save_seconds": null,
+              "gc0": 0,
+              "gc1": 0,
+              "gc2": 0,
+              "report_tps": 60.008902814835324,
+              "report_fps": 146.9143258027182,
+              "report_frame_p95_ms": 12.304199999988441,
+              "report_frame_p99_ms": 13.497700000002055,
+              "frac_over_12": 0.05966424682395644
+            }
+          },
+          {
+            "rid": "rc3-ext-29659-s4-m0-4-c",
+            "report": "349985f3301787ec21daa6554e8120c70aac6bedd790284f7c281397034d3492",
+            "csv": "a07f1580fac38d0909a2575b2a78846c8e56f67527734f848b11d5d8f2e90a44",
+            "base": false,
+            "sample": [
+              "1a577f896e0e47805bb1bc61f34dca8ca94149fe9cbc0065ec07226d3d25e061",
+              "69b62453a2a2b23dfd0c39d7764932d58cadcc9b912f2f25f67c86508638f032",
+              "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832"
+            ],
+            "metrics": {
+              "window": "measure",
+              "seconds": 60.0040209,
+              "frames": 9230,
+              "ticks": 3600,
+              "fps": 153.82302488332078,
+              "tps": 59.99597936944256,
+              "frame_p50_ms": 5.9878,
+              "frame_p95_ms": 9.0546,
+              "frame_p99_ms": 12.984,
+              "frame_max_ms": 23.6921,
+              "frame_mean_ms": 6.500977345612134,
+              "frac_over_33": 0.0,
+              "frac_over_50": 0.0,
+              "frac_over_100": 0.0,
+              "peak_working_set_bytes": 5283168256,
+              "peak_private_bytes": 13537484800,
+              "load_seconds": 4.692943700000001,
+              "save_seconds": null,
+              "gc0": 0,
+              "gc1": 0,
+              "gc2": 0,
+              "report_tps": 59.99597936944255,
+              "report_fps": 153.82302488332076,
+              "report_frame_p95_ms": 9.054599999998914,
+              "report_frame_p99_ms": 12.983999999988782,
+              "frac_over_12": 0.027302275189599132
+            }
+          },
+          {
+            "rid": "rc3-ext-29659-s4-m0-4-b",
+            "report": "9090cec15ad9d251e54e82a99b4cf7aab8460905503901e4769daca8be0c366f",
+            "csv": "25d1890512d59984900bdd5b55cb5ea5b1f1baf0a237c2343d6d1f018b527dad",
+            "base": true,
+            "sample": [
+              "1a577f896e0e47805bb1bc61f34dca8ca94149fe9cbc0065ec07226d3d25e061",
+              "69b62453a2a2b23dfd0c39d7764932d58cadcc9b912f2f25f67c86508638f032",
+              "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832"
+            ],
+            "metrics": {
+              "window": "measure",
+              "seconds": 60.0041263,
+              "frames": 9194,
+              "ticks": 3600,
+              "fps": 153.22279594628478,
+              "tps": 59.995873983753015,
+              "frame_p50_ms": 6.0066500000000005,
+              "frame_p95_ms": 9.1111,
+              "frame_p99_ms": 13.4266,
+              "frame_max_ms": 16.0891,
+              "frame_mean_ms": 6.52644401783772,
+              "frac_over_33": 0.0,
+              "frac_over_50": 0.0,
+              "frac_over_100": 0.0,
+              "peak_working_set_bytes": 5254942720,
+              "peak_private_bytes": 13392343040,
+              "load_seconds": 4.604300899999998,
+              "save_seconds": null,
+              "gc0": 0,
+              "gc1": 0,
+              "gc2": 0,
+              "report_tps": 59.995873983753015,
+              "report_fps": 153.22279594628478,
+              "report_frame_p95_ms": 9.111099999998373,
+              "report_frame_p99_ms": 13.426600000002509,
+              "frac_over_12": 0.031977376549923865
+            }
+          },
+          {
+            "rid": "rc3-ext-29659-s4-m0-5-b",
+            "report": "dbadc0cd132ea9049ae863b0f798baaceabb590f4d6979c5b42e984267e33a73",
+            "csv": "e90bcce705a875c64c743ae6a243dbffd1612f4992d083216c0058b59cc51c2e",
+            "base": true,
+            "sample": [
+              "1a577f896e0e47805bb1bc61f34dca8ca94149fe9cbc0065ec07226d3d25e061",
+              "69b62453a2a2b23dfd0c39d7764932d58cadcc9b912f2f25f67c86508638f032",
+              "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832"
+            ],
+            "metrics": {
+              "window": "measure",
+              "seconds": 60.0049927,
+              "frames": 9290,
+              "ticks": 3601,
+              "fps": 154.820450465616,
+              "tps": 60.011672995337264,
+              "frame_p50_ms": 5.87195,
+              "frame_p95_ms": 8.9704,
+              "frame_p99_ms": 12.8893,
+              "frame_max_ms": 14.7037,
+              "frame_mean_ms": 6.459095016146394,
+              "frac_over_33": 0.0,
+              "frac_over_50": 0.0,
+              "frac_over_100": 0.0,
+              "peak_working_set_bytes": 5173207040,
+              "peak_private_bytes": 13422194688,
+              "load_seconds": 4.568668899999999,
+              "save_seconds": null,
+              "gc0": 0,
+              "gc1": 0,
+              "gc2": 0,
+              "report_tps": 60.011672995337264,
+              "report_fps": 154.820450465616,
+              "report_frame_p95_ms": 8.970399999995493,
+              "report_frame_p99_ms": 12.889300000011872,
+              "frac_over_12": 0.02572658772874058
+            }
+          },
+          {
+            "rid": "rc3-ext-29659-s4-m0-5-c",
+            "report": "45cff06458c03f58eeabb470e5f27d768cb46025f7f355821b7e62706f046bd5",
+            "csv": "19680e18a13d9651a016b2fc4a094ac6d24714b25cbc60465e1a28a6710205f5",
+            "base": false,
+            "sample": [
+              "1a577f896e0e47805bb1bc61f34dca8ca94149fe9cbc0065ec07226d3d25e061",
+              "69b62453a2a2b23dfd0c39d7764932d58cadcc9b912f2f25f67c86508638f032",
+              "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832"
+            ],
+            "metrics": {
+              "window": "measure",
+              "seconds": 60.0089202,
+              "frames": 9253,
+              "ticks": 3601,
+              "fps": 154.193742682942,
+              "tps": 60.00774531517066,
+              "frame_p50_ms": 5.8348,
+              "frame_p95_ms": 8.9623,
+              "frame_p99_ms": 12.8751,
+              "frame_max_ms": 15.0182,
+              "frame_mean_ms": 6.48534747649411,
+              "frac_over_33": 0.0,
+              "frac_over_50": 0.0,
+              "frac_over_100": 0.0,
+              "peak_working_set_bytes": 5213913088,
+              "peak_private_bytes": 13397340160,
+              "load_seconds": 4.647914200000002,
+              "save_seconds": null,
+              "gc0": 0,
+              "gc1": 0,
+              "gc2": 0,
+              "report_tps": 60.00774531517066,
+              "report_fps": 154.193742682942,
+              "report_frame_p95_ms": 8.962299999993206,
+              "report_frame_p99_ms": 12.875100000002249,
+              "frac_over_12": 0.026369826002377608
+            }
+          }
+        ],
+        "pairs": [
+          {
+            "seconds": {
+              "base": 60.0046085,
+              "candidate": 60.0003539,
+              "diff": -0.004254600000002995,
+              "pct": -0.007090455393943262
+            },
+            "frames": {
+              "base": 9112,
+              "candidate": 8941,
+              "diff": -171,
+              "pct": -1.8766461808604085
+            },
+            "ticks": {
+              "base": 3601,
+              "candidate": 3600,
+              "diff": -1,
+              "pct": -0.027770063871146444
+            },
+            "fps": {
+              "base": 151.85500293698274,
+              "candidate": 149.01578772187875,
+              "diff": -2.839215215103991,
+              "pct": -1.8696882948810223
+            },
+            "tps": {
+              "base": 60.01205724057011,
+              "candidate": 59.99964610208741,
+              "diff": -0.012411138482697481,
+              "pct": -0.02068107485958537
+            },
+            "frame_p50_ms": {
+              "base": 5.89215,
+              "candidate": 5.8989,
+              "diff": 0.006750000000000256,
+              "pct": 0.1145592016496666
+            },
+            "frame_p95_ms": {
+              "base": 9.5529,
+              "candidate": 11.9665,
+              "diff": 2.4136000000000006,
+              "pct": 25.265626144940278
+            },
+            "frame_p99_ms": {
+              "base": 13.1315,
+              "candidate": 13.3118,
+              "diff": 0.18029999999999902,
+              "pct": 1.3730343068194761
+            },
+            "frame_max_ms": {
+              "base": 17.8096,
+              "candidate": 16.2579,
+              "diff": -1.5517000000000003,
+              "pct": -8.712716737040704
+            },
+            "frame_mean_ms": {
+              "base": 6.585229203248463,
+              "candidate": 6.710698344704172,
+              "diff": 0.1254691414557083,
+              "pct": 1.9053116844257367
+            },
+            "frac_over_33": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "frac_over_50": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "frac_over_100": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "peak_working_set_bytes": {
+              "base": 5200379904,
+              "candidate": 5240381440,
+              "diff": 40001536,
+              "pct": 0.7692041108233516
+            },
+            "peak_private_bytes": {
+              "base": 13398970368,
+              "candidate": 13365534720,
+              "diff": -33435648,
+              "pct": -0.2495389353188826
+            },
+            "load_seconds": {
+              "base": 4.611282099999997,
+              "candidate": 4.657028100000005,
+              "diff": 0.04574600000000828,
+              "pct": 0.9920451407648301
+            },
+            "gc0": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "gc1": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "gc2": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "report_tps": {
+              "base": 60.012057240570115,
+              "candidate": 59.999646102087404,
+              "diff": -0.012411138482711692,
+              "pct": -0.020681074859607573
+            },
+            "report_fps": {
+              "base": 151.85500293698277,
+              "candidate": 149.01578772187872,
+              "diff": -2.8392152151040477,
+              "pct": -1.8696882948810556
+            },
+            "report_frame_p95_ms": {
+              "base": 9.55290000000275,
+              "candidate": 11.966499999999769,
+              "diff": 2.413599999997018,
+              "pct": 25.2656261449018
+            },
+            "report_frame_p99_ms": {
+              "base": 13.131500000000074,
+              "candidate": 13.311799999996765,
+              "diff": 0.18029999999669144,
+              "pct": 1.373034306794274
+            },
+            "frac_over_12": {
+              "base": 0.03731343283582089,
+              "candidate": 0.04943518622078067,
+              "diff": 0.012121753384959778,
+              "pct": 32.4862990716922
+            }
+          },
+          {
+            "seconds": {
+              "base": 60.0028733,
+              "candidate": 60.002280299999995,
+              "diff": -0.0005930000000020641,
+              "pct": -0.0009882860059651222
+            },
+            "frames": {
+              "base": 8925,
+              "candidate": 8750,
+              "diff": -175,
+              "pct": -1.9607843137254943
+            },
+            "ticks": {
+              "base": 3601,
+              "candidate": 3600,
+              "diff": -1,
+              "pct": -0.027770063871146444
+            },
+            "fps": {
+              "base": 148.7428769515276,
+              "candidate": 145.82779114813076,
+              "diff": -2.9150858033968348,
+              "pct": -1.9598153963008236
+            },
+            "tps": {
+              "base": 60.01379270615696,
+              "candidate": 59.99771978665951,
+              "diff": -0.016072919497453597,
+              "pct": -0.0267820425483678
+            },
+            "frame_p50_ms": {
+              "base": 6.021,
+              "candidate": 5.982749999999999,
+              "diff": -0.03825000000000056,
+              "pct": -0.6352765321375298
+            },
+            "frame_p95_ms": {
+              "base": 11.8664,
+              "candidate": 12.4941,
+              "diff": 0.627699999999999,
+              "pct": 5.289725611811491
+            },
+            "frame_p99_ms": {
+              "base": 13.3871,
+              "candidate": 13.544,
+              "diff": 0.15690000000000026,
+              "pct": 1.1720238139701689
+            },
+            "frame_max_ms": {
+              "base": 15.8631,
+              "candidate": 15.4863,
+              "diff": -0.37679999999999936,
+              "pct": -2.375323864818346
+            },
+            "frame_mean_ms": {
+              "base": 6.7230110140056025,
+              "candidate": 6.8574034628571425,
+              "diff": 0.13439244885154,
+              "pct": 1.9989919482739094
+            },
+            "frac_over_33": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "frac_over_50": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "frac_over_100": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "peak_working_set_bytes": {
+              "base": 5223505920,
+              "candidate": 5127806976,
+              "diff": -95698944,
+              "pct": -1.8320826177985805
+            },
+            "peak_private_bytes": {
+              "base": 13410832384,
+              "candidate": 13395341312,
+              "diff": -15491072,
+              "pct": -0.11551163683531929
+            },
+            "load_seconds": {
+              "base": 4.636767800000001,
+              "candidate": 4.6467369000000005,
+              "diff": 0.009969099999999287,
+              "pct": 0.21500106173095723
+            },
+            "gc0": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "gc1": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "gc2": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "report_tps": {
+              "base": 60.013792706156956,
+              "candidate": 59.997719786659495,
+              "diff": -0.016072919497460703,
+              "pct": -0.026782042548378904
+            },
+            "report_fps": {
+              "base": 148.74287695152756,
+              "candidate": 145.82779114813073,
+              "diff": -2.9150858033968348,
+              "pct": -1.9598153963008347
+            },
+            "report_frame_p95_ms": {
+              "base": 11.866400000002386,
+              "candidate": 12.494099999997843,
+              "diff": 0.6276999999954569,
+              "pct": 5.289725611772145
+            },
+            "report_frame_p99_ms": {
+              "base": 13.38710000000276,
+              "candidate": 13.543999999996004,
+              "diff": 0.156899999993243,
+              "pct": 1.1720238139194539
+            },
+            "frac_over_12": {
+              "base": 0.04728291316526611,
+              "candidate": 0.06822857142857143,
+              "diff": 0.02094565826330532,
+              "pct": 44.298578199052116
+            }
+          },
+          {
+            "seconds": {
+              "base": 60.0010647,
+              "candidate": 60.0077627,
+              "diff": 0.006698000000000093,
+              "pct": 0.011163135243497102
+            },
+            "frames": {
+              "base": 8891,
+              "candidate": 8816,
+              "diff": -75,
+              "pct": -0.8435496569564771
+            },
+            "ticks": {
+              "base": 3600,
+              "candidate": 3601,
+              "diff": 1,
+              "pct": 0.02777777777778212
+            },
+            "fps": {
+              "base": 148.18070386674322,
+              "candidate": 146.9143258027182,
+              "diff": -1.2663780640250195,
+              "pct": -0.8546173901048948
+            },
+            "tps": {
+              "base": 59.99893531889276,
+              "candidate": 60.008902814835324,
+              "diff": 0.0099674959425613,
+              "pct": 0.0166127880262934
+            },
+            "frame_p50_ms": {
+              "base": 5.9248,
+              "candidate": 5.8942499999999995,
+              "diff": -0.030550000000000743,
+              "pct": -0.5156292195517276
+            },
+            "frame_p95_ms": {
+              "base": 12.1765,
+              "candidate": 12.3042,
+              "diff": 0.12769999999999904,
+              "pct": 1.0487414281608043
+            },
+            "frame_p99_ms": {
+              "base": 13.3381,
+              "candidate": 13.4977,
+              "diff": 0.1595999999999993,
+              "pct": 1.1965722254293931
+            },
+            "frame_max_ms": {
+              "base": 15.9223,
+              "candidate": 16.8466,
+              "diff": 0.9242999999999988,
+              "pct": 5.805065851039104
+            },
+            "frame_mean_ms": {
+              "base": 6.748517005961085,
+              "candidate": 6.806688146551724,
+              "diff": 0.058171140590639325,
+              "pct": 0.8619840557452241
+            },
+            "frac_over_33": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "frac_over_50": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "frac_over_100": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "peak_working_set_bytes": {
+              "base": 5220818944,
+              "candidate": 5089337344,
+              "diff": -131481600,
+              "pct": -2.518409494952978
+            },
+            "peak_private_bytes": {
+              "base": 13529161728,
+              "candidate": 13404360704,
+              "diff": -124801024,
+              "pct": -0.9224593992524399
+            },
+            "load_seconds": {
+              "base": 4.5927719999999965,
+              "candidate": 4.6788317999999975,
+              "diff": 0.08605980000000102,
+              "pct": 1.8738095424724044
+            },
+            "gc0": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "gc1": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "gc2": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "report_tps": {
+              "base": 59.99893531889277,
+              "candidate": 60.008902814835324,
+              "diff": 0.009967495942554194,
+              "pct": 0.0166127880262934
+            },
+            "report_fps": {
+              "base": 148.18070386674324,
+              "candidate": 146.9143258027182,
+              "diff": -1.266378064025048,
+              "pct": -0.8546173901049059
+            },
+            "report_frame_p95_ms": {
+              "base": 12.176499999995372,
+              "candidate": 12.304199999988441,
+              "diff": 0.12769999999306947,
+              "pct": 1.048741428104294
+            },
+            "report_frame_p99_ms": {
+              "base": 13.338099999998576,
+              "candidate": 13.497700000002055,
+              "diff": 0.15960000000347918,
+              "pct": 1.1965722254556166
+            },
+            "frac_over_12": {
+              "base": 0.054774491058373634,
+              "candidate": 0.05966424682395644,
+              "diff": 0.004889755765582808,
+              "pct": 8.927067456221094
+            }
+          },
+          {
+            "seconds": {
+              "base": 60.0041263,
+              "candidate": 60.0040209,
+              "diff": -0.00010540000000247574,
+              "pct": -0.00017565458660939726
+            },
+            "frames": {
+              "base": 9194,
+              "candidate": 9230,
+              "diff": 36,
+              "pct": 0.3915597128562043
+            },
+            "ticks": {
+              "base": 3600,
+              "candidate": 3600,
+              "diff": 0,
+              "pct": 0.0
+            },
+            "fps": {
+              "base": 153.22279594628478,
+              "candidate": 153.82302488332078,
+              "diff": 0.6002289370360074,
+              "pct": 0.39173605554516655
+            },
+            "tps": {
+              "base": 59.995873983753015,
+              "candidate": 59.99597936944256,
+              "diff": 0.00010538568954387983,
+              "pct": 0.00017565489516258026
+            },
+            "frame_p50_ms": {
+              "base": 6.0066500000000005,
+              "candidate": 5.9878,
+              "diff": -0.018850000000000477,
+              "pct": -0.3138188507737283
+            },
+            "frame_p95_ms": {
+              "base": 9.1111,
+              "candidate": 9.0546,
+              "diff": -0.05649999999999977,
+              "pct": -0.6201227074667193
+            },
+            "frame_p99_ms": {
+              "base": 13.4266,
+              "candidate": 12.984,
+              "diff": -0.44260000000000055,
+              "pct": -3.296441392459748
+            },
+            "frame_max_ms": {
+              "base": 16.0891,
+              "candidate": 23.6921,
+              "diff": 7.6030000000000015,
+              "pct": 47.25559540309901
+            },
+            "frame_mean_ms": {
+              "base": 6.52644401783772,
+              "candidate": 6.500977345612134,
+              "diff": -0.025466672225586073,
+              "pct": -0.3902074721851889
+            },
+            "frac_over_33": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "frac_over_50": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "frac_over_100": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "peak_working_set_bytes": {
+              "base": 5254942720,
+              "candidate": 5283168256,
+              "diff": 28225536,
+              "pct": 0.5371235711585376
+            },
+            "peak_private_bytes": {
+              "base": 13392343040,
+              "candidate": 13537484800,
+              "diff": 145141760,
+              "pct": 1.0837667431792486
+            },
+            "load_seconds": {
+              "base": 4.604300899999998,
+              "candidate": 4.692943700000001,
+              "diff": 0.08864280000000235,
+              "pct": 1.9252173549300977
+            },
+            "gc0": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "gc1": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "gc2": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "report_tps": {
+              "base": 59.995873983753015,
+              "candidate": 59.99597936944255,
+              "diff": 0.00010538568953677441,
+              "pct": 0.0001756548951403758
+            },
+            "report_fps": {
+              "base": 153.22279594628478,
+              "candidate": 153.82302488332076,
+              "diff": 0.600228937035979,
+              "pct": 0.39173605554516655
+            },
+            "report_frame_p95_ms": {
+              "base": 9.111099999998373,
+              "candidate": 9.054599999998914,
+              "diff": -0.05649999999945976,
+              "pct": -0.6201227074609017
+            },
+            "report_frame_p99_ms": {
+              "base": 13.426600000002509,
+              "candidate": 12.983999999988782,
+              "diff": -0.44260000001372646,
+              "pct": -3.2964413925613667
+            },
+            "frac_over_12": {
+              "base": 0.031977376549923865,
+              "candidate": 0.027302275189599132,
+              "diff": -0.004675101360324733,
+              "pct": -14.620027859464491
+            }
+          },
+          {
+            "seconds": {
+              "base": 60.0049927,
+              "candidate": 60.0089202,
+              "diff": 0.003927499999996087,
+              "pct": 0.006545288688952766
+            },
+            "frames": {
+              "base": 9290,
+              "candidate": 9253,
+              "diff": -37,
+              "pct": -0.39827771797631417
+            },
+            "ticks": {
+              "base": 3601,
+              "candidate": 3601,
+              "diff": 0,
+              "pct": 0.0
+            },
+            "fps": {
+              "base": 154.820450465616,
+              "candidate": 154.193742682942,
+              "diff": -0.6267077826740035,
+              "pct": -0.4047965115649865
+            },
+            "tps": {
+              "base": 60.011672995337264,
+              "candidate": 60.00774531517066,
+              "diff": -0.00392768016660483,
+              "pct": -0.006544860308943523
+            },
+            "frame_p50_ms": {
+              "base": 5.87195,
+              "candidate": 5.8348,
+              "diff": -0.03714999999999957,
+              "pct": -0.6326688749052622
+            },
+            "frame_p95_ms": {
+              "base": 8.9704,
+              "candidate": 8.9623,
+              "diff": -0.008099999999998886,
+              "pct": -0.09029697672343628
+            },
+            "frame_p99_ms": {
+              "base": 12.8893,
+              "candidate": 12.8751,
+              "diff": -0.014200000000000657,
+              "pct": -0.11016889978510136
+            },
+            "frame_max_ms": {
+              "base": 14.7037,
+              "candidate": 15.0182,
+              "diff": 0.31450000000000067,
+              "pct": 2.1389174153444435
+            },
+            "frame_mean_ms": {
+              "base": 6.459095016146394,
+              "candidate": 6.48534747649411,
+              "diff": 0.02625246034771589,
+              "pct": 0.40644177368640566
+            },
+            "frac_over_33": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "frac_over_50": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "frac_over_100": {
+              "base": 0.0,
+              "candidate": 0.0,
+              "diff": 0.0,
+              "pct": null
+            },
+            "peak_working_set_bytes": {
+              "base": 5173207040,
+              "candidate": 5213913088,
+              "diff": 40706048,
+              "pct": 0.7868629205298516
+            },
+            "peak_private_bytes": {
+              "base": 13422194688,
+              "candidate": 13397340160,
+              "diff": -24854528,
+              "pct": -0.1851748434421152
+            },
+            "load_seconds": {
+              "base": 4.568668899999999,
+              "candidate": 4.647914200000002,
+              "diff": 0.07924530000000374,
+              "pct": 1.734538040171918
+            },
+            "gc0": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "gc1": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "gc2": {
+              "base": 0,
+              "candidate": 0,
+              "diff": 0,
+              "pct": null
+            },
+            "report_tps": {
+              "base": 60.011672995337264,
+              "candidate": 60.00774531517066,
+              "diff": -0.00392768016660483,
+              "pct": -0.006544860308943523
+            },
+            "report_fps": {
+              "base": 154.820450465616,
+              "candidate": 154.193742682942,
+              "diff": -0.6267077826740035,
+              "pct": -0.4047965115649865
+            },
+            "report_frame_p95_ms": {
+              "base": 8.970399999995493,
+              "candidate": 8.962299999993206,
+              "diff": -0.008100000002286833,
+              "pct": -0.09029697674898252
+            },
+            "report_frame_p99_ms": {
+              "base": 12.889300000011872,
+              "candidate": 12.875100000002249,
+              "diff": -0.014200000009623182,
+              "pct": -0.11016889985965284
+            },
+            "frac_over_12": {
+              "base": 0.02572658772874058,
+              "candidate": 0.026369826002377608,
+              "diff": 0.0006432382736370271,
+              "pct": 2.5002860092418366
+            }
+          }
+        ],
+        "median": {
+          "seconds": {
+            "diff": -0.00010540000000247574,
+            "pct": -0.00017565458660939726
+          },
+          "frames": {
+            "diff": -75,
+            "pct": -0.8435496569564771
+          },
+          "ticks": {
+            "diff": 0,
+            "pct": 0.0
+          },
+          "fps": {
+            "diff": -1.2663780640250195,
+            "pct": -0.8546173901048948
+          },
+          "tps": {
+            "diff": -0.00392768016660483,
+            "pct": -0.006544860308943523
+          },
+          "frame_p50_ms": {
+            "diff": -0.030550000000000743,
+            "pct": -0.5156292195517276
+          },
+          "frame_p95_ms": {
+            "diff": 0.12769999999999904,
+            "pct": 1.0487414281608043
+          },
+          "frame_p99_ms": {
+            "diff": 0.15690000000000026,
+            "pct": 1.1720238139701689
+          },
+          "frame_max_ms": {
+            "diff": 0.31450000000000067,
+            "pct": 2.1389174153444435
+          },
+          "frame_mean_ms": {
+            "diff": 0.058171140590639325,
+            "pct": 0.8619840557452241
+          },
+          "peak_working_set_bytes": {
+            "diff": 28225536,
+            "pct": 0.5371235711585376
+          },
+          "peak_private_bytes": {
+            "diff": -24854528,
+            "pct": -0.1851748434421152
+          },
+          "load_seconds": {
+            "diff": 0.07924530000000374,
+            "pct": 1.734538040171918
+          },
+          "report_tps": {
+            "diff": -0.00392768016660483,
+            "pct": -0.006544860308943523
+          },
+          "report_fps": {
+            "diff": -1.266378064025048,
+            "pct": -0.8546173901049059
+          },
+          "report_frame_p95_ms": {
+            "diff": 0.12769999999306947,
+            "pct": 1.048741428104294
+          },
+          "report_frame_p99_ms": {
+            "diff": 0.156899999993243,
+            "pct": 1.1720238139194539
+          },
+          "frac_over_12": {
+            "diff": 0.004889755765582808,
+            "pct": 8.927067456221094
+          }
+        }
+      }
+    },
+    "latest-far-breakdown": {
+      "sha": "4d26361c47c6c6047420c11ccd8b19d214c56ba1b25643d84dcffd27227520c3",
+      "data": [
+        {
+          "mode": "M0",
+          "base": {
+            "id": "rcc21-29659-s4-m0-1-b",
+            "frames": 9112,
+            "seconds": 60.004608499999996,
+            "fps": 151.85500293698277,
+            "tps": 60.012057240570115,
+            "p50": 5.8921,
+            "p90": 8.6637,
+            "p95": 9.5529,
+            "p99": 13.1315,
+            "maximum": 17.8096,
+            "over10": 4.730026338893766,
+            "over12": 3.731343283582089,
+            "over60Hz": 1,
+            "over30Hz": 0,
+            "gc": [
+              0,
+              0,
+              0
+            ],
+            "settings": {
+              "vsync": 1,
+              "targetFrameRate": 200,
+              "gpu": "NVIDIA GeForce RTX 5070 Ti",
+              "fullScreen": true
+            },
+            "thirds": [
+              9.3089,
+              11.6817,
+              9.0926
+            ],
+            "tick": [
+              3601,
+              12.725,
+              11.802
+            ],
+            "none": [
+              5511,
+              6.449,
+              0.109
+            ],
+            "postTick": [
+              3600,
+              6.67,
+              0.417
+            ],
+            "postNo": [
+              5511,
+              12.338,
+              7.549
+            ]
+          },
+          "candidate": {
+            "id": "rcc21-29659-s4-m0-1-c",
+            "frames": 8941,
+            "seconds": 60.00035390000001,
+            "fps": 149.01578772187872,
+            "tps": 59.999646102087404,
+            "p50": 5.8989,
+            "p90": 8.6902,
+            "p95": 11.9665,
+            "p99": 13.3118,
+            "maximum": 16.2579,
+            "over10": 6.397494687395146,
+            "over12": 4.943518622078067,
+            "over60Hz": 0,
+            "over30Hz": 0,
+            "gc": [
+              0,
+              0,
+              0
+            ],
+            "settings": {
+              "vsync": 1,
+              "targetFrameRate": 200,
+              "gpu": "NVIDIA GeForce RTX 5070 Ti",
+              "fullScreen": true
+            },
+            "thirds": [
+              11.9435,
+              11.6846,
+              12.2383
+            ],
+            "tick": [
+              3600,
+              12.934,
+              15.778
+            ],
+            "none": [
+              5341,
+              6.447,
+              0.075
+            ],
+            "postTick": [
+              3599,
+              7.246,
+              0.167
+            ],
+            "postNo": [
+              5341,
+              12.638,
+              10.597
+            ]
+          },
+          "changes": {
+            "p50": 0.11540876767197616,
+            "p90": 0.30587393376964034,
+            "p95": 25.265626144940278,
+            "p99": 1.3730343068194761,
+            "fps": -1.8696882948810556,
+            "tps": -0.020681074859607573
+          }
+        },
+        {
+          "mode": "M0",
+          "base": {
+            "id": "rcc22-29659-s4-m0-2-b",
+            "frames": 8925,
+            "seconds": 60.002873300000005,
+            "fps": 148.74287695152756,
+            "tps": 60.013792706156956,
+            "p50": 6.021,
+            "p90": 8.7139,
+            "p95": 11.8664,
+            "p99": 13.3871,
+            "maximum": 15.8631,
+            "over10": 6.509803921568627,
+            "over12": 4.728291316526611,
+            "over60Hz": 0,
+            "over30Hz": 0,
+            "gc": [
+              0,
+              0,
+              0
+            ],
+            "settings": {
+              "vsync": 1,
+              "targetFrameRate": 200,
+              "gpu": "NVIDIA GeForce RTX 5070 Ti",
+              "fullScreen": true
+            },
+            "thirds": [
+              9.4472,
+              12.4639,
+              11.8785
+            ],
+            "tick": [
+              3601,
+              12.976,
+              15.746
+            ],
+            "none": [
+              5324,
+              6.668,
+              0.263
+            ],
+            "postTick": [
+              3600,
+              7.77,
+              1.0
+            ],
+            "postNo": [
+              5324,
+              12.625,
+              10.237
+            ]
+          },
+          "candidate": {
+            "id": "rcc22-29659-s4-m0-2-c",
+            "frames": 8750,
+            "seconds": 60.00228030000001,
+            "fps": 145.82779114813073,
+            "tps": 59.997719786659495,
+            "p50": 5.981,
+            "p90": 9.1592,
+            "p95": 12.4941,
+            "p99": 13.544,
+            "maximum": 15.4863,
+            "over10": 8.502857142857142,
+            "over12": 6.822857142857143,
+            "over60Hz": 0,
+            "over30Hz": 0,
+            "gc": [
+              0,
+              0,
+              0
+            ],
+            "settings": {
+              "vsync": 1,
+              "targetFrameRate": 200,
+              "gpu": "NVIDIA GeForce RTX 5070 Ti",
+              "fullScreen": true
+            },
+            "thirds": [
+              12.5704,
+              12.5721,
+              12.351
+            ],
+            "tick": [
+              3600,
+              13.165,
+              20.278
+            ],
+            "none": [
+              5150,
+              6.589,
+              0.272
+            ],
+            "postTick": [
+              3599,
+              7.854,
+              0.639
+            ],
+            "postNo": [
+              5150,
+              12.969,
+              14.0
+            ]
+          },
+          "changes": {
+            "p50": -0.6643414715163609,
+            "p90": 5.110226190339562,
+            "p95": 5.289725611811491,
+            "p99": 1.1720238139701689,
+            "fps": -1.9598153963008347,
+            "tps": -0.026782042548378904
+          }
+        },
+        {
+          "mode": "M0",
+          "base": {
+            "id": "rcc23-29659-s4-m0-3-b",
+            "frames": 8891,
+            "seconds": 60.00106469999999,
+            "fps": 148.18070386674324,
+            "tps": 59.99893531889277,
+            "p50": 5.9248,
+            "p90": 8.8874,
+            "p95": 12.1765,
+            "p99": 13.3381,
+            "maximum": 15.9223,
+            "over10": 7.0745697896749515,
+            "over12": 5.477449105837364,
+            "over60Hz": 0,
+            "over30Hz": 0,
+            "gc": [
+              0,
+              0,
+              0
+            ],
+            "settings": {
+              "vsync": 1,
+              "targetFrameRate": 200,
+              "gpu": "NVIDIA GeForce RTX 5070 Ti",
+              "fullScreen": true
+            },
+            "thirds": [
+              12.5092,
+              11.9047,
+              11.4291
+            ],
+            "tick": [
+              3599,
+              12.957,
+              17.171
+            ],
+            "none": [
+              5292,
+              6.518,
+              0.208
+            ],
+            "postTick": [
+              3599,
+              7.385,
+              0.834
+            ],
+            "postNo": [
+              5291,
+              12.677,
+              11.321
+            ]
+          },
+          "candidate": {
+            "id": "rcc23-29659-s4-m0-3-c",
+            "frames": 8816,
+            "seconds": 60.0077627,
+            "fps": 146.9143258027182,
+            "tps": 60.008902814835324,
+            "p50": 5.8942,
+            "p90": 9.0954,
+            "p95": 12.3042,
+            "p99": 13.4977,
+            "maximum": 16.8466,
+            "over10": 7.94010889292196,
+            "over12": 5.966424682395644,
+            "over60Hz": 1,
+            "over30Hz": 0,
+            "gc": [
+              0,
+              0,
+              0
+            ],
+            "settings": {
+              "vsync": 1,
+              "targetFrameRate": 200,
+              "gpu": "NVIDIA GeForce RTX 5070 Ti",
+              "fullScreen": true
+            },
+            "thirds": [
+              11.986,
+              12.4313,
+              12.4251
+            ],
+            "tick": [
+              3601,
+              13.12,
+              19.217
+            ],
+            "none": [
+              5215,
+              6.454,
+              0.153
+            ],
+            "postTick": [
+              3600,
+              7.44,
+              0.389
+            ],
+            "postNo": [
+              5215,
+              12.855,
+              13.154
+            ]
+          },
+          "changes": {
+            "p50": -0.5164731298946901,
+            "p90": 2.340392015662629,
+            "p95": 1.0487414281608043,
+            "p99": 1.1965722254293931,
+            "fps": -0.8546173901049059,
+            "tps": 0.0166127880262934
+          }
+        },
+        {
+          "mode": "M0",
+          "base": {
+            "id": "rc3-ext-29659-s4-m0-4-b",
+            "frames": 9194,
+            "seconds": 60.0041263,
+            "fps": 153.22279594628478,
+            "tps": 59.995873983753015,
+            "p50": 6.0064,
+            "p90": 8.5253,
+            "p95": 9.1111,
+            "p99": 13.4266,
+            "maximum": 16.0891,
+            "over10": 4.0134870567761585,
+            "over12": 3.1977376549923866,
+            "over60Hz": 0,
+            "over30Hz": 0,
+            "gc": [
+              0,
+              0,
+              0
+            ],
+            "settings": {
+              "vsync": 1,
+              "targetFrameRate": 200,
+              "gpu": "NVIDIA GeForce RTX 5070 Ti",
+              "fullScreen": true
+            },
+            "thirds": [
+              8.9327,
+              9.3899,
+              9.1708
+            ],
+            "tick": [
+              3600,
+              12.832,
+              9.917
+            ],
+            "none": [
+              5594,
+              6.577,
+              0.215
+            ],
+            "postTick": [
+              3600,
+              6.261,
+              0.417
+            ],
+            "postNo": [
+              5593,
+              12.118,
+              6.329
+            ]
+          },
+          "candidate": {
+            "id": "rc3-ext-29659-s4-m0-4-c",
+            "frames": 9230,
+            "seconds": 60.00402090000001,
+            "fps": 153.82302488332076,
+            "tps": 59.99597936944255,
+            "p50": 5.9878,
+            "p90": 8.5038,
+            "p95": 9.0546,
+            "p99": 12.984,
+            "maximum": 23.6921,
+            "over10": 3.542795232936078,
+            "over12": 2.7302275189599134,
+            "over60Hz": 1,
+            "over30Hz": 0,
+            "gc": [
+              0,
+              0,
+              0
+            ],
+            "settings": {
+              "vsync": 1,
+              "targetFrameRate": 200,
+              "gpu": "NVIDIA GeForce RTX 5070 Ti",
+              "fullScreen": true
+            },
+            "thirds": [
+              9.0963,
+              9.2511,
+              8.8912
+            ],
+            "tick": [
+              3600,
+              12.456,
+              9.028
+            ],
+            "none": [
+              5630,
+              6.561,
+              0.036
+            ],
+            "postTick": [
+              3600,
+              6.351,
+              0.25
+            ],
+            "postNo": [
+              5629,
+              11.633,
+              5.649
+            ]
+          },
+          "changes": {
+            "p50": -0.3096696856686232,
+            "p90": -0.2521905387493639,
+            "p95": -0.6201227074667193,
+            "p99": -3.296441392459748,
+            "fps": 0.39173605554516655,
+            "tps": 0.0001756548951403758
+          }
+        },
+        {
+          "mode": "M0",
+          "base": {
+            "id": "rc3-ext-29659-s4-m0-5-b",
+            "frames": 9290,
+            "seconds": 60.0049927,
+            "fps": 154.820450465616,
+            "tps": 60.011672995337264,
+            "p50": 5.8717,
+            "p90": 8.4904,
+            "p95": 8.9704,
+            "p99": 12.8893,
+            "maximum": 14.7037,
+            "over10": 2.970936490850377,
+            "over12": 2.572658772874058,
+            "over60Hz": 0,
+            "over30Hz": 0,
+            "gc": [
+              0,
+              0,
+              0
+            ],
+            "settings": {
+              "vsync": 1,
+              "targetFrameRate": 200,
+              "gpu": "NVIDIA GeForce RTX 5070 Ti",
+              "fullScreen": true
+            },
+            "thirds": [
+              8.8204,
+              9.1267,
+              8.9354
+            ],
+            "tick": [
+              3601,
+              12.477,
+              7.665
+            ],
+            "none": [
+              5689,
+              6.413,
+              0.0
+            ],
+            "postTick": [
+              3600,
+              6.069,
+              0.028
+            ],
+            "postNo": [
+              5689,
+              9.714,
+              4.834
+            ]
+          },
+          "candidate": {
+            "id": "rc3-ext-29659-s4-m0-5-c",
+            "frames": 9253,
+            "seconds": 60.0089202,
+            "fps": 154.193742682942,
+            "tps": 60.00774531517066,
+            "p50": 5.8348,
+            "p90": 8.4828,
+            "p95": 8.9623,
+            "p99": 12.8751,
+            "maximum": 15.0182,
+            "over10": 3.3826866962066355,
+            "over12": 2.6369826002377605,
+            "over60Hz": 0,
+            "over30Hz": 0,
+            "gc": [
+              0,
+              0,
+              0
+            ],
+            "settings": {
+              "vsync": 1,
+              "targetFrameRate": 200,
+              "gpu": "NVIDIA GeForce RTX 5070 Ti",
+              "fullScreen": true
+            },
+            "thirds": [
+              8.9993,
+              8.8944,
+              9.0576
+            ],
+            "tick": [
+              3601,
+              12.395,
+              8.636
+            ],
+            "none": [
+              5652,
+              6.367,
+              0.035
+            ],
+            "postTick": [
+              3600,
+              6.201,
+              0.222
+            ],
+            "postNo": [
+              5652,
+              11.25,
+              5.396
+            ]
+          },
+          "changes": {
+            "p50": -0.6284381014016294,
+            "p90": -0.08951286158485061,
+            "p95": -0.09029697672343628,
+            "p99": -0.11016889978510136,
+            "fps": -0.4047965115649865,
+            "tps": -0.006544860308943523
+          }
+        },
+        {
+          "mode": "M1",
+          "base": {
+            "id": "dic21-29659-s4-m1-1-b",
+            "frames": 8695,
+            "seconds": 60.0046155,
+            "fps": 144.90551980955533,
+            "tps": 59.99538485502003,
+            "p50": 5.9851,
+            "p90": 9.5208,
+            "p95": 12.8751,
+            "p99": 14.2712,
+            "maximum": 15.9346,
+            "over10": 9.568717653824036,
+            "over12": 7.889591719378954,
+            "over60Hz": 0,
+            "over30Hz": 0,
+            "gc": [
+              0,
+              0,
+              0
+            ],
+            "settings": {
+              "vsync": 1,
+              "targetFrameRate": 200,
+              "gpu": "NVIDIA GeForce RTX 5070 Ti",
+              "fullScreen": true
+            },
+            "thirds": [
+              12.8102,
+              12.8525,
+              13.0047
+            ],
+            "tick": [
+              3600,
+              13.738,
+              22.333
+            ],
+            "none": [
+              5095,
+              6.506,
+              0.55
+            ],
+            "postTick": [
+              3600,
+              7.918,
+              1.806
+            ],
+            "postNo": [
+              5094,
+              13.401,
+              15.057
+            ]
+          },
+          "candidate": {
+            "id": "dic21-29659-s4-m1-1-c",
+            "frames": 8845,
+            "seconds": 60.001833,
+            "fps": 147.41216322508015,
+            "tps": 60.014833213512,
+            "p50": 5.8861,
+            "p90": 8.9263,
+            "p95": 12.4556,
+            "p99": 13.8263,
+            "maximum": 17.1658,
+            "over10": 7.642736009044658,
+            "over12": 6.319954776710006,
+            "over60Hz": 1,
+            "over30Hz": 0,
+            "gc": [
+              0,
+              0,
+              0
+            ],
+            "settings": {
+              "vsync": 1,
+              "targetFrameRate": 200,
+              "gpu": "NVIDIA GeForce RTX 5070 Ti",
+              "fullScreen": true
+            },
+            "thirds": [
+              11.1104,
+              12.2053,
+              12.9601
+            ],
+            "tick": [
+              3601,
+              13.362,
+              18.467
+            ],
+            "none": [
+              5244,
+              6.456,
+              0.21
+            ],
+            "postTick": [
+              3600,
+              7.178,
+              0.583
+            ],
+            "postNo": [
+              5244,
+              13.008,
+              12.49
+            ]
+          },
+          "changes": {
+            "p50": -1.6541077007902971,
+            "p90": -6.244223174523144,
+            "p95": -3.2582271205660485,
+            "p99": -3.1174673468243763,
+            "fps": 1.7298467434637477,
+            "tps": 0.0324164242615721
+          }
+        },
+        {
+          "mode": "M1",
+          "base": {
+            "id": "dic22-29659-s4-m1-2-b",
+            "frames": 8582,
+            "seconds": 60.012963199999994,
+            "fps": 143.0024371801058,
+            "tps": 60.003702666693194,
+            "p50": 5.9869,
+            "p90": 10.8556,
+            "p95": 12.7837,
+            "p99": 13.8969,
+            "maximum": 17.4584,
+            "over10": 10.580284316010253,
+            "over12": 8.564437194127244,
+            "over60Hz": 1,
+            "over30Hz": 0,
+            "gc": [
+              0,
+              0,
+              0
+            ],
+            "settings": {
+              "vsync": 1,
+              "targetFrameRate": 200,
+              "gpu": "NVIDIA GeForce RTX 5070 Ti",
+              "fullScreen": true
+            },
+            "thirds": [
+              12.8289,
+              12.7853,
+              12.7074
+            ],
+            "tick": [
+              3601,
+              13.383,
+              24.077
+            ],
+            "none": [
+              4981,
+              6.641,
+              0.823
+            ],
+            "postTick": [
+              3600,
+              7.987,
+              1.528
+            ],
+            "postNo": [
+              4981,
+              13.186,
+              17.125
+            ]
+          },
+          "candidate": {
+            "id": "dic22-29659-s4-m1-2-c",
+            "frames": 8750,
+            "seconds": 60.00423270000001,
+            "fps": 145.82304624653585,
+            "tps": 60.01243308957435,
+            "p50": 5.8573,
+            "p90": 9.0357,
+            "p95": 12.7512,
+            "p99": 14.0519,
+            "maximum": 17.0695,
+            "over10": 8.731428571428571,
+            "over12": 7.12,
+            "over60Hz": 1,
+            "over30Hz": 0,
+            "gc": [
+              0,
+              0,
+              0
+            ],
+            "settings": {
+              "vsync": 1,
+              "targetFrameRate": 200,
+              "gpu": "NVIDIA GeForce RTX 5070 Ti",
+              "fullScreen": true
+            },
+            "thirds": [
+              12.5091,
+              12.8286,
+              12.8152
+            ],
+            "tick": [
+              3601,
+              13.498,
+              20.439
+            ],
+            "none": [
+              5149,
+              6.434,
+              0.544
+            ],
+            "postTick": [
+              3600,
+              7.655,
+              0.972
+            ],
+            "postNo": [
+              5149,
+              13.27,
+              14.139
+            ]
+          },
+          "changes": {
+            "p50": -2.1647263191300947,
+            "p90": -16.76461918272597,
+            "p95": -0.2542299960105354,
+            "p99": 1.1153566622772004,
+            "fps": 1.972420276220621,
+            "tps": 0.014549806917174557
+          }
+        },
+        {
+          "mode": "M1",
+          "base": {
+            "id": "dic23-29659-s4-m1-3-b",
+            "frames": 8689,
+            "seconds": 60.0006786,
+            "fps": 144.81502880869084,
+            "tps": 59.99932140767488,
+            "p50": 5.9017,
+            "p90": 9.3931,
+            "p95": 12.7563,
+            "p99": 13.6813,
+            "maximum": 16.594,
+            "over10": 9.460237081367245,
+            "over12": 7.814478075727932,
+            "over60Hz": 0,
+            "over30Hz": 0,
+            "gc": [
+              0,
+              0,
+              0
+            ],
+            "settings": {
+              "vsync": 1,
+              "targetFrameRate": 200,
+              "gpu": "NVIDIA GeForce RTX 5070 Ti",
+              "fullScreen": true
+            },
+            "thirds": [
+              12.4722,
+              12.9458,
+              12.8106
+            ],
+            "tick": [
+              3600,
+              13.365,
+              22.083
+            ],
+            "none": [
+              5089,
+              6.478,
+              0.531
+            ],
+            "postTick": [
+              3599,
+              7.747,
+              1.056
+            ],
+            "postNo": [
+              5089,
+              13.18,
+              15.406
+            ]
+          },
+          "candidate": {
+            "id": "dic23-29659-s4-m1-3-c",
+            "frames": 8690,
+            "seconds": 60.008521800000004,
+            "fps": 144.81276557623852,
+            "tps": 60.00814371001553,
+            "p50": 5.8706,
+            "p90": 9.3633,
+            "p95": 12.8099,
+            "p99": 13.9695,
+            "maximum": 17.7104,
+            "over10": 9.424626006904488,
+            "over12": 8.181818181818182,
+            "over60Hz": 1,
+            "over30Hz": 0,
+            "gc": [
+              0,
+              0,
+              0
+            ],
+            "settings": {
+              "vsync": 1,
+              "targetFrameRate": 200,
+              "gpu": "NVIDIA GeForce RTX 5070 Ti",
+              "fullScreen": true
+            },
+            "thirds": [
+              12.5151,
+              13.0185,
+              12.8059
+            ],
+            "tick": [
+              3601,
+              13.501,
+              22.438
+            ],
+            "none": [
+              5089,
+              6.337,
+              0.216
+            ],
+            "postTick": [
+              3600,
+              7.889,
+              0.861
+            ],
+            "postNo": [
+              5089,
+              13.242,
+              15.484
+            ]
+          },
+          "changes": {
+            "p50": -0.5269668061745003,
+            "p90": -0.31725415464542994,
+            "p95": 0.42018453626835317,
+            "p99": 2.106524964732892,
+            "fps": -0.0015628436295211934,
+            "tps": 0.014704003534826704
+          }
+        }
+      ]
+    }
+  }
+}

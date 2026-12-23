@@ -135,7 +135,12 @@ namespace TitanWorlds.GameIntegration
                     presentation, postfix: "RefreshMoonParent");
                 count += 4;
                 count += ScaledGasGridOverlay.Install(harmony);
-                count += LoadingPerformance.Install(harmony);
+                try { TitanWorlds.UI.CompatibilityUi.InstallHooks(harmony); }
+                catch (Exception uiError)
+                {
+                    TitanWorldsPlugin.SafeLogWarning(CompatibilityReport.FormatCompatibilityErrorLog(
+                        "TW_COMPATIBILITY_UI_UNAVAILABLE", "ui-hooks", "install-exception", uiError));
+                }
 
                 var consumerResults = CountConsumerPatches.Install();
                 count += RemoteVesselPatches.Install(harmony);
@@ -196,7 +201,14 @@ namespace TitanWorlds.GameIntegration
 
         private static void Cleanup(Harmony harmony)
         {
-            if (harmony != null) TryCleanup(harmony.Id, harmony.UnpatchSelf);
+            // Optional groups were installed after the core and are removed first.
+            TryCleanup(nameof(OptionalPatchGroups), () =>
+            {
+                if (!OptionalPatchGroups.UninstallAll())
+                    TitanWorldsPlugin.SafeLogWarning("TW_CLEANUP_WARNING optional patch cleanup could not be verified.");
+            });
+            WorldFeatureState.Publish(null, null);
+            if (harmony != null) TryCleanup("core", harmony.UnpatchSelf);
             TryCleanup(nameof(CountConsumerPatches), CountConsumerPatches.Uninstall);
             TryCleanup(nameof(VirtualAnchorRuntime), VirtualAnchorRuntime.Clear);
             TryCleanup(nameof(MasterGalaxyAdapter), MasterGalaxyAdapter.Clear);
@@ -210,6 +222,7 @@ namespace TitanWorlds.GameIntegration
             TryCleanup(nameof(VirtualAnchorPresentation), VirtualAnchorPresentation.DisposeAll);
             TryCleanup(nameof(StarmapFinderPatches), StarmapFinderPatches.DisposeAll);
             TryCleanup(nameof(StarmapBadgePatches), StarmapBadgePatches.DisposeAll);
+            TryCleanup(nameof(TitanWorlds.UI.CompatibilityUi), TitanWorlds.UI.CompatibilityUi.DisposeAll);
             TryCleanup(nameof(GalaxySetupHooks), GalaxySetupHooks.DisposeAll);
             TitanWorldsPlugin.ClearPatchSummary();
         }
@@ -222,7 +235,8 @@ namespace TitanWorlds.GameIntegration
             }
             catch (Exception error)
             {
-                TitanWorldsPlugin.SafeLogWarning("TW_CLEANUP_FAILED " + component + ": " + error.GetType().Name + ": " + error.Message);
+                TitanWorldsPlugin.SafeLogWarning(CompatibilityReport.FormatCompatibilityErrorLog(
+                    "TW_CLEANUP_FAILED", component, "cleanup-exception", error));
             }
         }
 
@@ -288,6 +302,15 @@ namespace TitanWorlds.GameIntegration
 
 
             TitanWorldsPlugin.EnsureReadyForGeneration();
+            if (attempt.Context == GenerationContext.NewGame || attempt.Context == GenerationContext.Load)
+            {
+                try { OptionalPatchGroups.RevalidateBeforeLoad(); }
+                catch (Exception e)
+                {
+                    TitanWorldsPlugin.SafeLogWarning(CompatibilityReport.FormatCompatibilityErrorLog(
+                        "TW_FEATURE_REVALIDATE_FAILED", "create-galaxy", "revalidation-exception", e));
+                }
+            }
 
             if (Interlocked.CompareExchange(ref _guard, 1, 0) != 0)
             {

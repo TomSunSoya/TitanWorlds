@@ -1,0 +1,129 @@
+{
+  "schema": "titanworlds-115-superseded-save-roundtrip-1",
+  "package": {
+    "version": "1.1.5",
+    "dll": "e8a49568945b8983332e79822166a99692502746f657042394e80c7024568518",
+    "zip": "8c93549a487c0acf3f4515de4cd6f74991035a8f145db50d386b366a53e37038",
+    "bytes": 497815,
+    "sourceSha256": "acde2aa365b6b2bfe06ae06174afc3a2770ea02de0d4fa83dbbb1f9de3f85f54",
+    "originalLogs": 47,
+    "netPublish": false
+  },
+  "identity": "candidate-1.1.5-final",
+  "lastPlanCommit": "7a918ac",
+  "status": "NO-GO",
+  "reason": "Mono numeric round-trip and overwrite readback",
+  "totals": {
+    "processes": 36,
+    "batches": 9,
+    "minGuardSeconds": 120.1577783,
+    "qualified": 36,
+    "excluded": 0,
+    "missingTerminalLog": []
+  },
+  "runIds": [
+    "fin-29151-s0-b",
+    "fin-29151-s0-c",
+    "fin-29151-s1-b",
+    "fin-29151-s1-c",
+    "fin-29151-s2-base",
+    "fin-29151-s2-cand",
+    "fin-29151-s3-b",
+    "fin-29151-s3-c",
+    "fin-29659-s0-b",
+    "fin-29659-s0-c",
+    "fin-29659-s1-b",
+    "fin-29659-s1-c",
+    "fin-29659-s2-base",
+    "fin-29659-s2-cand",
+    "fin-29659-s3-b",
+    "fin-29659-s3-b-sm",
+    "fin-29659-s3-c",
+    "fin-29659-s3-c-sm",
+    "fin-29659-s4-b",
+    "fin-29659-s4-c",
+    "fin-clean1-back",
+    "fin-clean1-cold",
+    "fin-clean1-first",
+    "fin-clean1-large",
+    "fin-clean1-plain",
+    "fin-clean2-english",
+    "fin-flow-flow2-29659-s3-b",
+    "fin-flow-flow2-29659-s3-c",
+    "fin-flow-flow8-29151-s3-b",
+    "fin-flow-flow8-29151-s3-c",
+    "fin-flow-flow8-29659-s3-b",
+    "fin-flow-flow8-29659-s3-c",
+    "fin-flow-flow8-29659-s4-b",
+    "fin-flow-flow8-29659-s4-c",
+    "p115final-m2-s2-base",
+    "p115final-m2-s2-cand"
+  ],
+  "states": {
+    "checks": 10,
+    "flow": 4
+  },
+  "preflightOnly": {
+    "cold": 32
+  },
+  "formalPairs": 0,
+  "carriedForward": 0,
+  "originalRecordsSha256": "d044ac5cb11c348b7ca665d8baea39d1d1dd5321b02ddc3e04d24543bf90ac98",
+  "originalDetailSha256": "29bdc72011bc72d78def6f4b835c800478726fd5027a6306db033ff3bf67e285",
+  "batches": [
+    {
+      "root": "checks",
+      "guard": "77eec6d87cb80d7dca95238acd9dedd00fd34b7e9c1d24f0d2a4ea2df2d4dc62",
+      "tail": 120.2822337,
+      "processes": 20
+    },
+    {
+      "root": "clean1",
+      "guard": "cf09223f5e7eb342240964d55c8c5582e0c102b87cb5729faa00e344c686911e",
+      "tail": 120.2058151,
+      "processes": 1
+    },
+    {
+      "root": "clean1",
+      "guard": "aef874fe87f29fac55614d469c3083c9b3f371824ec4571e2ae53d8c677fd0e9",
+      "tail": 120.1577783,
+      "processes": 1
+    },
+    {
+      "root": "clean1",
+      "guard": "ac3b5432635d3a6afc788aba2df998ef942f1ec6ccf8d8fe4fd22713dc4f3b34",
+      "tail": 120.2858874,
+      "processes": 1
+    },
+    {
+      "root": "clean1",
+      "guard": "e6278a7254d58886d70dc1561dffbc398e2bc38a212c4c3d0646b5a010418e4a",
+      "tail": 120.2402448,
+      "processes": 1
+    },
+    {
+      "root": "clean1",
+      "guard": "f75cdc74d85404168b3b4cc5afeb9d9c3febc2e123b6d8453c6c5c94b7fd72b1",
+      "tail": 120.2291453,
+      "processes": 1
+    },
+    {
+      "root": "clean2",
+      "guard": "af96580eb49d17889a3899849d88d2d6e77e26aa0e714b0c6b018e868657a8a2",
+      "tail": 120.2580828,
+      "processes": 1
+    },
+    {
+      "root": "flow",
+      "guard": "664215630a26bcf0a9151081bbce22a7e727124273a9b3ae50bef70bdfcf0abc",
+      "tail": 120.1927231,
+      "processes": 8
+    },
+    {
+      "root": "m2",
+      "guard": "2a34ff472ae09c4c5fee29e8c5931a45236fb2561c7844fc0dbb5587fe08b62e",
+      "tail": 120.1866635,
+      "processes": 2
+    }
+  ]
+}

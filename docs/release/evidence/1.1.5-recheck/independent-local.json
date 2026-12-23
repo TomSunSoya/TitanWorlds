@@ -1,0 +1,152 @@
+{
+  "schema": "titanworlds-offline-recheck-115-1",
+  "inputsCommit": "2ed5ad74c5373fec9f76633ddce9916ab5a8c123",
+  "rebuildCommit": "18cc4747d45387634218fd56c0f2394a3950d89f",
+  "validationCommit": "25eaf33e274b05626f6e8f869939aa4943f9d351",
+  "driverSafetyTreeAt": "00437981a90882466080a8e5de01607a7978fde8",
+  "builds": {
+    "29151": {
+      "validation": {
+        "default": 485,
+        "compatibility": 25,
+        "review-fixes": 18,
+        "p5-focused": 41,
+        "ui-redesign": 44,
+        "astrophysical": 21,
+        "natural-layout": 43,
+        "dispenser-power": 9,
+        "size-production-fix": 29,
+        "size-review": 12,
+        "central-multi-star": 66,
+        "dark-fog": 107,
+        "surface-feedback": 160,
+        "galactic-central": 87,
+        "master-varied-surface": 80
+      },
+      "releaseCompatExit": {
+        "core": 0,
+        "withPlugins": 0
+      },
+      "powerCases": 4,
+      "unavailableDesktopModeling": true,
+      "independentDll": "f3175cd83681a86978532d51c54f667c08a3e1cdab8396774911c01bdbbe2ab2"
+    },
+    "29659": {
+      "validation": {
+        "default": 485,
+        "compatibility": 25,
+        "review-fixes": 18,
+        "p5-focused": 41,
+        "ui-redesign": 44,
+        "astrophysical": 21,
+        "natural-layout": 43,
+        "dispenser-power": 9,
+        "size-production-fix": 29,
+        "size-review": 12,
+        "central-multi-star": 66,
+        "dark-fog": 107,
+        "surface-feedback": 160,
+        "galactic-central": 87,
+        "master-varied-surface": 80
+      },
+      "releaseCompatExit": {
+        "core": 0,
+        "withPlugins": 0
+      },
+      "powerCases": 4,
+      "unavailableDesktopModeling": true,
+      "independentDll": "f3175cd83681a86978532d51c54f667c08a3e1cdab8396774911c01bdbbe2ab2"
+    }
+  },
+  "archivedCases": [
+    {
+      "main": "2232b9fe69dfdb88dad9e1763554b2a9cdd4920a94270c695563c6dff9c344bc",
+      "sidecar": "2b88652c3e08de5f95265503a7b3f68b3221359cad74a623affe81d363037b06",
+      "wrote": "0.7.1"
+    },
+    {
+      "main": "b681f082446b27eacfe139f4dc776158f8ed96b997cdc563c49e5bd23533b90b",
+      "sidecar": "e6a5e93e130bd0af6416831c94260c880042a5cce30ede85f1a674dcfc698412",
+      "wrote": "0.9.0"
+    }
+  ],
+  "standalone": {
+    "Portable": 23,
+    "ciPython": 16,
+    "performancePython": 82,
+    "probeTests": 76,
+    "driverSafety": "PASS"
+  },
+  "release": {
+    "bytes": 497640,
+    "sha256": "11fdf613038765c527d21fea80982aa4bc90d7844b6a9642995f45eab3b7bd37",
+    "entries": {
+      "BepInEx/plugins/TitanWorlds.dll": {
+        "bytes": 1002496,
+        "sha256": "f3175cd83681a86978532d51c54f667c08a3e1cdab8396774911c01bdbbe2ab2"
+      },
+      "manifest.json": {
+        "bytes": 396,
+        "sha256": "1b4da4190fcb874dd9056221966fbd9aed19f744a4a1e5bb0a76c464cdfac6ef"
+      },
+      "icon.png": {
+        "bytes": 89799,
+        "sha256": "c06a0d8826998cf6756a5d41c25f79501137d4bd68c7d35aa44b4e33ee4c1584"
+      },
+      "README.md": {
+        "bytes": 10100,
+        "sha256": "fc02f03aecf607857480872d4add924f680e8d6925a2064177ab01550d476b49"
+      }
+    },
+    "checks": "offline only",
+    "network": false
+  },
+  "logs": {
+    "revalidation/29151-astrophysical.log": "6b9b686ba78a3a7bba219218dc6291b7e91db5ed47abb7c9c3410320f6a611ae",
+    "revalidation/29151-build.log": "09f621992ecf77f6e33191c033120af0db99c2909539c762b4d11cb3e4e391ab",
+    "revalidation/29151-central-multi-star.log": "c09889d4d188a93685c4a4037236918e6b992e3703041ea5ad7cb0de1bab6196",
+    "revalidation/29151-compatibility.log": "3cda5ac8fa942acadd0ea8a8c3e66b811142834dcaae683c1d7d452aa6b87761",
+    "revalidation/29151-dark-fog.log": "e6e09e096a0877a887911049b43d2a7d53981e871cc6a5fe9020741d18428a89",
+    "revalidation/29151-default.log": "afb90568dd46688238e124cfd03338d783947b838081c0da80b018556e0675f9",
+    "revalidation/29151-dispenser-power.log": "570b88223d98d451b3c03271c092a26cf241c9b9cec94cd4a3964ebcf93f305a",
+    "revalidation/29151-galactic-central.log": "53abea5db7359585096a3aaacc901c3484c01bb825db6da8253d322d85b203d6",
+    "revalidation/29151-harmony3.log": "9b18dfe3c5946e213956b4d506adade32bd7c9d9596dcf9f9e060e8876761b02",
+    "revalidation/29151-harmony4.log": "39a1b457a1041205f900ef541eda78135eda7581c6147d6f5e5f87ec91d1b92a",
+    "revalidation/29151-master-varied-surface.log": "e9d27c865a401bebfaaa2e2b1ffeedf8d14d8f66b3bd822877279c86aacc1d6a",
+    "revalidation/29151-natural-layout.log": "8c61cb4dd67477f33e4a8b1af63b28893a6c27ee65979536cbc0d48a03061195",
+    "revalidation/29151-p5-focused.log": "f9a3872644fef3c69dafc5b79e43ea35e9cf7ecba0e8f80c488ef327f1dc644f",
+    "revalidation/29151-review-fixes.log": "374d5cb98b1355ed2b0a193ce5a4069989c5d86efee4d90addaad0d6462ff3e2",
+    "revalidation/29151-size-production-fix.log": "66da420ca2a0de4212a62630e8bc09ae874b7dd486dd647a1611739ce7158b35",
+    "revalidation/29151-size-review.log": "bfec82f498bed74143f93e3a9513c509ed77a72c6e425e07b27263bb5ce10c1f",
+    "revalidation/29151-surface-feedback.log": "e998a95991d9d5d7363058fbd7b9449db19c30eb546e24c756f27dea102d591b",
+    "revalidation/29151-ui-redesign.log": "7cf55bd1fcc20b71bcdafcda4f92b5fe075184582aa321ce409f3edf49397b52",
+    "revalidation/29659-astrophysical.log": "6b9b686ba78a3a7bba219218dc6291b7e91db5ed47abb7c9c3410320f6a611ae",
+    "revalidation/29659-build.log": "a2751237644de3c053ae9e488b536a8b9777dc880c5582e04ef5870e7edd9e26",
+    "revalidation/29659-central-multi-star.log": "755af5e8c90508af2c9bf0207844dcd1d4573fdc28fc26743cd287ef10c4dd85",
+    "revalidation/29659-compatibility.log": "df32cdf3c42cbd3bbe8f5dbfe8512803d18707f8d57b84af218315e9966cf6c9",
+    "revalidation/29659-dark-fog.log": "e681dbee8f1d222ed345291cbcf366e5d41ced73bbd715c64a179ba22dd8f425",
+    "revalidation/29659-default.log": "a21d3bfc88cda8907997fde6ee57e78c66c3c6b738bec796650d148afa7165b9",
+    "revalidation/29659-dispenser-power.log": "570b88223d98d451b3c03271c092a26cf241c9b9cec94cd4a3964ebcf93f305a",
+    "revalidation/29659-galactic-central.log": "691c609892754eed7130829dd1199b1aa342107612b68587873df70297ad942c",
+    "revalidation/29659-harmony3.log": "9b18dfe3c5946e213956b4d506adade32bd7c9d9596dcf9f9e060e8876761b02",
+    "revalidation/29659-harmony4.log": "39a1b457a1041205f900ef541eda78135eda7581c6147d6f5e5f87ec91d1b92a",
+    "revalidation/29659-master-varied-surface.log": "cf2cbde5105f87eb7e6a56a11441d96742c7e683a51e59b09fb191fd85a3ae56",
+    "revalidation/29659-natural-layout.log": "8c61cb4dd67477f33e4a8b1af63b28893a6c27ee65979536cbc0d48a03061195",
+    "revalidation/29659-p5-focused.log": "f9a3872644fef3c69dafc5b79e43ea35e9cf7ecba0e8f80c488ef327f1dc644f",
+    "revalidation/29659-review-fixes.log": "374d5cb98b1355ed2b0a193ce5a4069989c5d86efee4d90addaad0d6462ff3e2",
+    "revalidation/29659-size-production-fix.log": "66da420ca2a0de4212a62630e8bc09ae874b7dd486dd647a1611739ce7158b35",
+    "revalidation/29659-size-review.log": "bfec82f498bed74143f93e3a9513c509ed77a72c6e425e07b27263bb5ce10c1f",
+    "revalidation/29659-surface-feedback.log": "fe3609d029fcf9693684aeea4beb6045bcdd7bd7d0864abf438e36e399de3b76",
+    "revalidation/29659-ui-redesign.log": "7cf55bd1fcc20b71bcdafcda4f92b5fe075184582aa321ce409f3edf49397b52",
+    "revalidation/ci.log": "8988c0f56101dbb366a424723edc84c39e826800c6f0c49d6cb08225ef702393",
+    "revalidation/independent-29151.log": "1cef2b778f3c0f24ee05ef2ac40b373e50b042af90578f63c9f86c88f4a03073",
+    "revalidation/independent-29659.log": "02faf81d5c2c561f5e16c428f0e2ae30cdcd68b0e86a524a6a44bcd210cdb202",
+    "revalidation/offline-public-check.log": "9121d277fd37cfe951566b8b8bdc8095201de950666cada44372764bc62a0670",
+    "revalidation/package.log": "3e728b33b6101a462f489b1e3cc0aeb292ff13e21c8ee4bebf7d0e7534275f78",
+    "revalidation/perf.log": "a35022e14ee2cb8fb8cb787d0f6d5a0d1ecbcf9e0ab547f4c581769baa226a58",
+    "revalidation/portable.log": "8c4cf60ce2bf9c21ee91051c15bd8c9b089ebdaa29f2e1da5336811075d63592",
+    "revalidation/probe.log": "e047e403d770b7e540c85a0228dbbbd85559a19e80524914bc163622776dc537",
+    "revalidation/summary.log": "2d4749ee5cb8aea4682c31484cc1d72d707184977fd70ebe5ca0a6a655676814",
+    "logs/safety-client.log": "3f070289ba5ff1fde1c48f1aa9a8f5f8f28fcdfc74d7cb391edce5ebe36af06e"
+  }
+}

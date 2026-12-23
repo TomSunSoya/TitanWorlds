@@ -1,0 +1,29 @@
+{
+  "schema": "titanworlds-115-state-resumption-v1",
+  "originalPlan": {
+    "path": "tests/Performance/Scenarios/1.1.5-rc2/state-complete.json",
+    "sha256": "72763430e65b47266d18240a9e38abcf009b1ee2da97e47b3cf17c8ca5d6338a"
+  },
+  "cancelled": "rcb-29151-s2-base",
+  "notLaunched": "rcb-29151-s2-cand",
+  "replacements": [
+    "rcb-29151-s2-base-resume",
+    "rcb-29151-s2-cand-resume"
+  ],
+  "guardReceipt": "ba1df11da8d190d91bd4c1388e78994bb55a4bbc69f2385800c905efb0d3ecbc",
+  "tree": {
+    "sha256": "cd33453305c4b3d8fe6aca3b09a564c09d5426bbfc148d88c04d65103f1b9b4b",
+    "fileCount": 13
+  },
+  "stop": "2374d91794b79f4fb4ec9587d2cf00aecc4f9953fab3ed1dd12ab147a0b721f9",
+  "before": "10e5b0db31f1ea3425e068cc83ca4787c3357c51ed528f031862a44a39f4d55a",
+  "resume": "10e5b0db31f1ea3425e068cc83ca4787c3357c51ed528f031862a44a39f4d55a",
+  "exitUtc": "2026-12-20T07:03:49.5032477Z",
+  "guardEndUtc": "2026-12-20T07:05:49.5831145Z",
+  "guardSeconds": 120.0798668,
+  "reason": "User requested the desktop during the 29151 S2 control. Exclude that launch and repeat both arms.",
+  "replacementPlan": {
+    "path": "tests/Performance/Scenarios/1.1.5-rc2/state-resume.json",
+    "sha256": "5bfa4bb18a0b673aa6201946ac6766fbbe436e7e6b00dc62b51d813c595785e8"
+  }
+}

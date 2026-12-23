@@ -1,0 +1,81 @@
+{
+  "schema": "tw-115-instrument-exclusion-1",
+  "initialPlan": {
+    "path": "tests/Performance/Scenarios/1.1.5-rc2/instrument-plan.json",
+    "sha256": "58fa13dd953d08c0b838cb17006fad2be7a3f4ed993c89471122fdffb8760060"
+  },
+  "initialDriverSha256": "f1066c4a6a4f06614f3c7b97680ae893a63ab68f8afd8dd2e6e541e0872690a6",
+  "repeatDriver": {
+    "path": "scripts/Run-Performance.ps1",
+    "sha256": "b54e0194a6e07f2ab5290d53f468f25944c0df9db2e2f062877a3ac17176c520"
+  },
+  "reason": "Paired control excluded because one OS peak sample was below its current working set",
+  "rows": [
+    {
+      "runId": "dia29-29151-s1-m1-3-b",
+      "tree": {
+        "sha256": "86bcacf02f3dae7aba886e4dbc7db6e979957e01c997cc24f705cd8a9ae70efa",
+        "fileCount": 19
+      },
+      "errors": [],
+      "sampleCount": 159,
+      "resourcesSha256": "de2d2b351908f8781006e37ac2ac4b291db9a5d98a624b10feb222c5b0d29ae3",
+      "anomalies": []
+    },
+    {
+      "runId": "dia29-29151-s1-m1-3-c",
+      "tree": {
+        "sha256": "46ecad96af941717153eb63e75fbc37aeb9ee5bbd379c3d10ca2d350147cb20b",
+        "fileCount": 19
+      },
+      "errors": [
+        "process-resources peak_working_set_bytes < working_set_bytes"
+      ],
+      "sampleCount": 158,
+      "resourcesSha256": "9ba668f903e47aa19f4759b29578942c691a799f32c09dc76508da91c49d8f02",
+      "anomalies": [
+        {
+          "index": 16,
+          "offset_ms": "8434.417",
+          "cpu_ms_total": "8515.6",
+          "working_set_bytes": "1251938304",
+          "private_bytes": "1812942848",
+          "peak_working_set_bytes": "1251872768"
+        }
+      ]
+    },
+    {
+      "runId": "dia30-29151-s2-m1-1-b",
+      "tree": {
+        "sha256": "6fb640e3c02db2e97fcf1bf5ae878656d49d8152e32ac02bad50d086e2fff84d",
+        "fileCount": 19
+      },
+      "errors": [],
+      "sampleCount": 383,
+      "resourcesSha256": "efefa4699e80a7eac0cc5adf30f881640d63b99081303171723a75aaab2ebd71",
+      "anomalies": []
+    },
+    {
+      "runId": "dia30-29151-s2-m1-1-c",
+      "tree": {
+        "sha256": "e1cb8f0fde39a4b36cfd46c49a4bc6aeb0aff3ba6a3548d38dd0a647d70ff794",
+        "fileCount": 19
+      },
+      "errors": [
+        "process-resources peak_working_set_bytes < working_set_bytes"
+      ],
+      "sampleCount": 385,
+      "resourcesSha256": "c734812cc55da6f49f7111eb04600ec090b97de2453718877e5b0d8fbed890b1",
+      "anomalies": [
+        {
+          "index": 35,
+          "offset_ms": "18469.447",
+          "cpu_ms_total": "18875.0",
+          "working_set_bytes": "3235405824",
+          "private_bytes": "8832352256",
+          "peak_working_set_bytes": "3235401728"
+        }
+      ]
+    }
+  ]
+}

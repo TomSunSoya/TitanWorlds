@@ -1,0 +1,89 @@
+{
+  "schema": "titanworlds-perf115-scenarios-v1",
+  "product": {
+    "version": "1.1.4",
+    "zipSha256": "cd851febcb1ec306a47b7315dc4f7ec1edbb72eb177ca922d9752cd8f1980b1f",
+    "dllSha256": "1a4821bfcb2c50f45d9648ebc497aaa8616609b665bc5c55c8774c888a467a7e"
+  },
+  "builds": {
+    "29659": {
+      "dsp": "0.10.35.29659",
+      "unity": "2022.3.62f3c1",
+      "assemblySha256": "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c",
+      "role": "main baseline"
+    },
+    "29151": {
+      "dsp": "0.10.35.29151",
+      "unity": "2022.3.62f3c1",
+      "assemblySha256": "ef314425dade51f529f184f07be136cd3c2660a6a81515603c7226fbe7ab1d8c",
+      "role": "cross-build regression"
+    }
+  },
+  "probe": {
+    "guid": "local.perf115.probe",
+    "version": "perf115-probe-1.0.0",
+    "owner": "local.perf115.probe",
+    "modes": [
+      "M0",
+      "M1",
+      "M2",
+      "FIX"
+    ],
+    "diagnosticConfigKeys": [
+      "diagnosticSmeltConflict",
+      "disableNativeCounters",
+      "disableMetricRead",
+      "disableResources"
+    ],
+    "diagnosticNote": "Diagnostic keys are used only in separate diagnostic/F groups with a separately compiled probe binary; baseline groups use the frozen core probe binary."
+  },
+  "samples": {
+    "stress-staged": {
+      "sha256": "bf3a5b7a71dd21e11d160ec33804b8f02aa41debc588c8d10a1400ce050b3700",
+      "bytes": 28051094,
+      "scenario": "S0",
+      "notes": "Seed 24681357; light save, 87 loaded entities; existing 16 station components per loaded factory planet are unpowered fixture survivors."
+    },
+    "fixed-dense": {
+      "sha256": "69dc065d56a336c2035ca289687c45048a07d6d8049774cb8186e13925616c96",
+      "bytes": 25340838,
+      "scenario": "S1",
+      "notes": "Seed 24681357; 16,870 entities, 11,014 belts, 1,616 assemblers (recipes 1:616, 3:384, 5:616), 4 stations, 3 storage boxes, native power served; no circuit-board recipe."
+    },
+    "stress-midflight": {
+      "sha256": "7c677d2b542f88e6148761e4401fed0fe6cee2201e4d2a04153429ecece978bb",
+      "sidecarSha256": "7c73bc87b914d42093de7be2fe4801ea6f3a9bb7afb3b5d4c1b7d3fdb62a517b",
+      "bytes": 616097210,
+      "scenario": "S2",
+      "notes": "Four 5x planets 103/211/310/408; 1,993,717 entities; 1,992,602 controlled recipe-1 smelters, 1,024 reserved; 320 vessels in transit at load."
+    },
+    "s3-small-v5": {
+      "sha256": "4e2272fcb41fe76c3acae58090684396f3b6d51df4464122c8e8837b60c393bc",
+      "sidecarSha256": "66a615c0aa848fbd4db49c45154e623de0c066f5cb758c779163a1b52087d33e",
+      "bytes": 29130237,
+      "scenario": "S3 small",
+      "origin": "derived one-time fixture from stress-staged copy; frozen after native blueprint paste and save",
+      "contents": "S0 base + 1x s3-gear (214) + 1x s3-copper (133) + 1x s3-circuit (117, two single-item input boxes + one output box) + 2 interstellar logistics stations (103 demand / 211 supply, 2 ships each, 50 warpers, 5000 iron ore preloaded at 211); 557 entities total, 506 on 103; preloaded finite ore/ingots and fuel rods."
+    },
+    "s3-big-v2": {
+      "sha256": "9e26573130fd03e41b29aef215cb9776c51dd6378685c4f7b564db40e24c1deb",
+      "sidecarSha256": "1f3fe002c453cf544ff007e1034b13a1c953a87efbf07ad736fe6e48b55395a6",
+      "bytes": 30534113,
+      "scenario": "S3 big",
+      "origin": "derived one-time fixture from stress-staged copy; frozen after native blueprint paste and save",
+      "contents": "S0 base + 4x each s3-gear (214), s3-copper (133), s3-circuit (117) + 2 interstellar logistics stations (103 demand / 211 supply); 1949 entities total, 1898 on 103; preloaded finite ore/ingots and fuel rods."
+    }
+  },
+  "matrix": {
+    "A_main_baseline": "29659 4K 15 workers; S0/S1/S2/S3-big M0 and M1, 3 independent processes per combination alternating order; S3-small scaling control",
+    "B_cpu_scaling": "29659 S2 full production and S3-big at 4/8/12/15 worker thread option; request and actual values recorded",
+    "C_render_vs_sim": "same camera 4K vs 1080p windowed, near vs far (pause/starmap UI and S4 travel are NOT_RUN in phase 1)",
+    "D_correctness": "S2 full/stop/resume M2; S3 steady and fault branches with checkout, save, cold load",
+    "E_cross_build": "29151 S0/S2 load, simulate, sample, save and cold reload",
+    "F_attribution": "same-DLL single-variable native smelt fallback diagnostic group separated from baseline"
+  },
+  "thresholds": {
+    "probeOverheadTpsMedianPct": 3.0,
+    "probeOverheadP95IncreasePct": 5.0
+  }
+}

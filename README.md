@@ -1,12 +1,18 @@
 # Titan Worlds
 
-在《戴森球计划》的新游戏星图中设计星系，自选 1×–5× 出生行星。开局前用「条件刷种」寻找世界，进入游戏后按 `Ctrl+F` 检索行星。1.1.3 支持 DSP 29659 的多星环境伤害，并恢复加载和密集工厂优化。
+在《戴森球计划》的新游戏星图中设计星系，自选 1×–5× 出生行星。开局前用「条件刷种」寻找世界，进入游戏后按 `Ctrl+F` 检索行星。
 
-Design a galaxy in Dyson Sphere Program. Choose a 1×–5× birth world, search seeds before landing and press `Ctrl+F` to find planets in game. Version 1.1.3 supports environmental damage around multiple stars and restores loading and factory optimizations on DSP 29659.
+Design a galaxy in Dyson Sphere Program. Choose a 1×–5× birth world, search seeds before landing and press `Ctrl+F` to find planets in game.
 
-**1.1.4** 补充了安装说明、5× 赤道蓝图指南和开发文档的英文翻译。感谢 [sp00ktober](https://github.com/TomSunSoya/TitanWorlds/pull/8) 的贡献。游戏功能与存档格式沿用 1.1.3，无需重新开局。
+**1.1.5** 优化扩展世界的单原料冶炼，减少保存时等待行星扫描的次数，修复少数轨道周期因舍入而导致存档无法读回的问题。在主菜单、暂停菜单或新游戏设置中打开「兼容性」，可查看各项优化的启用状态和回退原因。
 
-**1.1.4** adds English translations to the installation notes, 5× equatorial blueprint guide and developer documentation. Thanks to [sp00ktober](https://github.com/TomSunSoya/TitanWorlds/pull/8) for the contribution. Gameplay and save formats are unchanged from 1.1.3. You can continue your existing world.
+**1.1.5** optimizes single-input smelting in expanded worlds, reduces repeated waits for planet scans during saves and fixes a rounding issue that could prevent a world from loading. Open **Compatibility** in the main menu, pause menu or galaxy setup to see which features are active and why a feature fell back to the base game.
+
+升级时先成套备份 `.dsv`、`.dsv.twmeta` 和可能存在的 `.moddsv`。1.1.5 修复了少数轨道周期保存精度不足导致的拒读，并在提交前检查副档能否读回。已损坏的文件仍需从同一次备份恢复。若自动存档轮换中断，请保留带 `.retained.` 的文件。
+
+Back up the matching `.dsv`, `.dsv.twmeta` and any `.moddsv` before upgrading. Version 1.1.5 preserves precise orbital periods and checks that the new metadata can be read before committing the save. Already damaged files require a matching backup. Keep any `.retained.` files after interrupted autosaves.
+
+感谢 [sp00ktober](https://github.com/TomSunSoya/TitanWorlds/pull/8) 为项目文档补充英文。 Thanks to [sp00ktober](https://github.com/TomSunSoya/TitanWorlds/pull/8) for the English translations.
 
 ## 实机预览 / Screenshots
 
@@ -102,16 +108,21 @@ For both starmap shots, start with a fresh default setup and select **Master →
 
 Install **TitanWorlds** and **xiaoye97-BepInEx 5.4.17** in r2modman, select **Start modded**, then open **Titan Worlds** on the new-game star map. Other DSP `0.10.x` builds using Unity `2022.x` show a compatibility notice.
 
+**从本地 ZIP 安装**时，在 r2modman 中选择 **Settings → Profile → Import local mod**。在 **Installed** 核对 TitanWorlds 和 **xiaoye97** 的 **BepInEx 5.4.17** 都已安装。若只看到模组，请先从 **Online** 补装该依赖。3.2.21 的本地导入可能显示作者为 Unknown。升级已有配置时，确保只启用一份 Titan Worlds。
+
+**Installing a local ZIP?** Use **Settings → Profile → Import local mod** in r2modman. Check **Installed** for both TitanWorlds and **BepInEx 5.4.17** by **xiaoye97**. If the loader is missing, install it from **Online** before starting DSP. Local imports can show the author as Unknown in r2modman 3.2.21. Keep only one copy of Titan Worlds enabled when upgrading.
+
 ### 版本支持策略 / Version Support Policy
 
-[1.1.3 验收记录](docs/release/1.1.3-acceptance.md)说明了 29659 和旧版 29151 的适配范围。环境伤害由原版新游戏开关控制。中心多星按各成员的移动位置、大小和类型结算，系统重心本身不会造成额外伤害。请在升级前备份主副档。不要用旧游戏版本读写 29659 新存档。
+[1.1.5 验收记录](docs/release/1.1.5-acceptance.md)列出了本版安装、存读和兼容性检查的范围。原版环境伤害开关、中心多星伤害判定以及旧世界生成规则保持不变。
 
-See the [1.1.3 test report](docs/release/1.1.3-acceptance.md). The native environment setting controls damage at each moving stellar surface. Back up both save files before upgrading. Do not open a 29659 save in an older version of DSP.
+The [1.1.5 test report](docs/release/1.1.5-acceptance.md) covers installation, saves and compatibility checks. Environmental damage settings, moving-star damage and generation rules for existing worlds are unchanged.
 
-- **适配版本**为 Windows DSP **0.10.35.29659**（Steam build **27202173**）和 **0.10.35.29151**（Steam build **25955035**），Unity `2022.3.62f3c1`。
-  **Supported builds** are Windows DSP **0.10.35.29659** (Steam build **27202173**) and **0.10.35.29151** (Steam build **25955035**), Unity `2022.3.62f3c1`.
-- **大版本系列放行**：同一 DSP **`0.10.*`** / Unity **`2022.*`** 大版本系列内的小版本更新或热修**不会拦截启动或读档**，插件会弹出一次兼容性提示并继续运行；在未验证版本上遇到的任何错误需由玩家自行承担，建议在更新游戏前先备份存档。
-  **Major-series pass-through**: minor updates or hotfixes within the same DSP **`0.10.*`** / Unity **`2022.*`** major series **do not block startup or loading**. The plugin shows a compatibility notice once and keeps running; any error on an unverified build is at the player's own risk, so back up your saves before updating the game.
+- **本次验证**使用 Windows DSP **0.10.35.29659**（Steam build **27202173**）。保留 29151 的识别和回退，详见[历史验证](docs/release/1.1.3-acceptance.md)，本轮未复测旧构建。
+  **Tested for this release** on Windows DSP **0.10.35.29659** (Steam build **27202173**). Recognition and fallback for 29151 remain in place. See the [earlier results](docs/release/1.1.3-acceptance.md) for that build.
+- **同系列检测**会核对 DSP `0.10.*` 和 Unity `2022.*` 的方法和字段布局。各项优化独立启用或回退。若无法核实中心多星物理行为，插件会阻止创建或加载依赖该行为的世界。升级前请备份存档。
+  **Compatibility checks** compare methods and field layouts on DSP `0.10.*` with Unity `2022.*`. Each optimization can fall back independently. If the plugin cannot verify central multi-star physics, it blocks creation or loading of worlds that depend on it. Back up your saves before upgrading.
+
 - **大版本更新**：当 DSP 升级至跨大版本（如 `0.11.*` / `1.0.*`）或更换 Unity 主版本，以及关键 Harmony 补丁安装失败时，插件会自动安全禁用以保护存档。
   **Major updates**: when DSP moves to a different major version (such as `0.11.*` / `1.0.*`), the Unity major version changes, or a key Harmony patch fails to install, the plugin disables itself safely to protect saves.
 

@@ -25,6 +25,10 @@
       <HintPath>$(GameCopy)\DSPGAME_Data\Managed\Assembly-CSharp.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="UnityEngine">
+      <HintPath>$(GameCopy)\DSPGAME_Data\Managed\UnityEngine.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="UnityEngine.CoreModule">
       <HintPath>$(GameCopy)\DSPGAME_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
       <Private>false</Private>
@@ -33,14 +37,22 @@
       <HintPath>$(TitanWorldsCandidateDll)</HintPath>
       <Private>true</Private>
     </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>$(BepInExCore)\0Harmony.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="BepInEx">
+      <HintPath>$(BepInExCore)\BepInEx.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
   </ItemGroup>
   <ItemGroup>
     <RuntimeHostConfigurationOption Include="TitanWorlds.Validation.ManagedDirectory" Value="$([MSBuild]::NormalizePath('$(GameCopy)', 'DSPGAME_Data', 'Managed'))" />
     <RuntimeHostConfigurationOption Include="TitanWorlds.Validation.BepInExCore" Value="$([MSBuild]::NormalizePath('$(BepInExCore)'))" />
-    <ReleaseCompatSource Include="CheatEnablerCompatTests.cs;CompatInstructionStream.cs;ScaledPlanetHeightmapTests.cs;..\Integration\ReleasePluginCompatibility.cs;..\Integration\UxAssistStationTipQuitChecks.cs" />
+    <ReleaseCompatSource Include="CheatEnablerCompatTests.cs;CompatInstructionStream.cs;ScaledPlanetHeightmapTests.cs;..\Integration\ReleasePluginCompatibility.cs;..\Integration\UxAssistStationTipQuitChecks.cs;..\Integration\CompatibilityReleaseChecks.cs" />
     <ReleaseCompatReference Include="$(GameCopy)\DSPGAME_Data\Managed\mscorlib.dll;$(GameCopy)\DSPGAME_Data\Managed\netstandard.dll;$(GameCopy)\DSPGAME_Data\Managed\System.dll;$(GameCopy)\DSPGAME_Data\Managed\System.Core.dll" />
     <ReleaseCompatReference Include="$(GameCopy)\DSPGAME_Data\Managed\Assembly-CSharp.dll;$(GameCopy)\DSPGAME_Data\Managed\UnityEngine.CoreModule.dll;$(BepInExCore)\0Harmony.dll;$(TitanWorldsCandidateDll)" />
-    <ReleaseCompatSource Include="LoadingPerformanceTests.cs" />
+    <ReleaseCompatSource Include="LoadingPerformanceTests.cs;CompatibilityLogChecks.cs" />
     <ReleaseCompatReference Include="$(BepInExCore)\Mono.Cecil.dll;$(BepInExCore)\MonoMod.Utils.dll;$(BepInExCore)\BepInEx.dll" />
   </ItemGroup>
   <!-- Keep the friend assembly name and use DSP's framework references for the separate CLR process. -->

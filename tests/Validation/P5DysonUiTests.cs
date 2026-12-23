@@ -38,9 +38,30 @@ namespace TitanWorlds.ValidationTests
                 return null;
             }
             AssemblyLoadContext.Default.Resolving += Resolve;
-            try { action(); }
+            try
+            {
+                InitializeBepInExPaths(managed);
+                action();
+            }
             finally { AssemblyLoadContext.Default.Resolving -= Resolve; }
         };
+
+        private static void InitializeBepInExPaths(string managed)
+        {
+            if (!string.IsNullOrEmpty(BepInEx.Paths.ConfigPath)) return;
+            try
+            {
+                string root = Path.Combine(Path.GetTempPath(),
+                    "tw-validation-bepinex-" + System.Diagnostics.Process.GetCurrentProcess().Id);
+                MethodInfo setter = typeof(BepInEx.Paths).GetMethod("SetExecutablePath",
+                    BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+                setter?.Invoke(null, new object[] { "tw-validation.exe", root, managed, new[] { managed } });
+            }
+            catch
+            {
+                // Synthetic BepInEx paths are only needed by registry tests.
+            }
+        }
 
         internal static IList OriginalInstructions(MethodBase method)
         {

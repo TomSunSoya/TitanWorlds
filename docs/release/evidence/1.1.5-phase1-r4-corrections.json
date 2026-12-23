@@ -1,0 +1,32 @@
+{
+  "schema": "titanworlds-1.1.5-phase1-corrections-v1",
+  "date": "2026-12-18",
+  "appliesTo": "revision-4 evidence generated from public checkout 2c40a3b; raw r4 directories remain read-only and unchanged",
+  "notes": [
+    "S2 M2 checkpoint CSVs: r4-b1c-s2-m2-r1 and r4-b1c-s2-m2-r2 both hash to e9b64b722a27eb5fd38c4bdbb3799f9db30a4ffed1b2004353e4db15d64abbe5; 1bea1717a40471f9f3c7e7fa19c146a6d10e272115213f716b02cd7d6696ff83 belongs to r4-b3b-s3big-m2-save.",
+    "Frame max reporting: report the full-group raw maximum (bAnalysis.groups.<group>.frameMaxAllRawMs) and separately the two-level peak median of per-window frame maxima (frameMaxTwoLevelMedianMs); do not label the two-level median as raw max.",
+    "goal.afterLoad and world.goal are both pre-warmup snapshots recorded at load/ready; no end-of-run goal snapshot exists. Remove the claim that the proliferator goal was still 101 at the end; natural completion remains NOT_RUN.",
+    "r4-b3b-29151-s2-cold failed during load on probe 40c04903 because S2 active smelters after load was 0; it never reached same-tick comparison and is superseded by r4-b3b2-29151-s2-cold on probe 7ea9e172.",
+    "Guard coverage: among 28 launches, 27 have both a process-exited receipt and a guard exit with a recomputable >=120 s tail; r4-b1b-s2-m0-r1 has a launch but no process-exited receipt and no guard exit, so its tail is historically unverifiable and is not reconstructed. All 21 selected runs are guard-verified.",
+    "The old non-destructive check recorded file counts, latest mtimes and options.xml SHA-256 only; it did not hash every file. Treat it as a partial count/mtime check, not a full-file hash comparison."
+  ],
+  "excludedReasonOverrides": {
+    "r4-b3b-29151-s2-cold": "Cold-load run on probe 40c04903 failed at the load assertion 'S2 active smelters after load 0'; the probe exited before reaching the same-tick comparison (raw failure and exit receipt retained). Superseded by r4-b3b2-29151-s2-cold on probe 7ea9e172."
+  },
+  "expectedM2CheckpointHashes": {
+    "r4-b1c-s2-m2-r1": "e9b64b722a27eb5fd38c4bdbb3799f9db30a4ffed1b2004353e4db15d64abbe5",
+    "r4-b1c-s2-m2-r2": "e9b64b722a27eb5fd38c4bdbb3799f9db30a4ffed1b2004353e4db15d64abbe5",
+    "r4-b3b-29151-s2-m2-save": "39e033bea91dbf80ebc0f2ce5d24f2627b2c7ec96ddb45839d0f0021c735f93c",
+    "r4-b3b-s3big-m2-save": "1bea1717a40471f9f3c7e7fa19c146a6d10e272115213f716b02cd7d6696ff83"
+  },
+  "nonDestructiveCheck": {
+    "method": "file count, latest modification time and options.xml SHA-256 only",
+    "fullFileHashComparison": false,
+    "originalGameFileCount": 606,
+    "userSaveFileCount": 16,
+    "realOptionsSha256": "76c8a4a45bed6b070522f8c6bd2ed2f697b4ccb4527c3f1cb0f084aac41e0d8f",
+    "checkedAtLocal": "2026-12-17 20:16:37",
+    "r4StartedLocal": "2026-12-17 18:29:33",
+    "note": "All recorded mtimes predate r4; original installation and real user saves were not touched. Per-file content hashes were not recorded, so this is not a full-file hash comparison."
+  }
+}

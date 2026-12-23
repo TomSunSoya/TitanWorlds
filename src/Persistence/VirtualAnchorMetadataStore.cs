@@ -25,7 +25,7 @@ namespace TitanWorlds.Persistence
             doc.Add("mainSaveSha256", JsonValue.String(mainHash));
             doc.Add("mainSaveBytes", JsonValue.Number(mainBytes));
             doc.Add("contract", contract.ToJson());
-            return doc.ToJson(true);
+            return doc.ToStorageJson(true);
         }
 
         public static VirtualAnchorContract Parse(string raw, string expectedMainHash, long expectedMainBytes)

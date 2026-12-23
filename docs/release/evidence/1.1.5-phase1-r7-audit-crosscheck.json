@@ -1,0 +1,80 @@
+{
+ "schema": "titanworlds-perf115-r7-audit-crosscheck-v1",
+ "supplementSha256": "2cbf29cd446f379cf233fa2661bf1de9ea1905534a7539e1f35cb34bda163dfd",
+ "auditMetricsSha256": "7a87e9181b9ba6f3d6f642b4e527774699e355690d05c7c092c01ab273cdc711",
+ "auditSpikesSha256": "b93756be835bff6b6fb340efa44c3844ba648288d963acda333fd42148ba16de",
+ "comparedMetricValues": 390,
+ "comparedSpikeMedians": 21,
+ "mismatches": [],
+ "match": true,
+ "m2Conservation": {
+  "A": {
+   "violations": [],
+   "cyclesDeltaEqualsClearedOutput": true,
+   "fourPlanetTotalsMatchFeed": true,
+   "supplyAndClearCountsValid": true
+  },
+  "B": {
+   "violations": [],
+   "cyclesDeltaEqualsClearedOutput": true,
+   "fourPlanetTotalsMatchFeed": true,
+   "supplyAndClearCountsValid": true
+  }
+ },
+ "m1WindowDiagnostics": {
+  "r6-s2-m1-a1": {
+   "startTick": 10565,
+   "endTick": 14268,
+   "ticks": 3703,
+   "frames": 1850,
+   "zeroTickFrames": 0,
+   "zeroTickWallMs": 0.0,
+   "windowSeconds": 135.022598
+  },
+  "r6-s2-m1-b1": {
+   "startTick": 10564,
+   "endTick": 14252,
+   "ticks": 3688,
+   "frames": 1836,
+   "zeroTickFrames": 0,
+   "zeroTickWallMs": 0.0,
+   "windowSeconds": 135.04856719999998
+  },
+  "r6-s2-m1-a2": {
+   "startTick": 10563,
+   "endTick": 14297,
+   "ticks": 3734,
+   "frames": 1866,
+   "zeroTickFrames": 0,
+   "zeroTickWallMs": 0.0,
+   "windowSeconds": 135.012738
+  },
+  "r6-s2-m1-b2": {
+   "startTick": 10564,
+   "endTick": 14235,
+   "ticks": 3671,
+   "frames": 1829,
+   "zeroTickFrames": 0,
+   "zeroTickWallMs": 0.0,
+   "windowSeconds": 135.0004326
+  },
+  "r6-s2-m1-a3": {
+   "startTick": 10565,
+   "endTick": 14235,
+   "ticks": 3670,
+   "frames": 1834,
+   "zeroTickFrames": 0,
+   "zeroTickWallMs": 0.0,
+   "windowSeconds": 135.0023514
+  },
+  "r6-s2-m1-b3": {
+   "startTick": 10564,
+   "endTick": 14213,
+   "ticks": 3649,
+   "frames": 1820,
+   "zeroTickFrames": 0,
+   "zeroTickWallMs": 0.0,
+   "windowSeconds": 135.0073745
+  }
+ }
+}

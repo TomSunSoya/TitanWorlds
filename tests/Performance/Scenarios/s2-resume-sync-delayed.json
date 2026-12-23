@@ -1,0 +1,162 @@
+{
+  "schema": "titanworlds-perf115-r7-resume-experiment-v1",
+  "name": "S2 synchronized vs delayed group resume with equal work",
+  "description": "Both arms pause supply at 11520 while clearing output every 160 ticks, resume at 12800 with clear-all, traverse and record every controlled S2 assembler at 12830 with no extra clear, then resume normal cadence at 12960. Arm S supplies all assemblers at 12800. Arm D supplies the fixed parity group ((planetId+assemblerId)&1)==0 at 12800 and delays the other group until 12830.",
+  "probeVersion": "perf115-probe-1.1.0-r7",
+  "fixed": {
+    "build": "29659",
+    "scenario": "S2",
+    "slot": "stress-midflight",
+    "requestedWorkers": 15,
+    "width": 3840,
+    "height": 2160,
+    "cameraPreset": "surface",
+    "windowAction": "steady",
+    "displayMode": "fullscreen",
+    "autoThreadStrategy": 1,
+    "warmupSeconds": 10,
+    "windowCount": 1,
+    "windowNames": "measure",
+    "windowSecondsM1": 140,
+    "windowSecondsM2": 140,
+    "feedMode": "phases",
+    "feedIntervalTicks": 160,
+    "feedRemainder": 0,
+    "primeFeed": true,
+    "extraObservationSeconds": 0
+  },
+  "arms": {
+    "S": {
+      "label": "synchronized full resume at 12800",
+      "feedClearDuringPause": true,
+      "feedStopTick": 11520,
+      "feedResumeTick": 12800,
+      "feedSplitTick": 12830,
+      "feedDelayedResume": false
+    },
+    "D": {
+      "label": "delayed group resume at 12830",
+      "feedClearDuringPause": true,
+      "feedStopTick": 11520,
+      "feedResumeTick": 12800,
+      "feedSplitTick": 12830,
+      "feedDelayedResume": true
+    }
+  },
+  "schedule": {
+    "stopTick": 11520,
+    "resumeTick": 12800,
+    "splitTick": 12830,
+    "stableTicks": 960,
+    "segments": [
+      {
+        "name": "steady",
+        "startTick": 10640,
+        "endTick": 11440,
+        "stable": true,
+        "phase": "pre-stop"
+      },
+      {
+        "name": "transition_stop",
+        "startTick": 11520,
+        "endTick": 12000,
+        "stable": false,
+        "phase": "depletion-transition"
+      },
+      {
+        "name": "depleted",
+        "startTick": 12000,
+        "endTick": 12800,
+        "stable": true,
+        "phase": "paused"
+      },
+      {
+        "name": "transition_resume",
+        "startTick": 12800,
+        "endTick": 12960,
+        "stable": false,
+        "phase": "split-resume-transition"
+      },
+      {
+        "name": "recovered",
+        "startTick": 12960,
+        "endTick": 13920,
+        "stable": true,
+        "phase": "resumed"
+      }
+    ],
+    "m2Checkpoints": {
+      "startTick": 10560,
+      "endTick": 13920,
+      "intervalTicks": 160
+    }
+  },
+  "plans": {
+    "m2": "s2-resume-m2-plan.json",
+    "m1": "s2-resume-m1-plan.json"
+  },
+  "runs": {
+    "m2": [
+      {
+        "runId": "r7-s2-m2-s",
+        "arm": "S",
+        "plan": "m2"
+      },
+      {
+        "runId": "r7-s2-m2-d",
+        "arm": "D",
+        "plan": "m2"
+      }
+    ],
+    "m1": [
+      {
+        "runId": "r7-s2-m1-s1",
+        "arm": "S",
+        "replicate": 1,
+        "plan": "m1"
+      },
+      {
+        "runId": "r7-s2-m1-d1",
+        "arm": "D",
+        "replicate": 1,
+        "plan": "m1"
+      },
+      {
+        "runId": "r7-s2-m1-d2",
+        "arm": "D",
+        "replicate": 2,
+        "plan": "m1"
+      },
+      {
+        "runId": "r7-s2-m1-s2",
+        "arm": "S",
+        "replicate": 2,
+        "plan": "m1"
+      },
+      {
+        "runId": "r7-s2-m1-s3",
+        "arm": "S",
+        "replicate": 3,
+        "plan": "m1"
+      },
+      {
+        "runId": "r7-s2-m1-d3",
+        "arm": "D",
+        "replicate": 3,
+        "plan": "m1"
+      }
+    ]
+  },
+  "requirements": {
+    "minM1PerArm": 3,
+    "minStableTicks": 600,
+    "minRunningActiveFraction": 0.95,
+    "maxStoppedActiveFraction": 0.0,
+    "requireM2Pair": true,
+    "requireM1Interleaving": true,
+    "requireStableMaterialEquivalence": true,
+    "stableComparisonTicks": 960,
+    "stableComparisonSegment": "recovered",
+    "expectedCycleTicks": 60
+  }
+}
