@@ -24,6 +24,8 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(DesignerDysonGeometry));
             run("designer Dyson marker and combat fields are strict, unmarked worlds replay unchanged",
                 P5DysonUiTests.WithReferences(DesignerDysonPersistence));
+            run("designer integrates cleanly with 1.1.6 digests, Nebula sync, Dyson gating and preview reflection",
+                P5DysonUiTests.WithReferences(IntegrationWith116));
             run("designer restores history only after visible rule errors are fixed",
                 P5DysonUiTests.WithReferences(HistoryRules));
             run("designer astronomical layouts with hive slots reload under both save envelopes",

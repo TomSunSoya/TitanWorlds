@@ -128,7 +128,8 @@ namespace TitanWorlds.Persistence
             var settings = new NewGameSettings
             {
                 Mode = frozen.Mode, Expanded = frozen.Expanded, AstrophysicalRules = frozen.UsesAstrophysicalRules,
-                Seed = frozen.Seed, StarCount = frozen.StarCount, Layout = frozen.CopyLayout(), Master = frozen.CopyMaster()
+                Seed = frozen.Seed, StarCount = frozen.StarCount, Layout = frozen.CopyLayout(), Master = frozen.CopyMaster(),
+                Edits = frozen.CopyEdits()
             };
             return new HostWorld
             {

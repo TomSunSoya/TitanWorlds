@@ -236,13 +236,18 @@ namespace TitanWorlds.GameIntegration
 
         private static GalaxySnapshot Preview(UIGalaxySelect owner, Setup setup, PreviewRequest request,
             PreviewWork work) =>
-            GeneratePreview(ReadDescriptor(owner), request.Settings, setup, work, UniverseGen.CreateGalaxy, request);
+            GeneratePreviewForRequest(ReadDescriptor(owner), request.Settings, setup, work, UniverseGen.CreateGalaxy, request);
 
         internal static GalaxySnapshot Probe(UIGalaxySelect owner, FrozenNewGameSettings settings) =>
             GeneratePreview(ReadDescriptor(owner), settings, null, null, UniverseGen.CreateGalaxy);
 
+        // Keep exact 5 parameters (no overload) for reflection callers such as ApiProbe, WideProbe and NebulaProbe.
         internal static GalaxySnapshot GeneratePreview(GameDesc original, FrozenNewGameSettings settings,
-            Setup authorize, PreviewWork work, Func<GameDesc, GalaxyData> createGalaxy, PreviewRequest request = null)
+            Setup authorize, PreviewWork work, Func<GameDesc, GalaxyData> createGalaxy) =>
+            GeneratePreviewForRequest(original, settings, authorize, work, createGalaxy, null);
+
+        internal static GalaxySnapshot GeneratePreviewForRequest(GameDesc original, FrozenNewGameSettings settings,
+            Setup authorize, PreviewWork work, Func<GameDesc, GalaxyData> createGalaxy, PreviewRequest request)
         {
             authorize?.ForgetPreview();
             GameDesc frozen = NewGameDescriptor.Freeze(original, settings, UniverseGen.algoVersion);

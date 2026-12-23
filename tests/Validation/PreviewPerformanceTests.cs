@@ -1,11 +1,14 @@
 using System;
+using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using TitanWorlds.Diagnostics;
 using TitanWorlds.GameIntegration;
 using TitanWorlds.Generation;
 using TitanWorlds.Models;
+using TitanWorlds.Persistence;
 using TitanWorlds.Preview;
 using TitanWorlds.UI;
 using TitanWorlds.Validation;
@@ -32,6 +35,8 @@ namespace TitanWorlds.ValidationTests
             Run("verified number cache preserves canonical text on hits and after saturation", PreviewNumberCache);
             Run("edited and combat preview digests keep their generation fields",
                 P5DysonUiTests.WithReferences(DesignerTests.PreviewDigests));
+            Run("designer integrates cleanly with 1.1.6 digests, Nebula sync, Dyson gating and preview reflection",
+                P5DysonUiTests.WithReferences(DesignerTests.IntegrationWith116));
         }
 
         private static P2Contract DenseWorld(int count = 20, bool astro = true)
@@ -162,7 +167,7 @@ namespace TitanWorlds.ValidationTests
                 draft.Expanded = true;
                 var request = queue.BeginImmediate(draft.Freeze());
                 GameDesc scratch = null;
-                GalaxySetupHooks.GeneratePreview(original, request.Settings, setup, null, descriptor =>
+                GalaxySetupHooks.GeneratePreviewForRequest(original, request.Settings, setup, null, descriptor =>
                 {
                     scratch = descriptor;
                     var selected = GalaxySetupHooks.PanelPreviewFor(scratch, GenerationContext.Current);
@@ -278,7 +283,7 @@ namespace TitanWorlds.ValidationTests
                 var request = new PreviewRequests().BeginImmediate(settings.Freeze());
                 foreach (bool panel in new[] { false, true })
                 {
-                    GalaxySetupHooks.GeneratePreview(source, request.Settings, new GalaxySetupHooks.Setup(), null, scratch =>
+                    GalaxySetupHooks.GeneratePreviewForRequest(source, request.Settings, new GalaxySetupHooks.Setup(), null, scratch =>
                     {
                         var selected = GalaxySetupHooks.PanelPreviewFor(scratch, GenerationContext.Current);
                         Assert(ExpandedSystemGenerator.CanSkipRegistration(scratch, StellarEvolution.None) == panel &&
@@ -335,6 +340,109 @@ namespace TitanWorlds.ValidationTests
                 P2ContractJson.ComputePreviewDigests(world, CancellationToken.None);
                 Require(world.InputFingerprint == input && world.ContractSha256 == digest);
             }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal static void IntegrationWith116()
+        {
+            // 1. Canonical digest parity for v10 designer contracts (including dysonClearance) with UsesWideSystems false/true.
+            foreach (bool wide in new[] { false, true })
+            {
+                var world = Generate(DysonDraft(true), null, true);
+                if (wide)
+                {
+                    world.Master = MasterDesign.CreateGalacticTemplate(2);
+                    world.Master.UsesWideSystems = true;
+                    world.Master.Stars[0].Layout = world.Profile;
+                    world.InputFingerprint = P2ContractJson.ComputeInputFingerprint(world);
+                    world.ContractSha256 = P2ContractJson.ComputeContractSha256(world);
+                    Require(P2ContractJson.ToCanonicalJson(world).Contains("\"wideLayout\":\"titanworlds-wide-1\""));
+                }
+                Require(world.UsesDesignerDysonLimits && world.Edits != null);
+                string input = world.InputFingerprint, digest = world.ContractSha256;
+                P2ContractJson.ComputeStoredDigests(world, out string storedInput, out string storedDigest);
+                Require(storedInput == input && storedDigest == digest);
+                world.InputFingerprint = world.ContractSha256 = null;
+                P2ContractJson.ComputePreviewDigests(world, CancellationToken.None);
+                Require(world.InputFingerprint == input && world.ContractSha256 == digest);
+            }
+
+            // 2. HostWorldSync.FromSettings + Write/Read round-trips designer Edits cleanly.
+            HostWorldSyncTests.Verified(() =>
+            {
+                var draft = DysonDraft(true);
+                var frozen = draft.Freeze();
+                var desc = Desc(draft);
+                var exported = HostWorldSync.FromSettings(frozen, desc);
+                Require(exported.Kind == HostWorldSync.Kind.Settings);
+                HostWorldSync.HostWorld restored;
+                using (var stream = new MemoryStream())
+                {
+                    using (var w = new BinaryWriter(stream, new System.Text.UTF8Encoding(false), true))
+                        HostWorldSync.Write(w, exported);
+                    stream.Position = 0;
+                    using (var r = new BinaryReader(stream))
+                        restored = HostWorldSync.Read(r);
+                }
+                Require(restored.Kind == HostWorldSync.Kind.Settings && restored.Frozen.HasEdits &&
+                    restored.Frozen.CopyEdits().ToJson().ToJson() == frozen.CopyEdits().ToJson().ToJson());
+            });
+
+            // 3. CentralDysonIntegration.FinishInitialization skips both ApplySystem and ApplyDesignedSingle
+            //    for taken-over or wide central hosts even when UsesDesignerDysonLimitsFor(hostId) is true.
+            var takenDraft = Draft(2);
+            var hostDesc = Desc(takenDraft);
+            GalaxyData galaxy = GalacticCentralContractTests.NativeHosts(hostDesc);
+            var takenWorld = P2Runtime.PrepareNewSurfaceContract(takenDraft.Layout, takenDraft.Master, false);
+            takenWorld.AttachEdits(new GalaxyEdits(takenDraft.Seed, takenDraft.StarCount));
+            takenWorld.Edits.Hosts.Add(1, Edit(galaxy.stars[0], StarChoice.F, StarChoice.M));
+            takenWorld.Input = new GenerationInput
+            {
+                AlgorithmVersion = P2Contract.CustomGalaxyAlgorithm,
+                Seed = takenDraft.Seed, RequestedStarCount = takenDraft.StarCount,
+                ResourceMultiplier = 1, IsPeaceMode = true
+            };
+            takenWorld.EffectiveThemeIds = new[] { 1, 2 };
+            takenWorld.Stars = new StarContract[galaxy.starCount];
+            takenWorld.BirthStarId = 1;
+            takenWorld.BirthPlanetId = 103;
+            try
+            {
+                var system = CentralMultiStarRuntime.Prepare(galaxy, galaxy.stars[0], hostDesc, takenWorld, false);
+                Require(system != null && takenWorld.UsesDesignerDysonLimitsFor(1));
+                system.TakenOver = true;
+                CentralMultiStarRuntime.Register(galaxy, system);
+                P2Runtime.RegisterWorld(galaxy, takenWorld);
+                var sphere = (DysonSphere)RuntimeHelpers.GetUninitializedObject(typeof(DysonSphere));
+                sphere.starData = galaxy.stars[0];
+                CentralDysonIntegration.FinishInitialization(sphere);
+                Require(sphere.minOrbitRadius == 0f && sphere.maxOrbitRadius == 0f && sphere.defOrbitRadius == 0f);
+
+                // Also verify a wide (non-shared sphere) system skips both ApplySystem and ApplyDesignedSingle.
+                var wideContract = (CentralMultiStarContract)RuntimeHelpers.GetUninitializedObject(typeof(CentralMultiStarContract));
+                typeof(CentralMultiStarContract).GetField("<IsWide>k__BackingField",
+                    BindingFlags.Instance | BindingFlags.NonPublic).SetValue(wideContract, true);
+                typeof(CentralMultiStarContract).GetField("<Members>k__BackingField",
+                    BindingFlags.Instance | BindingFlags.NonPublic).SetValue(wideContract, system.Contract.Members);
+                var wideSystem = new CentralMultiStarSystem(galaxy.stars[1], system.VisualMembers, wideContract);
+                takenWorld.Edits.Hosts.Add(2, Edit(galaxy.stars[1], StarChoice.G, StarChoice.M));
+                Require(!wideSystem.SharesSphere && takenWorld.UsesDesignerDysonLimitsFor(2));
+                CentralMultiStarRuntime.Register(galaxy, wideSystem);
+                var wideSphere = (DysonSphere)RuntimeHelpers.GetUninitializedObject(typeof(DysonSphere));
+                wideSphere.starData = galaxy.stars[1];
+                CentralDysonIntegration.FinishInitialization(wideSphere);
+                Require(wideSphere.minOrbitRadius == 0f && wideSphere.maxOrbitRadius == 0f && wideSphere.defOrbitRadius == 0f);
+            }
+            finally
+            {
+                P2Runtime.UnregisterWorld(galaxy);
+                CentralMultiStarRuntime.Unregister(galaxy);
+            }
+
+            // 4. GalaxySetupHooks.GeneratePreview resolves unambiguously with exact 5 parameters for reflection callers.
+            MethodInfo method = typeof(GalaxySetupHooks).GetMethod("GeneratePreview",
+                BindingFlags.Static | BindingFlags.NonPublic);
+            Require(method != null && method.GetParameters().Length == 5);
         }
     }
 }
