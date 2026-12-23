@@ -30,6 +30,7 @@ namespace TitanWorlds.GameIntegration
         public string FailureReason;
         public double DurationMs;
         public bool Expanded;
+        internal bool SunsRequested;   // the sun provider made suns that a failure must discard
         public P2Contract Contract;
         public VirtualAnchorContract VirtualAnchorContract;
         internal GalaxySetupHooks.Selection PanelPreview;

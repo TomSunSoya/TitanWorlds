@@ -40,17 +40,20 @@ namespace TitanWorlds.GameIntegration
             EditorViews.Clear();
         }
 
-        private static void FinishLuminosity(StarData __instance, ref float __result)
+        // Single gate for the shared sphere: wide hosts and taken-over systems stay native.
+        internal static bool TryGetSharedSphere(StarData star, out CentralMultiStarSystem system) =>
+            CentralMultiStarRuntime.TryGet(star, out system) && system.SharesSphere && !system.TakenOver;
+
+        internal static void FinishLuminosity(StarData __instance, ref float __result)
         {
-            if (CentralMultiStarRuntime.TryGet(__instance, out CentralMultiStarSystem system) && !system.TakenOver)
+            if (TryGetSharedSphere(__instance, out CentralMultiStarSystem system))
                 __result = (float)system.Contract.DysonLumino;
         }
 
         internal static CentralMultiStarSystem SphereSystem(DysonSphere sphere) =>
-            CentralMultiStarRuntime.TryGet(sphere.starData, out CentralMultiStarSystem system) && !system.TakenOver
-                ? system : null;
+            TryGetSharedSphere(sphere.starData, out CentralMultiStarSystem system) ? system : null;
 
-        private static void FinishInitialization(DysonSphere __instance)
+        internal static void FinishInitialization(DysonSphere __instance)
         {
             CentralMultiStarSystem system = SphereSystem(__instance);
             if (system == null) return;
@@ -92,8 +95,7 @@ namespace TitanWorlds.GameIntegration
 
         private static void UpdateEditor(UIDysonEditor __instance)
         {
-            if (!CentralMultiStarRuntime.TryGet(__instance.selection?.viewStar, out CentralMultiStarSystem system) ||
-                system.TakenOver)
+            if (!TryGetSharedSphere(__instance.selection?.viewStar, out CentralMultiStarSystem system))
             {
                 ClearEditor(__instance);
                 return;

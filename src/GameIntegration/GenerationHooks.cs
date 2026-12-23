@@ -3,6 +3,7 @@ using System.IO;
 using System.Reflection;
 using System.Threading;
 using HarmonyLib;
+using TitanWorlds.Api;
 using TitanWorlds.Diagnostics;
 using TitanWorlds.Models;
 using TitanWorlds.Persistence;
@@ -371,9 +372,10 @@ namespace TitanWorlds.GameIntegration
                 snapshot.UsesNaturalLayout = contract?.UsesNaturalLayout == true;
                 if (contract?.UsesAstrophysicalRules == true)
                     snapshot.AstrophysicalSystems = contract.Stars;
-                snapshot.MasterStartBlockReason = snapshot.Central != null
-                    ? CentralMultiStarRuntime.StartBlockReason(__state.Input.IsPeaceMode, contract.UsesCombatLayout)
-                    : MasterRuntimePolicy.StartBlockReason(group != null, TitanWorldsPlugin.MovingStarSystemsEnabled, __state.Input.IsPeaceMode);
+                snapshot.MasterStartBlockReason = WideSystems.NewGameBlockReason(contract?.UsesWideSystems == true) ??
+                    (snapshot.Central != null
+                        ? CentralMultiStarRuntime.StartBlockReason(__state.Input.IsPeaceMode, contract.UsesCombatLayout)
+                        : MasterRuntimePolicy.StartBlockReason(group != null, TitanWorldsPlugin.MovingStarSystemsEnabled, __state.Input.IsPeaceMode));
                 __state.VirtualAnchorContract = VirtualAnchorRuntime.FinishGeneration(__result, snapshot);
             }
             finally
@@ -390,6 +392,11 @@ namespace TitanWorlds.GameIntegration
             }
 
             if (group != null) MasterGalaxyAdapter.Attach(__result, group);
+            if (GenerationContext.PublishesActiveWorld(__state.Context))
+            {
+                SunProviderRun.Apply(__result, contract, P2Runtime.Mode == P2Runtime.ModeExpandedLoad);
+                __state.SunsRequested = contract?.Suns != null;
+            }
 
             string p2Fragment = contract == null ? null :
                 SnapshotJson.WriteExpandedFragment(contract.ContractSha256, contract.InputFingerprint, contract.Profile.Name);
@@ -442,6 +449,7 @@ namespace TitanWorlds.GameIntegration
                     {
                         if (failed || !GenerationContext.PublishesActiveWorld(__state.Context))
                             PlanetGen.gasCoef = __state.OriginalGasCoef;
+                        if (failed && __state.SunsRequested) SunProviderRun.Discard(__result);
                         if (failed)
                         {
                             MasterGalaxyAdapter.Detach(__result);
@@ -500,6 +508,7 @@ namespace TitanWorlds.GameIntegration
         {
             GalaxyData galaxy = entry.Owner?.galaxy;
             if (galaxy == null || ReferenceEquals(galaxy, entry.Previous) || !ReferenceEquals(entry.Owner, GameMain.data)) return;
+            if (P2Runtime.ContractFor(galaxy)?.Suns != null) SunProviderRun.Discard(galaxy);
             P2Runtime.UnregisterWorld(galaxy);
             MasterGalaxyAdapter.Detach(galaxy);
             CentralMultiStarRuntime.Unregister(galaxy);

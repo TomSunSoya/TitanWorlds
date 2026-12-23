@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using TitanWorlds.Api;
 using TitanWorlds.Configuration;
 using TitanWorlds.GameIntegration;
 using TitanWorlds.Models;
@@ -35,6 +36,12 @@ namespace TitanWorlds.UI
         internal static bool ShowsOutsideLayoutFor(NewGameSettings draft) =>
             draft?.Layout?.PlanetaryLayout != null || draft?.AstrophysicalRules == true || draft?.Master?.UsesVariedSurface == true;
 
+        // Wide spacing is opt-in: only a previous central wide design carries it over.
+        internal static bool KeepsWideSpacing(MasterDesign previous) => previous?.IsCentral == true && previous.UsesWideSystems;
+
+        // The shared luminosity line applies only to a central system that did not resolve as wide.
+        internal static bool ShowsSharedLuminosity(CentralMultiStarContract central) => central != null && !central.IsWide;
+
         private string MasterStartMessage(GalaxyPreview preview)
         {
             string reason = preview.MasterStartBlockReason;
@@ -47,6 +54,7 @@ namespace TitanWorlds.UI
             MasterRuntimePolicy.ExperimentDisabled => "旧版宽距多星需要在 [Experimental] 中启用 EnableMovingStarSystems。",
             MasterRuntimePolicy.PeaceRequired => "旧版宽距多星仅支持和平模式。请在原版黑雾设置中关闭黑雾。",
             CentralMultiStarRuntime.LegacyPeaceRequired => "此旧版中心多星契约仅支持和平模式。请在原版黑雾设置中关闭黑雾。",
+            WideSystems.NeedsProviderForNewGame => "宽距多星系统需要提供恒星的模组。请关闭此选项或安装该模组。",
             _ => reason
         };
 
@@ -242,6 +250,7 @@ namespace TitanWorlds.UI
         {
             MasterDesign previous = _draft.Master;
             MasterDesign replacement = MasterDesign.CreateVariedSurfaceTemplate(count);
+            replacement.UsesWideSystems = replacement.IsCentral && KeepsWideSpacing(previous);
             SwitchVariedOutsideLayout(replacement.UsesVariedSurface);
             if (previous?.Stars[0].Layout is P2Profile birth && birth.UsesSizeMultipliers)
             {
@@ -324,6 +333,18 @@ namespace TitanWorlds.UI
         private void RenderMasterOrbits(Transform content, MasterDesign design)
         {
             content = _controls.Card(content, "Stellar hierarchy editor card", L("Stellar hierarchy orbits", "恒星层级轨道"));
+            if (design.UsesGalaxyMultiplicity && (WideSystems.HasSunProvider || design.UsesWideSystems))
+            {
+                var wide = SetupControls.Row(content);
+                MasterChoice(wide, L("Wide multi-star systems", "宽距多星系统"), design.UsesWideSystems,
+                    () => design.UsesWideSystems = true);
+                MasterChoice(wide, L("Compact multi-star systems", "紧凑多星系统"), !design.UsesWideSystems,
+                    () => design.UsesWideSystems = false);
+                Paragraph(content, design.UsesWideSystems
+                    ? L("Each star gets its own room for a Dyson sphere and Dark Fog hives; spacing is the smallest the rooms allow. A system that does not fit is refused; change the seed or the layout.",
+                        "每颗恒星保留自己的空间，用于戴森球和黑雾巢穴；间距取空间所允许的最小值。放不下的星系将被拒绝；请更换种子或调整布局。")
+                    : L("Stars of a system sit close together and share one Dyson sphere.", "同一星系的恒星彼此靠近，共用一个戴森球。"));
+            }
             if (design.UsesGalaxyMultiplicity)
             {
                 var fitting = SetupControls.Row(content);
@@ -603,7 +624,7 @@ namespace TitanWorlds.UI
         {
             CentralMultiStarContract central = result.Central;
             if (central == null) return;
-            RenderCentralMembersPreview(content, L("Starting system members", "出生系成员"), central);
+            RenderCentralMembersPreview(content, L("Starting system members", "出生系成员"), central, result.CopyMaster());
         }
 
         private void RenderGalacticSystemPreview(Transform content, GalaxyPreview result, int hostId)
@@ -612,15 +633,17 @@ namespace TitanWorlds.UI
             if (row?.Central != null)
             {
                 RenderCentralMembersPreview(content, row.IsBirth ? L("Starting system members", "出生系成员")
-                    : L("System members", "本系成员"), row.Central);
+                    : L("System members", "本系成员"), row.Central, row.IsBirth ? result.CopyMaster() : null);
             }
         }
 
-        private void RenderCentralMembersPreview(Transform content, string title, CentralMultiStarContract central)
+        private void RenderCentralMembersPreview(Transform content, string title, CentralMultiStarContract central,
+            MasterDesign requested = null)
         {
             var card = _controls.Card(content, "Preview stellar members card", title);
-            Paragraph(card, L("Shared Dyson luminosity ", "共享戴森光度 ") +
-                central.DysonLumino.ToString("0.000", CultureInfo.InvariantCulture), DspTheme.Cyan);
+            if (ShowsSharedLuminosity(central))
+                Paragraph(card, L("Shared Dyson luminosity ", "共享戴森光度 ") +
+                    central.DysonLumino.ToString("0.000", CultureInfo.InvariantCulture), DspTheme.Cyan);
             for (int i = 0; i < central.Members.Length; i++)
             {
                 CentralStarMember member = central.Members[i];
@@ -632,13 +655,16 @@ namespace TitanWorlds.UI
                 _controls.Badge(line, L("Dyson ", "戴森 ") + member.DysonLumino.ToString("0.000", CultureInfo.InvariantCulture),
                     DspTheme.CardFill, DspTheme.CardBorder, DspTheme.Muted, 22);
             }
-            RenderResolvedHierarchy(content, central);
+            RenderResolvedHierarchy(content, central, requested);
         }
 
-        private void RenderResolvedHierarchy(Transform content, CentralMultiStarContract central)
+        private void RenderResolvedHierarchy(Transform content, CentralMultiStarContract central, MasterDesign requested)
         {
             content = _controls.Card(content, "Resolved stellar hierarchy card", L("Resolved hierarchy & orbits", "实际恒星层级与轨道"));
             RenderOrbitChart(content, central);
+            if (central.IsWide && RaisedToMinimum(central, requested))
+                Paragraph(content, L("Spacing below the stars' rooms was raised to the minimum.",
+                    "低于恒星空间所需的间距已提高到最小值。"), DspTheme.Cyan);
             foreach (MasterOrbit orbit in central.Orbits)
             {
                 Paragraph(content, NodeName(orbit.Id) + "  →  " + NodeName(orbit.LeftId) + " + " + NodeName(orbit.RightId) +
@@ -647,6 +673,14 @@ namespace TitanWorlds.UI
                     L("Phase", "相位") + " " + Format(orbit.PhaseDegrees) + "°");
             }
 
+        }
+
+        private static bool RaisedToMinimum(CentralMultiStarContract central, MasterDesign requested)
+        {
+            if (requested?.Orbits == null || requested.Orbits.Length != central.Orbits.Length) return false;
+            for (int i = 0; i < central.Orbits.Length; i++)
+                if (central.Orbits[i].SeparationAu > requested.Orbits[i].SeparationAu + 1e-9) return true;
+            return false;
         }
 
         private void RenderOrbitChart(Transform content, CentralMultiStarContract central)
@@ -693,7 +727,8 @@ namespace TitanWorlds.UI
             void View(bool full)
             {
                 graphic.SetPoints(points, (float)central.CriticalRadiusAu, (float)central.InnermostOrbitAu,
-                    (float)central.MinimumDysonAu, (float)central.MaximumDysonAu, full);
+                    central.IsWide ? 0 : (float)central.MinimumDysonAu, central.IsWide ? 0 : (float)central.MaximumDysonAu,
+                    full, central.IsWide ? central.RoomsAu : null);
                 stars.interactable = full;
                 system.interactable = !full;
                 axis.text = "X–Z · ±" + Au(graphic.Extent) +
@@ -703,8 +738,16 @@ namespace TitanWorlds.UI
 
             var boundaries = SetupControls.Row(content);
             SetupControls.Size(boundaries, 22);
-            OrbitLegend(boundaries, L("Critical orbit ", "临界轨道 ") + Au(central.CriticalRadiusAu), OrbitChart.CriticalColor);
+            if (central.IsWide)
+            {
+                var rooms = new List<string>();
+                for (int i = 0; i < central.RoomsAu.Length; i++)
+                    rooms.Add((char)('A' + i) + " " + Format(Math.Round(central.RoomsAu[i], 2)));
+                OrbitLegend(boundaries, L("Room ", "空间 ") + string.Join(" / ", rooms.ToArray()) + " AU", OrbitChart.CriticalColor);
+            }
+            else OrbitLegend(boundaries, L("Critical orbit ", "临界轨道 ") + Au(central.CriticalRadiusAu), OrbitChart.CriticalColor);
             OrbitLegend(boundaries, L("Innermost planet ", "最内行星轨道 ") + Au(central.InnermostOrbitAu), OrbitChart.PlanetColor);
+            if (central.IsWide) return;
             var dysonLegend = SetupControls.Row(content);
             SetupControls.Size(dysonLegend, 22);
             OrbitLegend(dysonLegend, central.MaximumDysonAu > 0 && central.MaximumDysonAu >= central.MinimumDysonAu

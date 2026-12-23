@@ -1,7 +1,9 @@
 using System;
 using System.Globalization;
+using TitanWorlds.Api;
 using TitanWorlds.Diagnostics;
 using TitanWorlds.Generation;
+using TitanWorlds.Validation;
 
 namespace TitanWorlds.Models
 {
@@ -31,6 +33,15 @@ namespace TitanWorlds.Models
             OrbitScaler = orbitScaler; DysonRadius = dysonRadius; DysonLumino = dysonLumino;
             ClassFactor = classFactor; Lifetime = lifetime; ResourceCoef = resourceCoef;
         }
+
+        /// <summary>Exact comparison of every frozen field.</summary>
+        internal bool SameAs(in CentralStarMember o) =>
+            Seed == o.Seed && Type == o.Type && Spectr == o.Spectr && Mass == o.Mass && Radius == o.Radius &&
+            Luminosity == o.Luminosity && Temperature == o.Temperature && Color == o.Color && Age == o.Age &&
+            Level == o.Level && DiskRadius == o.DiskRadius && LightBalanceRadius == o.LightBalanceRadius &&
+            HabitableRadius == o.HabitableRadius && OrbitScaler == o.OrbitScaler && DysonRadius == o.DysonRadius &&
+            DysonLumino == o.DysonLumino && ClassFactor == o.ClassFactor && Lifetime == o.Lifetime &&
+            ResourceCoef == o.ResourceCoef;
 
         internal double PhysicalRadiusAu => Radius * 1200f / SizeOrbitPlanner.UnitsPerAu;
         internal double OccupiedRadiusAu => Math.Max(Radius * 1200f, DiskRadius * 800f) / SizeOrbitPlanner.UnitsPerAu;
@@ -99,32 +110,47 @@ namespace TitanWorlds.Models
     {
         internal const string Version = "titanworlds-central-1";
         internal const string GalacticVersion = "titanworlds-central-2";
+        internal const string WideVersion = "titanworlds-central-4";
         private const double PlanetAvoidanceAu = 2200.0 / SizeOrbitPlanner.UnitsPerAu;
         private const double RequiredDysonIntervalAu = 1000.0 / SizeOrbitPlanner.UnitsPerAu;
-        private readonly MasterDesign.OrbitEvaluator _positions;
+        private readonly MasterDesign _design;
+        private readonly int _seed;
+        private readonly bool _adaptOrbits;
+        private readonly double[] _masses;
+        private readonly double[] _radii;
+        private readonly float _nativeDysonMinimum;
+        private readonly double _nominalDyson;
+        private readonly int _dysonMilli;
         private readonly string _hostLabel;
-        private readonly double _energyRadiusAu;
+        private MasterDesign.OrbitEvaluator _positions;
+        private double _energyRadiusAu;
 
         internal bool UsesGalacticGeometry { get; }
+        /// <summary>Spaced by the wide rule; false for a compact design or a save frozen compact.</summary>
+        internal bool IsWide { get; private set; }
+        internal double[] RoomsAu { get; private set; }
+        internal double RoomReachAu { get; private set; }
         internal CentralStarMember[] Members { get; }
-        internal MasterOrbit[] Orbits { get; }
+        internal MasterOrbit[] Orbits { get; private set; }
         internal float TotalMass { get; }
         internal float TotalLuminosity { get; }
         internal float LightBalanceRadius { get; }
         internal float HabitableRadius { get; }
         internal float OrbitScaler { get; }
-        internal float NominalDysonRadius { get; }
+        internal float NominalDysonRadius { get; private set; }
         internal double DysonLumino { get; }
-        internal double CriticalRadiusAu { get; }
-        internal double StellarEdgeAu { get; }
-        internal double PhysicalEdgeAu { get; }
-        internal double VisualEdgeAu { get; }
+        internal double CriticalRadiusAu { get; private set; }
+        internal double StellarEdgeAu { get; private set; }
+        internal double PhysicalEdgeAu { get; private set; }
+        internal double VisualEdgeAu { get; private set; }
         internal double InnermostOrbitAu { get; private set; }
         internal double InnermostEdgeAu { get; private set; }
-        internal double MinimumDysonAu { get; }
+        internal double MinimumDysonAu { get; private set; }
         internal double MaximumDysonAu { get; private set; }
-        internal double PlanetaryBoundaryAu => Math.Max(Math.Max(CriticalRadiusAu, StellarEdgeAu),
-            UsesGalacticGeometry ? MinimumDysonAu + RequiredDysonIntervalAu + PlanetAvoidanceAu : 0);
+        internal double PlanetaryBoundaryAu => IsWide
+            ? WideSystems.PlanetStartAu(Math.Max(RoomReachAu, StellarEdgeAu))
+            : Math.Max(Math.Max(CriticalRadiusAu, StellarEdgeAu),
+                UsesGalacticGeometry ? MinimumDysonAu + RequiredDysonIntervalAu + PlanetAvoidanceAu : 0);
         internal float DefaultDysonRadius => (float)Math.Min(MaximumDysonAu, Math.Max(MinimumDysonAu, NominalDysonRadius));
 
         internal CentralMultiStarContract(MasterDesign design, int seed, CentralStarMember[] members,
@@ -134,9 +160,12 @@ namespace TitanWorlds.Models
                 "central.members", "Provide one frozen stellar record per central member.");
             Members = (CentralStarMember[])members.Clone();
             UsesGalacticGeometry = design.UsesGalaxyMultiplicity;
+            _design = design.Clone();
+            _seed = seed;
+            _adaptOrbits = adaptOrbits;
             _hostLabel = hostLabel ?? (externalHost ? "outer system" : "birth system");
-            var masses = new double[members.Length];
-            var radii = new double[members.Length];
+            _masses = new double[members.Length];
+            _radii = new double[members.Length];
             double totalMass = 0, totalLuminosity = 0, lightSquared = 0, habitableSquared = 0;
             int dysonMilli = 0;
             for (int i = 0; i < members.Length; i++)
@@ -144,21 +173,15 @@ namespace TitanWorlds.Models
                 CentralStarMember member = members[i];
                 if (UsesGalacticGeometry) ValidateNativeMember(design.Stars[i], member, i, externalHost);
                 else ValidateMember(design.Stars[i], member, i);
-                masses[i] = member.Mass;
-                radii[i] = member.OccupiedRadiusAu;
+                _masses[i] = member.Mass;
+                _radii[i] = member.OccupiedRadiusAu;
                 totalMass += member.Mass;
                 totalLuminosity += member.Luminosity;
                 lightSquared += (double)member.LightBalanceRadius * member.LightBalanceRadius;
                 habitableSquared += (double)member.HabitableRadius * member.HabitableRadius;
                 dysonMilli = checked(dysonMilli + CentralDysonEnergy.ToLuminosityMilli(member.DysonLumino));
             }
-            _positions = design.ResolveCentralOrbits(seed, masses, radii, out MasterOrbit[] orbits,
-                out double criticalRadius, out double stellarEdge, adaptOrbits, _hostLabel);
-            Orbits = orbits;
-            CriticalRadiusAu = criticalRadius;
-            StellarEdgeAu = stellarEdge;
-            PhysicalEdgeAu = UsesGalacticGeometry ? _positions.MeasureReach(Array.ConvertAll(Members, m => m.PhysicalRadiusAu)) : stellarEdge;
-            VisualEdgeAu = UsesGalacticGeometry ? _positions.MeasureReach(Array.ConvertAll(Members, m => m.VisualRadiusAu)) : stellarEdge;
+            _dysonMilli = dysonMilli;
             TotalMass = (float)totalMass;
             TotalLuminosity = (float)totalLuminosity;
             DysonLumino = dysonMilli / 1000.0;
@@ -171,22 +194,70 @@ namespace TitanWorlds.Models
             OrbitScaler = (float)(UsesGalacticGeometry ? Math.Min(6, orbitScaler) : orbitScaler);
             float nativeDysonMinimum = primary.Radius * 1200f * 1.5f;
             if (UsesGalacticGeometry && primary.Type == EStarType.GiantStar) nativeDysonMinimum *= 0.6f;
-            MinimumDysonAu = Math.Max(Math.Max(4000f, nativeDysonMinimum) / SizeOrbitPlanner.UnitsPerAu,
-                StellarEdgeAu + MasterDesign.CentralMemberClearanceAu);
-            _energyRadiusAu = UsesGalacticGeometry ? NativeEnergyRadiusLimitAu(dysonMilli) : double.PositiveInfinity;
+            _nativeDysonMinimum = nativeDysonMinimum;
+            _nominalDyson = primary.DysonRadius * factor;
+
+            ResolveOrbits(design.UsesWideSystems);
+            P2Contract.Require(float.IsFinite(TotalMass) && float.IsFinite(TotalLuminosity) && float.IsFinite(OrbitScaler) &&
+                float.IsFinite(NominalDysonRadius) && float.IsFinite(LightBalanceRadius) && float.IsFinite(HabitableRadius),
+                "central.system", "The combined stellar quantities exceed native precision.");
+        }
+
+        // Everything that depends on the separations. Wide systems have no critical radius; they keep the native energy cap.
+        private void ResolveOrbits(bool wide)
+        {
+            IsWide = false;
+            RoomsAu = null;
+            RoomReachAu = 0;
+            double stellarEdge = 0;
+            if (wide)
+            {
+                double[] rooms = Array.ConvertAll(Members, m => WideSystems.RoomAu(m.OrbitScaler));
+                if (_design.TryResolveWideOrbits(_seed, _masses, _radii, rooms, CombatHiveOrbitPlanner.NativeLocalReachAu,
+                        out MasterDesign.OrbitEvaluator evaluator, out MasterOrbit[] wideOrbits, out stellarEdge,
+                        out double roomReach, out string reason))
+                {
+                    IsWide = true;
+                    RoomsAu = rooms;
+                    RoomReachAu = roomReach;
+                    _positions = evaluator;
+                    Orbits = wideOrbits;
+                    CriticalRadiusAu = 0;
+                }
+                else throw WideRefusal(null, reason, _hostLabel + " central.wide");
+            }
+            if (!IsWide)
+            {
+                _positions = _design.ResolveCentralOrbits(_seed, _masses, _radii, out MasterOrbit[] orbits,
+                    out double criticalRadius, out stellarEdge, _adaptOrbits, _hostLabel);
+                Orbits = orbits;
+                CriticalRadiusAu = criticalRadius;
+            }
+            StellarEdgeAu = stellarEdge;
+            PhysicalEdgeAu = UsesGalacticGeometry ? _positions.MeasureReach(Array.ConvertAll(Members, m => m.PhysicalRadiusAu)) : stellarEdge;
+            VisualEdgeAu = UsesGalacticGeometry ? _positions.MeasureReach(Array.ConvertAll(Members, m => m.VisualRadiusAu)) : stellarEdge;
+            InnermostOrbitAu = 0;
+            InnermostEdgeAu = 0;
+            MaximumDysonAu = 0;
+
+            double nativeMinimum = Math.Max(4000f, _nativeDysonMinimum) / SizeOrbitPlanner.UnitsPerAu;
+            MinimumDysonAu = IsWide ? nativeMinimum : Math.Max(nativeMinimum, StellarEdgeAu + MasterDesign.CentralMemberClearanceAu);
+            _energyRadiusAu = UsesGalacticGeometry ? NativeEnergyRadiusLimitAu(_dysonMilli) : double.PositiveInfinity;
             double minimumOuter = MinimumDysonAu + RequiredDysonIntervalAu;
             if (!(minimumOuter <= _energyRadiusAu))
                 P2Contract.Require(false, _hostLabel + " central.dyson", string.Format(CultureInfo.InvariantCulture,
                     "The stellar envelope needs a shell outer edge at {0:F4} AU; native energy allows {1:F4} AU. " +
                     "Use a closer hierarchy or a less luminous companion.",
                     minimumOuter, _energyRadiusAu));
-            double nominal = primary.DysonRadius * factor;
             NominalDysonRadius = (float)(UsesGalacticGeometry
-                ? Math.Min(_energyRadiusAu, Math.Max(nominal, minimumOuter)) : nominal);
-            P2Contract.Require(float.IsFinite(TotalMass) && float.IsFinite(TotalLuminosity) && float.IsFinite(OrbitScaler) &&
-                float.IsFinite(NominalDysonRadius) && float.IsFinite(LightBalanceRadius) && float.IsFinite(HabitableRadius),
-                "central.system", "The combined stellar quantities exceed native precision.");
+                ? Math.Min(_energyRadiusAu, Math.Max(_nominalDyson, minimumOuter)) : _nominalDyson);
         }
+
+        /// <summary>A wide design that does not fit is refused, never rebuilt compact: the sun provider needs the wide rooms.</summary>
+        internal static TitanWorldsGenerationException WideRefusal(string host, string reason, string path) =>
+            new TitanWorldsGenerationException("Wide layout", path,
+                (host == null ? "The wide layout does not fit: " : "The wide layout of " + host + " does not fit: ") +
+                reason + " Change the seed or reduce the layout.");
 
         // Native node and frame units are both 1600 before luminosity scaling.
         // Use the stock 238 incident-frame bound and the 0.518-chord limit.
@@ -260,6 +331,8 @@ namespace TitanWorlds.Models
             P2Contract.Require(double.IsFinite(orbitAu) && double.IsFinite(innerEdgeAu) && orbitAu >= innerEdgeAu &&
                 orbitAu >= CriticalRadiusAu && innerEdgeAu > StellarEdgeAu,
                 "central.innermostOrbitAu", "The first planet does not clear the central stars and the critical orbit.");
+            P2Contract.Require(!IsWide || innerEdgeAu >= PlanetaryBoundaryAu - 1e-4,
+                "central.innermostOrbitAu", "The first planet starts inside the suns' rooms.");
             InnermostOrbitAu = orbitAu;
             InnermostEdgeAu = innerEdgeAu;
             MaximumDysonAu = Math.Min(_energyRadiusAu, Math.Min(NominalDysonRadius * 2.0,
@@ -315,7 +388,8 @@ namespace TitanWorlds.Models
             foreach (CentralStarMember member in Members) members.Items.Add(member.ToJson(UsesGalacticGeometry));
             var periods = JsonValue.Array(null);
             foreach (MasterOrbit orbit in Orbits) periods.Items.Add(JsonValue.Number(orbit.PeriodSeconds));
-            JsonValue result = JsonValue.Object(null).Add("version", JsonValue.String(UsesGalacticGeometry ? GalacticVersion : Version))
+            string version = IsWide ? WideVersion : UsesGalacticGeometry ? GalacticVersion : Version;
+            JsonValue result = JsonValue.Object(null).Add("version", JsonValue.String(version))
                 .Add("members", members).Add("periods", periods)
                 .Add("totalMass", JsonValue.Number(TotalMass)).Add("totalLuminosity", JsonValue.Number(TotalLuminosity))
                 .Add("lightBalanceRadius", JsonValue.Number(LightBalanceRadius)).Add("habitableRadius", JsonValue.Number(HabitableRadius))
@@ -330,6 +404,12 @@ namespace TitanWorlds.Models
                 foreach (MasterOrbit orbit in Orbits) separations.Items.Add(JsonValue.Number(orbit.SeparationAu));
                 result.Add("separations", separations).Add("physicalEdgeAu", JsonValue.Number(PhysicalEdgeAu))
                     .Add("visualEdgeAu", JsonValue.Number(VisualEdgeAu));
+                if (IsWide)
+                {
+                    var rooms = JsonValue.Array(null);
+                    foreach (double room in RoomsAu) rooms.Items.Add(JsonValue.Number(room));
+                    result.Add("roomsAu", rooms).Add("roomReachAu", JsonValue.Number(RoomReachAu));
+                }
             }
             return result;
         }
@@ -337,8 +417,17 @@ namespace TitanWorlds.Models
         internal static CentralMultiStarContract FromJson(JsonValue doc, MasterDesign design, int seed,
             bool adaptOrbits = false, string hostLabel = null, bool externalHost = false)
         {
-            string version = design.UsesGalaxyMultiplicity ? GalacticVersion : Version;
-            P2Contract.Require(doc.Get("version").AsString() == version, "central.version", "Unsupported central system revision.");
+            string frozen = doc.Get("version").AsString();
+            bool wide = frozen == WideVersion;
+            string version = design.UsesGalaxyMultiplicity ? wide ? WideVersion : GalacticVersion : Version;
+            P2Contract.Require(frozen == version && (!wide || design.UsesWideSystems), "central.version",
+                "Unsupported central system revision.");
+            if (design.UsesWideSystems && !wide)
+            {
+                // A system frozen compact in a wide world: keep loading it.
+                design = design.Clone();
+                design.UsesWideSystems = false;
+            }
             var items = doc.Get("members").AsArray();
             P2Contract.Require(items.Count == design.Stars.Length, "central.members", "The member count differs from the design.");
             var members = new CentralStarMember[items.Count];

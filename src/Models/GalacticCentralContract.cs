@@ -139,6 +139,7 @@ namespace TitanWorlds.Models
         {
             if (IsBirth) return world.Master;
             MasterDesign design = MasterDesign.CreateGalacticTemplate(Count);
+            design.UsesWideSystems = world.Master.UsesWideSystems;
             foreach (MasterStar member in design.Stars) member.Layout = world.Profile;
             for (int i = 1; i < Count; i++)
             {

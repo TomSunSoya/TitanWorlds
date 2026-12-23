@@ -203,6 +203,15 @@ namespace TitanWorlds.Persistence
                 result.Contract.ContractSha256 != Contract.ContractSha256 ||
                 result.LegacyBuildPlane != expectedLegacyPlane)
                 throw new InvalidDataException("The saved contract or build plane differs from the current world.");
+            if (!SameSunMapping(result.Contract.Suns, Contract.Suns))
+                throw new InvalidDataException("The saved sun mapping differs from the current world.");
+        }
+
+        private static bool SameSunMapping(SunMapping left, SunMapping right)
+        {
+            if (left == null && right == null) return true;
+            if (left == null || right == null) return false;
+            return left.ToJson().ToJson() == right.ToJson().ToJson();
         }
 
         // Read back the exact bytes we just passed through the real loader. A

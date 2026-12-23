@@ -16,9 +16,13 @@ namespace TitanWorlds.GameIntegration
     /// </summary>
     internal static class ExpandedSystemGenerator
     {
+        private static string HostName(StarData star) => star.displayName + " (host " + star.id + ")";
+        private static string StarPath(StarData star) => "stars[" + star.index + "].bodies";
+
         internal static void Build(GalaxyData galaxy, StarData star, GameDesc gameDesc, StarContract contract,
             P2Contract world, bool restoring, CentralMultiStarContract central = null)
         {
+            bool wide = central?.IsWide == true;
             if (contract == null) throw new TitanWorlds.Validation.TitanWorldsGenerationException(
                 "Generation", "stars[" + star.index + "]", "expanded star contract is missing.");
             if (star.seed != contract.Seed)
@@ -75,7 +79,8 @@ namespace TitanWorlds.GameIntegration
                 star.planets[i] = planet;
             }
 
-            if (world.UsesAstrophysicalRules)
+            // A wide system settles first: PrepareHost registers its planets, so it waits for the fit check.
+            if (world.UsesAstrophysicalRules && !wide)
                 CompanionRareVeinEnricher.PrepareHost(star, contract, world, evolution, restoring);
 
             if (useSizeMultipliers)
@@ -83,8 +88,21 @@ namespace TitanWorlds.GameIntegration
                 double stellarBoundary = central == null ? star.physicsRadius :
                     central.PlanetaryBoundaryAu * SizeOrbitPlanner.UnitsPerAu;
                 double outerLimit = world.UsesNaturalLayout
-                    ? PlanetaryOuterLimit(galaxy, star, world.UsesCombatLayout) : double.PositiveInfinity;
-                SettleOrbits(star, stellarBoundary, contract.Bodies, restoring, outerLimit);
+                    ? PlanetaryOuterLimit(galaxy, star, world.UsesCombatLayout && !wide) : double.PositiveInfinity;
+                try
+                {
+                    SettleOrbits(star, stellarBoundary, contract.Bodies, restoring, outerLimit);
+                }
+                catch (TitanWorldsGenerationException error) when (wide && !restoring && error.Stage == "Orbit clearance")
+                {
+                    throw CentralMultiStarContract.WideRefusal(HostName(star), error.Reason, StarPath(star));
+                }
+            }
+            if (wide)
+            {
+                if (!restoring) RequireWideEnvelope(HostName(star), StarPath(star), central.StellarEdgeAu, contract.Bodies);
+                if (world.UsesAstrophysicalRules)
+                    CompanionRareVeinEnricher.PrepareHost(star, contract, world, evolution, restoring);
             }
 
             // P2 does not generate vanilla asteroid belts for expanded systems: the
@@ -98,7 +116,37 @@ namespace TitanWorlds.GameIntegration
             if (world.UsesCombatLayout)
                 BuildCombatHiveOrbits(galaxy, star, contract, central, world.Input.Seed, restoring);
             else BuildHiveOrbits(star, gameDesc);
+            // Each sun gets its own hives from the sun provider; the host keeps the slots only for the contract.
+            if (wide)
+            {
+                star.initialHiveCount = 0;
+                star.maxHiveCount = 0;
+            }
         }
+
+        /// <summary>Largest distance from the barycentre that stars or bodies reach, as the 45 AU check measures it.</summary>
+        internal static double EnvelopeAu(double stellarEdgeAu, BodyContract[] bodies)
+        {
+            double reach = stellarEdgeAu;
+            foreach (BodyContract body in bodies)
+            {
+                double parent = body.IsMoon ? bodies[body.ParentIndex].OrbitRadiusAu : 0;
+                reach = Math.Max(reach, parent + body.OrbitRadiusAu + body.ActualRadius / SizeOrbitPlanner.UnitsPerAu);
+            }
+            return reach;
+        }
+
+        /// <summary>Refuses a wide host whose planets reach past the envelope; a wide layout is never rebuilt compact.</summary>
+        internal static void RequireWideEnvelope(string host, string path, double stellarEdgeAu, BodyContract[] bodies)
+        {
+            double reach = EnvelopeAu(stellarEdgeAu, bodies);
+            if (!FitsEnvelope(reach))
+                throw CentralMultiStarContract.WideRefusal(host, FormattableString.Invariant(
+                    $"The planets reach {reach:F3} AU; the envelope allows {CombatHiveOrbitPlanner.NativeLocalReachAu:F3} AU."), path);
+        }
+
+        internal static bool FitsEnvelope(double reachAu) =>
+            reachAu + SizeOrbitPlanner.SurfaceGap / SizeOrbitPlanner.UnitsPerAu < CombatHiveOrbitPlanner.NativeLocalReachAu;
 
         private static void ResolveSize(StarData star, PlanetData planet, BodyContract body, P2Profile layout,
             bool restoring)
@@ -212,8 +260,10 @@ namespace TitanWorlds.GameIntegration
                 if (!ReferenceEquals(star, other))
                     boundary = Math.Min(boundary, CenterDistanceAu(star, other) * 0.5);
             }
+            // A wide host has no hives of its own, so nothing occupies its slots.
+            CombatRadialBand[] bands = central?.IsWide == true ? Array.Empty<CombatRadialBand>() : CombatBands(star, central);
             CombatHiveOrbit[] plan = CombatHiveOrbitPlanner.Plan(star.id, galaxySeed, star.seed,
-                central?.TotalMass ?? star.mass, star.orbitScaler, boundary, CombatBands(star, central), StarGen.hiveOrbitRadius);
+                central?.TotalMass ?? star.mass, star.orbitScaler, boundary, bands, StarGen.hiveOrbitRadius);
             if (restoring)
             {
                 CombatHiveOrbitPlanner.ValidateFrozen(star.id, contract.HiveOrbits);
@@ -239,10 +289,12 @@ namespace TitanWorlds.GameIntegration
         {
             if (!world.UsesCombatLayout) return;
             var outer = new CombatRadialBand[galaxy.starCount];
+            var wide = new bool[galaxy.starCount];
             for (int i = 0; i < outer.Length; i++)
             {
                 StarData host = galaxy.stars[i];
                 CentralMultiStarRuntime.TryGet(host, out CentralMultiStarSystem group);
+                wide[i] = group?.Contract.IsWide == true;
                 CombatRadialBand[] occupied = CombatBands(host, group?.Contract);
                 outer[i] = occupied[0];
                 foreach (CombatRadialBand band in occupied)
@@ -252,13 +304,14 @@ namespace TitanWorlds.GameIntegration
             {
                 StarData host = galaxy.stars[i];
                 int last = CombatHiveOrbitPlanner.SlotCount - 1;
-                double hiveRadius = host.hiveAstroOrbits[last].orbitRadius;
+                double hiveRadius = wide[i] ? 0 : host.hiveAstroOrbits[last].orbitRadius;
                 for (int j = 0; j < outer.Length; j++)
                 {
                     if (i == j) continue;
                     StarData neighbor = galaxy.stars[j];
                     double distance = CenterDistanceAu(host, neighbor);
-                    double foreignHive = neighbor.hiveAstroOrbits[last].orbitRadius + CombatHiveOrbitPlanner.HiveReserveAu;
+                    double foreignHive = wide[j] ? 0
+                        : neighbor.hiveAstroOrbits[last].orbitRadius + CombatHiveOrbitPlanner.HiveReserveAu;
                     double occupied = Math.Max(outer[j].OuterAu, foreignHive);
                     double available = distance - hiveRadius - occupied;
                     if (available < CombatHiveOrbitPlanner.BodyClearanceAu)

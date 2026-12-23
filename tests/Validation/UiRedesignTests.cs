@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Reflection;
 using System.Runtime.CompilerServices;
+using TitanWorlds.Api;
 using TitanWorlds.Configuration;
 using TitanWorlds.GameIntegration;
 using TitanWorlds.Models;
@@ -53,6 +55,8 @@ namespace TitanWorlds.ValidationTests
             run("ui system filters use actual rocky radii rounded at the 3x boundary", P5DysonUiTests.WithReferences(RockySystemFilter));
             run("ui multi-star filtering detects galactic companions and legacy birth-only companions",
                 P5DysonUiTests.WithReferences(MultiStarSystemFilter));
+            run("ui wide spacing is carried over only from a central wide design", WideOptInOnTemplateSwitch);
+            run("ui shared luminosity line shows only for a central system that is not wide", SharedLuminosityLine);
             run("ui rare-reserve filtering requires a guaranteed evolution vein goal",
                 P5DysonUiTests.WithReferences(RareReserveSystemFilter));
         }
@@ -221,6 +225,54 @@ namespace TitanWorlds.ValidationTests
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void WideOptInOnTemplateSwitch()
+        {
+            WideSystems.RegisterSunProvider("test.provider", 1, new NoSuns());
+            try
+            {
+                MasterDesign wide = MasterDesign.CreateGalacticTemplate(2);
+                wide.UsesWideSystems = true;
+                True(GalaxySetupPanel.KeepsWideSpacing(wide), "central wide design is kept");
+                wide.UsesWideSystems = false;
+                True(!GalaxySetupPanel.KeepsWideSpacing(wide), "compact design stays compact with a provider");
+                True(!GalaxySetupPanel.KeepsWideSpacing(null), "no previous design stays compact with a provider");
+                True(!GalaxySetupPanel.KeepsWideSpacing(MasterDesign.CreateVariedSurfaceTemplate(1)), "a single star stays compact");
+            }
+            finally
+            {
+                foreach (string field in new[] { "_provider", "_instance" })
+                    typeof(WideSystems).GetField(field, BindingFlags.NonPublic | BindingFlags.Static).SetValue(null, null);
+            }
+        }
+
+        private sealed class NoSuns : ISunProvider
+        {
+            public IReadOnlyList<SunSpan> CreateSuns(GalaxyData galaxy, IReadOnlyList<int> wideHostIds) => new SunSpan[0];
+            public void Discard(GalaxyData galaxy) { }
+        }
+
+        private static void SharedLuminosityLine()
+        {
+            CentralMultiStarContract Build(bool wide)
+            {
+                MasterDesign design = MasterDesign.CreateGalacticTemplate(2);
+                design.UsesWideSystems = wide;
+                var desc = new GameDesc { starNameLCID = 2052 };
+                var galaxy = new GalaxyData { starCount = 20, stars = new StarData[20] };
+                StarData primary = StarGen.CreateStar(galaxy, new VectorLF3(10, 0, 0), desc, 1, 47062,
+                    EStarType.MainSeqStar, ESpectrType.G);
+                galaxy.stars[0] = primary;
+                StarData companion = CentralStarFactory.GenerateCompanion(galaxy, primary, desc, design.Stars[1], 2468);
+                return new CentralMultiStarContract(design, 12345678,
+                    new[] { new CentralStarMember(CentralStarFactory.CopyPrimary(primary)), new CentralStarMember(companion) },
+                    adaptOrbits: true, externalHost: true);
+            }
+            CentralMultiStarContract compact = Build(false), wide = Build(true);
+            True(!compact.IsWide && GalaxySetupPanel.ShowsSharedLuminosity(compact), "compact central shows the line");
+            True(wide.IsWide && !GalaxySetupPanel.ShowsSharedLuminosity(wide), "wide central hides the line");
+            True(!GalaxySetupPanel.ShowsSharedLuminosity(null), "no contract shows no line");
+        }
+
         private static void MultiStarSystemFilter()
         {
             const int seed = 12345678;

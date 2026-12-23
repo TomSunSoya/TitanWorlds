@@ -347,7 +347,7 @@ namespace TitanWorlds.ValidationTests
         private const string PreviousSingleInputFingerprint = "7e478d82d583cf53999b2713c118e0e1d23c87626264f11ae3cc83004b68be47";
         private const string PreviousSingleContractHash = "e5f5a7dc2f57459c20936c62a335b5e3ac0f0f162e045a2e538523eccb5e3334";
 
-        private static NewGameSettings Settings(int stars = 0)
+        internal static NewGameSettings Settings(int stars = 0)
         {
             var settings = new NewGameSettings { Mode = GenerationMode.Expert, Seed = 12345678, StarCount = 20, Expanded = true };
             if (stars == 0) return settings;
@@ -364,7 +364,7 @@ namespace TitanWorlds.ValidationTests
             return settings;
         }
 
-        private static P2Contract Contract(NewGameSettings settings)
+        internal static P2Contract Contract(NewGameSettings settings)
         {
             var contract = new P2Contract
             {
@@ -462,7 +462,7 @@ namespace TitanWorlds.ValidationTests
             }
         }
 
-        private static void WithSave(Action<string, string, long> action)
+        internal static void WithSave(Action<string, string, long> action)
         {
             string folder = Path.Combine(Path.GetTempPath(), "tw-p4-contract-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(folder);

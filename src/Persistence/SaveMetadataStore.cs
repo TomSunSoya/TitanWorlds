@@ -66,17 +66,19 @@ namespace TitanWorlds.Persistence
             private readonly JsonValue _restored;
             private readonly Func<JsonValue, string> _wrap;
             private readonly P2Contract _world;
+            private readonly SunMapping _suns;
             private readonly string _input, _hash;
 
             internal PreparedContract(P2Contract contract)
             {
                 ValidateForSave(contract);
+                _suns = contract.Suns;
                 _wrap = P2ContractJson.FromRoundTrip(contract).PrepareStorageMember("contract", out _restored);
                 _world = ReadContract(_restored, out _input, out _hash);
             }
 
             internal string Finish(string hash, long bytes, string version, bool scaled) =>
-                _wrap(BuildHeader(_world, hash, bytes, version, scaled ? ScaledBuildPlaneSchema : SchemaVersion));
+                _wrap(BuildHeader(_world, hash, bytes, version, scaled ? ScaledBuildPlaneSchema : SchemaVersion, _suns));
 
             internal P2Contract Match(JsonValue body, out string input, out string hash)
             {
@@ -94,7 +96,7 @@ namespace TitanWorlds.Persistence
         }
 
         private static JsonValue BuildHeader(P2Contract contract, string mainSaveSha256, long mainSaveBytes,
-            string pluginVersion, int schemaVersion)
+            string pluginVersion, int schemaVersion, SunMapping suns = null)
         {
             var doc = JsonValue.Object(null);
             doc.Add("schema", JsonValue.String(SchemaName));
@@ -105,6 +107,8 @@ namespace TitanWorlds.Persistence
             doc.Add("mainSaveBytes", JsonValue.Number(mainSaveBytes));
             doc.Add("contractSha256", JsonValue.String(contract.ContractSha256));
             doc.Add("inputFingerprint", JsonValue.String(contract.InputFingerprint));
+            SunMapping sunMapping = suns ?? contract.Suns;
+            if (sunMapping != null) doc.Add("sunProvider", sunMapping.ToJson());
             return doc;
         }
 
@@ -241,6 +245,7 @@ namespace TitanWorlds.Persistence
                 P2Contract contract = prepared == null
                     ? ReadContract(body, out inputFingerprint, out contractHash)
                     : prepared.Match(body, out inputFingerprint, out contractHash);
+                contract.Suns = doc.TryGet("sunProvider", out JsonValue sunBlock) ? SunMapping.FromJson(sunBlock) : null;
                 if (inputFingerprint != contract.InputFingerprint || ((contract.Master != null || contract.UsesSizeMultipliers) &&
                     inputFingerprint != doc.Get("inputFingerprint").AsString()))
                 {

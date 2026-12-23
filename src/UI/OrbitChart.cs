@@ -27,13 +27,15 @@ namespace TitanWorlds.UI
         private float _planetRadius;
         private float _minimumDysonRadius;
         private float _maximumDysonRadius;
+        private float[] _rooms;
 
         internal static Color ColorFor(int index) => Colors[index];
 
         internal void SetPoints(Vector2[][] starTrajectories, float criticalRadius, float planetRadius,
-            float minimumDysonRadius, float maximumDysonRadius, bool fullSystem = false)
+            float minimumDysonRadius, float maximumDysonRadius, bool fullSystem = false, double[] roomsAu = null)
         {
             _points = starTrajectories;
+            _rooms = roomsAu == null ? null : Array.ConvertAll(roomsAu, room => PositiveRadius((float)room));
             _criticalRadius = PositiveRadius(criticalRadius);
             _planetRadius = PositiveRadius(planetRadius);
             _minimumDysonRadius = PositiveRadius(minimumDysonRadius);
@@ -43,12 +45,14 @@ namespace TitanWorlds.UI
             if (starTrajectories != null)
             {
                 // A single radial extent keeps the rings and both projected axes on the same AU scale.
-                foreach (Vector2[] trajectory in starTrajectories)
+                for (int star = 0; star < starTrajectories.Length; star++)
                 {
+                    Vector2[] trajectory = starTrajectories[star];
                     if (trajectory == null) continue;
+                    double room = _rooms != null && star < _rooms.Length ? _rooms[star] : 0;
                     foreach (Vector2 point in trajectory)
                         if (IsFinite(point.x) && IsFinite(point.y))
-                            extent = Math.Max(extent, Math.Sqrt((double)point.x * point.x + (double)point.y * point.y));
+                            extent = Math.Max(extent, Math.Sqrt((double)point.x * point.x + (double)point.y * point.y) + room);
                 }
             }
             _extent = fullSystem || extent <= 0 ? Math.Max(extent, boundary) : extent;
@@ -81,6 +85,15 @@ namespace TitanWorlds.UI
                 Ring(mesh, center, (float)(_planetRadius * scale), 0.55f, WithAlpha(PlanetColor, 0.80f));
             if (_criticalRadius <= _extent)
                 Ring(mesh, center, (float)(_criticalRadius * scale), 0.65f, CriticalColor, 3, 3);
+
+            // A wide system's rooms, around each star's starting phase.
+            for (int star = 0; _rooms != null && star < _points.Length && star < _rooms.Length; star++)
+            {
+                Vector2[] trajectory = _points[star];
+                if (trajectory == null || trajectory.Length == 0 || !IsFinite(trajectory[0].x) || !IsFinite(trajectory[0].y)) continue;
+                Ring(mesh, Project(trajectory[0], center, scale), (float)(_rooms[star] * scale), 0.65f,
+                    WithAlpha(ColorFor(star % Colors.Length), 0.7f), 3, 3);
+            }
 
             for (int star = 0; star < _points.Length; star++)
             {
