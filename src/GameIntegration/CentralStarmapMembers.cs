@@ -185,6 +185,12 @@ namespace TitanWorlds.GameIntegration
         internal static string MemberDisplayName(StarData host, int memberIndex) =>
             host == null ? "" : memberIndex < 0 ? host.displayName : $"{host.displayName} {(char)('A' + memberIndex)}";
 
+        internal static string MemberCursorHeader(StarData host, int memberIndex) =>
+            "<color=\"#FFFFFFB0\">" + MemberDisplayName(host, memberIndex) + "</color>\n";
+
+        internal static bool PromotePendingView(int pendingMember, int memberCount, bool planetOrHiveView, bool sameHost) =>
+            pendingMember >= 0 && pendingMember < memberCount && !planetOrHiveView && sameHost;
+
         // ---- Cross-class coordination ------------------------------------------
 
         internal static bool TryGetActiveMember(StarData host, out CentralMultiStarSystem system, out int memberIndex)
@@ -556,6 +562,17 @@ namespace TitanWorlds.GameIntegration
         {
             if (__instance != null && Selections.TryGetValue(__instance, out SelectionState state))
             {
+                // Some direct paths (detail card double click / the magnifier delegate)
+                // reach SetViewTarget without an intervening OnFocusTargetChange, so the
+                // pending member was never promoted to the viewed member.
+                if (PromotePendingView(state.PendingViewMember,
+                        state.PendingViewSystem?.VisualMembers.Length ?? 0,
+                        __instance.viewPlanet != null || __instance.viewHive != null || __instance.viewPlayer != null,
+                        __instance.viewStar != null && ReferenceEquals(state.PendingViewSystem?.Host, __instance.viewStar)))
+                {
+                    state.ViewSystem = state.PendingViewSystem;
+                    state.ViewMember = state.PendingViewMember;
+                }
                 state.PendingViewSystem = null;
                 state.PendingViewMember = -1;
             }
@@ -725,9 +742,7 @@ namespace TitanWorlds.GameIntegration
             kinematics.Update(GameMain.gameTick);
             VectorLF3 memberPos = kinematics.Positions[memberIndex];
 
-            string header = isFocused
-                ? "<color=\"#FFFFFFB0\">" + MemberDisplayName(host, memberIndex) + "</color>\n"
-                : "";
+            string header = MemberCursorHeader(host, memberIndex);
             string typeLine = member.typeString + "\n";
 
             Player player = GameMain.mainPlayer;

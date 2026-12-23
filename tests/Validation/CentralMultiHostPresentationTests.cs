@@ -42,6 +42,14 @@ namespace TitanWorlds.ValidationTests
             Check(CentralStarmapMembers.MemberDisplayName(host, -1) == "Capella V", "host fallback name unchanged");
             Check(CentralStarmapMembers.MemberDisplayName(host, 0) == "Capella V A", "member A suffix");
             Check(CentralStarmapMembers.MemberDisplayName(host, 2) == "Capella V C", "member C suffix");
+            Check(CentralStarmapMembers.MemberCursorHeader(host, 2) == "<color=\"#FFFFFFB0\">Capella V C</color>\n",
+                "member cursor header always names the hovered or focused member");
+            Check(CentralStarmapMembers.PromotePendingView(2, 4, false, true) &&
+                  !CentralStarmapMembers.PromotePendingView(2, 4, true, true) &&
+                  !CentralStarmapMembers.PromotePendingView(2, 4, false, false) &&
+                  !CentralStarmapMembers.PromotePendingView(4, 4, false, true) &&
+                  !CentralStarmapMembers.PromotePendingView(-1, 4, false, true),
+                "direct focus completion promotes a pending member only for the matching star view");
 
             CentralStarmapMembers.SingleMemberFocusDistances(host, out double hostMin, out double hostMax);
             CentralStarmapMembers.SingleMemberFocusDistances(hole, out double holeMin, out double holeMax);
