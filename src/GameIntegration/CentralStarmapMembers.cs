@@ -707,7 +707,7 @@ namespace TitanWorlds.GameIntegration
                 __instance.cursorViewText.preferredHeight * 0.5f + 14f);
             __instance.cursorViewTrans.sizeDelta = size;
             if (__instance.cursorRightDeco != null)
-                __instance.cursorRightDeco.sizeDelta = new Vector2(__instance.cursorRightDeco.sizeDelta.x, size.y - 12f);
+                __instance.cursorRightDeco.sizeDelta = new Vector2(size.y - 12f, 5f);
         }
 
         private static void RestoreCursorView(CursorSwap __state)
