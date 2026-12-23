@@ -343,6 +343,7 @@ namespace TitanWorlds.ValidationTests
             GalacticCentralContractTests.Register(Run);
             RegisterSizeReview();
             RegisterSizeProductionFix();
+            PlanetCloudPatchesTests.Register(Run);
 
             return Report();
         }

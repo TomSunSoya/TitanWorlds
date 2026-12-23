@@ -1,0 +1,135 @@
+using System;
+using System.Collections;
+using System.Linq;
+using System.Reflection;
+using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
+using TitanWorlds.GameIntegration;
+using UnityEngine;
+
+namespace TitanWorlds.ValidationTests
+{
+    internal static class PlanetCloudPatchesTests
+    {
+        internal static void Register(Action<string, Action> run)
+        {
+            run("scaled planet cloud formulas keep 1x exact and stay within native buffer limits",
+                P5DysonUiTests.WithReferences(ScalingFormulas));
+            run("cloud renderer transpiler replaces only the two native 32768 constants",
+                P5DysonUiTests.WithReferences(RenderTranspiler));
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void ScalingFormulas()
+        {
+            const float thickness = 70f;
+            const float vanillaHeight = thickness * PlanetCloudPatches.CloudHeightFraction;
+            Check(PlanetCloudPatches.EffectiveCloudHeight(0f, 5f) == 0f, "zero thickness gives zero height");
+            Check(PlanetCloudPatches.EffectiveCloudHeight(thickness, 1f) == vanillaHeight, "1x cloud height unchanged");
+            Check(PlanetCloudPatches.EffectiveCloudHeight(thickness, 0.5f) == vanillaHeight, "sub-1x cloud height unchanged");
+
+            float h15 = PlanetCloudPatches.EffectiveCloudHeight(thickness, 1.5f);
+            float h2 = PlanetCloudPatches.EffectiveCloudHeight(thickness, 2f);
+            float h5 = PlanetCloudPatches.EffectiveCloudHeight(thickness, 5f);
+            Check(h15 > vanillaHeight && h2 > h15 && h5 > h2, "cloud height grows monotonically");
+            Check(h5 < thickness * PlanetCloudPatches.CloudHeightFraction * 1.6f && h5 < 40f,
+                "5x cloud height stays close to surface instead of stretching 5x");
+
+            Check(PlanetCloudPatches.CloudRadiusRatio(200f, 200f, thickness, 1f) == 1f, "1x radius ratio is 1");
+            float r5 = PlanetCloudPatches.CloudRadiusRatio(200f, 1000f, thickness, 5f);
+            Near(r5, (1000f + h5) / (200f + vanillaHeight), 1e-4f, "5x radius ratio uses effective cloud sphere");
+
+            const float tileW = 0.009f;
+            Check(PlanetCloudPatches.ScaledTileW(tileW, 1f) == tileW, "1x tileW unchanged");
+            Near(PlanetCloudPatches.ScaledTileW(tileW, r5), tileW / r5, 1e-6f, "5x tileW preserves world-scale cloud texture");
+
+            Check(PlanetCloudPatches.ScaledParticleCount(1f) == 32768, "1x particle count unchanged");
+            Check(PlanetCloudPatches.ScaledParticleCount(1.5f) == 73728, "1.5x particle count scales by area");
+            Check(PlanetCloudPatches.ScaledParticleCount(2f) == 131072, "2x particle count hits native append buffer cap");
+            Check(PlanetCloudPatches.ScaledParticleCount(5f) == 131072, "5x particle count stays within append buffer cap");
+            foreach (float scale in new[] { 1.1f, 1.3f, 1.5f, 1.75f, 2f, 2.5f, 3f, 5f })
+            {
+                int count = PlanetCloudPatches.ScaledParticleCount(scale);
+                Check(count >= PlanetCloudPatches.NativeCloudParticleCount &&
+                      count <= PlanetCloudPatches.MaxCloudParticleCount &&
+                      count % 64 == 0,
+                      "particle count aligned and bounded for scale " + scale);
+            }
+
+            const float authoredSize = 2f;
+            Check(PlanetCloudPatches.ScaledParticleSizeMultiplier(authoredSize, 1f, 32768) == authoredSize,
+                "1x billboard size unchanged");
+            float size5 = PlanetCloudPatches.ScaledParticleSizeMultiplier(authoredSize, r5, 131072);
+            Check(size5 > authoredSize && size5 <= authoredSize * 2.25f,
+                "5x billboard size compensates capped density within safe bounds");
+
+            Check(PlanetCloudPatches.ScaledAltitudeJitterHalfSpan(1f) == 3.5, "1x altitude jitter unchanged");
+            double jitter5 = PlanetCloudPatches.ScaledAltitudeJitterHalfSpan(5f);
+            Near((float)jitter5, (float)(3.5 * Math.Pow(5.0, 0.25)), 1e-4f, "5x altitude jitter scales gently");
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void RenderTranspiler()
+        {
+            const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
+            MethodInfo render = typeof(CloudRenderer).GetMethod(nameof(CloudRenderer.Render), flags, null,
+                new[] { typeof(float), typeof(float), typeof(float) }, null);
+            MethodInfo transpiler = typeof(PlanetCloudPatches).GetMethod("UseActualParticleCount", BindingFlags.Static | BindingFlags.NonPublic);
+            FieldInfo instArr = typeof(CloudRenderer).GetField("instArr", BindingFlags.Instance | BindingFlags.NonPublic);
+            Check(render != null && transpiler != null && instArr != null, "required CloudRenderer reflection members exist");
+
+            IList source = P5DysonUiTests.OriginalInstructions(render);
+            Type ciType = source[0].GetType();
+            FieldInfo opField = ciType.GetField("opcode");
+            FieldInfo valField = ciType.GetField("operand");
+            (OpCode Op, object Val)[] Read(IEnumerable seq) => seq.Cast<object>()
+                .Select(c => ((OpCode)opField.GetValue(c), valField.GetValue(c))).ToArray();
+
+            var before = Read(source);
+            var after = Read((IEnumerable)transpiler.Invoke(null, new object[] { source }));
+            Check(after.Length == before.Length + 6, "exactly two constants expanded (+3 instructions each)");
+
+            int intSite = Array.FindIndex(before, c => c.Op == OpCodes.Ldc_I4 && c.Val is int i && i == 32768);
+            int floatSite = Array.FindIndex(before, c => c.Op == OpCodes.Ldc_R4 && c.Val is float f && f == 32768f);
+            Check(intSite >= 0 && floatSite > intSite, "found both native 32768 constants");
+            Check(!after.Any(c => (c.Op == OpCodes.Ldc_I4 && c.Val is int i && i == 32768) ||
+                                  (c.Op == OpCodes.Ldc_R4 && c.Val is float f && f == 32768f)),
+                "no hardcoded 32768 constants remain");
+
+            Check(after.Take(intSite).SequenceEqual(before.Take(intSite)), "prefix before int site unchanged");
+            Check(after[intSite].Equals((OpCodes.Ldarg_0, null)) &&
+                  after[intSite + 1].Equals((OpCodes.Ldfld, instArr)) &&
+                  after[intSite + 2].Op == OpCodes.Ldlen &&
+                  after[intSite + 3].Op == OpCodes.Conv_I4, "int site loads instArr.Length as int");
+            Check(after.Skip(intSite + 4).Take(floatSite - intSite - 1)
+                .SequenceEqual(before.Skip(intSite + 1).Take(floatSite - intSite - 1)), "middle region unchanged");
+            int shiftedFloat = floatSite + 3;
+            Check(after[shiftedFloat].Equals((OpCodes.Ldarg_0, null)) &&
+                  after[shiftedFloat + 1].Equals((OpCodes.Ldfld, instArr)) &&
+                  after[shiftedFloat + 2].Op == OpCodes.Ldlen &&
+                  after[shiftedFloat + 3].Op == OpCodes.Conv_R4, "float site loads instArr.Length as float");
+            Check(after.Skip(shiftedFloat + 4).SequenceEqual(before.Skip(floatSite + 1)), "tail after float site unchanged");
+
+            // A changed native method missing one constant must fail loudly.
+            IList broken = P5DysonUiTests.OriginalInstructions(render);
+            broken.RemoveAt(floatSite);
+            try
+            {
+                ((IEnumerable)transpiler.Invoke(null, new object[] { broken })).Cast<object>().ToArray();
+                throw new InvalidOperationException("Broken CloudRenderer.Render was unexpectedly accepted.");
+            }
+            catch (TargetInvocationException err) when (err.InnerException is InvalidOperationException) { }
+        }
+
+        private static void Near(float actual, float expected, float tolerance, string message)
+        {
+            if (Mathf.Abs(actual - expected) > tolerance)
+                throw new InvalidOperationException($"{message} (expected {expected}, got {actual}).");
+        }
+
+        private static void Check(bool condition, string message)
+        {
+            if (!condition) throw new InvalidOperationException(message);
+        }
+    }
+}

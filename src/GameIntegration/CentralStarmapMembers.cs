@@ -10,8 +10,8 @@ namespace TitanWorlds.GameIntegration
 {
     /// <summary>
     /// Draws the central members in the native starmap. The whole group remains
-    /// one native star entry: any member hit selects the host, and labels, markers,
-    /// routes and navigation stay on the host record.
+    /// one native star entry for labels, markers, routes and navigation, while
+    /// individual unmerged members can be hovered, selected, framed and inspected.
     /// </summary>
     internal static class CentralStarmapMembers
     {
@@ -27,9 +27,62 @@ namespace TitanWorlds.GameIntegration
         internal const double ArrivalClearance = 500.0;
         private const float HoverPixels = 600f;
 
+        private readonly struct HitTarget
+        {
+            internal readonly MapMembers Map;
+            internal readonly int MemberIndex;
+
+            internal HitTarget(MapMembers map, int memberIndex)
+            {
+                Map = map;
+                MemberIndex = memberIndex;
+            }
+        }
+
+        private sealed class SelectionState
+        {
+            internal CentralMultiStarSystem HoverSystem;
+            internal int HoverMember = -1;
+            internal CentralMultiStarSystem FocusSystem;
+            internal int FocusMember = -1;
+            internal CentralMultiStarSystem ViewSystem;
+            internal int ViewMember = -1;
+            internal CentralMultiStarSystem PendingViewSystem;
+            internal int PendingViewMember = -1;
+            internal UIStarmapStar LastCursorStar;
+            internal int LastCursorMember = -1;
+        }
+
+        private struct CursorSwap
+        {
+            internal bool Active;
+            internal UIStarmapStar Target;
+            internal bool OrigProjected;
+            internal Vector2 OrigCoord;
+            internal MapMembers Map;
+            internal int MemberIndex;
+            internal bool IsFocused;
+        }
+
         private static readonly Dictionary<UIStarmapStar, MapMembers> Hosts = new Dictionary<UIStarmapStar, MapMembers>();
         private static readonly Dictionary<UIStarmapStarObject, MapMembers> Primaries = new Dictionary<UIStarmapStarObject, MapMembers>();
-        private static readonly Dictionary<GameObject, MapMembers> HitOwners = new Dictionary<GameObject, MapMembers>();
+        private static readonly Dictionary<GameObject, HitTarget> HitTargets = new Dictionary<GameObject, HitTarget>();
+        private static readonly Dictionary<UIStarmap, SelectionState> Selections = new Dictionary<UIStarmap, SelectionState>();
+
+        private static readonly Action<UIStarmap> RefreshCursor = (Action<UIStarmap>)
+            PatchHelpers.DeclaredMethod(typeof(UIStarmap), "UpdateCursorView", Type.EmptyTypes)
+                .CreateDelegate(typeof(Action<UIStarmap>));
+        private static readonly Action<UIStarmap> NotifyFocusChanged = (Action<UIStarmap>)
+            PatchHelpers.DeclaredMethod(typeof(UIStarmap), "OnFocusTargetChange", Type.EmptyTypes)
+                .CreateDelegate(typeof(Action<UIStarmap>));
+        private static readonly Action<UIStarmap, int> TriggerFocusCamera = (Action<UIStarmap, int>)
+            PatchHelpers.DeclaredMethod(typeof(UIStarmap), "OnCursorFunction2Click", typeof(int))
+                .CreateDelegate(typeof(Action<UIStarmap, int>));
+        private static readonly FieldInfo ForceUpdateCursorViewField =
+            PatchHelpers.DeclaredField(typeof(UIStarmap), "forceUpdateCursorView");
+
+        private static UIStarmap _activeHoverMap;
+        private static bool _framingSingleMember;
 
         internal static int Install(Harmony harmony)
         {
@@ -44,18 +97,64 @@ namespace TitanWorlds.GameIntegration
                 postfix: PatchHelpers.Hook(patch, nameof(Release)));
             harmony.Patch(PatchHelpers.DeclaredMethod(typeof(UIStarmapStar), "_OnFree"),
                 prefix: PatchHelpers.Hook(patch, nameof(Release)));
-            harmony.Patch(PatchHelpers.DeclaredMethod(typeof(UIStarmap), "MouseHoverCheck"),
+            MethodInfo hoverCheck = PatchHelpers.DeclaredMethod(typeof(UIStarmap), "MouseHoverCheck");
+            harmony.Patch(hoverCheck,
+                prefix: PatchHelpers.Hook(patch, nameof(BeginHoverCheck)),
                 postfix: PatchHelpers.Hook(patch, nameof(HoverCompanions)),
+                finalizer: PatchHelpers.Hook(patch, nameof(EndHoverCheck)));
+            harmony.Patch(hoverCheck,
                 transpiler: PatchHelpers.Hook(patch, nameof(MapHoverHit)));
             harmony.Patch(PatchHelpers.DeclaredMethod(typeof(UIStarmap), "CalcRightClickFastTravelTarget", typeof(Vector3)),
                 postfix: PatchHelpers.Hook(patch, nameof(KeepArrivalOutside)));
+
+            HarmonyMethod singleFrame = PatchHelpers.Hook(patch, nameof(FrameSingleMember));
+            singleFrame.priority = Priority.HigherThanNormal;
+            HarmonyMethod groupFrame = PatchHelpers.Hook(patch, nameof(FrameGroup));
+            HarmonyMethod endFrame = PatchHelpers.Hook(patch, nameof(EndFrameSingleMember));
             harmony.Patch(PatchHelpers.DeclaredMethod(typeof(StarmapCamera), nameof(StarmapCamera.SetViewTarget), typeof(PlanetData), typeof(StarData),
                     typeof(EnemyDFHiveSystem), typeof(Player), typeof(VectorLF3), typeof(Quaternion), typeof(double), typeof(double),
-                    typeof(bool), typeof(bool)), prefix: PatchHelpers.Hook(patch, nameof(FrameGroup)));
+                    typeof(bool), typeof(bool)), prefix: singleFrame, finalizer: endFrame);
+            harmony.Patch(PatchHelpers.DeclaredMethod(typeof(StarmapCamera), nameof(StarmapCamera.SetViewTarget), typeof(PlanetData), typeof(StarData),
+                    typeof(EnemyDFHiveSystem), typeof(Player), typeof(VectorLF3), typeof(Quaternion), typeof(double), typeof(double),
+                    typeof(bool), typeof(bool)), prefix: groupFrame);
             harmony.Patch(PatchHelpers.DeclaredMethod(typeof(StarmapCamera), nameof(StarmapCamera.SetViewTarget), typeof(PlanetData), typeof(StarData),
                     typeof(EnemyDFHiveSystem), typeof(Player), typeof(VectorLF3), typeof(double), typeof(double),
-                    typeof(bool), typeof(bool)), prefix: PatchHelpers.Hook(patch, nameof(FrameGroup)));
-            return 8;
+                    typeof(bool), typeof(bool)), prefix: singleFrame, finalizer: endFrame);
+            harmony.Patch(PatchHelpers.DeclaredMethod(typeof(StarmapCamera), nameof(StarmapCamera.SetViewTarget), typeof(PlanetData), typeof(StarData),
+                    typeof(EnemyDFHiveSystem), typeof(Player), typeof(VectorLF3), typeof(double), typeof(double),
+                    typeof(bool), typeof(bool)), prefix: groupFrame);
+
+            harmony.Patch(PatchHelpers.DeclaredMethod(typeof(UIStarmap), "UpdateCursorView", Type.EmptyTypes),
+                prefix: PatchHelpers.Hook(patch, nameof(BeforeUpdateCursorView)),
+                postfix: PatchHelpers.Hook(patch, nameof(AfterUpdateCursorView)),
+                finalizer: PatchHelpers.Hook(patch, nameof(RestoreCursorView)));
+            harmony.Patch(PatchHelpers.DeclaredMethod(typeof(UIStarmap), "OnStarClick", typeof(UIStarmapStar)),
+                prefix: PatchHelpers.Hook(patch, nameof(BeforeStarClick)),
+                finalizer: PatchHelpers.Hook(patch, nameof(AfterStarClick)));
+            harmony.Patch(PatchHelpers.DeclaredMethod(typeof(UIStarmap), "OnCursorFunction2Click", typeof(int)),
+                prefix: PatchHelpers.Hook(patch, nameof(BeforeCursorFunction2Click)),
+                finalizer: PatchHelpers.Hook(patch, nameof(AfterCursorFunction2Click)));
+            harmony.Patch(PatchHelpers.DeclaredMethod(typeof(UIStarmap), "OnFocusTargetChange", Type.EmptyTypes),
+                prefix: PatchHelpers.Hook(patch, nameof(BeforeFocusTargetChange)));
+            harmony.Patch(PatchHelpers.DeclaredMethod(typeof(UIStarmap), "_OnClose", Type.EmptyTypes),
+                postfix: PatchHelpers.Hook(patch, nameof(ClearSelection)));
+            harmony.Patch(PatchHelpers.DeclaredMethod(typeof(UIStarmap), nameof(UIStarmap.FadeOut)),
+                postfix: PatchHelpers.Hook(patch, nameof(ClearSelection)));
+            harmony.Patch(PatchHelpers.DeclaredMethod(typeof(UIStarmap), nameof(UIStarmap.ChangingToMilkyWay)),
+                postfix: PatchHelpers.Hook(patch, nameof(ClearSelection)));
+            harmony.Patch(PatchHelpers.DeclaredMethod(typeof(UIStarmap), "_OnFree", Type.EmptyTypes),
+                prefix: PatchHelpers.Hook(patch, nameof(ClearSelection)));
+            harmony.Patch(PatchHelpers.DeclaredMethod(typeof(StarmapCamera), nameof(StarmapCamera.DisablePositionLock), Type.EmptyTypes),
+                postfix: PatchHelpers.Hook(patch, nameof(AfterDisablePositionLock)));
+            harmony.Patch(PatchHelpers.DeclaredGetter(typeof(UIStarmap), nameof(UIStarmap.viewTargetUPos)),
+                postfix: PatchHelpers.Hook(patch, nameof(AddViewedMemberOffset)));
+            harmony.Patch(PatchHelpers.DeclaredGetter(typeof(UIStarmap), nameof(UIStarmap.viewTargetUPosWanted)),
+                postfix: PatchHelpers.Hook(patch, nameof(AddViewedMemberOffset)));
+            harmony.Patch(PatchHelpers.DeclaredMethod(typeof(UIStarmap), "set_viewTargetUPos", typeof(VectorLF3)),
+                prefix: PatchHelpers.Hook(patch, nameof(SubtractViewedMemberOffset)));
+            harmony.Patch(PatchHelpers.DeclaredMethod(typeof(UIStarmap), "set_viewTargetUPosWanted", typeof(VectorLF3)),
+                prefix: PatchHelpers.Hook(patch, nameof(SubtractViewedMemberOffset)));
+            return 21;
         }
 
         internal static void DisposeAll()
@@ -63,7 +162,89 @@ namespace TitanWorlds.GameIntegration
             foreach (MapMembers map in Hosts.Values) map.Dispose();
             Hosts.Clear();
             Primaries.Clear();
-            HitOwners.Clear();
+            HitTargets.Clear();
+            Selections.Clear();
+            _activeHoverMap = null;
+            _framingSingleMember = false;
+        }
+
+        // ---- Pure helpers ------------------------------------------------------
+
+        internal static void SingleMemberFocusDistances(StarData member, out double minDist, out double maxDist)
+        {
+            float phys = member != null ? Mathf.Max(1f, member.physicsRadius) : 1f;
+            float rad = member != null ? Mathf.Max(0.1f, member.radius) : 1f;
+            minDist = phys * 0.9 * MapScale;
+            maxDist = phys * Mathf.Pow(rad * 0.4f, -0.4f) * 3.0 * MapScale;
+            maxDist = Math.Max(maxDist, minDist * 2.2);
+        }
+
+        internal static int ResolveMemberChoice(int hoverMember, int memberCount, bool merged) =>
+            merged || memberCount <= 1 || hoverMember < 0 || hoverMember >= memberCount ? -1 : hoverMember;
+
+        internal static string MemberDisplayName(StarData host, int memberIndex) =>
+            host == null ? "" : memberIndex < 0 ? host.displayName : $"{host.displayName} {(char)('A' + memberIndex)}";
+
+        // ---- Cross-class coordination ------------------------------------------
+
+        internal static bool TryGetActiveMember(StarData host, out CentralMultiStarSystem system, out int memberIndex)
+        {
+            system = null;
+            memberIndex = -1;
+            UIStarmap starmap = UIRoot.instance?.uiGame?.starmap;
+            if (starmap == null || !starmap.active || host == null ||
+                !CentralMultiStarRuntime.TryGet(host, out system) || system.TakenOver ||
+                !Selections.TryGetValue(starmap, out SelectionState state))
+                return false;
+
+            int count = system.VisualMembers.Length;
+            if (starmap.focusStar != null && ReferenceEquals(starmap.focusStar.star, host) &&
+                ReferenceEquals(state.FocusSystem, system) && state.FocusMember >= 0 && state.FocusMember < count)
+            {
+                memberIndex = state.FocusMember;
+                return true;
+            }
+            if (starmap.focusStar == null && starmap.viewPlanet == null && ReferenceEquals(starmap.viewStar, host) &&
+                ReferenceEquals(state.ViewSystem, system) && state.ViewMember >= 0 && state.ViewMember < count)
+            {
+                memberIndex = state.ViewMember;
+                return true;
+            }
+            return false;
+        }
+
+        internal static void SelectMemberFromCard(CentralMultiStarSystem system, int memberIndex, bool focusCamera)
+        {
+            UIStarmap starmap = UIRoot.instance?.uiGame?.starmap;
+            if (starmap == null || !starmap.active || system == null || system.TakenOver ||
+                memberIndex < 0 || memberIndex >= system.VisualMembers.Length)
+                return;
+
+            MapMembers match = null;
+            foreach (MapMembers map in Hosts.Values)
+            {
+                if (ReferenceEquals(map.HostUI.starmap, starmap) && ReferenceEquals(map.System, system))
+                {
+                    match = map;
+                    break;
+                }
+            }
+            if (match == null) return;
+
+            SelectionState state = StateFor(starmap);
+            state.FocusSystem = system;
+            state.FocusMember = memberIndex;
+            state.PendingViewSystem = null;
+            state.PendingViewMember = -1;
+            starmap.focusPlanet = null;
+            starmap.focusHive = null;
+            starmap.focusDoodad = null;
+            starmap.focusEnemyId = 0;
+            starmap.focusStar = match.HostUI;
+            NotifyFocusChanged(starmap);
+            ForceUpdateCursorViewField.SetValue(starmap, true);
+            RefreshCursor(starmap);
+            if (focusCamera) TriggerFocusCamera(starmap, 0);
         }
 
         // ---- Native code shape -------------------------------------------------
@@ -113,6 +294,33 @@ namespace TitanWorlds.GameIntegration
 
         // ---- Native callbacks --------------------------------------------------
 
+        private static SelectionState StateFor(UIStarmap map)
+        {
+            if (!Selections.TryGetValue(map, out SelectionState state))
+            {
+                state = new SelectionState();
+                Selections.Add(map, state);
+            }
+            return state;
+        }
+
+        private static void ClearSelection(UIStarmap __instance)
+        {
+            if (__instance != null) Selections.Remove(__instance);
+        }
+
+        private static void BeginHoverCheck(UIStarmap __instance)
+        {
+            _activeHoverMap = __instance;
+            if (__instance != null && Selections.TryGetValue(__instance, out SelectionState state))
+            {
+                state.HoverSystem = null;
+                state.HoverMember = -1;
+            }
+        }
+
+        private static void EndHoverCheck() => _activeHoverMap = null;
+
         private static VectorLF3 MapPosition(StarData star, UIStarmapStarObject owner)
         {
             return Primaries.Count > 0 && !ReferenceEquals(owner, null) &&
@@ -121,10 +329,19 @@ namespace TitanWorlds.GameIntegration
                 : star.uPosition;
         }
 
-        private static GameObject MapHit(GameObject hit) =>
-            HitOwners.Count > 0 && hit != null && HitOwners.TryGetValue(hit, out MapMembers map) && !map.Merged
-                ? map.HostObject.gameObject
-                : hit;
+        private static GameObject MapHit(GameObject hit)
+        {
+            if (HitTargets.Count == 0 || hit == null || !HitTargets.TryGetValue(hit, out HitTarget target) || target.Map.Merged)
+                return hit;
+
+            if (_activeHoverMap != null && ReferenceEquals(target.Map.HostUI.starmap, _activeHoverMap))
+            {
+                SelectionState state = StateFor(_activeHoverMap);
+                state.HoverSystem = target.Map.System;
+                state.HoverMember = target.MemberIndex;
+            }
+            return target.Map.HostObject.gameObject;
+        }
 
         private static void Prepare(UIStarmapStar __instance, out MapMembers __state)
         {
@@ -140,6 +357,7 @@ namespace TitanWorlds.GameIntegration
                 map = new MapMembers(__instance, system);
                 Hosts.Add(__instance, map);
                 Primaries.Add(map.HostObject, map);
+                if (map.HostObject != null) HitTargets[map.HostObject.gameObject] = new HitTarget(map, 0);
             }
             map.BeginFrame();
             __state = map;
@@ -155,30 +373,83 @@ namespace TitanWorlds.GameIntegration
             if (Hosts.Count == 0 || !Hosts.TryGetValue(__instance, out MapMembers map)) return;
             Hosts.Remove(__instance);
             Primaries.Remove(map.HostObject);
+            if (map.HostObject != null) HitTargets.Remove(map.HostObject.gameObject);
             map.Dispose();
         }
 
         private static void HoverCompanions(UIStarmap __instance, bool ___hoverOnMarkerIcon)
         {
-            if (Hosts.Count == 0 || ___hoverOnMarkerIcon || UIStarmap.isChangingToMilkyWay || __instance.screenCamera == null ||
-                __instance.mouseHoverStar != null || __instance.mouseHoverPlanet != null ||
-                __instance.mouseHoverHive != null || __instance.mouseHoverEnemyId != 0 ||
-                StarmapFinderPatches.OverFinder(__instance))
+            if (Hosts.Count == 0 || __instance == null) return;
+            if (!Selections.TryGetValue(__instance, out SelectionState state)) state = null;
+
+            if (___hoverOnMarkerIcon || UIStarmap.isChangingToMilkyWay || __instance.screenCamera == null ||
+                __instance.mouseHoverPlanet != null || __instance.mouseHoverHive != null ||
+                __instance.mouseHoverEnemyId != 0 || StarmapFinderPatches.OverFinder(__instance))
+            {
+                if (state != null)
+                {
+                    state.HoverSystem = null;
+                    state.HoverMember = -1;
+                }
                 return;
+            }
+
+            Vector3 mouse = Input.mousePosition;
+            mouse.z = 0f;
+
+            if (__instance.mouseHoverStar != null)
+            {
+                if (Hosts.TryGetValue(__instance.mouseHoverStar, out MapMembers hoveredMap) && !hoveredMap.Merged)
+                {
+                    state = state ?? StateFor(__instance);
+                    if (!ReferenceEquals(state.HoverSystem, hoveredMap.System) || state.HoverMember < 0)
+                    {
+                        int bestIdx = -1;
+                        float bestDist = HoverPixels, bestDepth = float.PositiveInfinity;
+                        int memberCount = hoveredMap.System.VisualMembers.Length;
+                        for (int idx = 0; idx < memberCount; idx++)
+                        {
+                            UIStarmapStarObject obj = hoveredMap.MemberObject(idx);
+                            if (obj == null || !obj.gameObject.activeInHierarchy) continue;
+                            Vector3 point = __instance.screenCamera.WorldToScreenPoint(obj.transform.localPosition);
+                            float depth = point.z;
+                            point.z = 0f;
+                            float distance = (point - mouse).sqrMagnitude;
+                            if (!PreferHover(distance, depth, idx, bestDist, bestDepth, bestIdx < 0 ? int.MaxValue : bestIdx)) continue;
+                            bestIdx = idx;
+                            bestDist = distance;
+                            bestDepth = depth;
+                        }
+                        if (bestIdx >= 0)
+                        {
+                            state.HoverSystem = hoveredMap.System;
+                            state.HoverMember = bestIdx;
+                        }
+                    }
+                    if (__instance.focusStar == null && state.HoverMember != state.LastCursorMember)
+                        RefreshCursor(__instance);
+                }
+                else if (state != null)
+                {
+                    state.HoverSystem = null;
+                    state.HoverMember = -1;
+                }
+                return;
+            }
 
             // The stock world-space ray is authoritative. When it misses, choose a
             // visible companion by screen distance, depth and then host ID.
-            Vector3 mouse = Input.mousePosition;
-            mouse.z = 0f;
             float nearestDistance = HoverPixels, nearestDepth = float.PositiveInfinity;
             int nearestId = int.MaxValue;
+            int nearestMember = -1;
             MapMembers nearest = null;
             foreach (MapMembers map in Hosts.Values)
             {
                 if (map.Merged || !ReferenceEquals(map.HostUI.starmap, __instance) || map.Companions == null) continue;
                 int hostId = map.System.Host.id;
-                foreach (UIStarmapStarObject companion in map.Companions)
+                for (int i = 0; i < map.Companions.Length; i++)
                 {
+                    UIStarmapStarObject companion = map.Companions[i];
                     if (companion == null || !companion.gameObject.activeInHierarchy) continue;
                     Vector3 point = __instance.screenCamera.WorldToScreenPoint(companion.transform.localPosition);
                     float depth = point.z;
@@ -186,18 +457,319 @@ namespace TitanWorlds.GameIntegration
                     float distance = (point - mouse).sqrMagnitude;
                     if (!PreferHover(distance, depth, hostId, nearestDistance, nearestDepth, nearestId)) continue;
                     nearest = map;
+                    nearestMember = i + 1;
                     nearestDistance = distance;
                     nearestDepth = depth;
                     nearestId = hostId;
                 }
             }
-            if (nearest != null) __instance.mouseHoverStar = nearest.HostUI;
+            if (nearest != null)
+            {
+                state = state ?? StateFor(__instance);
+                __instance.mouseHoverStar = nearest.HostUI;
+                state.HoverSystem = nearest.System;
+                state.HoverMember = nearestMember;
+                if (__instance.focusStar == null) RefreshCursor(__instance);
+            }
+            else if (state != null)
+            {
+                state.HoverSystem = null;
+                state.HoverMember = -1;
+            }
         }
 
         internal static bool PreferHover(float distance, float depth, int hostId, float bestDistance, float bestDepth, int bestHostId) =>
             depth >= 0.1f && distance < HoverPixels &&
             (distance < bestDistance ||
                 distance == bestDistance && (depth < bestDepth || depth == bestDepth && hostId < bestHostId));
+
+        private static void BeforeStarClick(UIStarmap __instance, UIStarmapStar star)
+        {
+            if (__instance == null || star == null) return;
+            SelectionState state = StateFor(__instance);
+            if (!Hosts.TryGetValue(star, out MapMembers map) || map.Merged)
+            {
+                state.FocusSystem = null;
+                state.FocusMember = -1;
+                state.PendingViewSystem = null;
+                state.PendingViewMember = -1;
+                return;
+            }
+
+            int memberCount = map.System.VisualMembers.Length;
+            int clicked = ReferenceEquals(state.HoverSystem, map.System)
+                ? ResolveMemberChoice(state.HoverMember, memberCount, false)
+                : -1;
+            if (clicked < 0) clicked = 0;
+
+            if (ReferenceEquals(__instance.focusStar, star))
+            {
+                if (!ReferenceEquals(state.FocusSystem, map.System) || state.FocusMember != clicked)
+                {
+                    // Switching to a different member inside the same host must run the
+                    // single-click selection path rather than triggering a double-click zoom.
+                    state.FocusSystem = map.System;
+                    state.FocusMember = clicked;
+                    state.PendingViewSystem = null;
+                    state.PendingViewMember = -1;
+                    __instance.focusStar = null;
+                }
+                else
+                {
+                    state.PendingViewSystem = map.System;
+                    state.PendingViewMember = clicked;
+                }
+            }
+            else
+            {
+                state.FocusSystem = map.System;
+                state.FocusMember = clicked;
+                state.PendingViewSystem = null;
+                state.PendingViewMember = -1;
+            }
+        }
+
+        private static void AfterStarClick(UIStarmap __instance)
+        {
+            if (__instance != null && Selections.TryGetValue(__instance, out SelectionState state))
+            {
+                state.PendingViewSystem = null;
+                state.PendingViewMember = -1;
+            }
+        }
+
+        private static void BeforeCursorFunction2Click(UIStarmap __instance)
+        {
+            if (__instance == null || __instance.focusStar == null ||
+                !Selections.TryGetValue(__instance, out SelectionState state))
+                return;
+            if (Hosts.TryGetValue(__instance.focusStar, out MapMembers map) && !map.Merged &&
+                ReferenceEquals(state.FocusSystem, map.System) && state.FocusMember >= 0 &&
+                state.FocusMember < map.System.VisualMembers.Length)
+            {
+                state.PendingViewSystem = map.System;
+                state.PendingViewMember = state.FocusMember;
+            }
+        }
+
+        private static void AfterCursorFunction2Click(UIStarmap __instance)
+        {
+            if (__instance != null && Selections.TryGetValue(__instance, out SelectionState state))
+            {
+                state.PendingViewSystem = null;
+                state.PendingViewMember = -1;
+            }
+        }
+
+        private static void BeforeFocusTargetChange(UIStarmap __instance)
+        {
+            if (__instance == null || !Selections.TryGetValue(__instance, out SelectionState state)) return;
+
+            if (__instance.viewPlanet == null && __instance.viewHive == null && __instance.viewPlayer == null &&
+                __instance.viewStar != null && state.PendingViewSystem != null &&
+                ReferenceEquals(state.PendingViewSystem.Host, __instance.viewStar) && state.PendingViewMember >= 0)
+            {
+                state.ViewSystem = state.PendingViewSystem;
+                state.ViewMember = state.PendingViewMember;
+                state.PendingViewSystem = null;
+                state.PendingViewMember = -1;
+            }
+            else if (__instance.viewPlanet != null || __instance.viewHive != null || __instance.viewPlayer != null ||
+                state.ViewSystem == null || !ReferenceEquals(__instance.viewStar, state.ViewSystem.Host))
+            {
+                state.ViewSystem = null;
+                state.ViewMember = -1;
+            }
+
+            if (__instance.focusStar == null || state.FocusSystem == null ||
+                !ReferenceEquals(__instance.focusStar.star, state.FocusSystem.Host))
+            {
+                state.FocusSystem = null;
+                state.FocusMember = -1;
+            }
+        }
+
+        private static void AfterDisablePositionLock(StarmapCamera __instance)
+        {
+            UIStarmap map = __instance?.uiStarmap;
+            if (map != null && Selections.TryGetValue(map, out SelectionState state))
+            {
+                state.ViewSystem = null;
+                state.ViewMember = -1;
+            }
+        }
+
+        private static bool TryGetViewedMemberOffset(UIStarmap map, out VectorLF3 offset)
+        {
+            offset = VectorLF3.zero;
+            if (map == null || map.viewPlanet != null || map.viewStar == null ||
+                !Selections.TryGetValue(map, out SelectionState state) ||
+                state.ViewSystem == null || state.ViewSystem.TakenOver ||
+                !ReferenceEquals(state.ViewSystem.Host, map.viewStar) ||
+                state.ViewMember < 0 || state.ViewMember >= state.ViewSystem.VisualMembers.Length)
+                return false;
+
+            CentralStarKinematics kinematics = state.ViewSystem.Kinematics;
+            kinematics.Update(GameMain.gameTick);
+            offset = kinematics.Positions[state.ViewMember] - map.viewStar.uPosition;
+            return true;
+        }
+
+        private static void AddViewedMemberOffset(UIStarmap __instance, ref VectorLF3 __result)
+        {
+            if (TryGetViewedMemberOffset(__instance, out VectorLF3 offset)) __result += offset;
+        }
+
+        private static void SubtractViewedMemberOffset(UIStarmap __instance, ref VectorLF3 value)
+        {
+            if (TryGetViewedMemberOffset(__instance, out VectorLF3 offset)) value -= offset;
+        }
+
+        private static void BeforeUpdateCursorView(UIStarmap __instance, out CursorSwap __state)
+        {
+            __state = default;
+            if (__instance == null) return;
+            SelectionState state = Selections.TryGetValue(__instance, out SelectionState existing) ? existing : null;
+
+            UIStarmapStar target = null;
+            bool isFocused = false;
+            int memberIdx = -1;
+            if (__instance.focusPlanet == null && __instance.focusHive == null &&
+                __instance.focusDoodad == null && __instance.focusEnemyId == 0)
+            {
+                if (__instance.focusStar != null)
+                {
+                    target = __instance.focusStar;
+                    isFocused = true;
+                    if (state != null && Hosts.TryGetValue(target, out MapMembers fm) && !fm.Merged &&
+                        ReferenceEquals(state.FocusSystem, fm.System))
+                        memberIdx = ResolveMemberChoice(state.FocusMember, fm.System.VisualMembers.Length, false);
+                }
+                else if (__instance.mouseHoverPlanet == null && __instance.mouseHoverHive == null &&
+                    __instance.mouseHoverDoodad == null && __instance.mouseHoverEnemyId == 0 &&
+                    __instance.mouseHoverStar != null)
+                {
+                    target = __instance.mouseHoverStar;
+                    if (state != null && Hosts.TryGetValue(target, out MapMembers hm) && !hm.Merged &&
+                        ReferenceEquals(state.HoverSystem, hm.System))
+                        memberIdx = ResolveMemberChoice(state.HoverMember, hm.System.VisualMembers.Length, false);
+                }
+            }
+
+            if (target != null && memberIdx >= 0 && Hosts.TryGetValue(target, out MapMembers map) && !map.Merged)
+            {
+                UIStarmapStarObject memberObj = map.MemberObject(memberIdx);
+                if (memberObj != null)
+                {
+                    bool projected = __instance.WorldPointIntoScreen(memberObj.vpos, out Vector2 coord);
+                    coord = new Vector2(Mathf.Round(coord.x), Mathf.Round(coord.y));
+                    __state = new CursorSwap
+                    {
+                        Active = true,
+                        Target = target,
+                        OrigProjected = target.projected,
+                        OrigCoord = target.projectedCoord,
+                        Map = map,
+                        MemberIndex = memberIdx,
+                        IsFocused = isFocused
+                    };
+                    target.projected = projected;
+                    target.projectedCoord = coord;
+                    state = state ?? StateFor(__instance);
+                    if (!ReferenceEquals(state.LastCursorStar, target) || state.LastCursorMember != memberIdx)
+                        ForceUpdateCursorViewField.SetValue(__instance, true);
+                    return;
+                }
+            }
+
+            if (state != null && state.LastCursorMember >= 0)
+            {
+                state.LastCursorStar = null;
+                state.LastCursorMember = -1;
+                ForceUpdateCursorViewField.SetValue(__instance, true);
+            }
+        }
+
+        private static void AfterUpdateCursorView(UIStarmap __instance, CursorSwap __state)
+        {
+            if (!__state.Active || __instance?.cursorViewTrans == null ||
+                !__instance.cursorViewTrans.gameObject.activeSelf || __instance.cursorViewText == null)
+                return;
+
+            SelectionState state = StateFor(__instance);
+            state.LastCursorStar = __state.Target;
+            state.LastCursorMember = __state.MemberIndex;
+
+            __instance.cursorViewText.text = FormatMemberCursorText(
+                __state.Map.System, __state.MemberIndex, __state.IsFocused);
+            Vector2 size = new Vector2(
+                __instance.cursorViewText.preferredWidth * 0.5f + 44f,
+                __instance.cursorViewText.preferredHeight * 0.5f + 14f);
+            __instance.cursorViewTrans.sizeDelta = size;
+            if (__instance.cursorRightDeco != null)
+                __instance.cursorRightDeco.sizeDelta = new Vector2(__instance.cursorRightDeco.sizeDelta.x, size.y - 12f);
+        }
+
+        private static void RestoreCursorView(CursorSwap __state)
+        {
+            if (!__state.Active || __state.Target == null) return;
+            __state.Target.projected = __state.OrigProjected;
+            __state.Target.projectedCoord = __state.OrigCoord;
+        }
+
+        private static string FormatMemberCursorText(CentralMultiStarSystem system, int memberIndex, bool isFocused)
+        {
+            StarData host = system.Host;
+            StarData member = system.VisualMembers[memberIndex];
+            CentralStarKinematics kinematics = system.Kinematics;
+            kinematics.Update(GameMain.gameTick);
+            VectorLF3 memberPos = kinematics.Positions[memberIndex];
+
+            string header = isFocused
+                ? "<color=\"#FFFFFFB0\">" + MemberDisplayName(host, memberIndex) + "</color>\n"
+                : "";
+            string typeLine = member.typeString + "\n";
+
+            Player player = GameMain.mainPlayer;
+            if (player == null) return header + typeLine;
+
+            double distance = (memberPos - player.uPosition).magnitude - member.physicsRadius - 100.0;
+            string distanceLine;
+            if (distance < 50.0) distanceLine = string.Format(Localization.Translate("已靠近"));
+            else if (distance < 5000.0) distanceLine = string.Format(Localization.Translate("距离米"), distance);
+            else if (distance < 2400000.0) distanceLine = string.Format(Localization.Translate("距离日距"), distance / 40000.0);
+            else distanceLine = string.Format(Localization.Translate("距离光年"), distance / 2400000.0);
+
+            string etaLine = "";
+            Mecha mecha = player.mecha;
+            if (mecha != null && distance > 5000.0)
+            {
+                bool local = ReferenceEquals(host, GameMain.localStar);
+                double speed = 0.0001;
+                if (mecha.thrusterLevel >= 2) speed = mecha.maxSailSpeed;
+                if (mecha.thrusterLevel >= 3 && local) speed += mecha.maxWarpSpeed * 0.03;
+                if (mecha.thrusterLevel >= 3 && !local) speed += mecha.maxWarpSpeed * 0.98;
+                float seconds = (float)(distance / speed);
+                if (player.planetId != 0 && player.planetData != null)
+                {
+                    float altitude = player.position.magnitude - player.planetData.realRadius;
+                    seconds += Mathf.Clamp01((800f - altitude) / 800f) * 9f;
+                }
+                if (mecha.thrusterLevel >= 3 && !local) seconds += 20f;
+                int total = (int)seconds;
+                int hours = total / 3600;
+                int minutes = total / 60 % 60;
+                int secs = total % 60;
+                if (seconds < 60f) etaLine = string.Format(Localization.Translate("最快秒"), secs);
+                else if (seconds < 600f) etaLine = string.Format(Localization.Translate("最快分秒"), minutes, secs);
+                else if (seconds < 3600f) etaLine = string.Format(Localization.Translate("最快分钟"), minutes);
+                else if (seconds < 720000f) etaLine = string.Format(Localization.Translate("需要驱动引擎4"), hours, minutes);
+                else if (distance < 2400000.0) etaLine = string.Format(Localization.Translate("需要驱动引擎"), 2);
+                else etaLine = string.Format(Localization.Translate("需要驱动引擎"), 4);
+            }
+
+            return header + typeLine + distanceLine + etaLine;
+        }
 
         private static void KeepArrivalOutside(UIStarmap __instance, bool __result, ref VectorLF3 ___fastTravelRightTarget,
             PlanetData ___fastTravelRightTargetPlanet, StarData ___fastTravelRightTargetStar)
@@ -210,10 +782,27 @@ namespace TitanWorlds.GameIntegration
             ___fastTravelRightTarget = SafeArrival(members, ___fastTravelRightTarget, preferred);
         }
 
+        private static void FrameSingleMember(StarmapCamera __instance, PlanetData planet, StarData star,
+            EnemyDFHiveSystem hive, Player player, ref double minDist, ref double maxDist)
+        {
+            _framingSingleMember = false;
+            if (planet != null || hive != null || player != null || star == null || __instance?.uiStarmap == null)
+                return;
+            if (!Selections.TryGetValue(__instance.uiStarmap, out SelectionState state) ||
+                state.PendingViewSystem == null || !ReferenceEquals(state.PendingViewSystem.Host, star) ||
+                state.PendingViewMember < 0 || state.PendingViewMember >= state.PendingViewSystem.VisualMembers.Length)
+                return;
+
+            SingleMemberFocusDistances(state.PendingViewSystem.VisualMembers[state.PendingViewMember], out minDist, out maxDist);
+            _framingSingleMember = true;
+        }
+
+        private static void EndFrameSingleMember() => _framingSingleMember = false;
+
         private static void FrameGroup(PlanetData planet, StarData star, EnemyDFHiveSystem hive, Player player,
             ref double minDist, ref double maxDist)
         {
-            if (planet != null || hive != null || player != null ||
+            if (_framingSingleMember || planet != null || hive != null || player != null ||
                 !CentralMultiStarRuntime.TryGetMembers(star, out CentralStarKinematics members))
                 return;
             double reach = members.ArrivalReach * MapScale;
@@ -270,6 +859,15 @@ namespace TitanWorlds.GameIntegration
                 _frozenEdge = system.Contract.StellarEdgeAu * CentralStarKinematics.UnitsPerAu * MapScale;
             }
 
+            internal UIStarmapStarObject MemberObject(int memberIndex)
+            {
+                if (memberIndex == 0) return HostObject;
+                int companionIndex = memberIndex - 1;
+                return Companions != null && (uint)companionIndex < (uint)Companions.Length
+                    ? Companions[companionIndex]
+                    : null;
+            }
+
             private void CreateCompanions()
             {
                 Companions = new UIStarmapStarObject[System.VisualMembers.Length - 1];
@@ -285,7 +883,7 @@ namespace TitanWorlds.GameIntegration
                         companion._Init(System.VisualMembers[i + 1]);
                         companion._Open();
                         companion.gameObject.SetActive(false);
-                        HitOwners.Add(companion.gameObject, this);
+                        HitTargets[companion.gameObject] = new HitTarget(this, i + 1);
                     }
                 }
                 catch
@@ -301,7 +899,14 @@ namespace TitanWorlds.GameIntegration
                 UIStarmap starmap = HostUI.starmap;
                 if (UIStarmap.isChangingToMilkyWay || starmap == null || starmap.screenCamera == null)
                 {
-                    Merged = true;
+                    SetMerged(starmap, true);
+                    return;
+                }
+                if (Selections.TryGetValue(starmap, out SelectionState sel) &&
+                    ReferenceEquals(sel.ViewSystem, System) && sel.ViewMember >= 0)
+                {
+                    members.Update(GameMain.gameTick);
+                    Merged = false;
                     return;
                 }
                 StarData host = System.Host;
@@ -318,11 +923,29 @@ namespace TitanWorlds.GameIntegration
                 }
                 if (ShouldMerge(Merged, _frozenEdge, shown))
                 {
-                    Merged = true;
+                    SetMerged(starmap, true);
                     return;
                 }
                 members.Update(GameMain.gameTick);
-                Merged = ShouldMerge(Merged, members.Extent * MapScale, shown);
+                SetMerged(starmap, ShouldMerge(Merged, members.Extent * MapScale, shown));
+            }
+
+            private void SetMerged(UIStarmap starmap, bool merged)
+            {
+                if (merged && !Merged && starmap != null && Selections.TryGetValue(starmap, out SelectionState state))
+                {
+                    if (ReferenceEquals(state.HoverSystem, System))
+                    {
+                        state.HoverSystem = null;
+                        state.HoverMember = -1;
+                    }
+                    if (ReferenceEquals(state.FocusSystem, System))
+                    {
+                        state.FocusSystem = null;
+                        state.FocusMember = -1;
+                    }
+                }
+                Merged = merged;
             }
 
             internal void Draw()
@@ -349,7 +972,7 @@ namespace TitanWorlds.GameIntegration
                 foreach (UIStarmapStarObject companion in Companions)
                 {
                     if (companion == null) continue;
-                    HitOwners.Remove(companion.gameObject);
+                    HitTargets.Remove(companion.gameObject);
                     companion.gameObject.SetActive(false);
                     if (companion.created) companion._Destroy();
                     else UnityEngine.Object.Destroy(companion.gameObject);

@@ -138,6 +138,7 @@ namespace TitanWorlds.GameIntegration
                 Patch(harmony, typeof(UIPlanetDetail), "OnAstroNameChange", new[] { typeof(int) },
                     presentation, postfix: "RefreshMoonParent");
                 count += 4;
+                count += PlanetCloudPatches.Install(harmony);
                 count += ScaledGasGridOverlay.Install(harmony);
                 try { TitanWorlds.UI.CompatibilityUi.InstallHooks(harmony); }
                 catch (Exception uiError)

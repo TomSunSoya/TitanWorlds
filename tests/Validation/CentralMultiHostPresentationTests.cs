@@ -24,6 +24,37 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(IndependentDysonPower));
             run("a normal sail chord can cross a displaced body despite a clear destination orbit",
                 SailClearanceWitness);
+            run("central member selection helpers frame single stars and format member labels",
+                P5DysonUiTests.WithReferences(SingleMemberHelpers));
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void SingleMemberHelpers()
+        {
+            Check(CentralStarmapMembers.ResolveMemberChoice(2, 4, false) == 2, "unmerged member index kept");
+            Check(CentralStarmapMembers.ResolveMemberChoice(2, 4, true) == -1, "merged view clears member selection");
+            Check(CentralStarmapMembers.ResolveMemberChoice(4, 4, false) == -1, "out-of-range member rejected");
+            Check(CentralStarmapMembers.ResolveMemberChoice(-1, 4, false) == -1, "negative member rejected");
+            Check(CentralStarmapMembers.ResolveMemberChoice(0, 1, false) == -1, "single star stays non-member");
+
+            var host = new StarData { name = "Capella V", type = EStarType.MainSeqStar, spectr = ESpectrType.G, radius = 1.02f };
+            var hole = new StarData { name = "Capella V C", type = EStarType.BlackHole, spectr = ESpectrType.X, radius = 0.05f };
+            Check(CentralStarmapMembers.MemberDisplayName(host, -1) == "Capella V", "host fallback name unchanged");
+            Check(CentralStarmapMembers.MemberDisplayName(host, 0) == "Capella V A", "member A suffix");
+            Check(CentralStarmapMembers.MemberDisplayName(host, 2) == "Capella V C", "member C suffix");
+
+            CentralStarmapMembers.SingleMemberFocusDistances(host, out double hostMin, out double hostMax);
+            CentralStarmapMembers.SingleMemberFocusDistances(hole, out double holeMin, out double holeMax);
+            double expectedHostMin = host.physicsRadius * 0.9 * 0.00025;
+            double expectedHostMax = host.physicsRadius * Mathf.Pow(host.radius * 0.4f, -0.4f) * 3.0 * 0.00025;
+            Check(Math.Abs(hostMin - expectedHostMin) < 1e-9 &&
+                  Math.Abs(hostMax - Math.Max(expectedHostMax, expectedHostMin * 2.2)) < 1e-9,
+                "single-member focus distances match native OnCursorFunction2Click");
+            Check(holeMin > 0 && holeMax >= holeMin * 2.2 && holeMin < hostMin,
+                "compact member frames closer than giant/main-sequence primary");
+
+            Check(CentralStarmapPresentation.FormatMemberType(hole, -1) == hole.typeString, "unselected type stays native");
+            Check(CentralStarmapPresentation.FormatMemberType(hole, 2) == "C · " + hole.typeString, "selected type prefixes member letter");
         }
 
         private static void CentralMapHoverOrdering()
