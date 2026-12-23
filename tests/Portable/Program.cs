@@ -14,6 +14,7 @@ SunMappingTests.Register(Run);
 Run("portable finder falls back to stellar luminosity for missing or nonpositive Dyson values", LuminosityFallback);
 Run("portable layout-4 round-trips all birth sizes and generator stamps", BirthSizes);
 Run("portable layout-4 enforces strict versioned birth size fields", BirthSizeFields);
+Run("portable JSON keeps canonical R and verifies exact storage numbers", MonoMissDoubleRoundTrip);
 Console.WriteLine($"{passed} portable regression tests passed.");
 
 void Run(string name, Action test)
@@ -84,6 +85,25 @@ void BirthSizeFields()
         restored.BirthSizeSteps = 3;
         Reject(() => restored.Validate(false));
     }
+}
+
+void MonoMissDoubleRoundTrip()
+{
+    // From PR #13: Mono's "R" can emit 966.80427764625 for bits 0x408E366F291E5C62.
+    long bits = 0x408E366F291E5C62;
+    double value = BitConverter.Int64BitsToDouble(bits);
+    JsonValue node = JsonValue.Number(value);
+    var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+    var toStorage = typeof(JsonValue).GetMethod("ToStorageJson", flags);
+    if (toStorage == null) throw new InvalidOperationException("Missing JsonValue.ToStorageJson.");
+    string storage = (string)toStorage.Invoke(node, new object[] { false });
+    double restored = JsonValue.Parse(storage).AsDouble();
+    if (BitConverter.DoubleToInt64Bits(restored) != bits)
+        throw new InvalidOperationException("ToStorageJson changed double bits: " + storage);
+    string canonical = node.ToJson();
+    string expectedR = value.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+    if (canonical != expectedR)
+        throw new InvalidOperationException("ToJson changed canonical R spelling: " + canonical + " vs " + expectedR);
 }
 
 void Check(bool value)

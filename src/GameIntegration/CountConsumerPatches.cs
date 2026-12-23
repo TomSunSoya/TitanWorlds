@@ -112,7 +112,8 @@ namespace TitanWorlds.GameIntegration
             finally { WidenTranspiler.Clear(); }
         }
 
-        private static readonly HarmonyMethod WidenHook = new HarmonyMethod(
+        // Built per use: the block reasons are read without Harmony, e.g. by a Nebula client's import.
+        private static HarmonyMethod WidenHook => new HarmonyMethod(
             typeof(WidenTranspiler).GetMethod("Transform", BindingFlags.Public | BindingFlags.Static));
 
         private static void Patch(Harmony harmony, List<Result> results, string name, Type type,

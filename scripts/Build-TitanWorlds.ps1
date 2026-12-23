@@ -2,6 +2,7 @@ param(
     [Parameter(Mandatory = $true)][string]$GameCopy,
     [string]$OutputDirectory = "",
     [string]$BepInExCore = "",
+    [string]$NebulaApi = "",
     [switch]$StrictReferenceHash
 )
 $ErrorActionPreference = 'Stop'
@@ -33,16 +34,22 @@ $project = Join-Path $root 'build\TitanWorlds.Build.csproj'
 if (-not (Test-Path $project)) { throw "Build project not found: $project" }
 
 $outputArg = '-p:OutputPath=' + $output + [IO.Path]::DirectorySeparatorChar
-& dotnet build $project -c Release --nologo -p:GameCopy=$GameCopy "-p:BepInExCore=$core" $outputArg -clp:ErrorsOnly
+# The release ships the Nebula bridge, so it builds it (the core project alone does not).
+$buildArgs = @($project, '-c', 'Release', '--nologo', "-p:GameCopy=$GameCopy", "-p:BepInExCore=$core", '-p:BuildNebulaHook=true')
+if ($NebulaApi) { $buildArgs += "-p:NebulaApi=$([IO.Path]::GetFullPath($NebulaApi))" }
+$buildArgs += @($outputArg, '-clp:ErrorsOnly')
+& dotnet build @buildArgs
 if ($LASTEXITCODE -ne 0) { throw "Roslyn build failed with exit code $LASTEXITCODE" }
 
 $target = Join-Path $output 'TitanWorlds.dll'
 if (-not (Test-Path $target)) { throw "Output assembly was not produced: $target" }
-foreach ($extra in @('TitanWorlds.deps.json', 'TitanWorlds.pdb', 'TitanWorlds.xml')) {
+foreach ($extra in @('TitanWorlds.deps.json', 'TitanWorlds.pdb', 'TitanWorlds.xml', 'TitanWorlds.Nebula.deps.json', 'TitanWorlds.Nebula.pdb')) {
     $path = Join-Path $output $extra
     if (Test-Path $path) { Remove-Item $path -Force }
 }
-$copiedReferences = @(Get-ChildItem $output -Filter '*.dll' | Where-Object { $_.Name -ne 'TitanWorlds.dll' })
+$nebulaHook = Join-Path $output 'TitanWorlds.Nebula.dll'
+if (-not (Test-Path $nebulaHook)) { throw "Output assembly was not produced: $nebulaHook" }
+$copiedReferences = @(Get-ChildItem $output -Filter '*.dll' | Where-Object { $_.Name -notin @('TitanWorlds.dll', 'TitanWorlds.Nebula.dll') })
 if ($copiedReferences.Count -ne 0) {
     throw "Release directory contains game/reference assemblies: $($copiedReferences.Name -join ', ')"
 }
@@ -51,4 +58,5 @@ Copy-Item -LiteralPath (Join-Path $root 'packaging/README.md') -Destination (Joi
 
 $pluginSha = (Get-FileHash $target -Algorithm SHA256).Hash.ToLowerInvariant()
 Write-Output ("TitanWorlds.dll sha256=" + $pluginSha)
+Write-Output ("TitanWorlds.Nebula.dll sha256=" + (Get-FileHash $nebulaHook -Algorithm SHA256).Hash.ToLowerInvariant())
 Write-Output ("Output directory: " + $output)

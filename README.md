@@ -148,6 +148,8 @@ The [1.1.5 test report](docs/release/1.1.5-acceptance.md) covers installation, s
   **Not supported / incompatible**:
   - 未验证 `Nebula` 多人联机。
     `Nebula` multiplayer is not verified.
+  - 安装 `Nebula` 后，未安装本 Mod 的主机无法被本 Mod 的客户端加入（`Nebula` 会拒绝缺少 Mod 的一方）。未安装 `Nebula` 时本 Mod 的行为不变，BepInEx 只会记录一次 Titan Worlds Nebula 因缺少依赖而未加载。
+    With `Nebula` installed, a Titan Worlds client cannot join a host without Titan Worlds (Nebula refuses a client with a mod the host lacks). Without `Nebula` nothing changes; BepInEx logs once that Titan Worlds Nebula is skipped for its missing dependency.
   - 与其他星系生成类 Mod（如 Galactic Scale 2、MultiStarSystems、WanderingPlanetIII）不兼容。
     Incompatible with other galaxy-generating mods (such as Galactic Scale 2, MultiStarSystems and WanderingPlanetIII).
 
@@ -185,6 +187,10 @@ dotnet tests/Validation/bin/Release/net10.0/TitanWorlds.ValidationTests.dll
 ```
 
 The comments in the commands above read: 1. build the plugin and package it as a Thunderstore ZIP (output to `dist/TitanWorlds.zip`); 2. build and run the offline regression tests.
+
+`build/TitanWorlds.Build.csproj` 默认只编译核心插件，不需要 NebulaAPI.dll。要同时编译 Nebula 桥接插件，加 `-p:BuildNebulaHook=true`（可用 `-p:NebulaApi=<NebulaAPI.dll 路径>` 指定）；`Package-TitanWorlds.ps1` 已自动启用。
+
+`build/TitanWorlds.Build.csproj` builds only the core plugin by default and needs no NebulaAPI.dll. To also build the Nebula bridge plugin, add `-p:BuildNebulaHook=true` (optionally with `-p:NebulaApi=<path to NebulaAPI.dll>`); `Package-TitanWorlds.ps1` turns it on.
 
 ---
 

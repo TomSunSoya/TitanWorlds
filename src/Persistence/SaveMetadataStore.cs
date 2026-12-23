@@ -21,17 +21,24 @@ namespace TitanWorlds.Persistence
         public const string SchemaName = "titanworlds-p2-savemeta";
         public const int SchemaVersion = 1;
         internal const int ScaledBuildPlaneSchema = 2;
+
+        /// <summary>The one list of sidecar schema versions this build reads.</summary>
+        internal static bool IsSupportedSchema(int version) => version == SchemaVersion || version == ScaledBuildPlaneSchema;
         public const string SidecarSuffix = ".twmeta";
 
         public static string SidecarPath(string savePath) { return savePath + SidecarSuffix; }
 
         public static JsonValue ToJson(P2Contract contract, string mainSaveSha256, long mainSaveBytes,
-            string pluginVersion) => ToJson(contract, mainSaveSha256, mainSaveBytes, pluginVersion, SchemaVersion);
+            string pluginVersion) => ToJson(contract, mainSaveSha256, mainSaveBytes, pluginVersion, SchemaVersion, true);
+
+        /// <summary>A running world's document without a save time: every export of one world is equal, as a Nebula client compares them.</summary>
+        internal static string WorldJson(P2Contract contract, string pluginVersion, bool scaledFactory) =>
+            ToJson(contract, "", 0, pluginVersion, scaledFactory ? ScaledBuildPlaneSchema : SchemaVersion, false).ToStorageJson();
 
         private static JsonValue ToJson(P2Contract contract, string mainSaveSha256, long mainSaveBytes,
-            string pluginVersion, int schemaVersion)
+            string pluginVersion, int schemaVersion, bool stamped)
         {
-            JsonValue envelope = BuildEnvelope(contract, mainSaveSha256, mainSaveBytes, pluginVersion, schemaVersion);
+            JsonValue envelope = BuildEnvelope(contract, mainSaveSha256, mainSaveBytes, pluginVersion, schemaVersion, stamped);
             if (contract.HasMovingHierarchy || contract.UsesSizeMultipliers)
             {
                 P2Contract.Require(P2ContractJson.ComputeInputFingerprint(contract) == contract.InputFingerprint &&
@@ -47,14 +54,14 @@ namespace TitanWorlds.Persistence
         // check the in-memory digests above.
         internal static string SerializeForCommit(P2Contract contract, string hash, long bytes,
             string version, bool scaled) =>
-            BuildEnvelope(contract, hash, bytes, version, scaled ? ScaledBuildPlaneSchema : SchemaVersion)
+            BuildEnvelope(contract, hash, bytes, version, scaled ? ScaledBuildPlaneSchema : SchemaVersion, true)
                 .ToStorageJson(true);
 
         private static JsonValue BuildEnvelope(P2Contract contract, string mainSaveSha256, long mainSaveBytes,
-            string pluginVersion, int schemaVersion)
+            string pluginVersion, int schemaVersion, bool stamped)
         {
             ValidateForSave(contract);
-            JsonValue doc = BuildHeader(contract, mainSaveSha256, mainSaveBytes, pluginVersion, schemaVersion);
+            JsonValue doc = BuildHeader(contract, mainSaveSha256, mainSaveBytes, pluginVersion, schemaVersion, stamped);
             doc.Add("contract", P2ContractJson.FromRoundTrip(contract));
             return doc;
         }
@@ -74,11 +81,11 @@ namespace TitanWorlds.Persistence
                 ValidateForSave(contract);
                 _suns = contract.Suns;
                 _wrap = P2ContractJson.FromRoundTrip(contract).PrepareStorageMember("contract", out _restored);
-                _world = ReadContract(_restored, out _input, out _hash);
+                _world = ParseContractBody(_restored, out _input, out _hash);
             }
 
             internal string Finish(string hash, long bytes, string version, bool scaled) =>
-                _wrap(BuildHeader(_world, hash, bytes, version, scaled ? ScaledBuildPlaneSchema : SchemaVersion, _suns));
+                _wrap(BuildHeader(_world, hash, bytes, version, scaled ? ScaledBuildPlaneSchema : SchemaVersion, true, _suns));
 
             internal P2Contract Match(JsonValue body, out string input, out string hash)
             {
@@ -96,13 +103,13 @@ namespace TitanWorlds.Persistence
         }
 
         private static JsonValue BuildHeader(P2Contract contract, string mainSaveSha256, long mainSaveBytes,
-            string pluginVersion, int schemaVersion, SunMapping suns = null)
+            string pluginVersion, int schemaVersion, bool stamped, SunMapping suns = null)
         {
             var doc = JsonValue.Object(null);
             doc.Add("schema", JsonValue.String(SchemaName));
             doc.Add("schemaVersion", JsonValue.Number(schemaVersion));
             doc.Add("pluginVersion", JsonValue.String(pluginVersion ?? ""));
-            doc.Add("savedUtc", JsonValue.String(DateTime.UtcNow.ToString("o")));
+            if (stamped) doc.Add("savedUtc", JsonValue.String(DateTime.UtcNow.ToString("o")));
             doc.Add("mainSaveSha256", JsonValue.String(mainSaveSha256));
             doc.Add("mainSaveBytes", JsonValue.Number(mainSaveBytes));
             doc.Add("contractSha256", JsonValue.String(contract.ContractSha256));
@@ -118,7 +125,7 @@ namespace TitanWorlds.Persistence
         }
 
         internal static string SerializeScaledFactory(P2Contract contract, string mainSaveSha256, long mainSaveBytes, string pluginVersion) =>
-            ToJson(contract, mainSaveSha256, mainSaveBytes, pluginVersion, ScaledBuildPlaneSchema).ToStorageJson(true);
+            ToJson(contract, mainSaveSha256, mainSaveBytes, pluginVersion, ScaledBuildPlaneSchema, true).ToStorageJson(true);
 
         public static void WriteAtomic(string sidecarPath, string content)
         {
@@ -178,7 +185,7 @@ namespace TitanWorlds.Persistence
         }
 
         // Both the transaction and the loader must accept exactly the same envelope.
-        private static P2Contract ReadContract(JsonValue body, out string input, out string hash)
+        private static P2Contract ParseContractBody(JsonValue body, out string input, out string hash)
         {
             P2Contract contract = P2ContractJson.FromJson(body);
             if (!contract.UsesSizeMultipliers && !contract.UsesCombatLayout) contract.ValidateStructure();
@@ -214,13 +221,13 @@ namespace TitanWorlds.Persistence
                     return result;
                 }
                 int version = ReadHeaderField(doc, "schemaVersion", value => value.AsInt());
-                if (version != SchemaVersion && version != ScaledBuildPlaneSchema)
+                if (!IsSupportedSchema(version))
                 {
                     result.Error = "unsupported save metadata schema version " + version + ".";
                     return result;
                 }
                 string storedMainHash = ReadHeaderField(doc, "mainSaveSha256", value => value.AsString());
-                result.LegacyBuildPlane = version == SchemaVersion;
+                result.LegacyBuildPlane = IsLegacyBuildPlane(version);
                 if (expectedMainSha256 != null && storedMainHash != expectedMainSha256)
                 {
                     result.Error = "save metadata does not belong to this save file (SHA-256 mismatch).";
@@ -243,7 +250,7 @@ namespace TitanWorlds.Persistence
                 JsonValue body = doc.Get("contract");
                 string inputFingerprint, contractHash;
                 P2Contract contract = prepared == null
-                    ? ReadContract(body, out inputFingerprint, out contractHash)
+                    ? ParseContractBody(body, out inputFingerprint, out contractHash)
                     : prepared.Match(body, out inputFingerprint, out contractHash);
                 contract.Suns = doc.TryGet("sunProvider", out JsonValue sunBlock) ? SunMapping.FromJson(sunBlock) : null;
                 if (inputFingerprint != contract.InputFingerprint || ((contract.Master != null || contract.UsesSizeMultipliers) &&
@@ -273,6 +280,40 @@ namespace TitanWorlds.Persistence
                 return result;
             }
         }
+
+        /// <summary>Parse and verify the contract of a metadata document; shared by the sidecar and the Nebula sync.</summary>
+        internal static P2Contract ReadContract(JsonValue doc, out string error)
+        {
+            error = null;
+            try
+            {
+                P2Contract contract = ParseContractBody(doc.Get("contract"), out string inputFingerprint, out string contractHash);
+                contract.Suns = doc.TryGet("sunProvider", out JsonValue sunBlock) ? SunMapping.FromJson(sunBlock) : null;
+                if (inputFingerprint != contract.InputFingerprint || ((contract.Master != null || contract.UsesSizeMultipliers) &&
+                    inputFingerprint != doc.Get("inputFingerprint").AsString()))
+                {
+                    error = "save metadata input fingerprint does not match its contract.";
+                    return null;
+                }
+                if (contractHash != contract.ContractSha256 || contractHash != doc.Get("contractSha256").AsString())
+                {
+                    error = "save metadata contract hash does not match its contents.";
+                    return null;
+                }
+                return contract;
+            }
+            catch (TitanWorldsGenerationException e)
+            {
+                error = "save metadata contract is invalid at " + e.DataPath + ": " + e.Reason;
+            }
+            catch (Exception e)
+            {
+                error = "save metadata contract is invalid (" + e.GetType().Name + ": " + e.Message + ").";
+            }
+            return null;
+        }
+
+        internal static bool IsLegacyBuildPlane(int version) => version == SchemaVersion;
 
         private static T ReadHeaderField<T>(JsonValue doc, string field, Func<JsonValue, T> read)
         {

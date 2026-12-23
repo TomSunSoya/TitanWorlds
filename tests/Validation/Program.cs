@@ -244,6 +244,8 @@ namespace TitanWorlds.ValidationTests
             Run("p2 layout rejects impossible moon capacity", P2LayoutRejectsCapacity);
             Run("p2 contract fingerprints are stable", P2ContractFingerprintStable);
             SaveCompanionTests.Register(Run);
+            HostWorldSyncTests.Register(Run);
+            LobbyStartTests.Register(Run);
             Run("multi-block main file pairs, corruption and rollback", LargeSaveIntegrity);
             Run("sidecar exact storage and verified transactions", SaveRoundTripIntegrity);
             SaveReadbackTests.Register(Run);

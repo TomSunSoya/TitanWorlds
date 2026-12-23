@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using TitanWorlds.Models;
+using TitanWorlds.Persistence;
 using TitanWorlds.Plugin;
 using TitanWorlds.Preview;
 using TitanWorlds.UI;
@@ -22,6 +23,12 @@ namespace TitanWorlds.GameIntegration
             // UIGalaxySelect owns one mutable descriptor from _OnOpen until close.
             internal GameDesc PreviewSource;
             internal bool Starting;
+            // The preview the panel would start now; null while the draft is edited or the panel is closed.
+            internal Func<FrozenNewGameSettings> PanelStart;
+
+            /// <summary>The one validity check of export and start: this setup's preview is the panel's current one.</summary>
+            internal bool PreviewIsCurrent => Previewed != null && PreviewDescriptor != null &&
+                ReferenceEquals(PanelStart?.Invoke(), Previewed);
 
             internal bool InvalidateEnvironmentPreview()
             {
@@ -66,6 +73,19 @@ namespace TitanWorlds.GameIntegration
             return Selections.TryGetValue(descriptor, out selection);
         }
 
+        // The open setup panel with a current preview; the Nebula sync sends it from a lobby.
+        internal static Setup PreviewedSetup() => PreviewedSetup(Panels.Values);
+
+        internal static Setup PreviewedSetup(IEnumerable<Setup> setups)
+        {
+            foreach (Setup setup in setups)
+                if (setup.PreviewIsCurrent) return setup;
+            return null;
+        }
+
+        /// <summary>True on a Nebula client: the game's own Start joins the host's world, so the panel never starts one itself.</summary>
+        internal static bool StartsThroughLobby => HostWorldSync.IsClient;
+
         internal static Selection PanelPreviewFor(GameDesc descriptor, string context)
         {
             return descriptor != null && context == GenerationContext.Preview &&
@@ -83,6 +103,8 @@ namespace TitanWorlds.GameIntegration
                     (settings, work) => Preview(__instance, setup, settings, work),
                     settings => Start(__instance, setup, settings),
                     settings => Probe(__instance, settings));
+                setup.PanelStart = () => setup.Panel.TryGetStart(out FrozenNewGameSettings start) ? start : null;
+                setup.Panel.Closed = setup.ForgetPreview;
                 Panels.Add(__instance, setup);
             }
             catch (Exception error)
@@ -164,7 +186,14 @@ namespace TitanWorlds.GameIntegration
             __instance.gameDesc = handoff.Restore(__instance.gameDesc);
             // The cinematic demo closes the selector before DSPGame starts the real
             // world. Once dispatched, the descriptor must retain its weak selection.
-            if (!handoff.Dispatched) Selections.Remove(handoff.Descriptor);
+            if (!handoff.Dispatched) AbandonStart(handoff.Descriptor);
+        }
+
+        // A start that was never dispatched leaves neither a selection nor a world for Nebula clients.
+        internal static void AbandonStart(GameDesc descriptor)
+        {
+            Selections.Remove(descriptor);
+            HostWorldSync.CancelStart(descriptor);
         }
 
         internal static bool BeginGoalDispatch(UIGoalSetting __instance, out GoalDescriptorHandoff<GameDesc> __state)
@@ -188,7 +217,7 @@ namespace TitanWorlds.GameIntegration
             if (descriptor != null) Selections.Remove(descriptor);
         }
 
-        private static GameDesc ReadDescriptor(UIGalaxySelect owner)
+        internal static GameDesc ReadDescriptor(UIGalaxySelect owner)
         {
             return (GameDesc)NativeDescriptor.GetValue(owner);
         }
@@ -240,9 +269,31 @@ namespace TitanWorlds.GameIntegration
             }
         }
 
+        /// <summary>Records the start for Nebula clients and lets the native start through; any failure forgets the record.</summary>
+        internal static void RunStart(Setup setup, FrozenNewGameSettings settings, GameDesc descriptor, Action dispatch)
+        {
+            try
+            {
+                setup.Starting = true;
+                HostWorldSync.NoteStart(settings, descriptor);
+                dispatch();
+            }
+            catch
+            {
+                HostWorldSync.CancelStart(descriptor);
+                throw;
+            }
+            finally
+            {
+                setup.Starting = false;
+            }
+        }
+
         private static bool Start(UIGalaxySelect owner, Setup setup, FrozenNewGameSettings settings)
         {
-            if (!ReferenceEquals(settings, setup.Previewed) || setup.PreviewDescriptor == null ||
+            if (StartsThroughLobby) return false;
+            // The press adds the dialog checks, which only matter at this moment.
+            if (!ReferenceEquals(settings, setup.Previewed) || !setup.PreviewIsCurrent ||
                 !owner.active || owner.uiCombat.active || owner.GoalSetting.active)
             {
                 throw new InvalidOperationException("Preview the current settings before starting a new game.");
@@ -256,26 +307,36 @@ namespace TitanWorlds.GameIntegration
             }
             if (settings.RequiresMovingStars)
                 MasterRuntimePolicy.RequireAvailable(TitanWorldsPlugin.MovingStarSystemsEnabled, descriptor.isPeaceMode);
-            setup.Starting = true;
             UIGoalSetting goal = owner.GoalSetting;
-            try
+            RunStart(setup, settings, descriptor, () =>
             {
-                owner.ApplySetting();
-                if (!goal.active)
-                    throw new InvalidOperationException("The game could not open the goal selection screen.");
-
-                var handoff = new GoalDescriptorHandoff<GameDesc>(goal.gameDesc, descriptor);
-                Selections.Add(descriptor, new Selection(settings));
-                GoalHandoffs.Add(goal, handoff);
-                goal.gameDesc = descriptor;
-            }
-            catch
-            {
-                Selections.Remove(descriptor);
-                if (goal.active) goal._Close();
-                throw;
-            }
-            finally { setup.Starting = false; }
+                try
+                {
+                    Selections.Add(descriptor, new Selection(settings));
+                    // Nebula's lobby opens no goal screen: ApplySetting starts the game at once, from the selector's descriptor.
+                    NativeDescriptor.SetValue(owner, descriptor);
+                    owner.ApplySetting();
+                    if (goal.active)
+                    {
+                        GoalHandoffs.Add(goal, new GoalDescriptorHandoff<GameDesc>(goal.gameDesc, descriptor));
+                        goal.gameDesc = descriptor;
+                    }
+                    else if (!ReferenceEquals(DSPGame.GameDesc, descriptor))
+                    {
+                        throw new InvalidOperationException("The game could not open the goal selection screen.");
+                    }
+                }
+                catch
+                {
+                    Selections.Remove(descriptor);
+                    if (goal.active) goal._Close();
+                    throw;
+                }
+                finally
+                {
+                    NativeDescriptor.SetValue(owner, current);
+                }
+            });
             setup.ForgetPreview();
             return true;
         }

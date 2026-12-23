@@ -14,6 +14,7 @@
     <Deterministic>true</Deterministic>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <BepInExCore Condition="'$(BepInExCore)' == '' and '$(GameCopy)' != ''">$(GameCopy)\BepInEx\core</BepInExCore>
+    <NebulaApi Condition="'$(NebulaApi)' == '' and '$(GameCopy)' != ''">$(GameCopy)\BepInEx\plugins\nebula-NebulaMultiplayerModApi\NebulaAPI.dll</NebulaApi>
     <OutputPath>$(MSBuildThisFileDirectory)..\dist\TitanWorlds\</OutputPath>
   </PropertyGroup>
   <Target Name="ValidateBuildInputs" BeforeTargets="ResolveReferences">
@@ -22,7 +23,7 @@
     <Error Condition="'$(BepInExCore)' == '' or !Exists('$(BepInExCore)\BepInEx.dll')" Text="Could not find BepInEx.dll under '$(BepInExCore)'. Pass -p:BepInExCore=&lt;path-to-bepinex-5.4.17-core&gt;." />
   </Target>
   <ItemGroup>
-    <Compile Include="$(MSBuildThisFileDirectory)..\src\**\*.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)..\src\**\*.cs" Exclude="$(MSBuildThisFileDirectory)..\src\Nebula\**" />
     <Reference Include="Assembly-CSharp">
       <HintPath>$(GameCopy)\DSPGAME_Data\Managed\Assembly-CSharp.dll</HintPath>
       <Private>false</Private>
@@ -68,4 +69,12 @@
       <Private>false</Private>
     </Reference>
   </ItemGroup>
+  <!-- Opt in with -p:BuildNebulaHook=true (needs NebulaAPI.dll); the core build alone does not. TitanWorlds.Nebula.dll needs TitanWorlds.dll first, and Restore in its own evaluation. -->
+  <Target Name="BuildNebulaHook" AfterTargets="Build" Condition="'$(BuildNebulaHook)' == 'true'">
+    <PropertyGroup>
+      <NebulaHookProperties>GameCopy=$(GameCopy);BepInExCore=$(BepInExCore);NebulaApi=$(NebulaApi);OutputPath=$(OutputPath);TitanWorldsDll=$(OutputPath)TitanWorlds.dll</NebulaHookProperties>
+    </PropertyGroup>
+    <MSBuild Projects="$(MSBuildThisFileDirectory)TitanWorlds.Nebula.csproj" Targets="Restore" Properties="$(NebulaHookProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" />
+    <MSBuild Projects="$(MSBuildThisFileDirectory)TitanWorlds.Nebula.csproj" Targets="Build" Properties="$(NebulaHookProperties)" />
+  </Target>
 </Project>

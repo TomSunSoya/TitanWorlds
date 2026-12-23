@@ -32,6 +32,12 @@ namespace TitanWorlds.GameIntegration
             __state = null;
             GameData data = GameMain.data;
             if (data == null) return true;
+            // A Nebula client holds the host's contract, not a save pair; Nebula blocks its saves too.
+            if (HostWorldSync.IsClient)
+            {
+                TitanWorldsPlugin.SafeLogInfo("TW_SAVE_SKIPPED a Nebula client does not save.");
+                return false;
+            }
             P2Contract contract = P2Runtime.ContractFor(data.galaxy);
             bool anchorWorld = VirtualAnchorRuntime.HasRegisteredWorld(data.galaxy);
             if (!MarkerMatchesRegisteredWorld(data.gameDesc, contract, anchorWorld))

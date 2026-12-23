@@ -57,6 +57,7 @@ class ReleaseTests(unittest.TestCase):
             for name in ("manifest.json", "icon.png", "packaging/README.md"):
                 archive.write(root / name, Path(name).name)
             archive.writestr(release.DLL, b"dll")
+            archive.writestr(release.NEBULA_DLL, b"hook")
         self.data = self.path.read_bytes()
         self.sha = hashlib.sha256(self.data).hexdigest()
         self.events = []
