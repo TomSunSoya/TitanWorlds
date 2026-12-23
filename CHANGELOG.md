@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.1.6 (2026-12-23)
+
+### 中文
+
+- 感谢 [sp00ktober](https://github.com/sp00ktober) 贡献 [#9](https://github.com/TomSunSoya/TitanWorlds/pull/9)、[#10](https://github.com/TomSunSoya/TitanWorlds/pull/10)、[#11](https://github.com/TomSunSoya/TitanWorlds/pull/11) 和 [#13](https://github.com/TomSunSoya/TitanWorlds/pull/13) 中的回归用例（#13 的浮点往返修复已由 1.1.5 的 `ToStorageJson` 方案覆盖）。
+- 新增公开 API `TitanWorlds.Api.CentralSystems`（[#9](https://github.com/TomSunSoya/TitanWorlds/pull/9)）：允许 MultiSun 等附属模组将中心多星成员转换为真实恒星，并按星系接管/释放成员表现、星图标记、系统卡片、检索条目及共享戴森球。
+- 新增可选的宽距多星系统（[#10](https://github.com/TomSunSoya/TitanWorlds/pull/10)，`TitanWorlds.Api.WideSystems` / `ISunProvider`）：仅在有提供方模组注册时开放选项。`.dsv.twmeta` 会在契约哈希之外记录 `sunProvider` 映射，并在开局、读档、保存（含 1.1.5 并行 `PreparedContract` 事务）及联机加入时核验提供方、修订号、星槽与成员记录。未注册提供方时，单星与紧凑多星世界保持不变。
+- 新增可选的 Nebula 联机同步桥接插件 `BepInEx/plugins/TitanWorlds.Nebula.dll`（[#11](https://github.com/TomSunSoya/TitanWorlds/pull/11)）：在主机运行世界或大厅预览时同步冻结契约与大厅设置，并使用 `ToStorageJson` 保留 Mono 双精度位型，接入 1.1.5 的兼容性门禁与 `sunProvider` 校验。修复 Windows PowerShell 下 `Build-TitanWorlds.ps1` 传递 `-NebulaApi` 时的参数拆分问题。未安装 Nebula 时单机行为不变（BepInEx 仅记录一次因缺少依赖而跳过加载）；安装 Nebula 后，主机与客户端须同时安装 Titan Worlds。
+- **验证范围说明**：本版已在 Windows DSP `0.10.35.29659`（BepInEx 5.4.17.0、`NebulaAPI.dll` 2.1.0）上完成打包及离线回归测试。贡献者的实机探针（`ApiProbe`、`WideProbe`、`NebulaProbe`）在 macOS Wine 的 DSP 29659 上运行；Windows 原生实机验收待发布前由维护者确认。升级前请成套备份 `.dsv`、`.dsv.twmeta` 和适用的 `.moddsv`。
+
+### English
+
+- Thanks to [sp00ktober](https://github.com/sp00ktober) for [#9](https://github.com/TomSunSoya/TitanWorlds/pull/9), [#10](https://github.com/TomSunSoya/TitanWorlds/pull/10), [#11](https://github.com/TomSunSoya/TitanWorlds/pull/11), and the regression case from [#13](https://github.com/TomSunSoya/TitanWorlds/pull/13) (the rounding fix itself was superseded by `ToStorageJson` in 1.1.5).
+- Added the public `TitanWorlds.Api.CentralSystems` API ([#9](https://github.com/TomSunSoya/TitanWorlds/pull/9)) so companion mods such as MultiSun can turn central multi-star members into real galaxy stars and take over or release their member presentation, starmap markers, system card, finder row and shared Dyson sphere.
+- Added opt-in wide multi-star systems ([#10](https://github.com/TomSunSoya/TitanWorlds/pull/10), `TitanWorlds.Api.WideSystems` / `ISunProvider`). The option is shown only when a provider mod registers. The `.dsv.twmeta` sidecar records a `sunProvider` block outside the contract hashes and checks provider identity, revision, star slots and member records across new games, loads, saves (including 1.1.5's parallel `PreparedContract` transaction) and joins. Without a registered provider, single-star and compact multi-star worlds are unchanged.
+- Shipped the optional Nebula multiplayer bridge as `BepInEx/plugins/TitanWorlds.Nebula.dll` alongside `TitanWorlds.dll` ([#11](https://github.com/TomSunSoya/TitanWorlds/pull/11)). It syncs frozen contracts (using `ToStorageJson` for exact Mono double round-trips) and lobby previews, and enforces 1.1.5 compatibility checks and `sunProvider` validation. Fixed a Windows PowerShell splatting bug when passing `-NebulaApi` to `Build-TitanWorlds.ps1`. Without Nebula, single-player behavior is unchanged (BepInEx logs once that the bridge is skipped for its missing dependency). With Nebula installed, both host and client must have Titan Worlds.
+- **Verification scope**: packaging and offline regression suites passed on Windows DSP `0.10.35.29659` (BepInEx 5.4.17.0, `NebulaAPI.dll` 2.1.0). The contributor's in-game probes (`ApiProbe`, `WideProbe`, `NebulaProbe`) ran on DSP 29659 under Wine on macOS; native Windows in-game acceptance is pending maintainer verification before release. Back up matching `.dsv`, `.dsv.twmeta` and any `.moddsv` files before upgrading.
+
 ## 1.1.5 (2026-12-23)
 
 ### 中文

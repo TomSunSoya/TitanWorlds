@@ -24,7 +24,7 @@ namespace TitanWorlds.Plugin
     {
         public const string Guid = "net.titanworlds.plugin";
         public const string DisplayName = "Titan Worlds";
-        public const string PluginVersion = "1.1.5";
+        public const string PluginVersion = "1.1.6";
 
         internal static TitanWorldsPlugin Instance;
         internal static ManualLogSource Log;
