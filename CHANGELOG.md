@@ -11,6 +11,7 @@
 - Rotate the Master preview map, pick a system and edit its stars with undo and reset controls.
 - Edit planet and moon sizes, add or remove bodies, reorder them, move moons, reroll sizes and lock groups. Compare orbits, themes and seeds after preview.
 - Per-system Master designs support 1–4 stars and primary and companion choices. Edited systems preserve host identity and use versioned profiles and save contracts. Tested selected scenarios on both verified DSP builds. Fixed repeated star counts and overlapping map markers.
+- Fixed direct member focus (detail card double-click or magnifier) not recording the viewed member or tracking its moving position, and always show the `<host> A/B/C/D` member name on hover cards. Native clicks, merging and selection cleanup are preserved.
 
 ## 1.1.6 (2026-12-23)
 
