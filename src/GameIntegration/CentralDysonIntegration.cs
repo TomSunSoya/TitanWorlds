@@ -42,13 +42,18 @@ namespace TitanWorlds.GameIntegration
 
         private static void FinishLuminosity(StarData __instance, ref float __result)
         {
-            if (CentralMultiStarRuntime.TryGet(__instance, out CentralMultiStarSystem system))
+            if (CentralMultiStarRuntime.TryGet(__instance, out CentralMultiStarSystem system) && !system.TakenOver)
                 __result = (float)system.Contract.DysonLumino;
         }
 
+        internal static CentralMultiStarSystem SphereSystem(DysonSphere sphere) =>
+            CentralMultiStarRuntime.TryGet(sphere.starData, out CentralMultiStarSystem system) && !system.TakenOver
+                ? system : null;
+
         private static void FinishInitialization(DysonSphere __instance)
         {
-            if (!CentralMultiStarRuntime.TryGet(__instance.starData, out CentralMultiStarSystem system)) return;
+            CentralMultiStarSystem system = SphereSystem(__instance);
+            if (system == null) return;
             ModeConfig mode = Configs.freeMode;
             ApplySystem(__instance, system.Contract, mode.solarSailEnergyPerTick, mode.dysonNodeEnergyPerTick,
                 mode.dysonFrameEnergyPerTick, mode.dysonShellEnergyPerTick);
@@ -87,7 +92,8 @@ namespace TitanWorlds.GameIntegration
 
         private static void UpdateEditor(UIDysonEditor __instance)
         {
-            if (!CentralMultiStarRuntime.TryGet(__instance.selection?.viewStar, out CentralMultiStarSystem system))
+            if (!CentralMultiStarRuntime.TryGet(__instance.selection?.viewStar, out CentralMultiStarSystem system) ||
+                system.TakenOver)
             {
                 ClearEditor(__instance);
                 return;

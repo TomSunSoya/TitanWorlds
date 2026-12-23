@@ -25,7 +25,7 @@ namespace TitanWorlds.GameIntegration
                 }
             }
             int current = gameData.factories == null ? 0 : gameData.factories.Length;
-            int legacy = gameData.galaxy.starCount * 6;
+            int legacy = CentralMultiStarRuntime.GeneratedStarCount(gameData.galaxy) * 6;
             if (legacy > required) required = legacy;
             if (required <= current) return;
             var resized = new PlanetFactory[required];

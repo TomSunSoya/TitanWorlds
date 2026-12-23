@@ -68,7 +68,7 @@ namespace TitanWorlds.GameIntegration
         {
             system = null;
             return star != null && ReferenceEquals(star.galaxy, GameMain.data?.galaxy) &&
-                CentralMultiStarRuntime.TryGet(star, out system);
+                CentralMultiStarRuntime.TryGet(star, out system) && !system.TakenOver;
         }
 
         private static void Show(ref MemberCard card, Transform parent, Text style, CentralMultiStarSystem system, bool inStarDetails)

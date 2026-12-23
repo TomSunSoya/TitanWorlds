@@ -75,7 +75,9 @@ namespace TitanWorlds.GameIntegration
             {
                 EnumNameCaches names = Names;
                 StarData[] stars = galaxy.stars;
-                var rows = new StarSnapshot[stars == null ? 0 : stars.Length];
+                // Stars a mod appended after generation are not part of the snapshot.
+                int generated = CentralMultiStarRuntime.GeneratedStarCount(galaxy);
+                var rows = new StarSnapshot[stars == null ? 0 : Math.Min(stars.Length, generated)];
                 AstroData[] astros = galaxy.astrosData;
                 StarGraphNode[] nodes = galaxy.graphNodes;
                 for (int i = 0; i < rows.Length; i++)
@@ -86,7 +88,7 @@ namespace TitanWorlds.GameIntegration
                 return new GalaxySnapshot
                 {
                     Input = input,
-                    StarCount = galaxy.starCount,
+                    StarCount = generated,
                     BirthStarId = galaxy.birthStarId,
                     BirthPlanetId = galaxy.birthPlanetId,
                     Stars = rows

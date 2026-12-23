@@ -348,6 +348,7 @@ namespace TitanWorlds.GameIntegration
                 throw new TitanWorldsGenerationException("Internal", "__state",
                     "generation attempt state was lost.");
             }
+            CentralMultiStarRuntime.RecordGeneratedCount(__result);
             PreviewWork work = __state.PanelPreview?.Work;
             bool fastProbe = __state.PanelPreview?.FastProbe == true;
             work?.EndTopology();

@@ -128,7 +128,7 @@ namespace TitanWorlds.GameIntegration
 
         private static int GetMembers(StarData star, out StarData[] members, out CentralMultiStarSystem central)
         {
-            if (CentralMultiStarRuntime.TryGet(star, out central))
+            if (CentralMultiStarRuntime.TryGet(star, out central) && !central.TakenOver)
             {
                 members = central.VisualMembers;
                 return members.Length;
@@ -139,6 +139,7 @@ namespace TitanWorlds.GameIntegration
                 members = star.galaxy.stars;
                 return count;
             }
+            central = null;
             members = null;
             return 1;
         }
