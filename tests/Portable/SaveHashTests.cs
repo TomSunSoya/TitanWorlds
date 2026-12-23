@@ -15,11 +15,12 @@ internal static class SaveHashTests
     private static void Boundaries()
     {
         const int block = SaveFileHash.BlockSize;
-        foreach (int size in new[] { 0, 1, 63, 64, 65, block - 1, block, block + 1, 3 * block + 23 })
+        foreach (int size in new[] { 0, 1, 63, 64, 65, 65535, 65536, 65537, block - 1, block, block + 1, 3 * block + 23 })
         {
             byte[] bytes = new byte[size];
             new Random(123).NextBytes(bytes);
             var expected = SHA256.HashData(bytes);
+            Verify(expected, SaveFileHash.Compute(bytes));
             using var file = new MemoryStream(bytes);
             Verify(expected, SaveFileHash.Compute(file));
             if (OperatingSystem.IsWindows())

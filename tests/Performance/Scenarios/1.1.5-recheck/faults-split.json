@@ -1,0 +1,299 @@
+{
+  "schema": "titanworlds-115-diagnostic-plans-1",
+  "supersedesBeforeLaunch": {
+    "path": "tests/Performance/Scenarios/1.1.5-recheck/diagnostic-plan-index.json",
+    "sha256": "f99c7e55faca9156f5882485382281c5c5c57243c302cb70a7ab17cb69b8f566"
+  },
+  "replacesRoot": "fault1",
+  "reason": "Shared-lane circuits stop even on the unmodified control. Use the same split-lane input for all five branches.",
+  "groups": [
+    {
+      "root": "fault2",
+      "plan": "faults.json",
+      "rawSha256": "a10915e17d7e1b3f0cfa039d09bacbc0772a2e27f40a940c8d8cc92a2253a7fa",
+      "signature": "e52789eade089b85cb06b29f21da8c0950c0cfa9c23b82ec22a4734e1fbd81af",
+      "runs": [
+        {
+          "runId": "pf-fault2-29659-control-c",
+          "slot": "flow8-29659",
+          "build": "29659",
+          "scenario": "S3",
+          "product": "candidate-1.1.5-powerfix",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=control|6693|254|386|383|384|380",
+          "specSha256": "211ebc48b4225d8b1d6d7ef10dd17945c7da59ee3e244be9c27dee1fbd4c1cc0"
+        },
+        {
+          "runId": "pf-fault2-29659-control-b",
+          "slot": "flow8-29659",
+          "build": "29659",
+          "scenario": "S3",
+          "product": "baseline-1.1.4",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=control|6693|254|386|383|384|380",
+          "specSha256": "211ebc48b4225d8b1d6d7ef10dd17945c7da59ee3e244be9c27dee1fbd4c1cc0"
+        },
+        {
+          "runId": "pf-fault2-29659-shortage-c",
+          "slot": "flow8-29659",
+          "build": "29659",
+          "scenario": "S3",
+          "product": "candidate-1.1.5-powerfix",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=shortage|6693|254|386|383|384|380",
+          "specSha256": "5a0e75f1a242afc1c81c4112d84b37af322dc454a8652e57fcccf3a0e8f63b2b"
+        },
+        {
+          "runId": "pf-fault2-29659-shortage-b",
+          "slot": "flow8-29659",
+          "build": "29659",
+          "scenario": "S3",
+          "product": "baseline-1.1.4",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=shortage|6693|254|386|383|384|380",
+          "specSha256": "5a0e75f1a242afc1c81c4112d84b37af322dc454a8652e57fcccf3a0e8f63b2b"
+        },
+        {
+          "runId": "pf-fault2-29659-blocked-c",
+          "slot": "flow8-29659",
+          "build": "29659",
+          "scenario": "S3",
+          "product": "candidate-1.1.5-powerfix",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=blocked|6693|254|386|383|384|380",
+          "specSha256": "af583c4e16e943705a3f059bd0dca0e0883805f1ecc04544037131dbb482a658"
+        },
+        {
+          "runId": "pf-fault2-29659-blocked-b",
+          "slot": "flow8-29659",
+          "build": "29659",
+          "scenario": "S3",
+          "product": "baseline-1.1.4",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=blocked|6693|254|386|383|384|380",
+          "specSha256": "af583c4e16e943705a3f059bd0dca0e0883805f1ecc04544037131dbb482a658"
+        },
+        {
+          "runId": "pf-fault2-29659-blackout-c",
+          "slot": "flow8-29659",
+          "build": "29659",
+          "scenario": "S3",
+          "product": "candidate-1.1.5-powerfix",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=blackout|6693|254|386|383|384|380",
+          "specSha256": "7af57b0b05e94099d4883a69f6ee735060bc3b874bd440285bcd9e78c72cda26"
+        },
+        {
+          "runId": "pf-fault2-29659-blackout-b",
+          "slot": "flow8-29659",
+          "build": "29659",
+          "scenario": "S3",
+          "product": "baseline-1.1.4",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=blackout|6693|254|386|383|384|380",
+          "specSha256": "7af57b0b05e94099d4883a69f6ee735060bc3b874bd440285bcd9e78c72cda26"
+        },
+        {
+          "runId": "pf-fault2-29659-proliferated-c",
+          "slot": "flow8-29659",
+          "build": "29659",
+          "scenario": "S3",
+          "product": "candidate-1.1.5-powerfix",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=proliferated|6693|254|386|383|384|380",
+          "specSha256": "844e9b913508960b40b5a3c906915ebf05e27d84a426ba896dcaf7634ba10f4c"
+        },
+        {
+          "runId": "pf-fault2-29659-proliferated-b",
+          "slot": "flow8-29659",
+          "build": "29659",
+          "scenario": "S3",
+          "product": "baseline-1.1.4",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=proliferated|6693|254|386|383|384|380",
+          "specSha256": "844e9b913508960b40b5a3c906915ebf05e27d84a426ba896dcaf7634ba10f4c"
+        },
+        {
+          "runId": "pf-fault2-29151-control-c",
+          "slot": "flow8-29151",
+          "build": "29151",
+          "scenario": "S3",
+          "product": "candidate-1.1.5-powerfix",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=control|6754|254|386|383|384|380",
+          "specSha256": "2fb089feead81bb727ce78afe82e78c8c72a2dcfd9548da392a421fa7a612373"
+        },
+        {
+          "runId": "pf-fault2-29151-control-b",
+          "slot": "flow8-29151",
+          "build": "29151",
+          "scenario": "S3",
+          "product": "baseline-1.1.4",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=control|6754|254|386|383|384|380",
+          "specSha256": "2fb089feead81bb727ce78afe82e78c8c72a2dcfd9548da392a421fa7a612373"
+        },
+        {
+          "runId": "pf-fault2-29151-shortage-c",
+          "slot": "flow8-29151",
+          "build": "29151",
+          "scenario": "S3",
+          "product": "candidate-1.1.5-powerfix",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=shortage|6754|254|386|383|384|380",
+          "specSha256": "e6ddfbc576faa699bf0cce7c6910e0057bc74147687935bc6f557a23ba7eff15"
+        },
+        {
+          "runId": "pf-fault2-29151-shortage-b",
+          "slot": "flow8-29151",
+          "build": "29151",
+          "scenario": "S3",
+          "product": "baseline-1.1.4",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=shortage|6754|254|386|383|384|380",
+          "specSha256": "e6ddfbc576faa699bf0cce7c6910e0057bc74147687935bc6f557a23ba7eff15"
+        },
+        {
+          "runId": "pf-fault2-29151-blocked-c",
+          "slot": "flow8-29151",
+          "build": "29151",
+          "scenario": "S3",
+          "product": "candidate-1.1.5-powerfix",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=blocked|6754|254|386|383|384|380",
+          "specSha256": "e3a9b0540801d8d1b05e0e191e129823eb82dadbc8297e89aec5cfe5436e7325"
+        },
+        {
+          "runId": "pf-fault2-29151-blocked-b",
+          "slot": "flow8-29151",
+          "build": "29151",
+          "scenario": "S3",
+          "product": "baseline-1.1.4",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=blocked|6754|254|386|383|384|380",
+          "specSha256": "e3a9b0540801d8d1b05e0e191e129823eb82dadbc8297e89aec5cfe5436e7325"
+        },
+        {
+          "runId": "pf-fault2-29151-blackout-c",
+          "slot": "flow8-29151",
+          "build": "29151",
+          "scenario": "S3",
+          "product": "candidate-1.1.5-powerfix",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=blackout|6754|254|386|383|384|380",
+          "specSha256": "e5e3d809402da06cbd3483ff81bc62ca258c81eff5c5b41dcdf8883e351f0cf1"
+        },
+        {
+          "runId": "pf-fault2-29151-blackout-b",
+          "slot": "flow8-29151",
+          "build": "29151",
+          "scenario": "S3",
+          "product": "baseline-1.1.4",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=blackout|6754|254|386|383|384|380",
+          "specSha256": "e5e3d809402da06cbd3483ff81bc62ca258c81eff5c5b41dcdf8883e351f0cf1"
+        },
+        {
+          "runId": "pf-fault2-29151-proliferated-c",
+          "slot": "flow8-29151",
+          "build": "29151",
+          "scenario": "S3",
+          "product": "candidate-1.1.5-powerfix",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=proliferated|6754|254|386|383|384|380",
+          "specSha256": "e3da639992fbbe1aa1c1c4f1e05d87d688c5b371c2373fb7c11cd786a00303ac"
+        },
+        {
+          "runId": "pf-fault2-29151-proliferated-b",
+          "slot": "flow8-29151",
+          "build": "29151",
+          "scenario": "S3",
+          "product": "baseline-1.1.4",
+          "size": [
+            3840,
+            2160
+          ],
+          "workers": 15,
+          "directive": "acceptance=proliferated|6754|254|386|383|384|380",
+          "specSha256": "e3da639992fbbe1aa1c1c4f1e05d87d688c5b371c2373fb7c11cd786a00303ac"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,569 @@
+{
+  "schema": "titanworlds-perf115-full-experiment-v1",
+  "preregistered": true,
+  "baseProduct": "baseline-1.1.4",
+  "candidateProduct": "candidate-1.1.5-rc",
+  "primary": {
+    "scenario": "S2",
+    "build": "29659",
+    "mode": "M1",
+    "window": "measure",
+    "metric": "tps",
+    "maximize": true,
+    "thresholdPct": 5.0,
+    "minPairs": 4
+  },
+  "antiRegression": {
+    "requiredScenarios": [
+      "S0",
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+    ],
+    "checks": [
+      {
+        "metric": "tps",
+        "direction": "maximize",
+        "maxDecreasePct": 3,
+        "required": true
+      },
+      {
+        "metric": "frame_p95_ms",
+        "direction": "minimize",
+        "maxIncreasePct": 5,
+        "required": true
+      },
+      {
+        "metric": "frame_p99_ms",
+        "direction": "minimize",
+        "maxIncreasePct": 5,
+        "required": true
+      },
+      {
+        "metric": "load_seconds",
+        "direction": "minimize",
+        "maxIncreasePct": 5,
+        "required": true
+      },
+      {
+        "metric": "peak_working_set_bytes",
+        "direction": "minimize",
+        "maxIncreasePct": 5,
+        "required": true
+      },
+      {
+        "metric": "peak_private_bytes",
+        "direction": "minimize",
+        "maxIncreasePct": 5,
+        "required": true
+      },
+      {
+        "metric": "save_seconds",
+        "direction": "minimize",
+        "maxIncreasePct": 5,
+        "required": true,
+        "scenarios": [
+          "S1",
+          "S2",
+          "S3"
+        ],
+        "mode": "M0",
+        "window": "measure"
+      }
+    ]
+  },
+  "excludedRuns": [],
+  "pairs": [
+    {
+      "pairId": 1,
+      "kind": "primary",
+      "scenario": "S2",
+      "build": "29659",
+      "mode": "M1",
+      "base": "rca01-29659-s2-m1-1-b",
+      "candidate": "rca01-29659-s2-m1-1-c",
+      "window": "measure",
+      "order": [
+        "rca01-29659-s2-m1-1-b",
+        "rca01-29659-s2-m1-1-c"
+      ]
+    },
+    {
+      "pairId": 2,
+      "kind": "primary",
+      "scenario": "S2",
+      "build": "29659",
+      "mode": "M1",
+      "base": "rca02-29659-s2-m1-2-b",
+      "candidate": "rca02-29659-s2-m1-2-c",
+      "window": "measure",
+      "order": [
+        "rca02-29659-s2-m1-2-c",
+        "rca02-29659-s2-m1-2-b"
+      ]
+    },
+    {
+      "pairId": 3,
+      "kind": "primary",
+      "scenario": "S2",
+      "build": "29659",
+      "mode": "M1",
+      "base": "rca03-29659-s2-m1-3-b",
+      "candidate": "rca03-29659-s2-m1-3-c",
+      "window": "measure",
+      "order": [
+        "rca03-29659-s2-m1-3-b",
+        "rca03-29659-s2-m1-3-c"
+      ]
+    },
+    {
+      "pairId": 4,
+      "kind": "primary",
+      "scenario": "S2",
+      "build": "29659",
+      "mode": "M1",
+      "base": "rca04-29659-s2-m1-4-b",
+      "candidate": "rca04-29659-s2-m1-4-c",
+      "window": "measure",
+      "order": [
+        "rca04-29659-s2-m1-4-c",
+        "rca04-29659-s2-m1-4-b"
+      ]
+    },
+    {
+      "pairId": 5,
+      "kind": "anti-regression",
+      "scenario": "S3",
+      "build": "29659",
+      "mode": "M1",
+      "base": "rca05-29659-s3-m1-1-b",
+      "candidate": "rca05-29659-s3-m1-1-c",
+      "window": "measure",
+      "order": [
+        "rca05-29659-s3-m1-1-b",
+        "rca05-29659-s3-m1-1-c"
+      ]
+    },
+    {
+      "pairId": 6,
+      "kind": "anti-regression",
+      "scenario": "S3",
+      "build": "29659",
+      "mode": "M1",
+      "base": "rca06-29659-s3-m1-2-b",
+      "candidate": "rca06-29659-s3-m1-2-c",
+      "window": "measure",
+      "order": [
+        "rca06-29659-s3-m1-2-c",
+        "rca06-29659-s3-m1-2-b"
+      ]
+    },
+    {
+      "pairId": 7,
+      "kind": "anti-regression",
+      "scenario": "S3",
+      "build": "29659",
+      "mode": "M1",
+      "base": "rca07-29659-s3-m1-3-b",
+      "candidate": "rca07-29659-s3-m1-3-c",
+      "window": "measure",
+      "order": [
+        "rca07-29659-s3-m1-3-b",
+        "rca07-29659-s3-m1-3-c"
+      ]
+    },
+    {
+      "pairId": 8,
+      "kind": "anti-regression",
+      "scenario": "S3",
+      "build": "29659",
+      "mode": "M1",
+      "base": "rca08-29659-s3-m1-4-b",
+      "candidate": "rca08-29659-s3-m1-4-c",
+      "window": "measure",
+      "order": [
+        "rca08-29659-s3-m1-4-c",
+        "rca08-29659-s3-m1-4-b"
+      ]
+    },
+    {
+      "pairId": 9,
+      "kind": "anti-regression",
+      "scenario": "S0",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rca09-29659-s0-m0-1-b",
+      "candidate": "rca09-29659-s0-m0-1-c",
+      "window": "measure",
+      "order": [
+        "rca09-29659-s0-m0-1-b",
+        "rca09-29659-s0-m0-1-c"
+      ]
+    },
+    {
+      "pairId": 10,
+      "kind": "anti-regression",
+      "scenario": "S0",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rca10-29659-s0-m0-2-b",
+      "candidate": "rca10-29659-s0-m0-2-c",
+      "window": "measure",
+      "order": [
+        "rca10-29659-s0-m0-2-c",
+        "rca10-29659-s0-m0-2-b"
+      ]
+    },
+    {
+      "pairId": 11,
+      "kind": "anti-regression",
+      "scenario": "S0",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rca11-29659-s0-m0-3-b",
+      "candidate": "rca11-29659-s0-m0-3-c",
+      "window": "measure",
+      "order": [
+        "rca11-29659-s0-m0-3-b",
+        "rca11-29659-s0-m0-3-c"
+      ]
+    },
+    {
+      "pairId": 12,
+      "kind": "anti-regression",
+      "scenario": "S1",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rca12-29659-s1-m0-1-b",
+      "candidate": "rca12-29659-s1-m0-1-c",
+      "window": "measure",
+      "order": [
+        "rca12-29659-s1-m0-1-b",
+        "rca12-29659-s1-m0-1-c"
+      ]
+    },
+    {
+      "pairId": 13,
+      "kind": "anti-regression",
+      "scenario": "S1",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rca13-29659-s1-m0-2-b",
+      "candidate": "rca13-29659-s1-m0-2-c",
+      "window": "measure",
+      "order": [
+        "rca13-29659-s1-m0-2-c",
+        "rca13-29659-s1-m0-2-b"
+      ]
+    },
+    {
+      "pairId": 14,
+      "kind": "anti-regression",
+      "scenario": "S1",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rca14-29659-s1-m0-3-b",
+      "candidate": "rca14-29659-s1-m0-3-c",
+      "window": "measure",
+      "order": [
+        "rca14-29659-s1-m0-3-b",
+        "rca14-29659-s1-m0-3-c"
+      ]
+    },
+    {
+      "pairId": 15,
+      "kind": "anti-regression",
+      "scenario": "S2",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rca15-29659-s2-m0-1-b",
+      "candidate": "rca15-29659-s2-m0-1-c",
+      "window": "measure",
+      "order": [
+        "rca15-29659-s2-m0-1-b",
+        "rca15-29659-s2-m0-1-c"
+      ]
+    },
+    {
+      "pairId": 16,
+      "kind": "anti-regression",
+      "scenario": "S2",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rca16-29659-s2-m0-2-b",
+      "candidate": "rca16-29659-s2-m0-2-c",
+      "window": "measure",
+      "order": [
+        "rca16-29659-s2-m0-2-c",
+        "rca16-29659-s2-m0-2-b"
+      ]
+    },
+    {
+      "pairId": 17,
+      "kind": "anti-regression",
+      "scenario": "S2",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rca17-29659-s2-m0-3-b",
+      "candidate": "rca17-29659-s2-m0-3-c",
+      "window": "measure",
+      "order": [
+        "rca17-29659-s2-m0-3-b",
+        "rca17-29659-s2-m0-3-c"
+      ]
+    },
+    {
+      "pairId": 18,
+      "kind": "anti-regression",
+      "scenario": "S3",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rca18-29659-s3-m0-1-b",
+      "candidate": "rca18-29659-s3-m0-1-c",
+      "window": "measure",
+      "order": [
+        "rca18-29659-s3-m0-1-b",
+        "rca18-29659-s3-m0-1-c"
+      ]
+    },
+    {
+      "pairId": 19,
+      "kind": "anti-regression",
+      "scenario": "S3",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rca19-29659-s3-m0-2-b",
+      "candidate": "rca19-29659-s3-m0-2-c",
+      "window": "measure",
+      "order": [
+        "rca19-29659-s3-m0-2-c",
+        "rca19-29659-s3-m0-2-b"
+      ]
+    },
+    {
+      "pairId": 20,
+      "kind": "anti-regression",
+      "scenario": "S3",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rca20-29659-s3-m0-3-b",
+      "candidate": "rca20-29659-s3-m0-3-c",
+      "window": "measure",
+      "order": [
+        "rca20-29659-s3-m0-3-b",
+        "rca20-29659-s3-m0-3-c"
+      ]
+    },
+    {
+      "pairId": 21,
+      "kind": "anti-regression",
+      "scenario": "S4",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rca21-29659-s4-m0-1-b",
+      "candidate": "rca21-29659-s4-m0-1-c",
+      "window": "measure",
+      "order": [
+        "rca21-29659-s4-m0-1-b",
+        "rca21-29659-s4-m0-1-c"
+      ]
+    },
+    {
+      "pairId": 22,
+      "kind": "anti-regression",
+      "scenario": "S4",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rca22-29659-s4-m0-2-b",
+      "candidate": "rca22-29659-s4-m0-2-c",
+      "window": "measure",
+      "order": [
+        "rca22-29659-s4-m0-2-c",
+        "rca22-29659-s4-m0-2-b"
+      ]
+    },
+    {
+      "pairId": 23,
+      "kind": "anti-regression",
+      "scenario": "S4",
+      "build": "29659",
+      "mode": "M0",
+      "base": "rca23-29659-s4-m0-3-b",
+      "candidate": "rca23-29659-s4-m0-3-c",
+      "window": "measure",
+      "order": [
+        "rca23-29659-s4-m0-3-b",
+        "rca23-29659-s4-m0-3-c"
+      ]
+    },
+    {
+      "pairId": 24,
+      "kind": "anti-regression",
+      "scenario": "S0",
+      "build": "29151",
+      "mode": "M0",
+      "base": "rca24-29151-s0-m0-1-b",
+      "candidate": "rca24-29151-s0-m0-1-c",
+      "window": "measure",
+      "order": [
+        "rca24-29151-s0-m0-1-b",
+        "rca24-29151-s0-m0-1-c"
+      ]
+    },
+    {
+      "pairId": 25,
+      "kind": "anti-regression",
+      "scenario": "S0",
+      "build": "29151",
+      "mode": "M0",
+      "base": "rca25-29151-s0-m0-2-b",
+      "candidate": "rca25-29151-s0-m0-2-c",
+      "window": "measure",
+      "order": [
+        "rca25-29151-s0-m0-2-c",
+        "rca25-29151-s0-m0-2-b"
+      ]
+    },
+    {
+      "pairId": 26,
+      "kind": "anti-regression",
+      "scenario": "S0",
+      "build": "29151",
+      "mode": "M0",
+      "base": "rca26-29151-s0-m0-3-b",
+      "candidate": "rca26-29151-s0-m0-3-c",
+      "window": "measure",
+      "order": [
+        "rca26-29151-s0-m0-3-b",
+        "rca26-29151-s0-m0-3-c"
+      ]
+    },
+    {
+      "pairId": 27,
+      "kind": "anti-regression",
+      "scenario": "S1",
+      "build": "29151",
+      "mode": "M0",
+      "base": "rca27-29151-s1-m0-1-b",
+      "candidate": "rca27-29151-s1-m0-1-c",
+      "window": "measure",
+      "order": [
+        "rca27-29151-s1-m0-1-b",
+        "rca27-29151-s1-m0-1-c"
+      ]
+    },
+    {
+      "pairId": 28,
+      "kind": "anti-regression",
+      "scenario": "S1",
+      "build": "29151",
+      "mode": "M0",
+      "base": "rca28-29151-s1-m0-2-b",
+      "candidate": "rca28-29151-s1-m0-2-c",
+      "window": "measure",
+      "order": [
+        "rca28-29151-s1-m0-2-c",
+        "rca28-29151-s1-m0-2-b"
+      ]
+    },
+    {
+      "pairId": 29,
+      "kind": "anti-regression",
+      "scenario": "S1",
+      "build": "29151",
+      "mode": "M0",
+      "base": "rca29-29151-s1-m0-3-b",
+      "candidate": "rca29-29151-s1-m0-3-c",
+      "window": "measure",
+      "order": [
+        "rca29-29151-s1-m0-3-b",
+        "rca29-29151-s1-m0-3-c"
+      ]
+    },
+    {
+      "pairId": 30,
+      "kind": "anti-regression",
+      "scenario": "S2",
+      "build": "29151",
+      "mode": "M0",
+      "base": "rca30-29151-s2-m0-1-b",
+      "candidate": "rca30-29151-s2-m0-1-c",
+      "window": "measure",
+      "order": [
+        "rca30-29151-s2-m0-1-b",
+        "rca30-29151-s2-m0-1-c"
+      ]
+    },
+    {
+      "pairId": 31,
+      "kind": "anti-regression",
+      "scenario": "S2",
+      "build": "29151",
+      "mode": "M0",
+      "base": "rca31-29151-s2-m0-2-b",
+      "candidate": "rca31-29151-s2-m0-2-c",
+      "window": "measure",
+      "order": [
+        "rca31-29151-s2-m0-2-c",
+        "rca31-29151-s2-m0-2-b"
+      ]
+    },
+    {
+      "pairId": 32,
+      "kind": "anti-regression",
+      "scenario": "S2",
+      "build": "29151",
+      "mode": "M0",
+      "base": "rca32-29151-s2-m0-3-b",
+      "candidate": "rca32-29151-s2-m0-3-c",
+      "window": "measure",
+      "order": [
+        "rca32-29151-s2-m0-3-b",
+        "rca32-29151-s2-m0-3-c"
+      ]
+    },
+    {
+      "pairId": 33,
+      "kind": "anti-regression",
+      "scenario": "S3",
+      "build": "29151",
+      "mode": "M0",
+      "base": "rca33-29151-s3-m0-1-b",
+      "candidate": "rca33-29151-s3-m0-1-c",
+      "window": "measure",
+      "order": [
+        "rca33-29151-s3-m0-1-b",
+        "rca33-29151-s3-m0-1-c"
+      ]
+    },
+    {
+      "pairId": 34,
+      "kind": "anti-regression",
+      "scenario": "S3",
+      "build": "29151",
+      "mode": "M0",
+      "base": "rca34-29151-s3-m0-2-b",
+      "candidate": "rca34-29151-s3-m0-2-c",
+      "window": "measure",
+      "order": [
+        "rca34-29151-s3-m0-2-c",
+        "rca34-29151-s3-m0-2-b"
+      ]
+    },
+    {
+      "pairId": 35,
+      "kind": "anti-regression",
+      "scenario": "S3",
+      "build": "29151",
+      "mode": "M0",
+      "base": "rca35-29151-s3-m0-3-b",
+      "candidate": "rca35-29151-s3-m0-3-c",
+      "window": "measure",
+      "order": [
+        "rca35-29151-s3-m0-3-b",
+        "rca35-29151-s3-m0-3-c"
+      ]
+    }
+  ]
+}

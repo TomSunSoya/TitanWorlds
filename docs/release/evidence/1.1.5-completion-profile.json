@@ -1,0 +1,25 @@
+{
+  "build": 29659,
+  "asm": "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c",
+  "dependency": {
+    "feature": "UnsprayedCompletion",
+    "variant": "",
+    "methods": [
+      {
+        "key": "AssemblerComponent::split_inc_level(System.Int32&,System.Int32&,System.Int32)",
+        "digest": "53aab507db07560dd5ffb4689e9bb442d49cbb857063ead6ec0180f184ee7d3a"
+      }
+    ],
+    "shapes": [
+      {
+        "typeKey": "Cargo{incTableMilli,powerTable}",
+        "typeName": "Cargo",
+        "fields": [
+          "incTableMilli",
+          "powerTable"
+        ],
+        "digest": "c82b041d28105c669799e7a5cdbb2e614581f4ede53524c53518a865a62b6554"
+      }
+    ]
+  }
+}

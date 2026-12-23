@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using BepInEx.Bootstrap;
+using TitanWorlds.Diagnostics;
 using TitanWorlds.Models;
 using TitanWorlds.Persistence;
 using TitanWorlds.Plugin;
@@ -10,8 +11,16 @@ namespace TitanWorlds.GameIntegration
 {
     internal static class SaveLoadScopePatch
     {
-        public static void Prefix(string saveName, out P2Runtime.LoadScope __state) =>
+        public static void Prefix(string saveName, out P2Runtime.LoadScope __state)
+        {
+            try { OptionalPatchGroups.RevalidateBeforeLoad(); }
+            catch (Exception e)
+            {
+                TitanWorldsPlugin.SafeLogWarning(CompatibilityReport.FormatCompatibilityErrorLog(
+                    "TW_FEATURE_REVALIDATE_FAILED", "save-load", "revalidation-exception", e));
+            }
             __state = P2Runtime.PushLoadScope(saveName == null ? null : GameSave.SavePath(saveName));
+        }
 
         public static void Finalizer(P2Runtime.LoadScope __state) => P2Runtime.PopLoadScope(__state);
     }
@@ -74,6 +83,12 @@ namespace TitanWorlds.GameIntegration
                         "Titan Worlds blocked this save because the running world no longer matches the frozen contract; " +
                         "the previous save was left untouched.");
                 }
+                if (SunProviderRun.LiveReason(data.galaxy, contract) is string sunReason)
+                {
+                    return BlockSave("TW_SAVE_BLOCKED the loaded stars no longer match the sun mapping (" + sunReason + ").",
+                        "Titan Worlds blocked this save because the suns no longer match the world's sun mapping; " +
+                        "the previous save was left untouched.");
+                }
                 try
                 {
                     P2Runtime.VerifySaveDescriptor(data.gameDesc, contract);
@@ -97,6 +112,7 @@ namespace TitanWorlds.GameIntegration
                     return false;
                 __state.Contract = contract;
                 __state.HasScaledFactory = LegacyBeltPlane.HasScaledFactory(data);
+                GalaxySaveLock.Begin(__state);
                 return true;
             }
 
@@ -144,6 +160,7 @@ namespace TitanWorlds.GameIntegration
             if (__state == null) return;
             var transaction = __state;
             __state = null;
+            GalaxySaveLock.End(transaction);
             if (__exception != null) __result = false;
             Finish(transaction, ref __result);
         }

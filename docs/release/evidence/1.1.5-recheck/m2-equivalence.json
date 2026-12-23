@@ -1,0 +1,130 @@
+{
+  "schema": "titanworlds-perf115-m2-equivalence-v1",
+  "description": "Independent power-fix pair; native synchronized recovery",
+  "plan": {
+    "path": "tests/Performance/Scenarios/1.1.5-recheck/m2-plan.json",
+    "sha256": "afbd7d00e625014444e9d49ab66c6fd03cdfd91bdcb891dacff29f1aacf7654c"
+  },
+  "productManifest": {
+    "path": "tests/Performance/Scenarios/1.1.5-recheck/tested-products.json",
+    "sha256": "e4a8b72dd28fc7211f5fc1efd797294678c17b01adaa26f80e54c75c589129ee"
+  },
+  "probeManifest": {
+    "path": "docs/release/evidence/1.1.5-full/probe-builds-r9.json",
+    "sha256": "07ebbb39161eb383669c1c21a78e6e55157632df11e408c6bac6b7fb532f1edf"
+  },
+  "rawRoot": "m2",
+  "runs": [
+    {
+      "runId": "p115fix-m2-s2-base",
+      "relPath": "29659/S2/p115fix-m2-s2-base",
+      "build": "29659",
+      "scenario": "S2",
+      "productId": "baseline-1.1.4",
+      "productVersion": "1.1.4",
+      "productSha256": "1a4821bfcb2c50f45d9648ebc497aaa8616609b665bc5c55c8774c888a467a7e",
+      "probeSha256": "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832",
+      "mode": "M2",
+      "status": "PASS",
+      "treeSha256": {
+        "sha256": "8629d4f43e7ef58e0922b6c9ca818943d413dda3433f5795374c72e65007236f",
+        "fileCount": 18
+      },
+      "assertionsPassed": 48,
+      "assertionCount": 48,
+      "normalizedRowsSha256": "1e0cf5b9da39d02f524425557800f91c7b5ecffd843b801e74b00a0c82206d1e",
+      "normalizedRowsBytes": 270964,
+      "columnsCompared": 56,
+      "ticks": [
+        10560,
+        10720,
+        10880,
+        11040,
+        11200,
+        11360,
+        11520,
+        11680,
+        11840,
+        12000,
+        12160,
+        12320,
+        12480,
+        12640,
+        12800,
+        12960,
+        13120,
+        13280,
+        13440,
+        13600,
+        13760,
+        13920
+      ]
+    },
+    {
+      "runId": "p115fix-m2-s2-cand",
+      "relPath": "29659/S2/p115fix-m2-s2-cand",
+      "build": "29659",
+      "scenario": "S2",
+      "productId": "candidate-1.1.5-powerfix",
+      "productVersion": "1.1.5",
+      "productSha256": "f3175cd83681a86978532d51c54f667c08a3e1cdab8396774911c01bdbbe2ab2",
+      "probeSha256": "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832",
+      "mode": "M2",
+      "status": "PASS",
+      "treeSha256": {
+        "sha256": "df2aee703b0bf7c2e399aea66f14a19709ffa5d43b333cea93c10f54de1e6c3a",
+        "fileCount": 18
+      },
+      "assertionsPassed": 48,
+      "assertionCount": 48,
+      "normalizedRowsSha256": "1e0cf5b9da39d02f524425557800f91c7b5ecffd843b801e74b00a0c82206d1e",
+      "normalizedRowsBytes": 270964,
+      "columnsCompared": 56,
+      "ticks": [
+        10560,
+        10720,
+        10880,
+        11040,
+        11200,
+        11360,
+        11520,
+        11680,
+        11840,
+        12000,
+        12160,
+        12320,
+        12480,
+        12640,
+        12800,
+        12960,
+        13120,
+        13280,
+        13440,
+        13600,
+        13760,
+        13920
+      ]
+    }
+  ],
+  "guardReceiptsSha256": {
+    "sha256": "51b475fb1fa64dc1bb80537b908d025de69307a413d75a433c26cb903c31ded0",
+    "fileCount": 1
+  },
+  "rootFiles": {
+    "probe-builds.json": "07ebbb39161eb383669c1c21a78e6e55157632df11e408c6bac6b7fb532f1edf",
+    "products.json": "e4a8b72dd28fc7211f5fc1efd797294678c17b01adaa26f80e54c75c589129ee",
+    "samples/samples-manifest.json": "19b4e1542b38232eece66d6711cf3c3843b0423531e5a3e85f49d6762c03a7b1"
+  },
+  "checkpointEquality": {
+    "rowsPerRun": 88,
+    "columnsCompared": 56,
+    "excludedColumns": [
+      "scan_ms"
+    ],
+    "fieldDiffs": 0,
+    "firstTick": 10560,
+    "lastTick": 13920,
+    "tickCount": 22,
+    "normalizedRowsSha256": "1e0cf5b9da39d02f524425557800f91c7b5ecffd843b801e74b00a0c82206d1e"
+  }
+}

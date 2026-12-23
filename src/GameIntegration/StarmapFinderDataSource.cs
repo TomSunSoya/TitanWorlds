@@ -50,7 +50,7 @@ namespace TitanWorlds.GameIntegration
                 string typeName = anchor ? VirtualAnchorPresentation.AnchorType() : star.typeString;
                 string spectrum = star.spectr.ToString();
                 int members = GetMembers(star, out StarData[] memberStars, out CentralMultiStarSystem central);
-                float luminosity = central?.Contract.TotalLuminosity ?? star.luminosity;
+                float luminosity = ReportedLuminosity(star, central);
                 float dysonLumino = star.dysonLumino;
                 var features = anchor ? StarmapStarFeatureFlags.None : Classify(star);
                 for (int i = 0; i < members && memberStars != null; i++)
@@ -124,11 +124,15 @@ namespace TitanWorlds.GameIntegration
                 if (star.galaxy == GameMain.galaxy) PlanetModelingManager.RequestScanStar(star);
         }
 
+        /// <summary>The summed luminosity of a shared-sphere system; a wide host reports its own.</summary>
+        internal static float ReportedLuminosity(StarData star, CentralMultiStarSystem central) =>
+            central?.SharesSphere == true ? central.Contract.TotalLuminosity : star.luminosity;
+
         internal static int GetMembers(StarData star, out StarData[] members) => GetMembers(star, out members, out _);
 
         private static int GetMembers(StarData star, out StarData[] members, out CentralMultiStarSystem central)
         {
-            if (CentralMultiStarRuntime.TryGet(star, out central))
+            if (CentralMultiStarRuntime.TryGet(star, out central) && !central.TakenOver)
             {
                 members = central.VisualMembers;
                 return members.Length;
@@ -139,6 +143,7 @@ namespace TitanWorlds.GameIntegration
                 members = star.galaxy.stars;
                 return count;
             }
+            central = null;
             members = null;
             return 1;
         }

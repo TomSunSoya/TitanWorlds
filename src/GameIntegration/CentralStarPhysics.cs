@@ -38,7 +38,14 @@ namespace TitanWorlds.GameIntegration
         internal static int Install(Harmony harmony)
         {
             var patch = typeof(CentralStarPhysics);
-            bool environment = TitanWorldsPlugin.Identity?.AssemblyBuild == GameBuildIdentity.ExpectedGameBuild;
+            FeatureDecision branch = FeatureCompatibility.ResolveCentralBranch(TitanWorldsPlugin.Identity);
+            if (!branch.Allowed)
+            {
+                TitanWorldsPlugin.SetCentralCompatibility(false, "", branch.Reason);
+                TitanWorldsPlugin.SafeLogWarning("TW_CENTRAL_PHYSICS_UNAVAILABLE " + branch.Reason);
+                return 0;
+            }
+            bool environment = branch.Variant == "environment-damage";
             _sailForce = AccessTools.FieldRefAccess<PlayerMove_Sail, VectorLF3>("uForce");
             harmony.Patch(PatchHelpers.DeclaredMethod(typeof(PlayerController), "ApplyGravity"),
                 transpiler: environment
@@ -52,7 +59,11 @@ namespace TitanWorlds.GameIntegration
                 transpiler: PatchHelpers.Hook(patch, nameof(UseMemberStarDetail)));
             harmony.Patch(PatchHelpers.DeclaredMethod(typeof(GuideMissionStandardMode), nameof(GuideMissionStandardMode.CalculateCurve)),
                 transpiler: PatchHelpers.Hook(patch, nameof(UseGroupFlyby)));
-            return 4 + (environment ? StellarEnvironment.Install(harmony) : 0);
+            int count = 4 + (environment ? StellarEnvironment.Install(harmony) : 0);
+            TitanWorldsPlugin.SetCentralCompatibility(true, branch.Variant, branch.Reason);
+            TitanWorldsPlugin.SafeLogInfo("TW_CENTRAL_PHYSICS_INSTALLED variant=" + branch.Variant +
+                " baseline=" + branch.Baseline + " patches=" + count);
+            return count;
         }
 
         private static MethodInfo Own(string name) => PatchHelpers.DeclaredMethod(typeof(CentralStarPhysics), name);

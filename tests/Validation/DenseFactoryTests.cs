@@ -1,6 +1,8 @@
 using System;
 using System.Linq;
 using TitanWorlds.GameIntegration;
+using TitanWorlds.Compatibility;
+using TitanWorlds.Models;
 using UnityEngine;
 
 namespace TitanWorlds.ValidationTests
@@ -10,6 +12,8 @@ namespace TitanWorlds.ValidationTests
         internal static void Register(Action<string, Action> run)
         {
             run("dense smelting matches native steps and accounting", P5DysonUiTests.WithReferences(Compare));
+            run("entity needs store guard preserves changed, null and repeated references", P5DysonUiTests.WithReferences(NeedsStore));
+            run("assembler power state helper matches native work, idle and overflow cases", P5DysonUiTests.WithReferences(PowerState));
             run("landing skips only fully saturated inert terrain", P5DysonUiTests.WithReferences(Terrain));
             run("upload mirror observes reuse and same-length changes", P5DysonUiTests.WithReferences(Mirror));
             run("managed minimap comparison ignores spare capacity", P5DysonUiTests.WithReferences(ManagedMirror));
@@ -24,7 +28,7 @@ namespace TitanWorlds.ValidationTests
         private static void Compare()
         {
             var random = new System.Random(24681357);
-            float[] powers = { 0, 0.099f, 0.1f, 0.65f, 1f };
+            float[] powers = { 0, 0.099f, 0.09999999f, 0.1f, 0.10000001f, 0.65f, 0.99999994f, 1f, 2.5f };
             for (int i = 0; i < 5000; i++)
             {
                 var recipe = new RecipeExecuteData(new[] { 1 }, new[] { 1 + i % 3 },
@@ -60,6 +64,66 @@ namespace TitanWorlds.ValidationTests
                         a.produced[0] == b.produced[0] && a.needs.AsSpan().SequenceEqual(b.needs) &&
                         x.AsSpan().SequenceEqual(u) && y.AsSpan().SequenceEqual(v), "smelting diverged");
                 }
+            }
+        }
+
+        private static void NeedsStore()
+        {
+            var slots = new int[4][];
+            var first = new[] { 1, 2, 3, 4, 5, 6 };
+            var second = first.ToArray();
+            var assembler = new AssemblerComponent { needs = first };
+            ProductionSteps.StoreNeeds(slots, 2, ref assembler);
+            Require(ReferenceEquals(slots[2], first), "null target receives needs reference");
+            ProductionSteps.StoreNeeds(slots, 2, ref assembler);
+            Require(ReferenceEquals(slots[2], first), "repeated reference remains identical");
+            assembler.needs = second;
+            ProductionSteps.StoreNeeds(slots, 2, ref assembler);
+            Require(ReferenceEquals(slots[2], second), "changed reference replaces old array");
+            Require(slots[0] == null && slots[1] == null && slots[3] == null, "other slots untouched");
+            bool threw = false;
+            try { ProductionSteps.StoreNeeds(slots, 9, ref assembler); } catch (IndexOutOfRangeException) { threw = true; }
+            Require(threw, "out-of-range entity id still throws");
+        }
+
+        private static void PowerState()
+        {
+            OptionalPatchGroups.ResetForTests();
+            try
+            {
+                Require(OptionalPatchGroups.InstallPlan(CompatibilityTests.NoOpPlan(FeatureId.SingleInputSmelt,
+                    "tw.test.factory.power")).Installed, "smelting fixture");
+                WorldFeatureState.Publish(new GalaxyData(), new P2Contract());
+                CheckPowerValues();
+            }
+            finally { WorldFeatureState.Publish(null, null); OptionalPatchGroups.ResetForTests(); }
+        }
+
+        private static void CheckPowerValues()
+        {
+            var recipe = new RecipeExecuteData(new[] { 1 }, new[] { 1 }, new[] { 2 }, new[] { 1 }, 600000, 6000000, false);
+            long[] works = { 0, 1, -1, 100, 123456789012345L, 9223372036854775L, -9223372036854775L,
+                long.MaxValue, long.MinValue };
+            int[] idles = { 0, 1, 7, -3 };
+            int[] ratios = { 0, 1, -1, 500, 1000, -1000, 100000, 1000000, int.MaxValue, int.MinValue, 250 };
+            int n = 0;
+            foreach (long work in works)
+            foreach (int idle in idles)
+            foreach (int ratio in ratios)
+            foreach (bool replicating in new[] { false, true })
+            {
+                var nativeA = new AssemblerComponent { pcId = 0, replicating = replicating, extraPowerRatio = ratio,
+                    recipeType = ERecipeType.Smelt, recipeExecuteData = recipe };
+                Require(ProductionSteps.Eligible(WorldFeatureState.Published, ref nativeA), "power fast path is exercised");
+                var fastA = nativeA;
+                var nativePool = new[] { new PowerConsumerComponent {
+                    workEnergyPerTick = work, idleEnergyPerTick = idle, requiredEnergy = (long)(n % 5) - 2 } };
+                var fastPool = new[] { nativePool[0] };
+                nativeA.SetPCState(nativePool);
+                ProductionSteps.SetPCState(ref fastA, fastPool);
+                Require(nativePool[0].requiredEnergy == fastPool[0].requiredEnergy,
+                    "power state diverged work=" + work + " idle=" + idle + " ratio=" + ratio + " working=" + replicating);
+                n++;
             }
         }
 

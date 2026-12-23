@@ -128,7 +128,7 @@ namespace TitanWorlds.GameIntegration
 
         private static void Prepare(UIStarmapStar __instance, out MapMembers __state)
         {
-            if (!CentralMultiStarRuntime.TryGet(__instance.star, out CentralMultiStarSystem system))
+            if (!CentralMultiStarRuntime.TryGet(__instance.star, out CentralMultiStarSystem system) || system.TakenOver)
             {
                 Release(__instance);
                 __state = null;

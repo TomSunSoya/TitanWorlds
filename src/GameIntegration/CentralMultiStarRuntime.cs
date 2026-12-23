@@ -11,10 +11,18 @@ namespace TitanWorlds.GameIntegration
     internal sealed class CentralMultiStarSystem
     {
         internal StarData Host { get; }
+        /// <summary>Host position captured at creation, the one source for poses; central hosts never move.</summary>
+        internal VectorLF3 HostPosition { get; }
         internal StarData[] VisualMembers { get; }
         internal CentralMultiStarContract Contract { get; }
         internal CentralStarKinematics Kinematics { get; }
         internal GalacticSystemContract Draw { get; }
+        /// <summary>Set by the public API: a mod owns the members, the sphere and the starmap entries.</summary>
+        internal volatile bool TakenOver;
+        internal IReadOnlyList<StarData> Members { get; }
+
+        /// <summary>False for a wide host: its sphere stays native and belongs to the sun provider.</summary>
+        internal bool SharesSphere => !Contract.IsWide;
 
         internal float VisualLuminosity(bool showMembers) =>
             showMembers ? VisualMembers[0].luminosity : Contract.TotalLuminosity;
@@ -23,7 +31,9 @@ namespace TitanWorlds.GameIntegration
             GalacticSystemContract draw = null)
         {
             Host = host;
+            HostPosition = host.uPosition;
             VisualMembers = visualMembers;
+            Members = Array.AsReadOnly(visualMembers);
             Contract = contract;
             Draw = draw;
             Kinematics = new CentralStarKinematics(this);
@@ -44,7 +54,7 @@ namespace TitanWorlds.GameIntegration
             {
                 Galaxy = galaxy;
                 UseMemberPhotovoltaics = useMemberPhotovoltaics;
-                Hosts = new CentralMultiStarSystem[galaxy.starCount];
+                Hosts = new CentralMultiStarSystem[GeneratedStarCount(galaxy)];
                 foreach (var pair in systems) Hosts[pair.Key - 1] = pair.Value;
             }
         }
@@ -53,6 +63,8 @@ namespace TitanWorlds.GameIntegration
         private const int MaximumSeedAttempts = 128;
         private static readonly ConditionalWeakTable<GalaxyData, Dictionary<int, CentralMultiStarSystem>> Systems =
             new ConditionalWeakTable<GalaxyData, Dictionary<int, CentralMultiStarSystem>>();
+        private static readonly ConditionalWeakTable<GalaxyData, StrongBox<int>> GeneratedCounts =
+            new ConditionalWeakTable<GalaxyData, StrongBox<int>>();
         private static SimulationHosts _simulationHosts;
         internal static GalaxyData GenerationGalaxy;
 
@@ -81,6 +93,17 @@ namespace TitanWorlds.GameIntegration
         {
             SimulationHosts publication = Volatile.Read(ref _simulationHosts);
             return publication != null && ReferenceEquals(galaxy, publication.Galaxy) ? publication.Hosts : null;
+        }
+
+        /// <summary>Stars TitanWorlds generated; a mod may append more to the galaxy afterwards.</summary>
+        internal static int GeneratedStarCount(GalaxyData galaxy) =>
+            galaxy == null ? 0 : GeneratedCounts.TryGetValue(galaxy, out StrongBox<int> count) ? count.Value : galaxy.starCount;
+
+        /// <summary>True once a Dyson sphere of the host exists in the live game for this galaxy.</summary>
+        internal static bool HasDysonSphere(GalaxyData galaxy, StarData host)
+        {
+            DysonSphere[] spheres = ReferenceEquals(GameMain.data?.galaxy, galaxy) ? GameMain.data.dysonSpheres : null;
+            return spheres != null && (uint)host.index < (uint)spheres.Length && spheres[host.index] != null;
         }
 
         internal static bool TryGet(GalaxyData galaxy, int hostId, out CentralMultiStarSystem system)
@@ -126,6 +149,7 @@ namespace TitanWorlds.GameIntegration
             GenerationGalaxy = null;
             Volatile.Write(ref _simulationHosts, null);
             Systems.Clear();
+            GeneratedCounts.Clear();
         }
 
         internal static bool MatchesContract(GalaxyData galaxy, P2Contract world)
@@ -155,27 +179,22 @@ namespace TitanWorlds.GameIntegration
         internal static void ValidateGalaxy(GalaxyData galaxy, P2Contract world)
         {
             if (!world.HasGalacticMultiplicity) return;
-            P2Contract.Require(galaxy.starCount == world.Input.RequestedStarCount && MatchesContract(galaxy, world),
+            int generated = GeneratedStarCount(galaxy);
+            P2Contract.Require(generated == world.Input.RequestedStarCount && MatchesContract(galaxy, world),
                 "galactic.systems", "The generated logical count or registered groups differ from the world contract.");
 
-            const double nativeReachAu = 45;
             double gapAu = SizeOrbitPlanner.SurfaceGap / SizeOrbitPlanner.UnitsPerAu;
-            var occupied = new double[galaxy.starCount];
+            var occupied = new double[generated];
             for (int i = 0; i < occupied.Length; i++)
             {
                 StarData host = galaxy.stars[i];
                 GalacticSystemContract row = world.Galactic.Systems[i];
-                double reachAu = row.Central?.StellarEdgeAu ?? host.physicsRadius / SizeOrbitPlanner.UnitsPerAu;
-                BodyContract[] bodies = world.Stars[i].Bodies;
-                foreach (BodyContract body in bodies)
-                {
-                    double parent = body.IsMoon ? bodies[body.ParentIndex].OrbitRadiusAu : 0;
-                    reachAu = Math.Max(reachAu, parent + body.OrbitRadiusAu + body.ActualRadius / SizeOrbitPlanner.UnitsPerAu);
-                }
+                double reachAu = ExpandedSystemGenerator.EnvelopeAu(
+                    row.Central?.StellarEdgeAu ?? host.physicsRadius / SizeOrbitPlanner.UnitsPerAu, world.Stars[i].Bodies);
                 occupied[i] = reachAu;
                 if (row.Count > 1)
-                    P2Contract.Require(reachAu + gapAu < nativeReachAu, row.Path, FormattableString.Invariant(
-                        $"The stellar and planetary envelope needs {reachAu + gapAu:F3} AU; native local flight supports {nativeReachAu:F3} AU. Reduce the orbital separation or planet sizes."));
+                    P2Contract.Require(ExpandedSystemGenerator.FitsEnvelope(reachAu), row.Path, FormattableString.Invariant(
+                        $"The stellar and planetary envelope needs {reachAu + gapAu:F3} AU; native local flight supports {CombatHiveOrbitPlanner.NativeLocalReachAu:F3} AU. Reduce the orbital separation or planet sizes."));
             }
             for (int i = 0; i < occupied.Length; i++)
                 for (int j = i + 1; j < occupied.Length; j++)
@@ -247,6 +266,12 @@ namespace TitanWorlds.GameIntegration
                 try
                 {
                     MasterDesign design = draw.CreateDesign(world);
+                    if (restoring && design.UsesWideSystems && world.Galactic.ForHost(host.id).Central?.IsWide != true)
+                    {
+                        // A save from before the wide-only rule can hold a host frozen compact: keep loading it.
+                        design = design.Clone();
+                        design.UsesWideSystems = false;
+                    }
                     var stars = new StarData[draw.Count];
                     stars[0] = CentralStarFactory.CopyPrimary(host);
                     for (int i = 1; i < stars.Length; i++)
@@ -297,6 +322,17 @@ namespace TitanWorlds.GameIntegration
             }
 
             system.Host.dysonRadius = system.Contract.DefaultDysonRadius;
+            Register(galaxy, system);
+        }
+
+        /// <summary>Records the generated count; call right after native generation, before any mod appends.</summary>
+        internal static void RecordGeneratedCount(GalaxyData galaxy)
+        {
+            if (galaxy != null) GeneratedCounts.GetValue(galaxy, g => new StrongBox<int>(g.starCount));
+        }
+
+        internal static void Register(GalaxyData galaxy, CentralMultiStarSystem system)
+        {
             Systems.GetOrCreateValue(galaxy).Add(system.Host.id, system);
         }
 

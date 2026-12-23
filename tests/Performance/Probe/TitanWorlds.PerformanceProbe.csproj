@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>TitanWorlds.PerformanceProbe</AssemblyName>
+    <LangVersion>9</LangVersion>
+    <DebugType>none</DebugType>
+    <Deterministic>true</Deterministic>
+    <Version>1.0.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <ProbeSourceCommit Condition="'$(ProbeSourceCommit)' == ''"></ProbeSourceCommit>
+    <ProbeSdkVersion Condition="'$(ProbeSdkVersion)' == ''"></ProbeSdkVersion>
+    <ProbeSourceSha256 Condition="'$(ProbeSourceSha256)' == ''"></ProbeSourceSha256>
+    <ProbeSourceTreeAlgorithm Condition="'$(ProbeSourceTreeAlgorithm)' == ''"></ProbeSourceTreeAlgorithm>
+    <ProbeBuildArguments Condition="'$(ProbeBuildArguments)' == ''"></ProbeBuildArguments>
+    <GameCopy Condition="'$(GameCopy)' == ''"></GameCopy>
+    <TitanWorldsCandidateDll Condition="'$(TitanWorldsCandidateDll)' == ''">$(GameCopy)\BepInEx\plugins\TitanWorlds.dll</TitanWorldsCandidateDll>
+  </PropertyGroup>
+  <Target Name="ValidateProbeInputs" BeforeTargets="ResolveReferences">
+    <Error Condition="'$(GameCopy)' == ''" Text="Pass -p:GameCopy=&lt;path-to-isolated-dsp-copy&gt; (probe is test-only and never part of the product build)." />
+    <Error Condition="!Exists('$(GameCopy)\DSPGAME_Data\Managed\Assembly-CSharp.dll')" Text="Missing Assembly-CSharp.dll in GameCopy." />
+    <Error Condition="!Exists('$(TitanWorldsCandidateDll)')" Text="Missing TitanWorlds.dll candidate in GameCopy or -p:TitanWorldsCandidateDll." />
+    <Error Condition="'$(ProbeSourceCommit)' == '' or !$([System.Text.RegularExpressions.Regex]::IsMatch('$(ProbeSourceCommit)', '^[0-9a-f]{40}$'))" Text="Explicit 40-hex -p:ProbeSourceCommit is required; build via tests/Performance/Probe/build_probe.ps1." />
+    <Error Condition="'$(ProbeSdkVersion)' == '' or $([System.Text.RegularExpressions.Regex]::IsMatch('$(ProbeSdkVersion)', '[\\/:]'))" Text="Explicit sanitized -p:ProbeSdkVersion is required; build via build_probe.ps1." />
+    <Error Condition="'$(ProbeSourceSha256)' == '' or !$([System.Text.RegularExpressions.Regex]::IsMatch('$(ProbeSourceSha256)', '^[0-9a-f]{64}$'))" Text="Explicit 64-hex -p:ProbeSourceSha256 is required; build via build_probe.ps1." />
+    <Error Condition="'$(ProbeSourceTreeAlgorithm)' != 'probe-source-tree-v1'" Text="Explicit -p:ProbeSourceTreeAlgorithm=probe-source-tree-v1 is required." />
+    <Error Condition="'$(ProbeBuildArguments)' == '' or $([System.Text.RegularExpressions.Regex]::IsMatch('$(ProbeBuildArguments)', '[\\/:]'))" Text="Explicit sanitized -p:ProbeBuildArguments (no machine paths) is required; build via build_probe.ps1." />
+  </Target>
+  <ItemGroup>
+    <AssemblyMetadata Include="ProbeSourceCommit" Value="$(ProbeSourceCommit)" />
+    <AssemblyMetadata Include="ProbeSdkVersion" Value="$(ProbeSdkVersion)" />
+    <AssemblyMetadata Include="ProbeSourceSha256" Value="$(ProbeSourceSha256)" />
+    <AssemblyMetadata Include="ProbeSourceTreeAlgorithm" Value="$(ProbeSourceTreeAlgorithm)" />
+    <AssemblyMetadata Include="ProbeBuildArguments" Value="$(ProbeBuildArguments)" />
+    <Compile Remove="Tests/**/*.cs" />
+    <Reference Include="$(GameCopy)\DSPGAME_Data\Managed\UnityEngine*.dll" Private="false" />
+    <Reference Include="$(GameCopy)\DSPGAME_Data\Managed\Assembly-CSharp.dll" Private="false" />
+    <Reference Include="$(GameCopy)\BepInEx\core\BepInEx.dll" Private="false" />
+    <Reference Include="$(GameCopy)\BepInEx\core\0Harmony.dll" Private="false" />
+    <Reference Include="$(TitanWorldsCandidateDll)" Private="false" />
+  </ItemGroup>
+</Project>

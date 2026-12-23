@@ -1,0 +1,88 @@
+{
+  "reason": "Incomplete sampling at fixed wall time. Retain both processes outside qualification and timing.",
+  "rows": [
+    {
+      "runId": "p115rcb-m2-s2-base",
+      "tree": {
+        "sha256": "00ddab42111ba5ed8e49ef3e24450d60e8a944d61f3cc1b2839e04b5098eeb39",
+        "fileCount": 18
+      },
+      "errors": [],
+      "ticks": [
+        10560,
+        10720,
+        10880,
+        11040,
+        11200,
+        11360,
+        11520,
+        11680,
+        11840,
+        12000,
+        12160,
+        12320,
+        12480,
+        12640,
+        12800,
+        12960,
+        13120,
+        13280,
+        13440,
+        13600,
+        13760,
+        13920
+      ],
+      "rows": 88,
+      "start": 10563,
+      "end": 14218,
+      "seconds": 140.008486,
+      "tps": 26.10556048724075
+    },
+    {
+      "runId": "p115rcb-m2-s2-cand",
+      "tree": {
+        "sha256": "f936b49c52c864132abc0b87a48cf495993fafcde16a2c1c66ea871642fc414f",
+        "fileCount": 18
+      },
+      "errors": [
+        "checkpoint scan ticks [10560, 10720, 10880, 11040, 11200, 11360, 11520, 11680, 11840, 12000] != planned [10560, 10720, 10880, 11040, 11200, 11360, 11520, 11680, 11840, 12000] (counts 21/22)"
+      ],
+      "ticks": [
+        10560,
+        10720,
+        10880,
+        11040,
+        11200,
+        11360,
+        11520,
+        11680,
+        11840,
+        12000,
+        12160,
+        12320,
+        12480,
+        12640,
+        12800,
+        12960,
+        13120,
+        13280,
+        13440,
+        13600,
+        13760
+      ],
+      "rows": 84,
+      "start": 10543,
+      "end": 13832,
+      "seconds": 140.0386283,
+      "tps": 23.486376865632295
+    }
+  ],
+  "commonRows": 84,
+  "differences": {
+    "phase": 4
+  },
+  "guard": {
+    "sha256": "be8c0cc87fbc6f5e706d412ec775bad64e7b964f8a05e5d19b838b5e100eca6b",
+    "fileCount": 1
+  }
+}

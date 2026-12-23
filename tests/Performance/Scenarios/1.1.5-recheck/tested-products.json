@@ -1,0 +1,37 @@
+{
+  "schema": "titanworlds-perf115-tested-products-v1",
+  "products": {
+    "baseline-1.1.4": {
+      "version": "1.1.4",
+      "dllSha256": "1a4821bfcb2c50f45d9648ebc497aaa8616609b665bc5c55c8774c888a467a7e",
+      "zipSha256": "cd851febcb1ec306a47b7315dc4f7ec1edbb72eb177ca922d9752cd8f1980b1f",
+      "sourceCommit": "4bb300b714ff900c9762c27f5fa4a838d9aff9a1",
+      "role": "baseline",
+      "sampleFile": "TitanWorlds-1.1.4.dll"
+    },
+    "candidate-1.1.5-powerfix": {
+      "version": "1.1.5",
+      "dllSha256": "f3175cd83681a86978532d51c54f667c08a3e1cdab8396774911c01bdbbe2ab2",
+      "zipSha256": "11fdf613038765c527d21fea80982aa4bc90d7844b6a9642995f45eab3b7bd37",
+      "sourceCommit": "2ed5ad74c5373fec9f76633ddce9916ab5a8c123",
+      "role": "candidate",
+      "sampleFile": "TitanWorlds-1.1.5.dll"
+    }
+  },
+  "probeBindings": [
+    {
+      "probeVersion": "perf115-probe-1.1.0-r9",
+      "sourceCommit": "4ea3f5a96d0a83859cae1b727fbd919cb97e5e8a",
+      "sourceSha256": "cc04f0876d3149e39874c655e924e8960e6cf34ab15cb47b2660eaec29216a3e",
+      "compiledAgainst": "baseline-1.1.4",
+      "products": [
+        "baseline-1.1.4",
+        "candidate-1.1.5-powerfix"
+      ],
+      "builds": {
+        "29659": "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832",
+        "29151": "bdc8fee3f91033b54f85a34b4f45af40a706217a395c9db268be71752604f832"
+      }
+    }
+  ]
+}

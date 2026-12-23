@@ -24,6 +24,10 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(LegacyPairedContract));
             run("orbit planner rejects invalid stellar boundaries and NaN bodies", InvalidOrbitInputs);
             run("5x giant per-host layout can exceed minimum P4 binary separation", MasterHostClearance);
+            run("wide design that does not fit is refused with the wide reason, not rebuilt compact", WideRefusedNotCompact);
+            run("wide refusal names the host, keeps the reason and tells the player what to change", WideRefusalMessage);
+            run("wide planets past the envelope are refused with the host named, not rebuilt compact", WidePlanetsRefused);
+            run("wide host keeps the native energy cap for its Dyson interval", WideEnergyCap);
             run("heightmap far clip clears scaled terrain and raised foundations and preserves stock capture",
                 P5DysonUiTests.WithReferences(HeightmapCaptureBounds));
             run("both gameplay heightmap captures install and emit exact cubemap replacements on shipped CIL",
@@ -261,6 +265,101 @@ namespace TitanWorlds.ValidationTests
         {
             if (!value) throw new InvalidOperationException(message);
         }
+
+        private static void WideRefusedNotCompact()
+        {
+            // An O star with three B companions, two pairs 16 AU apart: the suns' rooms reach 46.1 AU, past the 45 AU envelope.
+            MasterDesign design = MasterDesign.CreateGalacticTemplate(4);
+            design.UsesWideSystems = true;
+            foreach (MasterOrbit orbit in design.Orbits) orbit.SeparationAu = 16;
+            for (int i = 1; i < design.Stars.Length; i++) design.Stars[i].Spectrum = MasterSpectrum.B;
+            var desc = new GameDesc { starNameLCID = 2052 };
+            var galaxy = new GalaxyData { starCount = 20, stars = new StarData[20] };
+            StarData primary = StarGen.CreateStar(galaxy, new VectorLF3(10, 0, 0), desc, 1, 47062, EStarType.MainSeqStar, ESpectrType.O);
+            galaxy.stars[0] = primary;
+            var members = new CentralStarMember[design.Stars.Length];
+            members[0] = new CentralStarMember(CentralStarFactory.CopyPrimary(primary));
+            for (int i = 1; i < members.Length; i++)
+                members[i] = new CentralStarMember(CentralStarFactory.GenerateCompanion(galaxy, primary, desc, design.Stars[i], 2468 + i));
+            try { new CentralMultiStarContract(design, 12345678, members, adaptOrbits: false, "test host", externalHost: true); }
+            catch (TitanWorldsGenerationException error)
+            {
+                Check(error.Stage == "Wide layout" && error.Reason.Contains("The suns' rooms reach") &&
+                    error.Reason.Contains("the envelope allows 45.000 AU") && error.Reason.Contains("Change the seed") &&
+                    !error.Reason.Contains("native energy"), error.Message);
+                return;
+            }
+            throw new InvalidOperationException("a wide design that does not fit produced a contract");
+        }
+
+        // An O primary with two blue giants: the three luminosities sum far past what a native sphere can carry.
+        private static CentralMultiStarContract BlueGiantTrio(bool wide)
+        {
+            MasterDesign design = MasterDesign.CreateGalacticTemplate(3);
+            design.UsesWideSystems = wide;
+            for (int i = 1; i < 3; i++)
+            {
+                design.Stars[i].StellarType = MasterStellarType.BlueGiant;
+                design.Stars[i].Spectrum = MasterSpectrum.Vanilla;
+            }
+            var desc = new GameDesc { starNameLCID = 2052 };
+            var galaxy = new GalaxyData { starCount = 20, stars = new StarData[20] };
+            StarData primary = StarGen.CreateStar(galaxy, new VectorLF3(10, 0, 0), desc, 1, 47062, EStarType.MainSeqStar, ESpectrType.O);
+            galaxy.stars[0] = primary;
+            var members = new CentralStarMember[design.Stars.Length];
+            members[0] = new CentralStarMember(CentralStarFactory.CopyPrimary(primary));
+            for (int i = 1; i < members.Length; i++)
+                members[i] = new CentralStarMember(CentralStarFactory.GenerateCompanion(galaxy, primary, desc, design.Stars[i], 2468 + i));
+            return new CentralMultiStarContract(design, 12345678, members, adaptOrbits: false, "test host", externalHost: true);
+        }
+
+        private static void WideEnergyCap()
+        {
+            CentralMultiStarContract contract = BlueGiantTrio(wide: true);
+            Check(contract.IsWide, "the trio is spaced wide");
+            double orbit = contract.PlanetaryBoundaryAu + 2;
+            contract.SetPlanetLimits(orbit, orbit - 0.1);
+            double limit = CentralMultiStarContract.NativeEnergyRadiusLimitAu((int)Math.Round(contract.DysonLumino * 1000));
+            Check(contract.NominalDysonRadius * 2 > limit, "without the cap the interval would pass the native limit");
+            Check(contract.MaximumDysonAu <= limit, "the wide interval stays inside the native energy limit: " + contract.MaximumDysonAu);
+            Check(contract.ToJson().Get("version").AsString() == CentralMultiStarContract.WideVersion, "the frozen version guards the cap");
+        }
+
+        private static void WidePlanetsRefused()
+        {
+            StarContract star = ContractFactory.CreateStar(6, 99, P2Profile.CreateNewGeneration());
+            BodyContract outer = star.Bodies[star.Bodies.Length - 1];
+            outer.OrbitRadiusAu = 44;
+            outer.ActualRadius = 400;
+            ExpandedSystemGenerator.RequireWideEnvelope("Aldebaran (host 7)", "stars[6].bodies", 6, star.Bodies);
+            outer.OrbitRadiusAu = 46;
+            try { ExpandedSystemGenerator.RequireWideEnvelope("Aldebaran (host 7)", "stars[6].bodies", 6, star.Bodies); }
+            catch (TitanWorldsGenerationException error)
+            {
+                Check(error.Stage == "Wide layout" && error.DataPath == "stars[6].bodies" && error.Reason ==
+                    "The wide layout of Aldebaran (host 7) does not fit: The planets reach 46.010 AU; the envelope allows 45.000 AU. " +
+                    "Change the seed or reduce the layout.", error.Reason);
+                return;
+            }
+            throw new InvalidOperationException("planets past the envelope were accepted");
+        }
+
+        private static void WideRefusalMessage()
+        {
+            var error = CentralMultiStarContract.WideRefusal("Aldebaran (host 7)", "The planets reach 50.000 AU; the envelope allows 45.000 AU.",
+                "stars[6].bodies");
+            Check(error.Stage == "Wide layout" && error.DataPath == "stars[6].bodies", "stage and path");
+            Check(error.Reason == "The wide layout of Aldebaran (host 7) does not fit: The planets reach 50.000 AU; " +
+                "the envelope allows 45.000 AU. Change the seed or reduce the layout.", error.Reason);
+            Check(!ExpandedSystemGenerator.FitsEnvelope(45.0001) && ExpandedSystemGenerator.FitsEnvelope(44.9), "envelope");
+        }
+
+        private static CentralStarMember Member(int seed, ESpectrType spectrum, float radius, float mass, float luminosity) =>
+            new CentralStarMember(new StarData
+            {
+                seed = seed + 73, type = EStarType.MainSeqStar, spectr = spectrum, radius = radius, mass = mass, luminosity = luminosity,
+                lightBalanceRadius = 1, habitableRadius = 1, orbitScaler = spectrum == ESpectrType.M ? 0.8f : 1f, dysonRadius = 0.28f
+            });
 
         private static void MasterHostClearance()
         {

@@ -16,6 +16,7 @@ namespace TitanWorlds.ValidationTests
             // The contract pre-check of the import needs a verified build, as on a real client.
             void run(string name, Action test) => runTest(name, () => Verified(test));
             run("nebula sync round-trips a frozen contract bit-exact", ContractRoundTrip);
+            run("nebula sync round-trips orbital period 0x408E366F291E5C62 bit-exact", MonoMissRoundTrip);
             run("nebula sync keeps the build-plane schema of the host's world", BuildPlaneSchema);
             run("nebula sync round-trips previewed settings and fingerprint", SettingsRoundTrip);
             run("nebula sync keeps none and unsupported kinds", SimpleKinds);
@@ -74,6 +75,24 @@ namespace TitanWorlds.ValidationTests
             Check(read.Contract.ContractSha256 == original.ContractSha256 &&
                 read.Contract.InputFingerprint == original.InputFingerprint, "hashes");
             Check(P2ContractJson.ToCanonicalJson(read.Contract) == P2ContractJson.ToCanonicalJson(original), "canonical json");
+        }
+
+        private static void MonoMissRoundTrip()
+        {
+            // Ported from PR #13: Mono's "R" can emit 966.80427764625 for bits 0x408E366F291E5C62.
+            const long bits = 0x408E366F291E5C62;
+            double period = BitConverter.Int64BitsToDouble(bits);
+            P2Contract original = SizeMultiplierTests.CreateContract(P2Profile.CreateNewGeneration(), true, true);
+            original.Stars[0].Bodies[0].OrbitalPeriodSeconds = period;
+            original.InputFingerprint = P2ContractJson.ComputeInputFingerprint(original);
+            original.ContractSha256 = P2ContractJson.ComputeContractSha256(original);
+
+            Sync.HostWorld read = RoundTrip(Sync.FromContract(original));
+            Check(read.Kind == Sync.Kind.Contract, "kind " + read.Kind + " " + read.Reason);
+            double got = read.Contract.Stars[0].Bodies[0].OrbitalPeriodSeconds;
+            Check(BitConverter.DoubleToInt64Bits(got) == bits, "orbital period bits changed: " + BitConverter.DoubleToInt64Bits(got).ToString("X16"));
+            Check(read.Contract.InputFingerprint == original.InputFingerprint &&
+                read.Contract.ContractSha256 == original.ContractSha256, "hashes");
         }
 
         private static void BuildPlaneSchema()

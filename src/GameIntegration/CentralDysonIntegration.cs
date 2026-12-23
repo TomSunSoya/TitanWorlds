@@ -40,15 +40,23 @@ namespace TitanWorlds.GameIntegration
             EditorViews.Clear();
         }
 
-        private static void FinishLuminosity(StarData __instance, ref float __result)
+        // Single gate for the shared sphere: wide hosts and taken-over systems stay native.
+        internal static bool TryGetSharedSphere(StarData star, out CentralMultiStarSystem system) =>
+            CentralMultiStarRuntime.TryGet(star, out system) && system.SharesSphere && !system.TakenOver;
+
+        internal static void FinishLuminosity(StarData __instance, ref float __result)
         {
-            if (CentralMultiStarRuntime.TryGet(__instance, out CentralMultiStarSystem system))
+            if (TryGetSharedSphere(__instance, out CentralMultiStarSystem system))
                 __result = (float)system.Contract.DysonLumino;
         }
 
-        private static void FinishInitialization(DysonSphere __instance)
+        internal static CentralMultiStarSystem SphereSystem(DysonSphere sphere) =>
+            TryGetSharedSphere(sphere.starData, out CentralMultiStarSystem system) ? system : null;
+
+        internal static void FinishInitialization(DysonSphere __instance)
         {
-            if (!CentralMultiStarRuntime.TryGet(__instance.starData, out CentralMultiStarSystem system)) return;
+            CentralMultiStarSystem system = SphereSystem(__instance);
+            if (system == null) return;
             ModeConfig mode = Configs.freeMode;
             ApplySystem(__instance, system.Contract, mode.solarSailEnergyPerTick, mode.dysonNodeEnergyPerTick,
                 mode.dysonFrameEnergyPerTick, mode.dysonShellEnergyPerTick);
@@ -87,7 +95,7 @@ namespace TitanWorlds.GameIntegration
 
         private static void UpdateEditor(UIDysonEditor __instance)
         {
-            if (!CentralMultiStarRuntime.TryGet(__instance.selection?.viewStar, out CentralMultiStarSystem system))
+            if (!TryGetSharedSphere(__instance.selection?.viewStar, out CentralMultiStarSystem system))
             {
                 ClearEditor(__instance);
                 return;

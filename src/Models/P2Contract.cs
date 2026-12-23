@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TitanWorlds.Generation;
 using TitanWorlds.Validation;
 
@@ -55,6 +56,8 @@ namespace TitanWorlds.Models
         public string InputFingerprint;   // canonical hash of descriptor+profile+layout+seeds
         public string ContractSha256;     // canonical hash of the complete contract document
         internal bool UsesCombatLayout;
+        // Sun mapping of the wide hosts, outside both contract hashes; SaveMetadataStore keeps it next to the contract.
+        internal SunMapping Suns;
         // Layout 4 shipped before undamped screening. Its original scans must
         // still match the veins generated when a player first visits the body.
         internal bool UsesUndampedVeinScreening;
@@ -66,8 +69,48 @@ namespace TitanWorlds.Models
 
         internal bool HasCentralMultiStar => Master?.IsCentral == true;
         internal bool HasGalacticMultiplicity => Master?.UsesGalaxyMultiplicity == true;
+        internal bool UsesWideSystems => Master?.UsesWideSystems == true;
+
+        /// <summary>The wide hosts as (star id, frozen member records), ascending.</summary>
+        internal (int Id, CentralStarMember[] Members)[] WideHosts() => Galactic?.Systems == null ?
+            new (int, CentralStarMember[])[0] :
+            Galactic.Systems.Where(row => row?.Central?.IsWide == true).OrderBy(row => row.HostId)
+                .Select(row => (row.HostId, row.Central.Members)).ToArray();
         internal CentralMultiStarContract BirthCentral => HasGalacticMultiplicity ? Galactic?.BirthSystem : Central;
         internal bool HasMovingHierarchy => Master?.Stars?.Length > 1 && !Master.IsCentral;
+
+        /// <summary>
+        /// True only when the world actually depends on central multi-star
+        /// behaviour. Galaxy-wide multiplicity with a maximum of one, or a frozen
+        /// census whose every host has one star, keeps the ordinary single-star
+        /// contract and must not be treated as a central world.
+        /// </summary>
+        internal bool NeedsCentralMultiStar
+        {
+            get
+            {
+                if (Master == null) return false;
+                if (Master.UsesGalaxyMultiplicity)
+                {
+                    if (Galactic?.Systems != null)
+                    {
+                        foreach (GalacticSystemContract row in Galactic.Systems)
+                            if (row != null && row.Count > 1) return true;
+                        return false;
+                    }
+                    return Master.Stars != null && Master.Stars.Length > 1;
+                }
+                return Master.IsCentral && Master.Stars != null && Master.Stars.Length > 1;
+            }
+        }
+
+        internal static bool DesignNeedsCentralMultiStar(MasterDesign design)
+        {
+            if (design == null) return false;
+            if (design.UsesGalaxyMultiplicity || design.IsCentral)
+                return design.Stars != null && design.Stars.Length > 1;
+            return false;
+        }
         public bool UsesSizeMultipliers => P2Profile.IsMultiplierGenerator(GeneratorVersion);
         internal bool UsesGenOneTerrain => GeneratorVersion == P2Profile.LegacyGeneratorVersion;
         internal bool UsesVariedSurface => GeneratorVersion == P2Profile.MasterVariedSurfaceGeneratorVersion;

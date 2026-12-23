@@ -219,7 +219,9 @@ namespace TitanWorlds.ValidationTests
                 Assert(File.ReadAllText(main) == "previous native main" && File.ReadAllText(meta) == "previous metadata", "both original files preserved");
                 transaction = SaveTransaction.Begin(main, true);
                 File.WriteAllText(main, "new native main");
-                committed = transaction.CommitMetadata((hash, bytes) => VirtualAnchorMetadataStore.Serialize(Contract(), hash, bytes, "test"), out error);
+                transaction.VirtualAnchorContract = Contract();
+                committed = transaction.CommitMetadata((hash, bytes) =>
+                    VirtualAnchorMetadataStore.Serialize(transaction.VirtualAnchorContract, hash, bytes, "test"), out error);
                 Assert(committed && error == null, "same transaction commits valid P5 metadata");
                 Assert(VirtualAnchorMetadataStore.Load(main).AnchorStarId == 1 && Directory.GetFiles(folder, "*.twsavebak.*").Length == 0,
                     "exact pair verified and disposable transaction backups retired");

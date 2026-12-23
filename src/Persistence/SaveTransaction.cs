@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading.Tasks;
+using TitanWorlds.Diagnostics;
 using TitanWorlds.Models;
 
 namespace TitanWorlds.Persistence
@@ -88,34 +90,63 @@ namespace TitanWorlds.Persistence
         /// <summary>Called after the vanilla writer returned true.</summary>
         public bool Commit(P2Contract contract, string pluginVersion, out string error)
         {
-            return CommitMetadata((hash, bytes) =>
-            {
-                if (contract == null) throw new InvalidOperationException("no frozen contract");
-                return HasScaledFactory ? SaveMetadataStore.SerializeScaledFactory(contract, hash, bytes, pluginVersion)
-                    : SaveMetadataStore.Serialize(contract, hash, bytes, pluginVersion);
-            }, out error);
+            Contract = contract;
+            return CommitCore(null, pluginVersion, out error);
         }
 
         /// <summary>Shares the same pair backup/rollback protocol across versioned save formats.</summary>
-        public bool CommitMetadata(Func<string, long, string> serializeMetadata, out string error)
+        public bool CommitMetadata(Func<string, long, string> serializeMetadata, out string error) =>
+            CommitCore(serializeMetadata ?? ((_, __) => throw new InvalidOperationException("no metadata serializer")),
+                null, out error);
+
+        private bool CommitCore(Func<string, long, string> serializeMetadata, string pluginVersion, out string error)
         {
             error = null;
             try
             {
+                string success = null;
                 if (IsCustom)
                 {
-                    long bytes = new FileInfo(MainPath).Length;
-                    string hash = SaveMetadataStore.HashFile(MainPath);
-                    if (serializeMetadata == null) throw new InvalidOperationException("no metadata serializer");
-                    string content = serializeMetadata(hash, bytes);
-                    SaveMetadataStore.WriteAtomic(SidecarPath, content);
-                    Messages.Add("TW_SAVE_METADATA_OK save=" + Path.GetFileName(MainPath) + " bytes=" + bytes);
+                    // Hold one read handle against replacement through verification. Hash
+                    // large main saves once, and release the handle before any rollback.
+                    long bytes;
+                    using (var main = File.OpenRead(MainPath))
+                    {
+                        bytes = main.Length;
+                        string hash, content;
+                        SaveMetadataStore.PreparedContract prepared = null;
+                        if (serializeMetadata != null)
+                        {
+                            hash = SnapshotJson.ToHex(SaveFileHash.Compute(main));
+                            content = serializeMetadata(hash, bytes);
+                        }
+                        else
+                        {
+                            if (Contract == null) throw new InvalidOperationException("no frozen contract");
+                            content = SerializeWorld(main, bytes, pluginVersion, out hash, out prepared);
+                        }
+                        VerifyMetadata(content, hash, bytes, prepared);
+                        SaveMetadataStore.WriteAtomic(SidecarPath, content);
+                        VerifyWrittenBytes(SidecarPath, content);
+                    }
+                    success = "TW_SAVE_METADATA_OK save=" + Path.GetFileName(MainPath) + " bytes=" + bytes;
                 }
                 else if (File.Exists(SidecarPath))
                 {
                     File.Delete(SidecarPath);
-                    Messages.Add("TW_SAVE_SIDECAR_REMOVED save=" + Path.GetFileName(MainPath));
+                    success = "TW_SAVE_SIDECAR_REMOVED save=" + Path.GetFileName(MainPath);
                 }
+                // A previous rotation may have moved the temporary main but failed
+                // to move its only metadata. Keep that file under a recovery name,
+                // even when the next autosave is vanilla. Never re-pair by name.
+                if (!HadMain && HadSidecar && string.Equals(Path.GetFileName(MainPath),
+                    "_autosave_tmp.dsv", StringComparison.OrdinalIgnoreCase))
+                {
+                    string retained = SaveMetadataStore.RetainPath(SidecarPath);
+                    File.Copy(SidecarBackup, retained, false);
+                    Messages.Add("TW_AUTOSAVE_METADATA_RETAINED file=" + Path.GetFileName(retained));
+                }
+                if (success != null) Messages.Add(success);
                 LastRollbackSucceeded = true;
                 Cleanup();
                 return true;
@@ -125,6 +156,83 @@ namespace TitanWorlds.Persistence
                 error = e.GetType().Name + ": " + e.Message;
                 LastRollbackSucceeded = RollbackCore();
                 return false;
+            }
+        }
+
+        // Only the read-only stream crosses threads. All game and contract access,
+        // verification, publication and rollback remain on the save thread.
+        private string SerializeWorld(Stream main, long bytes, string pluginVersion, out string hash,
+            out SaveMetadataStore.PreparedContract prepared)
+        {
+            string ReadHash() => SnapshotJson.ToHex(SaveFileHash.Compute(main));
+            if (bytes < SaveFileHash.BlockSize)
+            {
+                prepared = null;
+                hash = ReadHash();
+                return SaveMetadataStore.SerializeForCommit(Contract, hash, bytes, pluginVersion, HasScaledFactory);
+            }
+
+            var digest = Task.Run(ReadHash);
+            try
+            {
+                prepared = new SaveMetadataStore.PreparedContract(Contract);
+            }
+            finally
+            {
+                // Also join on serialization failure before closing the handle or
+                // restoring the previous save. Never publish an incomplete hash.
+                hash = digest.GetAwaiter().GetResult();
+            }
+            return prepared.Finish(hash, bytes, pluginVersion, HasScaledFactory);
+        }
+
+        private void VerifyMetadata(string content, string hash, long bytes, SaveMetadataStore.PreparedContract prepared)
+        {
+            if (VirtualAnchorContract != null)
+            {
+                var restored = VirtualAnchorMetadataStore.Parse(content, hash, bytes);
+                if (Contract != null || restored.ContractSha256 != VirtualAnchorContract.ContractSha256)
+                    throw new InvalidDataException("The virtual-anchor contract changed during save.");
+                return;
+            }
+            var result = SaveMetadataStore.ParseForCommit(content, hash, bytes, prepared);
+            if (result.Error != null || result.Contract == null)
+                throw new InvalidDataException(result.Error ?? "Missing saved contract.");
+            bool expectedLegacyPlane = !HasScaledFactory;
+            if (Contract == null || result.Contract.InputFingerprint != Contract.InputFingerprint ||
+                result.Contract.ContractSha256 != Contract.ContractSha256 ||
+                result.LegacyBuildPlane != expectedLegacyPlane)
+                throw new InvalidDataException("The saved contract or build plane differs from the current world.");
+            if (!SameSunMapping(result.Contract.Suns, Contract.Suns))
+                throw new InvalidDataException("The saved sun mapping differs from the current world.");
+        }
+
+        private static bool SameSunMapping(SunMapping left, SunMapping right)
+        {
+            if (left == null && right == null) return true;
+            if (left == null || right == null) return false;
+            return left.ToJson().ToJson() == right.ToJson().ToJson();
+        }
+
+        // Read back the exact bytes we just passed through the real loader. A
+        // different file, even another internally valid sidecar, must not commit.
+        internal static void VerifyWrittenBytes(string path, string content)
+        {
+            byte[] expected = SnapshotJson.Utf8NoBom.GetBytes(content);
+            using (var file = File.OpenRead(path))
+            {
+                if (file.Length != expected.Length) throw new InvalidDataException("Written metadata length changed.");
+                var buffer = new byte[16384];
+                int offset = 0;
+                while (offset < expected.Length)
+                {
+                    int read = file.Read(buffer, 0, Math.Min(buffer.Length, expected.Length - offset));
+                    if (read == 0) throw new EndOfStreamException("Written metadata was truncated.");
+                    for (int i = 0; i < read; i++)
+                        if (buffer[i] != expected[offset + i])
+                            throw new InvalidDataException("Written metadata differs from the verified save.");
+                    offset += read;
+                }
             }
         }
 

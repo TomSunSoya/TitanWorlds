@@ -1,0 +1,85 @@
+{
+  "schema": "titanworlds-perf115-s2-phase-experiment-v1",
+  "name": "S2 sustained production vs supply pause with clear-only cadence",
+  "description": "Arm A continuously supplies and clears the controlled S2 smelters. Arm B uses the identical event cadence and output clearing but pauses supply between stopTick and resumeTick, then resumes. Clear-only events during the pause isolate input depletion from output blockage.",
+  "probeVersion": "perf115-probe-1.1.0-r6",
+  "fixed": {
+    "build": "29659",
+    "scenario": "S2",
+    "slot": "stress-midflight",
+    "requestedWorkers": 15,
+    "width": 3840,
+    "height": 2160,
+    "cameraPreset": "surface",
+    "windowAction": "steady",
+    "displayMode": "fullscreen",
+    "autoThreadStrategy": 1,
+    "warmupSeconds": 10,
+    "windowCount": 1,
+    "windowNames": "measure",
+    "windowSecondsM1": 135,
+    "windowSecondsM2": 135,
+    "feedMode": "phases",
+    "feedIntervalTicks": 160,
+    "feedRemainder": 0,
+    "primeFeed": true,
+    "extraObservationSeconds": 0
+  },
+  "arms": {
+    "A": {
+      "label": "continuous feed+clear control",
+      "feedClearDuringPause": false,
+      "feedStopTick": -1,
+      "feedResumeTick": -1
+    },
+    "B": {
+      "label": "pause supply, keep clear-only cadence, then resume",
+      "feedClearDuringPause": true,
+      "feedStopTick": 11520,
+      "feedResumeTick": 12800
+    }
+  },
+  "schedule": {
+    "stopTick": 11520,
+    "resumeTick": 12800,
+    "segments": [
+      {"name": "steady", "startTick": 10640, "endTick": 11440, "stable": true, "phase": "pre-stop"},
+      {"name": "transition_stop", "startTick": 11520, "endTick": 12000, "stable": false, "phase": "depletion-transition"},
+      {"name": "depleted", "startTick": 12000, "endTick": 12800, "stable": true, "phase": "paused"},
+      {"name": "transition_resume", "startTick": 12800, "endTick": 12960, "stable": false, "phase": "recovery-transition"},
+      {"name": "recovered", "startTick": 12960, "endTick": 13760, "stable": true, "phase": "resumed"}
+    ],
+    "m2Checkpoints": {
+      "startTick": 10560,
+      "endTick": 13760,
+      "intervalTicks": 160
+    }
+  },
+  "plans": {
+    "m2": "s2-phase-m2-plan.json",
+    "m1": "s2-phase-m1-plan.json"
+  },
+  "runs": {
+    "m2": [
+      {"runId": "r6-s2-m2-a", "arm": "A", "plan": "m2"},
+      {"runId": "r6-s2-m2-b", "arm": "B", "plan": "m2"}
+    ],
+    "m1": [
+      {"runId": "r6-s2-m1-a1", "arm": "A", "replicate": 1, "plan": "m1"},
+      {"runId": "r6-s2-m1-b1", "arm": "B", "replicate": 1, "plan": "m1"},
+      {"runId": "r6-s2-m1-a2", "arm": "A", "replicate": 2, "plan": "m1"},
+      {"runId": "r6-s2-m1-b2", "arm": "B", "replicate": 2, "plan": "m1"},
+      {"runId": "r6-s2-m1-a3", "arm": "A", "replicate": 3, "plan": "m1"},
+      {"runId": "r6-s2-m1-b3", "arm": "B", "replicate": 3, "plan": "m1"}
+    ]
+  },
+  "requirements": {
+    "minM1PerArm": 3,
+    "minStableTicks": 600,
+    "minRunningActiveFraction": 0.95,
+    "maxStoppedActiveFraction": 0.0,
+    "requireM2Pair": true,
+    "requireGoal2402EndSnapshot": true,
+    "requireM1Interleaving": true
+  }
+}
