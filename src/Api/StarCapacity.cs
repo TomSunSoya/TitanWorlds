@@ -5,6 +5,10 @@ namespace TitanWorlds.Api
     /// <summary>
     /// The most stars a galaxy may hold, appended suns included. The game's own tables hold 255; a mod that enlarges them
     /// raises this in Awake, before the first generation or load.
+    /// A mod that raises it must size from the live galaxy every game table that holds 255 stars or 25,700 astros: the galaxy's
+    /// astro tables, the sector model's pose buffers, the reference speed tip table (and Nebula's copy), the runtime import
+    /// loops that stop after 25,601 planets, the initial hives (stars below index 100 only) and the star placement walk.
+    /// Titan Worlds keeps new games at 999 systems or fewer.
     /// </summary>
     public static class StarCapacity
     {
