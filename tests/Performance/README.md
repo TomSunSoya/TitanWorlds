@@ -1,7 +1,11 @@
 # Titan Worlds 1.1.5 performance tooling
 
+**English** · [简体中文](README.zh-CN.md)
+
 The phase-1 experiments measured frozen 1.1.4. Full-version comparisons use
 separate pinned product identities. These test tools stay outside the package.
+
+See [test scenarios](Scenarios/README.md) ([简体中文](Scenarios/README.zh-CN.md)) and [S3 blueprints](Scenarios/blueprints/README.md).
 
 ## Final 1.1.5 verification
 
