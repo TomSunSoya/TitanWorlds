@@ -1,5 +1,7 @@
 name: PR review event
 on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited, closed, ready_for_review]
   pull_request_review:
     types: [submitted, edited, dismissed]
 
@@ -11,4 +13,4 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - run: echo "Review changed"
+      - run: echo "Pull request or review changed"
