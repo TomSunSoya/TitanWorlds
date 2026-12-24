@@ -82,7 +82,7 @@ namespace TitanWorlds.Models
         internal static string SpanReason(string provider, (int Id, int Members)[] hosts, int generated, int total, IReadOnlyList<SunSpan> spans)
         {
             if (total > StarCapacity.MaxStars)
-                return provider + " brought the galaxy to " + total + " stars; " + CapacityClause + ".";
+                return provider + " brought the galaxy to " + total + " stars; " + StarCapacity.Clause + ".";
             for (int i = 0; i < hosts.Length; i++)
                 if (i >= spans.Count || spans[i].HostStarId != hosts[i].Id)
                     return provider + " made no suns for the wide system at star " + hosts[i].Id + "." + string.Format(UpdateOrReport, provider);
@@ -135,10 +135,6 @@ namespace TitanWorlds.Models
             return null;
         }
 
-        // "the star capacity is N (raised by X)": one wording for the live and the load refusal.
-        private static string CapacityClause => "the star capacity is " + StarCapacity.MaxStars +
-            (StarCapacity.RaisedBy == null ? "" : " (raised by " + StarCapacity.RaisedBy + ")");
-
         /// <summary>Why the saved record cannot be used with these wide hosts (id, member count), the generated stars and the installed provider, or null.</summary>
         internal static string LoadBlockReason(SunMapping saved, (int Id, int Members)[] hosts, int generated, SunProviderId installed)
         {
@@ -152,7 +148,7 @@ namespace TitanWorlds.Models
             }
             long total = generated + hosts.Sum(h => (long)h.Members);
             if (total > StarCapacity.MaxStars)
-                return "This world has " + total + " stars, but " + CapacityClause + ". It needs a star capacity of at least " + total +
+                return "This world has " + total + " stars, but " + StarCapacity.Clause + ". It needs a star capacity of at least " + total +
                     ": load it with the mod that raised the capacity when it was made.";
             if (hosts.Length == 0) return null;
             SunProviderId p = saved.Provider;

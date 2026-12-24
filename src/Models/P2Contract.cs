@@ -151,6 +151,8 @@ namespace TitanWorlds.Models
             P2Contract.Require(Input.AlgorithmVersion == CustomGalaxyAlgorithm, "input.algorithmVersion",
                 "the custom identity marker is missing.");
             P2Contract.Require(Input.Seed != int.MinValue, "input.seed", "invalid seed.");
+            P2Contract.Require(NewGameSettings.TooManySystemsReason(Input.RequestedStarCount) == null, "input.starCount",
+                NewGameSettings.TooManySystemsReason(Input.RequestedStarCount));
             P2Contract.Require(Input.RequestedStarCount >= NewGameSettings.MinStarCount &&
                 Input.RequestedStarCount <= NewGameSettings.MaxStarCount, "input.starCount",
                 "star count is outside the validated " + NewGameSettings.MinStarCount + ".." + NewGameSettings.MaxStarCount + " range.");

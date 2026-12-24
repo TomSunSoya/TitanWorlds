@@ -21,6 +21,12 @@ namespace TitanWorlds.Models
         /// <summary>The most systems a new game may have: 80, or half the star capacity (at most 999) once a mod raised it.</summary>
         public static int MaxStarCount => StarCapacity.MaxStars == StarCapacity.Default ? DefaultMaxStarCount :
             Math.Clamp(StarCapacity.MaxStars / 2, DefaultMaxStarCount, CeilingStarCount);
+
+        /// <summary>Why a saved or joined world of this many systems is refused at the current capacity, or null.</summary>
+        internal static string TooManySystemsReason(int systems) => systems <= MaxStarCount || systems > CeilingStarCount ? null :
+            "This world has " + systems + " systems, but Titan Worlds allows " + MaxStarCount + " when " + StarCapacity.Clause +
+            ". It was made with a raised star capacity: load it with the mod that raised it.";
+
         public const int MaxSeed = 99999999;
 
         public GenerationMode Mode;

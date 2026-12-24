@@ -133,6 +133,8 @@ namespace TitanWorlds.Models
                 "The census has a spread only under a spread version, and a spread version needs its spread.");
             int maximum = doc.Get("maximum").AsInt();
             var rows = doc.Get("systems").AsArray();
+            P2Contract.Require(NewGameSettings.TooManySystemsReason(rows.Count) == null, "galactic.systems",
+                NewGameSettings.TooManySystemsReason(rows.Count));
             P2Contract.Require(maximum == world.Master.Stars.Length && rows.Count == world.Stars.Length &&
                 rows.Count >= 1 && rows.Count <= NewGameSettings.MaxStarCount, "galactic.systems",
                 "The census is incomplete or exceeds the number of physical hosts.");

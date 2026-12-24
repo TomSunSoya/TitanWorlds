@@ -22,6 +22,8 @@ namespace TitanWorlds.ValidationTests
             run("a galactic census of 100 systems validates and round-trips at a raised capacity",
                 P5DysonUiTests.WithReferences(CensusRoundTrip));
             run("a virtual anchor of 100 systems validates and round-trips at a raised capacity", AnchorRoundTrip);
+            run("a world of 100 systems is refused with one clear message when loaded at the game's capacity",
+                P5DysonUiTests.WithReferences(RefusedAtDefault));
             run("a new game of 100 systems resolves its descriptor at a raised capacity", P5DysonUiTests.WithReferences(Descriptor));
         }
 
@@ -64,28 +66,14 @@ namespace TitanWorlds.ValidationTests
 
         private static void AnchorRoundTrip() => StarCapacityTests.With(2048, () =>
         {
-            GalaxySnapshot snapshot = P5CoreTests.Snapshot();
-            snapshot.Input.RequestedStarCount = snapshot.StarCount = Systems;
-            snapshot.Stars = Enumerable.Range(0, Systems).Select(i => new StarSnapshot
-            {
-                Id = i + 1, Index = i, Seed = 42 + i, PlanetCount = 1,
-                Planets = new[] { new PlanetSnapshot { Id = (i + 1) * 100 + 1, HostStarId = i + 1, Index = 0,
-                    Theme = 1, Radius = 200, Scale = 1, RealRadius = 200, Luminosity = 1.25 } }
-            }).ToArray();
-            VirtualAnchorContract contract = VirtualAnchorContract.Create(snapshot, new string('a', 64), "0.10.35.29151");
+            VirtualAnchorContract contract = VirtualAnchorContract.Create(AnchorSnapshot(), new string('a', 64), "0.10.35.29151");
             string json = contract.ToJson().ToJson();
             Check(VirtualAnchorContract.FromJson(JsonValue.Parse(json)).ToJson().ToJson() == json, "the anchor round-trips");
         });
 
         private static void Descriptor() => StarCapacityTests.With(2048, () =>
         {
-            var draft = NewGameSettings.CreateNewGeneration();
-            draft.Expanded = true;
-            draft.Mode = GenerationMode.Master;
-            draft.Seed = 24681357;
-            draft.StarCount = Systems;
-            draft.Master = MasterDesign.CreateGalacticTemplate(1);
-            FrozenNewGameSettings frozen = draft.Freeze();
+            FrozenNewGameSettings frozen = Settings().Freeze();
             var native = new GameDesc { galaxySeed = 1, starCount = Systems, isPeaceMode = true, savedThemeIds = new[] { 1, 2 } };
             bool resolved = false;
             GalaxySetupHooks.GeneratePreview(native, frozen, null, null, working =>
@@ -98,6 +86,72 @@ namespace TitanWorlds.ValidationTests
             });
             Check(resolved, "the descriptor of 100 systems resolves");
         });
+
+        private const string Refusal = "This world has 100 systems, but Titan Worlds allows 80 when the star capacity is 255. " +
+            "It was made with a raised star capacity: load it with the mod that raised it.";
+
+        private static void RefusedAtDefault()
+        {
+            JsonValue censusDoc = null, anchorDoc = null;
+            GameDesc native = new GameDesc { galaxySeed = 1, starCount = Systems, isPeaceMode = true, savedThemeIds = new[] { 1, 2 } };
+            FrozenNewGameSettings frozen = null;
+            P2Contract world = null;
+            StarCapacityTests.With(2048, () =>
+            {
+                var (galaxy, made) = GalacticCentralContractTests.Generate(12345678, Systems, 3);
+                CentralMultiStarRuntime.Unregister(galaxy);
+                world = made;
+                censusDoc = P2ContractJson.FromRoundTrip(made);
+                anchorDoc = VirtualAnchorContract.Create(AnchorSnapshot(), new string('a', 64), "0.10.35.29151").ToJson();
+                frozen = Settings().Freeze();
+            });
+            Refused(() => P2ContractJson.FromJson(censusDoc), "census");
+            Refused(() => world.ValidateStructure(), "contract");
+            Refused(() => VirtualAnchorContract.FromJson(anchorDoc), "virtual anchor");
+            Refused(() => GalaxySetupHooks.GeneratePreview(native, frozen, null, null, working =>
+            {
+                P2Runtime.ResolveDescriptor(working, GenerationContext.Current);
+                return new GalaxyData { stars = Array.Empty<StarData>() };
+            }), "descriptor");
+            Check(NewGameSettings.TooManySystemsReason(80) == null && NewGameSettings.TooManySystemsReason(1000) == null &&
+                NewGameSettings.TooManySystemsReason(19) == null, "a count within the cap or outside 20..999 keeps its own refusal");
+            StarCapacityTests.With(2048, () => Check(NewGameSettings.TooManySystemsReason(100) == null, "within the raised cap"));
+        }
+
+        private static void Refused(Action action, string what)
+        {
+            try { action(); }
+            catch (TitanWorldsGenerationException e)
+            {
+                Check(e.Reason == Refusal, what + " reads: " + e.Reason);
+                return;
+            }
+            throw new InvalidOperationException(what + " was not refused");
+        }
+
+        private static NewGameSettings Settings()
+        {
+            var draft = NewGameSettings.CreateNewGeneration();
+            draft.Expanded = true;
+            draft.Mode = GenerationMode.Master;
+            draft.Seed = 24681357;
+            draft.StarCount = Systems;
+            draft.Master = MasterDesign.CreateGalacticTemplate(1);
+            return draft;
+        }
+
+        private static GalaxySnapshot AnchorSnapshot()
+        {
+            GalaxySnapshot snapshot = P5CoreTests.Snapshot();
+            snapshot.Input.RequestedStarCount = snapshot.StarCount = Systems;
+            snapshot.Stars = Enumerable.Range(0, Systems).Select(i => new StarSnapshot
+            {
+                Id = i + 1, Index = i, Seed = 42 + i, PlanetCount = 1,
+                Planets = new[] { new PlanetSnapshot { Id = (i + 1) * 100 + 1, HostStarId = i + 1, Index = 0,
+                    Theme = 1, Radius = 200, Scale = 1, RealRadius = 200, Luminosity = 1.25 } }
+            }).ToArray();
+            return snapshot;
+        }
 
         private static void Check(bool value, string what)
         {

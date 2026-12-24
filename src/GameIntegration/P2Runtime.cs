@@ -188,6 +188,8 @@ namespace TitanWorlds.GameIntegration
                 throw new TitanWorldsGenerationException("Profile", "gameDesc.galaxyAlgo",
                     "an expanded world must start from the vanilla generation algorithm descriptor.");
             }
+            if (NewGameSettings.TooManySystemsReason(desc.starCount) is string tooMany)
+                throw new TitanWorldsGenerationException("Profile", "gameDesc.starCount", tooMany);
             if (desc.starCount < NewGameSettings.MinStarCount || desc.starCount > NewGameSettings.MaxStarCount)
             {
                 throw new TitanWorldsGenerationException("Profile", "gameDesc.starCount",

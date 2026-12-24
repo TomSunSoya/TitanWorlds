@@ -37,6 +37,9 @@ namespace TitanWorlds.Api
             RaisedBy = guid;
         }
 
+        /// <summary>"the star capacity is N (raised by X)": the one wording of every capacity refusal.</summary>
+        internal static string Clause => "the star capacity is " + MaxStars + (RaisedBy == null ? "" : " (raised by " + RaisedBy + ")");
+
         /// <summary>Fixes MaxStars; called at the first generation or load.</summary>
         internal static void Freeze() => _frozen = true;
     }
