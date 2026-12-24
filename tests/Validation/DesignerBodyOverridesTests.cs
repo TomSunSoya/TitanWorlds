@@ -25,12 +25,59 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(BodyOverridesSerializationAndValidation));
             run("designer theme overrides validate roles and preserve birth planet ID",
                 P5DysonUiTests.WithReferences(ThemeOverrideAndBirthIds));
+            run("designer automatic theme follows only the current preview across role changes",
+                P5DysonUiTests.WithReferences(AutomaticThemeFollowsPreview));
             run("designer rotation overrides match native traits, preserve MultipleSatellites and validate",
                 P5DysonUiTests.WithReferences(RotationOverrideAndValidation));
             run("designer vein overrides transpile all five algorithms and respect exclusions and Oil rescue",
                 P5DysonUiTests.WithReferences(VeinOverridesAndTranspiler));
             run("designer diff reports rotation and vein override edits",
                 P5DysonUiTests.WithReferences(DesignerChangesRotationsAndVeins));
+        }
+
+        private static void AutomaticThemeFollowsPreview()
+        {
+            var tree = Home();
+            var selected = tree.Children(0)[2];
+            var queue = new PreviewRequests();
+            var settings = NewGameSettings.CreateNaturalGeneration();
+            int Displayed(int key) => UI.GalaxySetupPanel.AutoThemeId(queue, tree, 1, key);
+            GalaxyPreview Snapshot(int theme)
+            {
+                var bodies = tree.EmissionOrder(true).Select((n, i) => new PlanetSnapshot
+                {
+                    Id = 101 + i, Type = n.Giant ? "Gas" : "Desert",
+                    Theme = n == selected ? theme : 10 + i
+                }).ToArray();
+                return GalaxyPreview.FromSnapshot(new GalaxySnapshot
+                {
+                    StarCount = 1, BirthPlanetId = 103,
+                    Stars = new[] { new StarSnapshot { Id = 1, Planets = bodies } }
+                });
+            }
+
+            var first = queue.BeginImmediate(settings.Freeze());
+            Require(queue.Complete(first, Snapshot(6)) && Displayed(selected.Key) == 6);
+            Require(Displayed(tree.BirthKey) == 12 && Displayed(-1) == 0);
+            selected.Giant = true;
+            Require(Displayed(selected.Key) == 0);
+            queue.Schedule(settings, 0);
+            Require(Displayed(selected.Key) == 0);
+            Require(queue.TryTake(1, out var giant) && Displayed(selected.Key) == 0);
+            var previous = Snapshot(2);
+            Require(queue.Complete(giant, previous) && Displayed(selected.Key) == 2);
+            selected.Giant = false;
+            var stale = queue.BeginImmediate(settings.Freeze());
+            var rocky = queue.BeginImmediate(settings.Freeze());
+            Require(!queue.Complete(stale, previous) && Displayed(selected.Key) == 0);
+            Require(queue.Complete(rocky, Snapshot(9)) && Displayed(selected.Key) == 9);
+            selected.ThemeId = 6;
+            Require(Displayed(selected.Key) == 0);
+            selected.ThemeId = 0;
+            var failed = queue.BeginImmediate(settings.Freeze());
+            Require(queue.Fail(failed, "test") && Displayed(selected.Key) == 0);
+            queue.Cancel();
+            Require(Displayed(selected.Key) == 0);
         }
 
         private static void WithMockThemes(Action action)

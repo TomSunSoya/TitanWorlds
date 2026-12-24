@@ -12,6 +12,30 @@ namespace TitanWorlds.UI
     {
         private bool _planetTab, _transferMoon, _themePicker, _veinEditor;
         private int _bodyKey;
+        private UnityEngine.UI.Text _autoThemeLabel;
+
+        // The previous snapshot is retained for comparisons, but its body indices
+        // and themes may no longer describe the edited tree.
+        internal static int AutoThemeId(PreviewRequests previews, PlanetTree tree, int host, int key)
+        {
+            if (previews.Status != PreviewStatus.Succeeded || tree == null ||
+                host < 1 || host > previews.Result.Systems.Count) return 0;
+            var system = previews.Result.Systems[host - 1];
+            if (system.StarId != host) return 0;
+            var order = tree.EmissionOrder(host == 1);
+            int index = order.FindIndex(n => n.Key == key);
+            if (index < 0 || index >= system.Bodies.Count || order[index].ThemeId != 0) return 0;
+            var body = system.Bodies[index];
+            return body.IsGas == order[index].Giant ? body.ThemeId : 0;
+        }
+
+        private void RefreshAutoThemeLabel()
+        {
+            if (_autoThemeLabel == null) return;
+            int theme = AutoThemeId(_previews, _draft.Edits?.For(_designHost)?.Planets, _designHost, _bodyKey);
+            _autoThemeLabel.text = L("Auto", "自动") +
+                (theme > 0 ? " · " + GameIntegration.ThemeCatalog.DisplayName(theme, _zh) : "");
+        }
 
         internal static string RotationLabel(BodyRotationChoice choice, bool zh) => choice switch
         {
@@ -246,19 +270,14 @@ namespace TitanWorlds.UI
                     !(birth && primaryIndex == 0 && primaries.Count == 2);
             }
 
-            OrbitPreview resolvedBody = null;
-            if (system != null)
-            {
-                var emitted = tree.EmissionOrder(birth);
-                int idx = emitted.FindIndex(n => n.Key == key);
-                if (idx >= 0 && idx < system.Bodies.Count) resolvedBody = system.Bodies[idx];
-            }
-
             var themeCard = _controls.Card(content, "Planet theme", L("Planet theme", "行星主题"), spacing: 4);
-            string currentThemeLabel = item.ThemeId > 0
-                ? GameIntegration.ThemeCatalog.DisplayName(item.ThemeId, _zh) + $" (#{item.ThemeId})"
-                : L("Auto", "自动") + (resolvedBody != null ? " · " + GameIntegration.ThemeCatalog.DisplayName(resolvedBody.ThemeId, _zh) : "");
-            Paragraph(themeCard, currentThemeLabel, item.ThemeId > 0 ? DspTheme.Cyan : DspTheme.Ink);
+            if (item.ThemeId > 0)
+                Paragraph(themeCard, GameIntegration.ThemeCatalog.DisplayName(item.ThemeId, _zh) + $" (#{item.ThemeId})", DspTheme.Cyan);
+            else
+            {
+                _autoThemeLabel = _controls.Label(themeCard, L("Auto", "自动"), 17, DspTheme.Ink);
+                RefreshAutoThemeLabel();
+            }
             var themeToggle = SetupControls.Row(themeCard);
             _controls.StyledButton(themeToggle, _themePicker ? L("Hide themes ▴", "收起主题 ▴") : L("Choose theme ▾", "选择主题 ▾"), () =>
             {

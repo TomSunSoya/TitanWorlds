@@ -305,6 +305,7 @@ namespace TitanWorlds.UI
             ClearChildren(_rightScroll.content);
             _hasRenderedPreview = false;
             _designing = false;
+            _autoThemeLabel = null;
             _designSource = null;
             _changes = null;
             _previewedEdits = null;
@@ -404,6 +405,7 @@ namespace TitanWorlds.UI
 
         private void RenderTab()
         {
+            _autoThemeLabel = null;
             RenderHeader();
             if (_showProfiles)
             {
@@ -561,6 +563,7 @@ namespace TitanWorlds.UI
             _previewFailure = null;
             _previewScheduledAt = TitanWorldsPlugin.PreviewTimingEnabled ? (long?)Stopwatch.GetTimestamp() : null;
             _previews.Cancel();
+            RefreshAutoThemeLabel();
         }
 
         internal void RefreshAfterDarkFogChange()
@@ -652,6 +655,7 @@ namespace TitanWorlds.UI
                 }
                 else RebuildPreview();
                 if (refreshDesigner && !_showProfiles) RenderTab();
+                else if (succeeded && _designing && _planetTab && !_showProfiles) RefreshAutoThemeLabel();
                 _pendingHuntJump = null;
                 RenderStatus();
                 refreshed = true;
@@ -724,6 +728,7 @@ namespace TitanWorlds.UI
             {
                 TitanWorldsPlugin.SafeLogWarning("TW_SETUP_START_FAILED " + error);
                 _previews.Cancel();
+                RefreshAutoThemeLabel();
                 _nav.ClearTarget();
                 _previewFailure = L("Could not start. Check the settings or try again.", "无法开始新游戏。请检查设置或重试。");
                 RebuildPreview();

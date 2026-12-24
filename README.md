@@ -20,6 +20,8 @@ The birth world keeps its starter iron and copper even if you exclude extra depo
 
 ![Choose a primary and up to three companions on the Master galaxy map](docs/images/v1.2.0/galaxy-designer-en.png)
 
+[See the planet editor with rotation and vein controls (Chinese UI)](docs/images/v1.2.0/planet-editor-zh.png)
+
 **Before upgrading**, back up the matching `.dsv`, `.dsv.twmeta` and any `.moddsv` together. The designer is for new Master games with the current natural layout. Existing saves keep their generation rules. Older plugins cannot load worlds created with designer edits. The plugin checks the DSP 0.10.x build before enabling custom designs. Multiple stars and a custom starting primary also require verified central star physics.
 
 [Designer details](docs/architecture/system-designer.md) · [Preview benchmarks](docs/release/1.2.0-preview-performance.md) · [Save tests](docs/release/1.2.0-recheck.md) · [Acceptance scope](docs/release/1.2.0-acceptance.md)
