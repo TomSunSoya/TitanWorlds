@@ -195,8 +195,8 @@ namespace TitanWorlds.ValidationTests
                 int[] counts = census.Systems.Select(row => row.Count).ToArray();
                 int lowered = draws.Where((draw, i) => counts[i] < draw).Count();
                 Check(lowered > 0, "the fixture lowers some systems");
-                Check(GalacticCentralContract.SpreadLog(draws, counts, census.Spread) ==
-                    "TW_CENSUS_SPREAD systems=20 ceiling=2 room=" + (capacity - 20) + " lowered=" + lowered, "the log line");
+                Check(census.SpreadLog == "TW_CENSUS_SPREAD systems=20 ceiling=2 room=" + (capacity - 20) + " lowered=" + lowered,
+                    "the log line");
             });
         }
 
