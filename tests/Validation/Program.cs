@@ -295,6 +295,7 @@ namespace TitanWorlds.ValidationTests
             P4PreviewTests.Register(Run);
             UiRedesignTests.Register(Run);
             StarCapacityTests.Register(Run);
+            RaisedCapacityTests.Register(Run);
             SunMappingTests.Register(Run);
             SunProviderRunTests.Register(Run);
             P4NavigationTests.Register(Run);

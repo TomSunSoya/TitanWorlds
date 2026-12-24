@@ -1,0 +1,107 @@
+using System;
+using System.Linq;
+using System.Reflection;
+using TitanWorlds.Api;
+using TitanWorlds.Diagnostics;
+using TitanWorlds.GameIntegration;
+using TitanWorlds.Models;
+using TitanWorlds.Persistence;
+using TitanWorlds.Plugin;
+using TitanWorlds.Validation;
+
+namespace TitanWorlds.ValidationTests
+{
+    /// <summary>Worlds past the game's 80 systems pass every place that checks the system count once the capacity is raised.</summary>
+    internal static class RaisedCapacityTests
+    {
+        private const int Systems = 100;
+
+        public static void Register(Action<string, Action> run)
+        {
+            run("generation freezes the star capacity before it reads a descriptor", FreezeBeforeDescriptor);
+            run("a galactic census of 100 systems validates and round-trips at a raised capacity",
+                P5DysonUiTests.WithReferences(CensusRoundTrip));
+            run("a virtual anchor of 100 systems validates and round-trips at a raised capacity", AnchorRoundTrip);
+            run("a new game of 100 systems resolves its descriptor at a raised capacity", P5DysonUiTests.WithReferences(Descriptor));
+        }
+
+        private static void FreezeBeforeDescriptor()
+        {
+            byte[] il = typeof(CreateGalaxyPatch).GetMethod("Prefix").GetMethodBody().GetILAsByteArray();
+            int Call(MethodInfo method)
+            {
+                byte[] call = new byte[] { 0x28 }.Concat(BitConverter.GetBytes(method.MetadataToken)).ToArray();
+                for (int i = 0; i + call.Length <= il.Length; i++)
+                    if (il.Skip(i).Take(call.Length).SequenceEqual(call)) return i;
+                return -1;
+            }
+            const BindingFlags any = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static;
+            int freeze = Call(typeof(TitanWorldsPlugin).GetMethod("FreezeStarCapacity", any));
+            int resolve = Call(typeof(P2Runtime).GetMethod("ResolveDescriptor", any));
+            Check(freeze >= 0 && resolve > freeze, "the prefix freezes the capacity before it resolves the descriptor");
+            StarCapacityTests.With(1024, () =>
+            {
+                TitanWorldsPlugin.FreezeStarCapacity();
+                bool refused = false;
+                try { StarCapacity.Raise("test.late", 2048); }
+                catch (InvalidOperationException) { refused = true; }
+                Check(refused, "a raise after the freeze throws");
+            });
+        }
+
+        private static void CensusRoundTrip() => StarCapacityTests.With(2048, () =>
+        {
+            var (galaxy, world) = GalacticCentralContractTests.Generate(12345678, Systems, 3);
+            try
+            {
+                Check(world.Galactic.Systems.Length == Systems, "the census covers every system");
+                P2Contract parsed = P2ContractJson.FromJson(P2ContractJson.FromRoundTrip(world));
+                parsed.ValidateStructure();
+                Check(parsed.Galactic.ToJson().ToJson() == world.Galactic.ToJson().ToJson(), "the census round-trips");
+            }
+            finally { CentralMultiStarRuntime.Unregister(galaxy); }
+        });
+
+        private static void AnchorRoundTrip() => StarCapacityTests.With(2048, () =>
+        {
+            GalaxySnapshot snapshot = P5CoreTests.Snapshot();
+            snapshot.Input.RequestedStarCount = snapshot.StarCount = Systems;
+            snapshot.Stars = Enumerable.Range(0, Systems).Select(i => new StarSnapshot
+            {
+                Id = i + 1, Index = i, Seed = 42 + i, PlanetCount = 1,
+                Planets = new[] { new PlanetSnapshot { Id = (i + 1) * 100 + 1, HostStarId = i + 1, Index = 0,
+                    Theme = 1, Radius = 200, Scale = 1, RealRadius = 200, Luminosity = 1.25 } }
+            }).ToArray();
+            VirtualAnchorContract contract = VirtualAnchorContract.Create(snapshot, new string('a', 64), "0.10.35.29151");
+            string json = contract.ToJson().ToJson();
+            Check(VirtualAnchorContract.FromJson(JsonValue.Parse(json)).ToJson().ToJson() == json, "the anchor round-trips");
+        });
+
+        private static void Descriptor() => StarCapacityTests.With(2048, () =>
+        {
+            var draft = NewGameSettings.CreateNewGeneration();
+            draft.Expanded = true;
+            draft.Mode = GenerationMode.Master;
+            draft.Seed = 24681357;
+            draft.StarCount = Systems;
+            draft.Master = MasterDesign.CreateGalacticTemplate(1);
+            FrozenNewGameSettings frozen = draft.Freeze();
+            var native = new GameDesc { galaxySeed = 1, starCount = Systems, isPeaceMode = true, savedThemeIds = new[] { 1, 2 } };
+            bool resolved = false;
+            GalaxySetupHooks.GeneratePreview(native, frozen, null, null, working =>
+            {
+                P2Runtime.ResolveDescriptor(working, GenerationContext.Current);
+                resolved = working.galaxyAlgo == P2Contract.CustomGalaxyAlgorithm;
+                var selection = GalaxySetupHooks.PanelPreviewFor(working, GenerationContext.Current);
+                selection.Preview = new GalaxySnapshot();
+                return new GalaxyData { stars = Array.Empty<StarData>() };
+            });
+            Check(resolved, "the descriptor of 100 systems resolves");
+        });
+
+        private static void Check(bool value, string what)
+        {
+            if (!value) throw new InvalidOperationException(what);
+        }
+    }
+}
