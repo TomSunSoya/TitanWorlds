@@ -1,7 +1,5 @@
 name: Sync maintainer approval
 on:
-  pull_request_target:
-    types: [opened, reopened, synchronize, edited, closed, ready_for_review]
   workflow_run:
     workflows: ["PR review event"]
     types: [completed]
