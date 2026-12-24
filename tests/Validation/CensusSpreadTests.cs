@@ -15,7 +15,7 @@ namespace TitanWorlds.ValidationTests
 
         public static void Register(Action<string, Action> run)
         {
-            run("system cap is 80 at the game's capacity and half the capacity once raised, at most 1024", SystemCap);
+            run("system cap is 80 at the game's capacity and half the capacity once raised, at most 999", SystemCap);
             run("census spread leaves a census that fits as drawn", Fits);
             run("census spread lowers all systems to the highest common ceiling and shares the rest in a seeded order", Ceiling);
             run("census spread charges two stars for the step from one star to two and fails a birth system that cannot fit", Steps);
@@ -31,9 +31,9 @@ namespace TitanWorlds.ValidationTests
             Check(NewGameSettings.MaxStarCount == 80, "default");
             StarCapacityTests.With(2048, () =>
             {
-                Check(NewGameSettings.MaxStarCount == 1024, "ceiling");
-                new NewGameSettings { Expanded = true, StarCount = 1024 }.Freeze();
-                Reject(() => new NewGameSettings { Expanded = true, StarCount = 1025 }.Freeze(), "1025 systems");
+                Check(NewGameSettings.MaxStarCount == 999, "ceiling");
+                new NewGameSettings { Expanded = true, StarCount = 999 }.Freeze();
+                Reject(() => new NewGameSettings { Expanded = true, StarCount = 1000 }.Freeze(), "1000 systems");
             });
             StarCapacityTests.With(1000, () => Check(NewGameSettings.MaxStarCount == 500, "between"));
             StarCapacityTests.With(256, () => Check(NewGameSettings.MaxStarCount == 128 && NewGameSettings.MinStarCount == 20, "just above the default"));
