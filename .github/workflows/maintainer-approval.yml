@@ -5,6 +5,10 @@ on:
   workflow_run:
     workflows: ["PR review event"]
     types: [completed]
+  # A PR can change its own pull_request_review workflow. Recheck from
+  # the default branch independently, including approvals later dismissed.
+  schedule:
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
 
 # Each run reconciles all open main PRs, even if GitHub coalesces events
