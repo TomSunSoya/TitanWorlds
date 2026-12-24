@@ -1,7 +1,7 @@
 {
  "schema": "titanworlds-acceptance-evidence",
  "version": "1.2.0",
- "generatedUtc": "2026-12-23T22:39:31Z",
+ "generatedUtc": "2026-12-24T05:10:34Z",
  "candidate": {
   "branch": "feat/1.2.0-system-designer",
   "baseCommit": "3e7e300d255eb701f21e8552454ab0f8da016463",
@@ -231,8 +231,8 @@
   }
  },
  "player": {
-  "acceptedProcesses": 56,
-  "checksPassed": 1913,
+  "acceptedProcesses": 65,
+  "checksPassed": 2118,
   "checksFailed": 0,
   "allAcceptedProbeStatusPass": true,
   "auditAcceptedAllOk": true,
@@ -964,6 +964,123 @@
     "featureUninstallComplete": true,
     "warningCount": 2,
     "unexpectedWarningCount": 0
+   },
+   {
+    "name": "post-cloud-visual-1080-zh",
+    "ok": true,
+    "exit": 0,
+    "status": "PASS",
+    "pass": 2,
+    "fail": 0,
+    "expectedTwErrorLogs": 0,
+    "featureInstallComplete": true,
+    "featureUninstallComplete": true,
+    "warningCount": 2,
+    "unexpectedWarningCount": 0
+   },
+   {
+    "name": "post-cloud-hold-1080-zh",
+    "ok": true,
+    "exit": 0,
+    "status": "PASS",
+    "pass": 2,
+    "fail": 0,
+    "expectedTwErrorLogs": 0,
+    "featureInstallComplete": true,
+    "featureUninstallComplete": true,
+    "warningCount": 2,
+    "unexpectedWarningCount": 0
+   },
+   {
+    "name": "post-designer-full6-1080-zh",
+    "ok": true,
+    "exit": 0,
+    "status": "PASS",
+    "pass": 55,
+    "fail": 0,
+    "expectedTwErrorLogs": 0,
+    "featureInstallComplete": true,
+    "featureUninstallComplete": true,
+    "warningCount": 2,
+    "unexpectedWarningCount": 0
+   },
+   {
+    "name": "post-designer-abandon4-1080-zh",
+    "ok": true,
+    "exit": 0,
+    "status": "PASS",
+    "pass": 63,
+    "fail": 0,
+    "expectedTwErrorLogs": 0,
+    "featureInstallComplete": true,
+    "featureUninstallComplete": true,
+    "warningCount": 2,
+    "unexpectedWarningCount": 0
+   },
+   {
+    "name": "post-logistics7-1080-zh",
+    "ok": true,
+    "exit": 0,
+    "status": "PASS",
+    "pass": 19,
+    "fail": 0,
+    "expectedTwErrorLogs": 0,
+    "featureInstallComplete": true,
+    "featureUninstallComplete": true,
+    "warningCount": 2,
+    "unexpectedWarningCount": 0
+   },
+   {
+    "name": "post-logistics-cold-1080-zh",
+    "ok": true,
+    "exit": 0,
+    "status": "PASS",
+    "pass": 5,
+    "fail": 0,
+    "expectedTwErrorLogs": 0,
+    "featureInstallComplete": true,
+    "featureUninstallComplete": true,
+    "warningCount": 2,
+    "unexpectedWarningCount": 0
+   },
+   {
+    "name": "post-foundation14-1080-zh",
+    "ok": true,
+    "exit": 0,
+    "status": "PASS",
+    "pass": 24,
+    "fail": 0,
+    "expectedTwErrorLogs": 0,
+    "featureInstallComplete": true,
+    "featureUninstallComplete": true,
+    "warningCount": 2,
+    "unexpectedWarningCount": 0
+   },
+   {
+    "name": "post-preview-cancel2b-1080-zh",
+    "ok": true,
+    "exit": 0,
+    "status": "PASS",
+    "pass": 21,
+    "fail": 0,
+    "expectedTwErrorLogs": 0,
+    "featureInstallComplete": true,
+    "featureUninstallComplete": true,
+    "warningCount": 2,
+    "unexpectedWarningCount": 0
+   },
+   {
+    "name": "post-legacy-v9b-1080-zh",
+    "ok": true,
+    "exit": 0,
+    "status": "PASS",
+    "pass": 14,
+    "fail": 0,
+    "expectedTwErrorLogs": 0,
+    "featureInstallComplete": true,
+    "featureUninstallComplete": true,
+    "warningCount": 2,
+    "unexpectedWarningCount": 0
    }
   ]
  },
@@ -999,7 +1116,9 @@
   ],
   "E": [
    "final-cloud-new",
-   "final-cloud-cold"
+   "final-cloud-cold",
+   "post-cloud-visual-1080-zh",
+   "post-cloud-hold-1080-zh"
   ],
   "F": [
    "final-designer-1080-zh",
@@ -1012,14 +1131,20 @@
    "final-special-cold3",
    "final-flight-k3",
    "final-flight-bh2",
-   "final-flight-switch2"
+   "final-flight-switch2",
+   "post-designer-full6-1080-zh",
+   "post-designer-abandon4-1080-zh",
+   "post-logistics7-1080-zh",
+   "post-logistics-cold-1080-zh",
+   "post-foundation14-1080-zh"
   ],
   "G": [
    "final-dense-preview",
    "final-dense-new",
    "final-dense-cold",
    "final-reserve-remnant",
-   "final-reserve-dwarf"
+   "final-reserve-dwarf",
+   "post-preview-cancel2b-1080-zh"
   ],
   "H": [
    "final-seed20-start",
@@ -1037,7 +1162,8 @@
    "final-j-prepare",
    "final-j-load",
    "final-j-vanilla",
-   "final-j-damage2"
+   "final-j-damage2",
+   "post-legacy-v9b-1080-zh"
   ],
   "L": [
    "final-lworld2",
@@ -24895,6 +25021,2555 @@
      "gameVersion": "0.10.35.29659"
     }
    }
+  },
+  {
+   "group": "E",
+   "name": "post-cloud-visual-1080-zh",
+   "scenario": "cloud-visual",
+   "status": "PASS",
+   "passCount": 2,
+   "failCount": 0,
+   "durationSeconds": 48.29,
+   "screen": [
+    1920,
+    1080
+   ],
+   "languageLcid": 2052,
+   "productSha256": "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c",
+   "gameVersion": "0.10.35.29659",
+   "unityVersion": "2022.3.62f3c1",
+   "exactBuild": true,
+   "exceptionLogCount": 1,
+   "failures": [],
+   "checks": [
+    {
+     "name": "cloud visual: arrived at 5x planet",
+     "pass": true,
+     "detail": "id=115 scale=5 radius=1000"
+    },
+    {
+     "name": "cloud visual: simulator and cloud renderer present",
+     "pass": true,
+     "detail": "sim=True cs=True"
+    }
+   ],
+   "measurements": {
+    "world": {
+     "seed": 20,
+     "stars": 20,
+     "bodies": 240,
+     "birthStarId": 1,
+     "birthPlanetId": 103,
+     "combat": true,
+     "sandbox": false,
+     "tick": 27,
+     "firstPlanetId": 103,
+     "planets": 240,
+     "contractSha256": "38418b15330c4472f22eb7beaf9e19d742c322707c3c8775d54c5d2b381cf524",
+     "inputFingerprint": "622fba84504088a3cf996ed5a896fd60a06c2e62ecbd8071d0a57526255a1ec2",
+     "generator": "titanworlds-layout-4-astro"
+    },
+    "cloudMaterials": {
+     "cloudHeight": 37.1594162,
+     "rendererQueue": 3001,
+     "rendererShader": "VF Cloud/Cloud Particle Type 1",
+     "nephogramQueue": 3004,
+     "cloudQueue": 3001,
+     "nephogramRendererQueue": 3004,
+     "cloudHeightField": 37.1594162,
+     "playerPos": "(-593.384, -526.412, 609.529)",
+     "playerMag": 1000.36951,
+     "cameraPos": "(-646.434, -501.654, 664.023)",
+     "cameraMag": 1053.78381,
+     "camForward": "(0.657, -0.336, -0.675)"
+    },
+    "views": [
+     {
+      "label": "ground-horizon",
+      "altitude": 1.5,
+      "pitchDeg": 12,
+      "cameraPos": "(-594.054, -527.007, 610.218)",
+      "rendererQueue": 3001,
+      "nephogramQueue": 2996,
+      "cloudQueue": 3001
+     },
+     {
+      "label": "low-approach",
+      "altitude": 20.43768,
+      "pitchDeg": 22,
+      "cameraPos": "(-605.287, -536.972, 621.757)",
+      "rendererQueue": 3001,
+      "nephogramQueue": 2996,
+      "cloudQueue": 3001
+     },
+     {
+      "label": "inside-cloud",
+      "altitude": 37.6594162,
+      "pitchDeg": 0,
+      "cameraPos": "(-615.503, -546.035, 632.250)",
+      "rendererQueue": 3001,
+      "nephogramQueue": 3004,
+      "cloudQueue": 3001
+     },
+     {
+      "label": "above-look-down",
+      "altitude": 62.1594162,
+      "pitchDeg": -25,
+      "cameraPos": "(-630.035, -558.927, 647.178)",
+      "rendererQueue": 3001,
+      "nephogramQueue": 3004,
+      "cloudQueue": 3001
+     },
+     {
+      "label": "high-overview",
+      "altitude": 127.159416,
+      "pitchDeg": -42,
+      "cameraPos": "(-668.591, -593.131, 686.782)",
+      "rendererQueue": 3001,
+      "nephogramQueue": 3004,
+      "cloudQueue": 3001
+     }
+    ]
+   }
+  },
+  {
+   "group": "E",
+   "name": "post-cloud-hold-1080-zh",
+   "scenario": "cloud-visual",
+   "status": "PASS",
+   "passCount": 2,
+   "failCount": 0,
+   "durationSeconds": 116.97,
+   "screen": [
+    1920,
+    1080
+   ],
+   "languageLcid": 2052,
+   "productSha256": "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c",
+   "gameVersion": "0.10.35.29659",
+   "unityVersion": "2022.3.62f3c1",
+   "exactBuild": true,
+   "exceptionLogCount": 1,
+   "failures": [],
+   "checks": [
+    {
+     "name": "cloud visual: arrived at 5x planet",
+     "pass": true,
+     "detail": "id=115 scale=5 radius=1000"
+    },
+    {
+     "name": "cloud visual: simulator and cloud renderer present",
+     "pass": true,
+     "detail": "sim=True cs=True"
+    }
+   ],
+   "measurements": {
+    "world": {
+     "seed": 20,
+     "stars": 20,
+     "bodies": 240,
+     "birthStarId": 1,
+     "birthPlanetId": 103,
+     "combat": true,
+     "sandbox": false,
+     "tick": 27,
+     "firstPlanetId": 103,
+     "planets": 240,
+     "contractSha256": "38418b15330c4472f22eb7beaf9e19d742c322707c3c8775d54c5d2b381cf524",
+     "inputFingerprint": "622fba84504088a3cf996ed5a896fd60a06c2e62ecbd8071d0a57526255a1ec2",
+     "generator": "titanworlds-layout-4-astro"
+    },
+    "cloudMaterials": {
+     "cloudHeight": 37.1594162,
+     "rendererQueue": 3001,
+     "rendererShader": "VF Cloud/Cloud Particle Type 1",
+     "nephogramQueue": 3004,
+     "cloudQueue": 3001,
+     "nephogramRendererQueue": 3004,
+     "cloudHeightField": 37.1594162,
+     "playerPos": "(-593.276, -526.335, 609.438)",
+     "playerMag": 1000.21014,
+     "cameraPos": "(-646.326, -501.577, 663.932)",
+     "cameraMag": 1053.6239,
+     "camForward": "(0.657, -0.336, -0.675)"
+    },
+    "views": [
+     {
+      "label": "ground-horizon",
+      "altitude": 1.5,
+      "pitchDeg": 12,
+      "cameraPos": "(-594.042, -527.014, 610.224)",
+      "rendererQueue": 3001,
+      "nephogramQueue": 2996,
+      "cloudQueue": 3001
+     },
+     {
+      "label": "low-approach",
+      "altitude": 20.43768,
+      "pitchDeg": 22,
+      "cameraPos": "(-605.275, -536.979, 621.763)",
+      "rendererQueue": 3001,
+      "nephogramQueue": 2996,
+      "cloudQueue": 3001
+     },
+     {
+      "label": "inside-cloud",
+      "altitude": 37.6594162,
+      "pitchDeg": 0,
+      "cameraPos": "(-615.490, -546.042, 632.257)",
+      "rendererQueue": 3001,
+      "nephogramQueue": 3004,
+      "cloudQueue": 3001
+     },
+     {
+      "label": "above-look-down",
+      "altitude": 62.1594162,
+      "pitchDeg": -25,
+      "cameraPos": "(-630.022, -558.934, 647.185)",
+      "rendererQueue": 3001,
+      "nephogramQueue": 3004,
+      "cloudQueue": 3001
+     },
+     {
+      "label": "high-overview",
+      "altitude": 127.159416,
+      "pitchDeg": -42,
+      "cameraPos": "(-668.577, -593.139, 686.790)",
+      "rendererQueue": 3001,
+      "nephogramQueue": 3004,
+      "cloudQueue": 3001
+     }
+    ]
+   }
+  },
+  {
+   "group": "F",
+   "name": "post-designer-full6-1080-zh",
+   "scenario": "designer-full",
+   "status": "PASS",
+   "passCount": 55,
+   "failCount": 0,
+   "durationSeconds": 46.23,
+   "screen": [
+    1920,
+    1080
+   ],
+   "languageLcid": 2052,
+   "productSha256": "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c",
+   "gameVersion": "0.10.35.29659",
+   "unityVersion": "2022.3.62f3c1",
+   "exactBuild": true,
+   "exceptionLogCount": 0,
+   "failures": [],
+   "checks": [
+    {
+     "name": "Titan Worlds setup button present and interactable",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "preview reports requested system count",
+     "pass": true,
+     "detail": "20 vs 20"
+    },
+    {
+     "name": "full: open designer button available",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: designer active",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: designer snapshot map present",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: snapshot map drag rotates yaw and tilt",
+     "pass": true,
+     "detail": "0.000,0.420 -> 0.378,0.582"
+    },
+    {
+     "name": "full: snapshot map click selects projected host",
+     "pass": true,
+     "detail": "7 expected 7"
+    },
+    {
+     "name": "full: live map reacquired after host selection",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: snapshot projection contains an overlap pair under rotation",
+     "pass": true,
+     "detail": "best=0.0445"
+    },
+    {
+     "name": "full: repeated overlap clicks cycle selected hosts",
+     "pass": true,
+     "detail": "pair=7/12 picks=12->7 initial=7"
+    },
+    {
+     "name": "full: numbered host 15 button present",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: numbered list selects host 15",
+     "pass": true,
+     "detail": "15"
+    },
+    {
+     "name": "full: planets tab present",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: host 15 planet tree exists",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: row click selects a planet body",
+     "pass": true,
+     "detail": "4"
+    },
+    {
+     "name": "full: fix size button available",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: fix size toggles Fixed",
+     "pass": true,
+     "detail": "False -> True"
+    },
+    {
+     "name": "full: unlock button becomes available",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: unlock restores Fixed state",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: lock group button available",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: lock group sets GroupLocked",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: group lock disables size editing controls",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: unlock group button available",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: unlock group clears GroupLocked",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: reroll button available",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: reroll changes at least one body size/roll",
+     "pass": true,
+     "detail": "steps 2->7"
+    },
+    {
+     "name": "full: move later reorders planet tree",
+     "pass": true,
+     "detail": "1,4,7,9,13 -> 1,7,4,9,13"
+    },
+    {
+     "name": "full: undo restores planet order",
+     "pass": true,
+     "detail": "1,4,7,9,13"
+    },
+    {
+     "name": "full: preview change summary includes edited host 15",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: add moon button available",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: add moon adds a child node",
+     "pass": true,
+     "detail": "13 -> 14"
+    },
+    {
+     "name": "full: added moon belongs to selected primary",
+     "pass": true,
+     "detail": "4 expected 4"
+    },
+    {
+     "name": "full: change parent button available",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: move-to-orbit choices appear for moon",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: moon parent changed",
+     "pass": true,
+     "detail": "4 -> 1"
+    },
+    {
+     "name": "full: remove moon button available",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: confirm dialog offers cancel",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: cancel confirm keeps moon",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: confirm dialog available for remove moon",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: confirm remove deletes moon",
+     "pass": true,
+     "detail": "13 expected 13"
+    },
+    {
+     "name": "full: reset planets button available",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: confirm dialog available for reset planets",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: reset planets clears explicit tree",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: undo restores reset planet tree",
+     "pass": true,
+     "detail": "13"
+    },
+    {
+     "name": "full: designer change summary populated after edits",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: change summary lists affected host",
+     "pass": true,
+     "detail": "1"
+    },
+    {
+     "name": "full: undo available before invalid rule test",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: invalid rules block undo and keep history intact",
+     "pass": true,
+     "detail": "8 -> 8"
+    },
+    {
+     "name": "full: invalid rule block shows notice",
+     "pass": true,
+     "detail": "请先修正规则中的设置。Choose Simple, Expert or Master mode."
+    },
+    {
+     "name": "full: back to rules button present",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: clear all designs button available",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: confirm dialog available for clear all designs",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: clear all designs removes draft edits",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: clear all designs exits designer",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: edits JSON empty after clear all",
+     "pass": true,
+     "detail": "{}"
+    }
+   ],
+   "measurements": {
+    "preview": {
+     "stars": 20,
+     "bodies": 240,
+     "expanded": true,
+     "blockReason": null
+    },
+    "mapDrag": {
+     "yaw0": 0,
+     "tilt0": 0.42,
+     "yaw1": 0.37799999999999995,
+     "tilt1": 0.582
+    },
+    "mapClickProbe": {
+     "host": 7,
+     "yaw": 0.37799999999999995,
+     "tilt": 0.582,
+     "px": -0.18464384680501889,
+     "py": 0.015176650908679317,
+     "rectW": 729.16,
+     "rectH": 352,
+     "rectCenter": "0,0",
+     "scale": 153,
+     "local": "-28.25051,2.322028",
+     "screen": "1246.17,712.3219",
+     "back": "-28.25052,2.322525",
+     "backOk": true,
+     "canvas": "ScreenSpaceCamera",
+     "cam": "UI Camera",
+     "camField": "UI Camera",
+     "canvasScale": 1,
+     "mapWorld": "3.120319,51.68709,20",
+     "mapScale": "0.009924045,0.009924045",
+     "picked": 7
+    },
+    "mapClick": {
+     "target": 7,
+     "selected": 7
+    },
+    "mapOverlap": {
+     "hostA": 7,
+     "hostB": 12,
+     "yaw": 0.3,
+     "tilt": 0.42,
+     "distance": 0.04454103109471339,
+     "pick1": 12,
+     "pick2": 7
+    },
+    "initialTree": {
+     "nodes": 13,
+     "labels": [
+      "0:1",
+      "1:2",
+      "1:3",
+      "0:4",
+      "4:5",
+      "4:6",
+      "0:7",
+      "7:8",
+      "0:9",
+      "9:10",
+      "9:11",
+      "9:12",
+      "0:13"
+     ]
+    },
+    "reroll": {
+     "key": 4,
+     "stepsBefore": 2,
+     "stepsAfter": 7
+    },
+    "moon": {
+     "key": 14,
+     "parentBefore": 4,
+     "parentAfter": 1
+    },
+    "changes": {
+     "hosts": 1,
+     "stars": 0,
+     "added": 0,
+     "removed": 1,
+     "resized": 12,
+     "orbits": 13,
+     "themes": 10,
+     "rotations": 4,
+     "veins": 0,
+     "seeds": 0,
+     "resets": 0
+    }
+   }
+  },
+  {
+   "group": "F",
+   "name": "post-designer-abandon4-1080-zh",
+   "scenario": "designer-full",
+   "status": "PASS",
+   "passCount": 63,
+   "failCount": 0,
+   "durationSeconds": 92.55,
+   "screen": [
+    1920,
+    1080
+   ],
+   "languageLcid": 2052,
+   "productSha256": "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c",
+   "gameVersion": "0.10.35.29659",
+   "unityVersion": "2022.3.62f3c1",
+   "exactBuild": true,
+   "exceptionLogCount": 0,
+   "failures": [],
+   "checks": [
+    {
+     "name": "Titan Worlds setup button present and interactable",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "preview reports requested system count",
+     "pass": true,
+     "detail": "20 vs 20"
+    },
+    {
+     "name": "full: open designer button available",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: designer active",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: designer snapshot map present",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: snapshot map drag rotates yaw and tilt",
+     "pass": true,
+     "detail": "0.000,0.420 -> 0.378,0.582"
+    },
+    {
+     "name": "full: snapshot map click selects projected host",
+     "pass": true,
+     "detail": "7 expected 7"
+    },
+    {
+     "name": "full: live map reacquired after host selection",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: snapshot projection contains an overlap pair under rotation",
+     "pass": true,
+     "detail": "best=0.0445"
+    },
+    {
+     "name": "full: repeated overlap clicks cycle selected hosts",
+     "pass": true,
+     "detail": "pair=7/12 picks=12->7 initial=7"
+    },
+    {
+     "name": "full: numbered host 15 button present",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: numbered list selects host 15",
+     "pass": true,
+     "detail": "15"
+    },
+    {
+     "name": "full: planets tab present",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: host 15 planet tree exists",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: row click selects a planet body",
+     "pass": true,
+     "detail": "4"
+    },
+    {
+     "name": "full: fix size button available",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: fix size toggles Fixed",
+     "pass": true,
+     "detail": "False -> True"
+    },
+    {
+     "name": "full: unlock button becomes available",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: unlock restores Fixed state",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: lock group button available",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: lock group sets GroupLocked",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: group lock disables size editing controls",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: unlock group button available",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: unlock group clears GroupLocked",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: reroll button available",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: reroll changes at least one body size/roll",
+     "pass": true,
+     "detail": "steps 2->7"
+    },
+    {
+     "name": "full: move later reorders planet tree",
+     "pass": true,
+     "detail": "1,4,7,9,13 -> 1,7,4,9,13"
+    },
+    {
+     "name": "full: undo restores planet order",
+     "pass": true,
+     "detail": "1,4,7,9,13"
+    },
+    {
+     "name": "full: preview change summary includes edited host 15",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: add moon button available",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: add moon adds a child node",
+     "pass": true,
+     "detail": "13 -> 14"
+    },
+    {
+     "name": "full: added moon belongs to selected primary",
+     "pass": true,
+     "detail": "4 expected 4"
+    },
+    {
+     "name": "full: change parent button available",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: move-to-orbit choices appear for moon",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: moon parent changed",
+     "pass": true,
+     "detail": "4 -> 1"
+    },
+    {
+     "name": "full: remove moon button available",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: confirm dialog offers cancel",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: cancel confirm keeps moon",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: confirm dialog available for remove moon",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: confirm remove deletes moon",
+     "pass": true,
+     "detail": "13 expected 13"
+    },
+    {
+     "name": "full: reset planets button available",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: confirm dialog available for reset planets",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: reset planets clears explicit tree",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: undo restores reset planet tree",
+     "pass": true,
+     "detail": "13"
+    },
+    {
+     "name": "full: designer change summary populated after edits",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: change summary lists affected host",
+     "pass": true,
+     "detail": "1"
+    },
+    {
+     "name": "full: undo available before invalid rule test",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: invalid rules block undo and keep history intact",
+     "pass": true,
+     "detail": "8 -> 8"
+    },
+    {
+     "name": "full: invalid rule block shows notice",
+     "pass": true,
+     "detail": "请先修正规则中的设置。Choose Simple, Expert or Master mode."
+    },
+    {
+     "name": "full: back to rules button present",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: clear all designs button available",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: confirm dialog available for clear all designs",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: clear all designs removes draft edits",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: clear all designs exits designer",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: edits JSON empty after clear all",
+     "pass": true,
+     "detail": "{}"
+    },
+    {
+     "name": "full: switched to Simple mode after abandoning design",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: no edits after switching mode",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: vanilla-equivalent preset button present",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: vanilla-equivalent preset clears selected profile",
+     "pass": true,
+     "detail": "null"
+    },
+    {
+     "name": "full: vanilla-equivalent draft is Simple/nexpanded/no edits",
+     "pass": true,
+     "detail": "expanded=False mode=Simple edits=False"
+    },
+    {
+     "name": "full: abandoned vanilla start has no custom contract",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "full: abandoned vanilla start uses native galaxyAlgo",
+     "pass": true,
+     "detail": "20200403"
+    },
+    {
+     "name": "full: abandoned vanilla save has no sidecar",
+     "pass": true,
+     "detail": "exists=True side=False"
+    }
+   ],
+   "measurements": {
+    "preview": {
+     "stars": 20,
+     "bodies": 240,
+     "expanded": true,
+     "blockReason": null
+    },
+    "mapDrag": {
+     "yaw0": 0,
+     "tilt0": 0.42,
+     "yaw1": 0.37799999999999995,
+     "tilt1": 0.582
+    },
+    "mapClickProbe": {
+     "host": 7,
+     "yaw": 0.37799999999999995,
+     "tilt": 0.582,
+     "px": -0.18464384680501889,
+     "py": 0.015176650908679317,
+     "rectW": 729.16,
+     "rectH": 352,
+     "rectCenter": "0,0",
+     "scale": 153,
+     "local": "-28.25051,2.322028",
+     "screen": "1246.17,712.3219",
+     "back": "-28.25052,2.322525",
+     "backOk": true,
+     "canvas": "ScreenSpaceCamera",
+     "cam": "UI Camera",
+     "camField": "UI Camera",
+     "canvasScale": 1,
+     "mapWorld": "3.120319,51.68709,20",
+     "mapScale": "0.009924045,0.009924045",
+     "picked": 7
+    },
+    "mapClick": {
+     "target": 7,
+     "selected": 7
+    },
+    "mapOverlap": {
+     "hostA": 7,
+     "hostB": 12,
+     "yaw": 0.3,
+     "tilt": 0.42,
+     "distance": 0.04454103109471339,
+     "pick1": 12,
+     "pick2": 7
+    },
+    "initialTree": {
+     "nodes": 13,
+     "labels": [
+      "0:1",
+      "1:2",
+      "1:3",
+      "0:4",
+      "4:5",
+      "4:6",
+      "0:7",
+      "7:8",
+      "0:9",
+      "9:10",
+      "9:11",
+      "9:12",
+      "0:13"
+     ]
+    },
+    "reroll": {
+     "key": 4,
+     "stepsBefore": 2,
+     "stepsAfter": 7
+    },
+    "moon": {
+     "key": 14,
+     "parentBefore": 4,
+     "parentAfter": 1
+    },
+    "changes": {
+     "hosts": 1,
+     "stars": 0,
+     "added": 0,
+     "removed": 1,
+     "resized": 12,
+     "orbits": 13,
+     "themes": 10,
+     "rotations": 4,
+     "veins": 0,
+     "seeds": 0,
+     "resets": 0
+    },
+    "abandonVanilla": {
+     "contract": null,
+     "galaxyAlgo": 20200403,
+     "mainSha": "ac5c2a1da7e5d8ddd6f955fb3b10e55d83c847e0dd45e6bfde7188c496513c55",
+     "sideExists": false
+    }
+   }
+  },
+  {
+   "group": "F",
+   "name": "post-logistics7-1080-zh",
+   "scenario": "logistics",
+   "status": "PASS",
+   "passCount": 19,
+   "failCount": 0,
+   "durationSeconds": 213.71,
+   "screen": [
+    1920,
+    1080
+   ],
+   "languageLcid": 2052,
+   "productSha256": "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c",
+   "gameVersion": "0.10.35.29659",
+   "unityVersion": "2022.3.62f3c1",
+   "exactBuild": true,
+   "exceptionLogCount": 1,
+   "failures": [],
+   "checks": [
+    {
+     "name": "logistics: loaded world starts at source planet",
+     "pass": true,
+     "detail": "103"
+    },
+    {
+     "name": "logistics: source artificial star fueled",
+     "pass": true,
+     "detail": "1"
+    },
+    {
+     "name": "logistics: source station component present",
+     "pass": true,
+     "detail": "1"
+    },
+    {
+     "name": "logistics: source station registered in global transport",
+     "pass": true,
+     "detail": "1"
+    },
+    {
+     "name": "logistics: source station holds 200 iron, supply flag, one idle vessel",
+     "pass": true,
+     "detail": "count=200 max=200 supply=0 idle=1 work=0 warpers=10"
+    },
+    {
+     "name": "logistics: arrived at destination planet",
+     "pass": true,
+     "detail": "1701"
+    },
+    {
+     "name": "logistics: dest artificial star fueled",
+     "pass": true,
+     "detail": "1"
+    },
+    {
+     "name": "logistics: dest station component present",
+     "pass": true,
+     "detail": "1"
+    },
+    {
+     "name": "logistics: destination station registered in global transport",
+     "pass": true,
+     "detail": "2"
+    },
+    {
+     "name": "logistics: destination station requests 200 iron remotely",
+     "pass": true,
+     "detail": "0"
+    },
+    {
+     "name": "logistics: returned to source planet to observe mission",
+     "pass": true,
+     "detail": "103"
+    },
+    {
+     "name": "logistics: source storage emptied by dispatch",
+     "pass": true,
+     "detail": "src=0 slots=0"
+    },
+    {
+     "name": "logistics: destination received exactly 200 iron",
+     "pass": true,
+     "detail": "dst=200 slots=200"
+    },
+    {
+     "name": "logistics: one vessel dispatched, travelled and returned",
+     "pass": true,
+     "detail": "peak=1 flight=1 dep=True returnLeg=True"
+    },
+    {
+     "name": "logistics: vessel returned and docked at source",
+     "pass": true,
+     "detail": "work=0 idle=1"
+    },
+    {
+     "name": "logistics: natural game ticks advanced through trip",
+     "pass": true,
+     "detail": "start=4031 delivered=7466 docked=11331"
+    },
+    {
+     "name": "logistics: vessel consumed one warper on the round trip",
+     "pass": true,
+     "detail": "warperCount=8"
+    },
+    {
+     "name": "logistics: total station stock conserved (0 source, 200 destination)",
+     "pass": true,
+     "detail": "0/200"
+    },
+    {
+     "name": "logistics: save after delivery verifies pair and keeps contract",
+     "pass": true,
+     "detail": ""
+    }
+   ],
+   "measurements": {
+    "world": {
+     "seed": 20,
+     "stars": 20,
+     "bodies": 240,
+     "birthStarId": 1,
+     "birthPlanetId": 103,
+     "combat": true,
+     "sandbox": false,
+     "tick": 1253,
+     "firstPlanetId": 103,
+     "planets": 240,
+     "contractSha256": "1373b3c0983d3ea3d4a64b2c2d4fee82a5168f8a54a8bc27e8e1c14e3ebe92dd",
+     "inputFingerprint": "afaefd1bd8f95eec8402c2ba0d2b7f4020c07f24ac9f76b699a5a60c3078d49e",
+     "generator": "titanworlds-layout-4-astro"
+    },
+    "historyFixture": {
+     "before": {
+      "warpDrive": false,
+      "carries": 200,
+      "sailSpeed": 600,
+      "warpSpeed": 120000,
+      "speedScale": 1
+     },
+     "after": {
+      "warpDrive": true,
+      "carries": 200,
+      "sailSpeed": 600,
+      "warpSpeed": 120000,
+      "speedScale": 4
+     }
+    },
+    "placement.source": {
+     "planetId": 103,
+     "longitude": 150,
+     "stationId": 1,
+     "gid": 1,
+     "fueled": 1,
+     "entityCount": 218,
+     "attempts": [
+      {
+       "lon": 150,
+       "accepted": true,
+       "error": ""
+      }
+     ],
+     "configure": {
+      "planetId": 103,
+      "sid": 1,
+      "gid": 1,
+      "count": 200,
+      "maxCount": 200,
+      "added": 200,
+      "localLogic": "Supply",
+      "remoteLogic": "Supply",
+      "ships": 1,
+      "warpers": 10,
+      "warperCount": 10,
+      "idleShipCount": 1,
+      "energy": 1000183761,
+      "energyMax": 12000000000,
+      "storage": [
+       "1001:200/200:Supply/Supply",
+       "0:0/0:None/None",
+       "0:0/0:None/None",
+       "0:0/0:None/None",
+       "0:0/0:None/None"
+      ]
+     }
+    },
+    "source": {
+     "planetId": 103,
+     "longitude": 150,
+     "stationId": 1,
+     "gid": 1,
+     "fueled": 1,
+     "entityCount": 218,
+     "attempts": [
+      {
+       "lon": 150,
+       "accepted": true,
+       "error": ""
+      }
+     ],
+     "configure": {
+      "planetId": 103,
+      "sid": 1,
+      "gid": 1,
+      "count": 200,
+      "maxCount": 200,
+      "added": 200,
+      "localLogic": "Supply",
+      "remoteLogic": "Supply",
+      "ships": 1,
+      "warpers": 10,
+      "warperCount": 10,
+      "idleShipCount": 1,
+      "energy": 1000183761,
+      "energyMax": 12000000000,
+      "storage": [
+       "1001:200/200:Supply/Supply",
+       "0:0/0:None/None",
+       "0:0/0:None/None",
+       "0:0/0:None/None",
+       "0:0/0:None/None"
+      ]
+     }
+    },
+    "placement.dest": {
+     "planetId": 1701,
+     "longitude": 0,
+     "stationId": 1,
+     "gid": 2,
+     "fueled": 1,
+     "entityCount": 3,
+     "attempts": [
+      {
+       "lon": 0,
+       "accepted": true,
+       "error": ""
+      }
+     ],
+     "configure": {
+      "planetId": 1701,
+      "sid": 1,
+      "gid": 2,
+      "count": 0,
+      "maxCount": 200,
+      "added": 0,
+      "localLogic": "Demand",
+      "remoteLogic": "Demand",
+      "ships": 0,
+      "warpers": 10,
+      "warperCount": 10,
+      "idleShipCount": 0,
+      "energy": 1000183761,
+      "energyMax": 12000000000,
+      "storage": [
+       "1001:0/200:Demand/Demand",
+       "0:0/0:None/None",
+       "0:0/0:None/None",
+       "0:0/0:None/None",
+       "0:0/0:None/None"
+      ]
+     }
+    },
+    "dest": {
+     "planetId": 1701,
+     "longitude": 0,
+     "stationId": 1,
+     "gid": 2,
+     "fueled": 1,
+     "entityCount": 3,
+     "attempts": [
+      {
+       "lon": 0,
+       "accepted": true,
+       "error": ""
+      }
+     ],
+     "configure": {
+      "planetId": 1701,
+      "sid": 1,
+      "gid": 2,
+      "count": 0,
+      "maxCount": 200,
+      "added": 0,
+      "localLogic": "Demand",
+      "remoteLogic": "Demand",
+      "ships": 0,
+      "warpers": 10,
+      "warperCount": 10,
+      "idleShipCount": 0,
+      "energy": 1000183761,
+      "energyMax": 12000000000,
+      "storage": [
+       "1001:0/200:Demand/Demand",
+       "0:0/0:None/None",
+       "0:0/0:None/None",
+       "0:0/0:None/None",
+       "0:0/0:None/None"
+      ]
+     }
+    },
+    "debug0": {
+     "cursor": 3,
+     "capacity": 4,
+     "tick": 4031,
+     "routeExist": false,
+     "banExist": false,
+     "astroRoute": false,
+     "src": {
+      "gid": 1,
+      "id": 1,
+      "planetId": 103,
+      "isStellar": true,
+      "routePriority": "Prioritize",
+      "warperNecessary": true,
+      "warperCount": 8,
+      "warpEnableDist": 480000,
+      "energy": 1428496053,
+      "energyMax": 12000000000,
+      "energyPerTick": 931027,
+      "idle": 0,
+      "work": 1,
+      "idleMask": 0,
+      "deliveryShips": 100,
+      "needs": "1001,0,0,0,0,1210",
+      "offsets": "0,1,1,1,1,1,2",
+      "pairs": 128,
+      "pairEntries": [
+       "1:0->2:0",
+       "1:0->2:0"
+      ],
+      "remoteProcesses": "0,0,0,0,0,0",
+      "nextShipIndex": 1,
+      "shipDatasLen": 10,
+      "shipOrdersLen": 10,
+      "data": [
+       "1001:0/200:Supply/Supply order=0/0",
+       "0:0/0:None/None order=0/0",
+       "0:0/0:None/None order=0/0",
+       "0:0/0:None/None order=0/0",
+       "0:0/0:None/None order=0/0"
+      ],
+      "storage": [
+       "1001:0/200:Supply/Supply",
+       "0:0/0:None/None",
+       "0:0/0:None/None",
+       "0:0/0:None/None",
+       "0:0/0:None/None"
+      ]
+     },
+     "dst": {
+      "gid": 2,
+      "id": 1,
+      "planetId": 1701,
+      "isStellar": true,
+      "routePriority": "Prioritize",
+      "warperNecessary": true,
+      "warperCount": 10,
+      "warpEnableDist": 480000,
+      "energy": 1487945710,
+      "energyMax": 12000000000,
+      "energyPerTick": 926078,
+      "idle": 0,
+      "work": 0,
+      "idleMask": 0,
+      "deliveryShips": 100,
+      "needs": "1001,0,0,0,0,1210",
+      "offsets": "0,1,1,1,1,1,2",
+      "pairs": 128,
+      "pairEntries": [
+       "1:0->2:0",
+       "1:0->2:0"
+      ],
+      "remoteProcesses": "0,0,0,0,0,0",
+      "nextShipIndex": 0,
+      "shipDatasLen": 10,
+      "shipOrdersLen": 10,
+      "data": [
+       "1001:0/200:Demand/Demand order=0/200",
+       "0:0/0:None/None order=0/0",
+       "0:0/0:None/None order=0/0",
+       "0:0/0:None/None order=0/0",
+       "0:0/0:None/None order=0/0"
+      ],
+      "storage": [
+       "1001:0/200:Demand/Demand",
+       "0:0/0:None/None",
+       "0:0/0:None/None",
+       "0:0/0:None/None",
+       "0:0/0:None/None"
+      ]
+     }
+    },
+    "debug120": {
+     "cursor": 3,
+     "capacity": 4,
+     "tick": 4271,
+     "routeExist": false,
+     "banExist": false,
+     "astroRoute": false,
+     "src": {
+      "gid": 1,
+      "id": 1,
+      "planetId": 103,
+      "isStellar": true,
+      "routePriority": "Prioritize",
+      "warperNecessary": true,
+      "warperCount": 8,
+      "warpEnableDist": 480000,
+      "energy": 1649496631,
+      "energyMax": 12000000000,
+      "energyPerTick": 912629,
+      "idle": 0,
+      "work": 1,
+      "idleMask": 0,
+      "deliveryShips": 100,
+      "needs": "1001,0,0,0,0,1210",
+      "offsets": "0,1,1,1,1,1,2",
+      "pairs": 128,
+      "pairEntries": [
+       "1:0->2:0",
+       "1:0->2:0"
+      ],
+      "remoteProcesses": "0,0,0,0,0,0",
+      "nextShipIndex": 1,
+      "shipDatasLen": 10,
+      "shipOrdersLen": 10,
+      "data": [
+       "1001:0/200:Supply/Supply order=0/0",
+       "0:0/0:None/None order=0/0",
+       "0:0/0:None/None order=0/0",
+       "0:0/0:None/None order=0/0",
+       "0:0/0:None/None order=0/0"
+      ],
+      "storage": [
+       "1001:0/200:Supply/Supply",
+       "0:0/0:None/None",
+       "0:0/0:None/None",
+       "0:0/0:None/None",
+       "0:0/0:None/None"
+      ]
+     },
+     "dst": {
+      "gid": 2,
+      "id": 1,
+      "planetId": 1701,
+      "isStellar": true,
+      "routePriority": "Prioritize",
+      "warperNecessary": true,
+      "warperCount": 10,
+      "warpEnableDist": 480000,
+      "energy": 1707770226,
+      "energyMax": 12000000000,
+      "energyPerTick": 907778,
+      "idle": 0,
+      "work": 0,
+      "idleMask": 0,
+      "deliveryShips": 100,
+      "needs": "1001,0,0,0,0,1210",
+      "offsets": "0,1,1,1,1,1,2",
+      "pairs": 128,
+      "pairEntries": [
+       "1:0->2:0",
+       "1:0->2:0"
+      ],
+      "remoteProcesses": "0,0,0,0,0,0",
+      "nextShipIndex": 0,
+      "shipDatasLen": 10,
+      "shipOrdersLen": 10,
+      "data": [
+       "1001:0/200:Demand/Demand order=0/200",
+       "0:0/0:None/None order=0/0",
+       "0:0/0:None/None order=0/0",
+       "0:0/0:None/None order=0/0",
+       "0:0/0:None/None order=0/0"
+      ],
+      "storage": [
+       "1001:0/200:Demand/Demand",
+       "0:0/0:None/None",
+       "0:0/0:None/None",
+       "0:0/0:None/None",
+       "0:0/0:None/None"
+      ]
+     }
+    },
+    "mission": {
+     "startTick": 4031,
+     "endTick": 11331,
+     "deliveredAt": 7466,
+     "dockedAt": 11331,
+     "ticks": 7300,
+     "seconds": 121.667,
+     "peakWorkShipCount": 1,
+     "peakVesselInFlight": 1,
+     "sawDepartureStage": true,
+     "sawReturnStage": false,
+     "sawReturnLeg": true,
+     "sourceCount": 0,
+     "destCount": 200,
+     "sourceTotal": 0,
+     "destTotal": 200,
+     "sourceWarperCount": 8,
+     "sourceIdleShipCount": 1,
+     "sourceGid": 1,
+     "destGid": 2,
+     "itemId": 1001,
+     "requested": 200
+    },
+    "saved": {
+     "slot": "logistics",
+     "mainSha256": "6759b92c861303b446754a2e788dee8b88eeafbf1b03db5da38d1ac13c32d1bf",
+     "sideSha256": "15d6bc29f953b23e8cefcd1d2cd4a0cf9f2fbabecc91c3808f245f759c70c23b",
+     "mainBytes": 7600339,
+     "contractSha256": "1373b3c0983d3ea3d4a64b2c2d4fee82a5168f8a54a8bc27e8e1c14e3ebe92dd"
+    }
+   }
+  },
+  {
+   "group": "F",
+   "name": "post-logistics-cold-1080-zh",
+   "scenario": "logistics-cold",
+   "status": "PASS",
+   "passCount": 5,
+   "failCount": 0,
+   "durationSeconds": 47.38,
+   "screen": [
+    1920,
+    1080
+   ],
+   "languageLcid": 2052,
+   "productSha256": "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c",
+   "gameVersion": "0.10.35.29659",
+   "unityVersion": "2022.3.62f3c1",
+   "exactBuild": true,
+   "exceptionLogCount": 1,
+   "failures": [],
+   "checks": [
+    {
+     "name": "logistics-cold: loaded saved world",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "logistics-cold: both stations reloaded in global transport",
+     "pass": true,
+     "detail": "2"
+    },
+    {
+     "name": "logistics-cold: source 0 and destination 200 conserved after cold load",
+     "pass": true,
+     "detail": "0/200"
+    },
+    {
+     "name": "logistics-cold: docked vessel and consumed warper persist",
+     "pass": true,
+     "detail": "work=0 idle=1 warpers=8"
+    },
+    {
+     "name": "logistics-cold: settled stock stays idle for 120 ticks",
+     "pass": true,
+     "detail": "src=0 dst=200 work=0 tick=11372->11492"
+    }
+   ],
+   "measurements": {
+    "world": {
+     "seed": 20,
+     "stars": 20,
+     "bodies": 240,
+     "birthStarId": 1,
+     "birthPlanetId": 103,
+     "combat": true,
+     "sandbox": false,
+     "tick": 11332,
+     "firstPlanetId": 103,
+     "planets": 240,
+     "contractSha256": "1373b3c0983d3ea3d4a64b2c2d4fee82a5168f8a54a8bc27e8e1c14e3ebe92dd",
+     "inputFingerprint": "afaefd1bd8f95eec8402c2ba0d2b7f4020c07f24ac9f76b699a5a60c3078d49e",
+     "generator": "titanworlds-layout-4-astro"
+    },
+    "cold": {
+     "localPlanet": 103,
+     "sourcePlanet": 103,
+     "destPlanet": 1701,
+     "stations": 2,
+     "sourceTotal": 0,
+     "destTotal": 200,
+     "sourceIdle": 1,
+     "sourceWork": 0,
+     "sourceWarpers": 8,
+     "tick": 11492,
+     "contractSha256": "1373b3c0983d3ea3d4a64b2c2d4fee82a5168f8a54a8bc27e8e1c14e3ebe92dd"
+    }
+   }
+  },
+  {
+   "group": "F",
+   "name": "post-foundation14-1080-zh",
+   "scenario": "foundation",
+   "status": "PASS",
+   "passCount": 24,
+   "failCount": 0,
+   "durationSeconds": 46.91,
+   "screen": [
+    1920,
+    1080
+   ],
+   "languageLcid": 2052,
+   "productSha256": "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c",
+   "gameVersion": "0.10.35.29659",
+   "unityVersion": "2022.3.62f3c1",
+   "exactBuild": true,
+   "exceptionLogCount": 1,
+   "failures": [],
+   "checks": [
+    {
+     "name": "foundation: loaded 5x rocky planet 104",
+     "pass": true,
+     "detail": "id=104 scale=5 type=Ocean seg=500 contract=1373b3c0983d3ea3d4a64b2c2d4fee82a5168f8a54a8bc27e8e1c14e3ebe92dd"
+    },
+    {
+     "name": "foundation: platform reform data ready",
+     "pass": true,
+     "detail": "2010600/2010600"
+    },
+    {
+     "name": "foundation: single-cell blueprint saved and reloaded",
+     "pass": true,
+     "detail": "valid=True reform=1 rects=1 rectsLoaded=1"
+    },
+    {
+     "name": "foundation: found planter-capable vegetation tile candidate",
+     "pass": true,
+     "detail": "tiles=127 planterPlants=40 own=1 neighbors=14 veins=0"
+    },
+    {
+     "name": "foundation: retain blueprint paste accepted",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "foundation: retain paste commits at least one reform tile",
+     "pass": true,
+     "detail": "1"
+    },
+    {
+     "name": "foundation: retain reform tile has foundation type",
+     "pass": true,
+     "detail": "2006497:1 "
+    },
+    {
+     "name": "foundation: retained vegetation moved with flattened terrain",
+     "pass": true,
+     "detail": "movedOwn=1"
+    },
+    {
+     "name": "foundation: retained own-cell vegetation generated flower pot",
+     "pass": true,
+     "detail": "planters=1/1"
+    },
+    {
+     "name": "foundation: neighboring vegetation follows support terrain",
+     "pass": true,
+     "detail": "movedOutside=9 badHeight=0 max=0.199"
+    },
+    {
+     "name": "foundation: retain keeps vegetation count",
+     "pass": true,
+     "detail": "156->156 removed=0"
+    },
+    {
+     "name": "foundation: found second vegetation tile for clear mode",
+     "pass": true,
+     "detail": "own=3 neighbors=7 tile=656597"
+    },
+    {
+     "name": "foundation: clear blueprint paste accepted",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "foundation: clear paste commits foundation reform tile",
+     "pass": true,
+     "detail": "changed=1 types=1"
+    },
+    {
+     "name": "foundation: clear removes own-cell vegetation",
+     "pass": true,
+     "detail": "ownBefore=3 removedOwn=3"
+    },
+    {
+     "name": "foundation: clear leaves neighboring vegetation untouched",
+     "pass": true,
+     "detail": "movedOutside=0 removedOutside=0"
+    },
+    {
+     "name": "foundation: clear removes the anchored own-cell sample",
+     "pass": true,
+     "detail": "id=21"
+    },
+    {
+     "name": "foundation: found exposed bare-ore vein candidate",
+     "pass": true,
+     "detail": "exposedThreshold=950 veins=8491"
+    },
+    {
+     "name": "foundation: bare-ore blueprint paste accepted",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "foundation: exposed vein survives bare-ore foundation paste on its tile",
+     "pass": true,
+     "detail": "desired=1274885 changed=1274885 exists=True"
+    },
+    {
+     "name": "foundation: bare ore moves to new flattened surface minus 0.13",
+     "pass": true,
+     "detail": "old=1000.503 new=1000.87 expected=1000.87"
+    },
+    {
+     "name": "foundation: all moved exposed veins align with modified height",
+     "pass": true,
+     "detail": "moved=6 bad=0 maxDelta=0.4966929"
+    },
+    {
+     "name": "foundation: base vein count preserved by foundation paste",
+     "pass": true,
+     "detail": "8491->8491 moved=6"
+    },
+    {
+     "name": "foundation: save verifies pair and keeps contract",
+     "pass": true,
+     "detail": ""
+    }
+   ],
+   "measurements": {
+    "world": {
+     "seed": 20,
+     "stars": 20,
+     "bodies": 240,
+     "birthStarId": 1,
+     "birthPlanetId": 103,
+     "combat": true,
+     "sandbox": false,
+     "tick": 1253,
+     "firstPlanetId": 103,
+     "planets": 240,
+     "contractSha256": "1373b3c0983d3ea3d4a64b2c2d4fee82a5168f8a54a8bc27e8e1c14e3ebe92dd",
+     "inputFingerprint": "afaefd1bd8f95eec8402c2ba0d2b7f4020c07f24ac9f76b699a5a60c3078d49e",
+     "generator": "titanworlds-layout-4-astro"
+    },
+    "limits": {
+     "reformLimitBefore": 0,
+     "reformLimitAfter": 1,
+     "buildLimitBefore": 214,
+     "buildLimitAfter": 214
+    },
+    "planet": {
+     "id": 104,
+     "theme": 1,
+     "scale": 5,
+     "radius": 200,
+     "realRadius": 1000,
+     "segment": 500,
+     "latitudeCount": 1250,
+     "maxReformCount": 2010600,
+     "vegeCursor": 180,
+     "veinCursor": 8492,
+     "entityCount": 0,
+     "contract": "1373b3c0983d3ea3d4a64b2c2d4fee82a5168f8a54a8bc27e8e1c14e3ebe92dd"
+    },
+    "inventory": {
+     "vegetation": 156,
+     "vegeTiles": 127,
+     "veins": 8491,
+     "sample": "[{\"id\":1,\"modelId\":1,\"planter\":0,\"pos\":\"(129.258, 991.606, 44.649)\",\"posMag\":1000.99121,\"proto\":1003,\"tile\":996090},{\"id\":2,\"modelId\":2,\"planter\":0,\"pos\":\"(119.960, 992.648, 43.381)\",\"posMag\":1000.81104,\"proto\":1003,\"tile\":997291}]"
+    },
+    "keep": {
+     "accepted": true,
+     "error": "",
+     "changedTiles": 1,
+     "changedTileList": [
+      2006497
+     ],
+     "desiredTile": 2006497,
+     "cursorTile": 2006496,
+     "beforeVege": 156,
+     "afterVege": 156,
+     "movedOwn": 1,
+     "movedOutside": 9,
+     "planterCreated": 1,
+     "planterOwn": 1,
+     "badHeight": 0,
+     "removed": 0,
+     "moved": [
+      {
+       "id": 74,
+       "oldMag": 1001.22394,
+       "newMag": 1001.06262,
+       "delta": 0.161335528,
+       "inside": false,
+       "tile": 2006797,
+       "planter": 0,
+       "heightErr": 6.10351563e-05
+      },
+      {
+       "id": 104,
+       "oldMag": 1001.15747,
+       "newMag": 1000.97009,
+       "delta": 0.187384784,
+       "inside": true,
+       "tile": 2006497,
+       "planter": 1,
+       "heightErr": 6.10351563e-05
+      },
+      {
+       "id": 105,
+       "oldMag": 1001.01611,
+       "newMag": 1000.96985,
+       "delta": 0.0462588444,
+       "inside": false,
+       "tile": 2006896,
+       "planter": 0,
+       "heightErr": 0
+      },
+      {
+       "id": 106,
+       "oldMag": 1001.02557,
+       "newMag": 1000.96991,
+       "delta": 0.0556337349,
+       "inside": false,
+       "tile": 2006896,
+       "planter": 0,
+       "heightErr": 6.10351563e-05
+      },
+      {
+       "id": 107,
+       "oldMag": 1001.08838,
+       "newMag": 1000.97003,
+       "delta": 0.118374966,
+       "inside": false,
+       "tile": 2006897,
+       "planter": 0,
+       "heightErr": 6.10351563e-05
+      },
+      {
+       "id": 108,
+       "oldMag": 1001.0304,
+       "newMag": 1000.96991,
+       "delta": 0.0605278648,
+       "inside": false,
+       "tile": 2006896,
+       "planter": 0,
+       "heightErr": 6.10351563e-05
+      },
+      {
+       "id": 110,
+       "oldMag": 1001.14587,
+       "newMag": 1000.96741,
+       "delta": 0.178469941,
+       "inside": false,
+       "tile": 2005645,
+       "planter": 0,
+       "heightErr": 0
+      },
+      {
+       "id": 111,
+       "oldMag": 1001.143,
+       "newMag": 1000.98193,
+       "delta": 0.161065355,
+       "inside": false,
+       "tile": 2005645,
+       "planter": 0,
+       "heightErr": 0
+      },
+      {
+       "id": 112,
+       "oldMag": 1001.16705,
+       "newMag": 1000.96844,
+       "delta": 0.1985915,
+       "inside": false,
+       "tile": 2005645,
+       "planter": 0,
+       "heightErr": 6.10351563e-05
+      },
+      {
+       "id": 113,
+       "oldMag": 1001.175,
+       "newMag": 1001.01166,
+       "delta": 0.163293064,
+       "inside": false,
+       "tile": 2005345,
+       "planter": 0,
+       "heightErr": 0.000122070313
+      }
+     ],
+     "neighbor": {
+      "id": 112,
+      "oldPos": "(9.126, -996.017, 101.012)",
+      "newPos": "(9.124, -995.819, 100.991)",
+      "oldMag": 1001.16705,
+      "newMag": 1000.96844,
+      "delta": 0.1985915,
+      "distFromTarget": 9.941922,
+      "heightErr": 6.10351563e-05,
+      "planter": 0,
+      "tile": 2005645,
+      "changed": false
+     },
+     "paste": {
+      "desiredTile": 2006497,
+      "cursorTile": 2006496,
+      "row": 1213,
+      "col": 96,
+      "lon": 173.7,
+      "lat": -84.744,
+      "target": "(10.063, -996.832, 91.147)",
+      "prestage": true,
+      "ok": true,
+      "resultBefore": "HasReform est=1 bpCursor=0 useReforms=True has=False seg=500/500 anchor=0",
+      "resultAfter": "None est=0 bpCursor=0 useReforms=True has=False",
+      "attempts": [
+       {
+        "cursorTile": 2006497,
+        "row": 1213,
+        "col": 97,
+        "lon": 175.5,
+        "lat": -84.744,
+        "prestage": true,
+        "ok": true,
+        "previewCells": "2006498",
+        "committed": false,
+        "resultBefore": "HasReform est=1 bpCursor=0 useReforms=True has=False seg=500/500 anchor=0",
+        "resultAfter": "HasReform est=1 bpCursor=0 useReforms=True has=False",
+        "target": "(7.195, -996.923, 91.427)"
+       },
+       {
+        "cursorTile": 2006297,
+        "row": 1212,
+        "col": 97,
+        "lon": 175.5,
+        "lat": -84.6,
+        "prestage": true,
+        "ok": true,
+        "previewCells": "2006298",
+        "committed": false,
+        "resultBefore": "HasReform est=1 bpCursor=0 useReforms=True has=False seg=500/500 anchor=0",
+        "resultAfter": "HasReform est=1 bpCursor=0 useReforms=True has=False",
+        "target": "(7.392, -996.708, 93.926)"
+       },
+       {
+        "cursorTile": 2006697,
+        "row": 1214,
+        "col": 97,
+        "lon": 175.5,
+        "lat": -84.888,
+        "prestage": true,
+        "ok": true,
+        "previewCells": "2006698",
+        "committed": false,
+        "resultBefore": "HasReform est=1 bpCursor=0 useReforms=True has=False seg=500/500 anchor=0",
+        "resultAfter": "HasReform est=1 bpCursor=0 useReforms=True has=False",
+        "target": "(6.999, -997.136, 88.927)"
+       },
+       {
+        "cursorTile": 2006496,
+        "row": 1213,
+        "col": 96,
+        "lon": 173.7,
+        "lat": -84.744,
+        "prestage": true,
+        "ok": true,
+        "previewCells": "2006497",
+        "committed": true,
+        "resultBefore": "HasReform est=1 bpCursor=0 useReforms=True has=False seg=500/500 anchor=0",
+        "resultAfter": "None est=0 bpCursor=0 useReforms=True has=False",
+        "target": "(10.063, -996.832, 91.147)"
+       }
+      ]
+     },
+     "anchorTile": 2006497,
+     "anchorTileBefore": 2006497,
+     "anchorPosMag": 1001.15747,
+     "newMagAtAnchor": 1000.97009
+    },
+    "clear": {
+     "accepted": true,
+     "error": "",
+     "changedTiles": 1,
+     "changedTileList": [
+      656597
+     ],
+     "desiredTile": 656597,
+     "cursorTile": 658596,
+     "beforeVege": 156,
+     "afterVege": 153,
+     "removedOwn": 3,
+     "removedOutside": 0,
+     "movedOutside": 0,
+     "ownBefore": 3,
+     "anchorRemoved": true,
+     "anchorId": 21,
+     "anchorTile": 656597,
+     "anchorTileBefore": 656597,
+     "paste": {
+      "desiredTile": 656597,
+      "cursorTile": 658596,
+      "row": 284,
+      "col": 596,
+      "lon": 107.37,
+      "lat": 40.9680023,
+      "target": "(721.473, 656.393, 225.681)",
+      "prestage": true,
+      "ok": true,
+      "resultBefore": "HasReform est=1 bpCursor=0 useReforms=True has=False seg=500/500 anchor=0",
+      "resultAfter": "None est=0 bpCursor=0 useReforms=True has=False",
+      "attempts": [
+       {
+        "cursorTile": 656597,
+        "row": 283,
+        "col": 597,
+        "lon": 107.55,
+        "lat": 40.824,
+        "prestage": true,
+        "ok": true,
+        "previewCells": "654598",
+        "committed": false,
+        "resultBefore": "HasReform est=1 bpCursor=0 useReforms=True has=False seg=500/500 anchor=0",
+        "resultAfter": "HasReform est=1 bpCursor=0 useReforms=True has=False",
+        "target": "(722.389, 654.544, 228.462)"
+       },
+       {
+        "cursorTile": 654597,
+        "row": 282,
+        "col": 597,
+        "lon": 107.55,
+        "lat": 40.6800041,
+        "prestage": true,
+        "ok": true,
+        "previewCells": "652598",
+        "committed": false,
+        "resultBefore": "HasReform est=1 bpCursor=0 useReforms=True has=False seg=500/500 anchor=0",
+        "resultAfter": "HasReform est=1 bpCursor=0 useReforms=True has=False",
+        "target": "(723.941, 652.625, 228.952)"
+       },
+       {
+        "cursorTile": 658597,
+        "row": 284,
+        "col": 597,
+        "lon": 107.55,
+        "lat": 40.9680023,
+        "prestage": true,
+        "ok": true,
+        "previewCells": "656598",
+        "committed": false,
+        "resultBefore": "HasReform est=1 bpCursor=0 useReforms=True has=False seg=500/500 anchor=0",
+        "resultAfter": "HasReform est=1 bpCursor=0 useReforms=True has=False",
+        "target": "(720.801, 656.430, 227.959)"
+       },
+       {
+        "cursorTile": 656596,
+        "row": 283,
+        "col": 596,
+        "lon": 107.37,
+        "lat": 40.824,
+        "prestage": true,
+        "ok": true,
+        "previewCells": "654597",
+        "committed": false,
+        "resultBefore": "HasReform est=1 bpCursor=0 useReforms=True has=False seg=500/500 anchor=0",
+        "resultAfter": "HasReform est=1 bpCursor=0 useReforms=True has=False",
+        "target": "(723.074, 654.517, 226.182)"
+       },
+       {
+        "cursorTile": 656598,
+        "row": 283,
+        "col": 598,
+        "lon": 107.73,
+        "lat": 40.824,
+        "prestage": true,
+        "ok": true,
+        "previewCells": "654599",
+        "committed": false,
+        "resultBefore": "HasReform est=1 bpCursor=0 useReforms=True has=False seg=500/500 anchor=0",
+        "resultAfter": "HasReform est=1 bpCursor=0 useReforms=True has=False",
+        "target": "(721.667, 654.543, 230.730)"
+       },
+       {
+        "cursorTile": 654596,
+        "row": 282,
+        "col": 596,
+        "lon": 107.37,
+        "lat": 40.6800041,
+        "prestage": true,
+        "ok": true,
+        "previewCells": "652597",
+        "committed": false,
+        "resultBefore": "HasReform est=1 bpCursor=0 useReforms=True has=False seg=500/500 anchor=0",
+        "resultAfter": "HasReform est=1 bpCursor=0 useReforms=True has=False",
+        "target": "(724.629, 652.600, 226.668)"
+       },
+       {
+        "cursorTile": 658596,
+        "row": 284,
+        "col": 596,
+        "lon": 107.37,
+        "lat": 40.9680023,
+        "prestage": true,
+        "ok": true,
+        "previewCells": "656597",
+        "committed": true,
+        "resultBefore": "HasReform est=1 bpCursor=0 useReforms=True has=False seg=500/500 anchor=0",
+        "resultAfter": "None est=0 bpCursor=0 useReforms=True has=False",
+        "target": "(721.473, 656.393, 225.681)"
+       }
+      ]
+     }
+    },
+    "bareOre": {
+     "accepted": true,
+     "error": "",
+     "desiredTile": 1274885,
+     "changedTiles": 1,
+     "anchorId": 1,
+     "anchorType": "Iron",
+     "anchorAmount": 28618,
+     "oldMag": 1000.50317,
+     "newMag": 1000.86981,
+     "expected": 1000.87,
+     "beforeVeins": 8491,
+     "afterVeins": 8491,
+     "movedVeins": 6,
+     "sample": [
+      {
+       "id": 1,
+       "type": "Iron",
+       "amount": 28618,
+       "oldMag": 1000.37317,
+       "newMag": 1000.86981,
+       "delta": 0.496692926,
+       "expected": 1000.87,
+       "heightErr": 0.000183105469,
+       "colliderId": 143654918
+      },
+      {
+       "id": 2,
+       "type": "Iron",
+       "amount": 55872,
+       "oldMag": 1000.40454,
+       "newMag": 1000.87012,
+       "delta": 0.46557495,
+       "expected": 1000.87012,
+       "heightErr": 0,
+       "colliderId": 143654919
+      },
+      {
+       "id": 3,
+       "type": "Iron",
+       "amount": 51868,
+       "oldMag": 1000.49066,
+       "newMag": 1000.86981,
+       "delta": 0.379187375,
+       "expected": 1000.86981,
+       "heightErr": 0,
+       "colliderId": 143654920
+      },
+      {
+       "id": 4,
+       "type": "Iron",
+       "amount": 36008,
+       "oldMag": 1000.4859,
+       "newMag": 1000.87012,
+       "delta": 0.3841785,
+       "expected": 1000.87,
+       "heightErr": 0.000122070313,
+       "colliderId": 143654921
+      },
+      {
+       "id": 5,
+       "type": "Iron",
+       "amount": 28094,
+       "oldMag": 1000.53986,
+       "newMag": 1000.86993,
+       "delta": 0.3300583,
+       "expected": 1000.87006,
+       "heightErr": 0.000122070313,
+       "colliderId": 143654922
+      },
+      {
+       "id": 6,
+       "type": "Iron",
+       "amount": 53862,
+       "oldMag": 1000.38568,
+       "newMag": 1000.87006,
+       "delta": 0.484320879,
+       "expected": 1000.87,
+       "heightErr": 6.10351563e-05,
+       "colliderId": 143654923
+      }
+     ],
+     "paste": {
+      "desiredTile": 1274885,
+      "cursorTile": 1274885,
+      "row": 732,
+      "col": 2085,
+      "lon": -120.312004,
+      "lat": -15.4800005,
+      "target": "(-832.424, -267.047, 486.663)",
+      "prestage": true,
+      "ok": true,
+      "resultBefore": "HasReform est=1 bpCursor=0 useReforms=True has=False seg=500/500 anchor=0",
+      "resultAfter": "None est=0 bpCursor=0 useReforms=True has=False",
+      "attempts": [
+       {
+        "cursorTile": 1274885,
+        "row": 732,
+        "col": 2085,
+        "lon": -120.312004,
+        "lat": -15.4800005,
+        "prestage": true,
+        "ok": true,
+        "previewCells": "1274885",
+        "committed": true,
+        "resultBefore": "HasReform est=1 bpCursor=0 useReforms=True has=False seg=500/500 anchor=0",
+        "resultAfter": "None est=0 bpCursor=0 useReforms=True has=False",
+        "target": "(-832.424, -267.047, 486.663)"
+       }
+      ]
+     }
+    },
+    "saved": {
+     "slot": "foundation",
+     "mainSha256": "01903b0fd021d819243f72093490c9ee4f258f6bdcd594cfaf0e55bc09a83f38",
+     "sideSha256": "ec9fc57b9eb51760266e88cdc1f4092824db2b61a1b75707020ab4a69891f66b",
+     "mainBytes": 9135633,
+     "contractSha256": "1373b3c0983d3ea3d4a64b2c2d4fee82a5168f8a54a8bc27e8e1c14e3ebe92dd"
+    }
+   }
+  },
+  {
+   "group": "G",
+   "name": "post-preview-cancel2b-1080-zh",
+   "scenario": "preview-cancel",
+   "status": "PASS",
+   "passCount": 21,
+   "failCount": 0,
+   "durationSeconds": 43.82,
+   "screen": [
+    1920,
+    1080
+   ],
+   "languageLcid": 2052,
+   "productSha256": "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c",
+   "gameVersion": "0.10.35.29659",
+   "unityVersion": "2022.3.62f3c1",
+   "exactBuild": true,
+   "exceptionLogCount": 0,
+   "failures": [],
+   "checks": [
+    {
+     "name": "Titan Worlds setup button present and interactable",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "preview reports requested system count",
+     "pass": true,
+     "detail": "20 vs 20"
+    },
+    {
+     "name": "cancel: initial preview succeeded",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "cancel: start available before cancel test",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "cancel: request enters Pending before close",
+     "pass": true,
+     "detail": "Pending"
+    },
+    {
+     "name": "cancel: close during Pending cancels and clears result",
+     "pass": true,
+     "detail": "Idle result=False"
+    },
+    {
+     "name": "cancel: start unavailable while panel closed/cancelled",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "cancel: panel closed during Pending",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "cancel: no ghost completion after Pending close",
+     "pass": true,
+     "detail": "Idle result=False"
+    },
+    {
+     "name": "cancel: Titan Worlds launcher button present",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "cancel: panel reopens through launcher",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "cancel: reopened panel has clean pending queue and no stale result",
+     "pass": true,
+     "detail": "Pending result=False"
+    },
+    {
+     "name": "preview reports requested system count",
+     "pass": true,
+     "detail": "20 vs 20"
+    },
+    {
+     "name": "cancel: reopened panel previews and enables start normally",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "cancel: request reaches dequeue/computing window before close",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "cancel: close during dequeue clears request and result",
+     "pass": true,
+     "detail": "Idle req=False"
+    },
+    {
+     "name": "cancel: no deferred callback revives cancelled preview",
+     "pass": true,
+     "detail": "Idle result=False"
+    },
+    {
+     "name": "cancel: second reopen succeeds",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "preview reports requested system count",
+     "pass": true,
+     "detail": "20 vs 20"
+    },
+    {
+     "name": "cancel: fresh preview after reopen is current and startable",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "cancel: fresh preview remains current with no late overwrite",
+     "pass": true,
+     "detail": ""
+    }
+   ],
+   "measurements": {
+    "preview": {
+     "stars": 20,
+     "bodies": 240,
+     "expanded": true,
+     "blockReason": null
+    },
+    "pendingClose": {
+     "status": "Idle",
+     "result": false,
+     "open": false
+    },
+    "reopenFresh": {
+     "status": "Succeeded",
+     "resultSame": true,
+     "startable": true
+    }
+   }
+  },
+  {
+   "group": "J",
+   "name": "post-legacy-v9b-1080-zh",
+   "scenario": "legacy-v9",
+   "status": "PASS",
+   "passCount": 14,
+   "failCount": 0,
+   "durationSeconds": 49.86,
+   "screen": [
+    1920,
+    1080
+   ],
+   "languageLcid": 2052,
+   "productSha256": "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c",
+   "gameVersion": "0.10.35.29659",
+   "unityVersion": "2022.3.62f3c1",
+   "exactBuild": true,
+   "exceptionLogCount": 2,
+   "failures": [],
+   "checks": [
+    {
+     "name": "v9: initial input main matches fixture hash",
+     "pass": true,
+     "detail": "5383858e6bd05d2d28821c37d75f61b98159850a91f8911ce50ae5f12a06fc78"
+    },
+    {
+     "name": "v9: initial input sidecar matches fixture hash",
+     "pass": true,
+     "detail": "7add8548d7d14c22fac96f3c41f02734c9d236081b1d269627271157df28fe03"
+    },
+    {
+     "name": "v9: first load is current schema-10 designer-era contract",
+     "pass": true,
+     "detail": "{\"schema\":\"titanworlds-p4-contract\",\"schemaVersion\":10,\"generatorVersion\":\"titanworlds-layout-4-astro\",\"layoutVersion\":1"
+    },
+    {
+     "name": "v9: old v1.1.6 archive loaded in same process",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "v9: loaded contract keeps schemaVersion 9",
+     "pass": true,
+     "detail": "{\"schema\":\"titanworlds-p4-contract\",\"schemaVersion\":9,\"generatorVersion\":\"titanworlds-layout-4-astro"
+    },
+    {
+     "name": "v9: loaded contract keeps natural layout-4 generator",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "v9: old natural archive has no designer edits",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "v9: old world reconstructed 20 systems and 241 bodies from old contract",
+     "pass": true,
+     "detail": "20/241/241"
+    },
+    {
+     "name": "v9: birth identity preserved",
+     "pass": true,
+     "detail": "1/103"
+    },
+    {
+     "name": "v9: birth planet 103 keeps its contract theme/radius",
+     "pass": true,
+     "detail": "live=1/200 contract=1/200/200/birth=True"
+    },
+    {
+     "name": "v9: loading leaves old input main and sidecar bytes unchanged",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "v9: save-as wrote new pair",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "v9: save-as pair verifies and preserves old contract digest",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "name": "v9: save-as leaves original old input bytes unchanged",
+     "pass": true,
+     "detail": ""
+    }
+   ],
+   "measurements": {
+    "world": {
+     "seed": 20,
+     "stars": 20,
+     "bodies": 241,
+     "birthStarId": 1,
+     "birthPlanetId": 103,
+     "combat": false,
+     "sandbox": false,
+     "tick": 16,
+     "firstPlanetId": 103,
+     "planets": 241,
+     "contractSha256": "e92a73d9822012db20768ba70252a1345abf4265bdec9b4ecbcd01f25ba66a36",
+     "inputFingerprint": "46684e800d8e80b213486ce9a799430d68e87c63bbd1a5d21357765dd11a7893",
+     "generator": "titanworlds-layout-4-astro"
+    },
+    "legacyV9": {
+     "oldPlugin": "1.1.6",
+     "oldSchema": 9,
+     "contractSha256": "e92a73d9822012db20768ba70252a1345abf4265bdec9b4ecbcd01f25ba66a36",
+     "inputFingerprint": "46684e800d8e80b213486ce9a799430d68e87c63bbd1a5d21357765dd11a7893",
+     "stars": 20,
+     "bodies": 241,
+     "birthPlanetId": 103,
+     "birthTheme": 1,
+     "oldMainBefore": "5383858e6bd05d2d28821c37d75f61b98159850a91f8911ce50ae5f12a06fc78",
+     "oldSideBefore": "7add8548d7d14c22fac96f3c41f02734c9d236081b1d269627271157df28fe03",
+     "oldMainAfter": "5383858e6bd05d2d28821c37d75f61b98159850a91f8911ce50ae5f12a06fc78",
+     "oldSideAfter": "7add8548d7d14c22fac96f3c41f02734c9d236081b1d269627271157df28fe03",
+     "copyMainSha": "fc7364cb7aa4ccb113f731df1acb6a9c01d04184ec154bada1d76458efbd7884",
+     "copySideSha": "bbe5644fb42cd01dd7790b02685828af74b73fb6077ccec603c2b07ad3c4a0f6",
+     "copyBytes": 3583454
+    }
+   }
   }
  ],
  "supersededIterations": [
@@ -24939,27 +27614,63 @@
     "final-flight-switch"
    ],
    "reason": "older K/BH saves; superseded by final-flight-switch2"
+  },
+  {
+   "names": [
+    "post-designer-abandon-1080-zh",
+    "post-designer-abandon2-1080-zh",
+    "post-designer-abandon3-1080-zh"
+   ],
+   "reason": "designer abandon probe waited for guideComplete/contract on vanilla world and then referenced destroyed panel; fixed probe waiting/close; superseded by post-designer-abandon4"
+  },
+  {
+   "names": [
+    "post-preview-cancel-1080-zh",
+    "post-preview-cancel2-1080-zh"
+   ],
+   "reason": "preview-cancel probe initially omitted profile input and assumed reopened queue must be Idle rather than auto-scheduled Pending; fixed probe; superseded by post-preview-cancel2b"
+  },
+  {
+   "names": [
+    "post-legacy-v9-1080-zh"
+   ],
+   "reason": "legacy-v9 probe initially hard-coded birth theme 11 instead of comparing live birth body against old contract theme 1; fixed probe; superseded by post-legacy-v9b"
+  },
+  {
+   "names": [
+    "dbg-logistics-1080-zh",
+    "dbg-logistics2-1080-zh",
+    "dbg-logistics3-1080-zh",
+    "dbg-logistics4-1080-zh",
+    "post-logistics-1080-zh",
+    "post-logistics2-1080-zh",
+    "post-logistics3-1080-zh",
+    "post-logistics4-1080-zh",
+    "post-logistics5-1080-zh",
+    "post-logistics6-1080-zh"
+   ],
+   "reason": "logistics probe calibration: station energy threshold, global traffic refresh/needs, fixture warp drive/speed scale, destination return monitoring and return-leg flag; fixed probe; superseded by post-logistics7 and post-logistics-cold"
+  },
+  {
+   "names": [
+    "post-foundation1-1080-zh",
+    "post-foundation10-1080-zh",
+    "post-foundation11-1080-zh",
+    "post-foundation12-1080-zh",
+    "post-foundation13-1080-zh",
+    "post-foundation2-1080-zh",
+    "post-foundation3-1080-zh",
+    "post-foundation4-1080-zh",
+    "post-foundation5-1080-zh",
+    "post-foundation6-1080-zh",
+    "post-foundation7-1080-zh",
+    "post-foundation8-1080-zh",
+    "post-foundation9-1080-zh"
+   ],
+   "reason": "foundation probe calibration: reform data init/blueprint limit/sand supplies, blueprint native preview/commit flow, tile-center mapping and planter-capable planet 104; fixed probe; superseded by post-foundation14"
   }
  ],
  "notRun": [
-  {
-   "group": "E3",
-   "item": "surface/through-cloud/orbit triple screenshots, renderQueue 2996<->3004 switch, GPU error/material visual inspection",
-   "status": "NOT_RUN/BLOCKED",
-   "note": "surface and far-view screenshots captured for owner manual inspection; through-cloud/orbit sequence and renderQueue visual judgment not automated."
-  },
-  {
-   "group": "F1",
-   "item": "designer snapshot map rotate/zoom/overlap selection, numbered list, reorder/move moon/reroll/lock size/lock group, adjacent preview diff, invalid-rule redo block, abandon design vanilla switch",
-   "status": "NOT_RUN",
-   "note": "offline designer tests cover rules; final Player probe exercised undo/redo cap 30, role switch, theme/vein/weight/conflict/add-primary/close."
-  },
-  {
-   "group": "F2/F3",
-   "item": "cross-star logistics 200 items delivery and return on final candidate",
-   "status": "NOT_RUN",
-   "note": "older 1.2.0-player.md is not final-candidate evidence."
-  },
   {
    "group": "F3",
    "item": "four-star Dyson companion rendering visual inspection",
@@ -24973,28 +27684,16 @@
    "note": "member-position damage, empty barycenter 0, invincible, low energy, shield, gas giant, disabled switches passed; tested geometry had minClearance 4411.93, covered=false."
   },
   {
-   "group": "F3",
-   "item": "29659 real-Player foundation regression (retained vegetation, neighbor height, flowerpot, bare-ore fallback on 5x rocky)",
-   "status": "NOT_RUN",
-   "note": "offline FoundationReformTests present; no final Player probe."
-  },
-  {
    "group": "G1",
-   "item": "close/reopen during processing no ghost callback, seed-hit return positioning, 1,254 max-rocky list scroll to row 8032, formal comparison to 1.2.0-preview-performance baseline",
+   "item": "seed-hit return positioning, 1,254 max-rocky list scroll to row 8032, formal comparison to the 1.2.0-preview-performance baseline",
    "status": "NOT_RUN",
-   "note": "final dense preview measured 7 iterations per group and async pending block/rapid edit discard; older preview-performance evidence not reused as final."
+   "note": "close/reopen during processing no ghost callback is now verified by post-preview-cancel2b; final dense preview measured 7 iterations per group and async pending/rapid edit discard; older preview-performance evidence not reused as final."
   },
   {
    "group": "I1/I3",
    "item": "same-frame vanilla-vs-plugin production comparison, first-landing bare-ore/vegetation fallback, real GPU minimap buffer read-back, 1.1.6 DLL baseline comparison",
-   "status": "NOT_RUN",
-   "note": "no archived 1.1.6 DLL; offline production/surface/minimap unit/integration tests only."
-  },
-  {
-   "group": "J2",
-   "item": "old v9 archive load/save",
-   "status": "NOT_RUN",
-   "note": "no local v9 sample; unmarked v10 reconstructed and verified."
+   "status": "PARTIAL / NOT_RUN",
+   "note": "Real-Player foundation vegetation/neighbor/flowerpot and bare exposed-vein fallback passed on 29659 (post-foundation14). Same-frame vanilla-vs-plugin production differential, first-landing bare-ore/vegetation fallback, real GPU minimap buffer read-back and formal 1.1.6 baseline comparison remain NOT_RUN; real production cycles/power inventory were verified by final-special-new3 and final-lworld2."
   },
   {
    "group": "K",
@@ -25032,16 +27731,33 @@
   "Flight clearance check asserts viewRadius clearance positive and records physicsRadius clearance observation."
  ],
  "limitations": [
-  "K red giant flight min center distance samples physics clearance -699.54 and view clearance +6989.64 at Curve; native view boundary treated as pass, physics-radius crossing is an observation for owner review.",
+  "K red giant flight min center distance 22,367.998 crosses the generated physicsRadius 23,067.54 by 699.54 on the outer side, but stays 6,989.64 at the main-star viewRadius 15,378.36 boundary. Native EStarData / PlayerMove_Sail only apply star atmosphere drag, environmental damage and soft-limit outside viewRadius (and lower-energy sink/death only inside MainSeq/Giant physicsRadius under env-damage mode), so the normal-energy flight pass is not a penetration defect; this explanation is derived from native IL analysis and the recorded flight/energy/save evidence.",
   "lworld long-run final managed heap trend 1408.2->1491.8MB (max 1497.6MB over 53 samples); workingSetMB unavailable inside game Mono (=0); 49.1s max frame coincides with fast-travel blocking loads (travel 28.4s/25.2s to 101) and 13 frames >50ms; not evidence of natural long-term performance.",
   "Cold-load Player.log contains known baseline native SectorModel.OnCameraPostRender NRE; expected rejections log TE exceptions only in negative cases.",
   "j-damage2/fault-save expected product error logs are intentional negative-path evidence.",
   "Nebula single-player logs expected BepInEx Error missing dsp.nebula-multiplayer-api; 4-arg ReleaseCompat skipped."
  ],
  "ownerVisualChecks": [
-  "5x Mediterranean cloud look and through-cloud/orbit transitions (screenshots final-cloud-new/final-cloud-cold; 5x surface cloud-surface-5x-115.png, far-view-115.png).",
-  "4-star starmap detail card right-side striped decoration strip and A/B/C/D hover/detail visuals (screenshots final-d-new/final-d-cold-*).",
-  "Non-Mediterranean birth world opening appearance (screenshots final-special-new3/special-surface.png, final-flight-k3, final-flight-bh2).",
-  "Dense 80x32 world surface and designer screenshots (final-dense-new/dense-world-surface.png, final-designer-*)."
- ]
+  "Completed visual review (cursor screenshot inspection and kimi-cu live 4K WGC capture of isolated game window): 5x Mediterranean planet 115 sky/cloud skyline, cloud-layer approach/inside/above views (post-cloud-visual/cloud-hold), renderQueue switch nephogram 2996->3004 observed, no visible tearing/material corruption; final aesthetic preference remains owner decision.",
+  "4-star starmap detail cards and A/B/C/D member hover/right-side detail: visually checked via final-d-new and final-d-cold screenshots; cursorRightDeco/feature metrics remain in D checks.",
+  "Designer full interaction screenshots (initial/rotated/edited, abandon-to-vanilla world), logistics delivered screenshot, foundation flattened surface, dense 80x32 surface and non-Mediterranean special world screenshots inspected; no obvious rendering artifact seen.",
+  "Four-star Dyson companion rendering visual detail beyond starmap/detail cards remains NOT_RUN/BLOCKED for owner if needed."
+ ],
+ "legacyFixture": {
+  "generator": "Titan Worlds 1.1.6",
+  "saveSchemaVersion": 9,
+  "layoutGenerator": "titanworlds-layout-4-astro",
+  "contractSha256": "e92a73d9822012db20768ba70252a1345abf4265bdec9b4ecbcd01f25ba66a36",
+  "inputFingerprint": "46684e800d8e80b213486ce9a799430d68e87c63bbd1a5d21357765dd11a7893",
+  "mainBytes": 3588959,
+  "mainSha256": "5383858e6bd05d2d28821c37d75f61b98159850a91f8911ce50ae5f12a06fc78",
+  "sideBytes": 239103,
+  "sideSha256": "7add8548d7d14c22fac96f3c41f02734c9d236081b1d269627271157df28fe03",
+  "stars": 20,
+  "bodies": 241,
+  "birthPlanetId": 103,
+  "birthTheme": 1,
+  "birthRadius": 200,
+  "note": "generated by separately archived v1.1.6 plugin in isolated copy; not a final-candidate acceptance process"
+ }
 }
