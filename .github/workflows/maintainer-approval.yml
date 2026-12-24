@@ -1,0 +1,37 @@
+name: Sync maintainer approval
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited, closed, ready_for_review]
+  workflow_run:
+    workflows: ["PR review event"]
+    types: [completed]
+  # A PR can change its own pull_request_review workflow. Recheck from
+  # the default branch independently, including approvals later dismissed.
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+# Each run reconciles all open main PRs, even if GitHub coalesces events
+# or does not supply PR numbers for a fork's workflow_run.
+concurrency:
+  group: maintainer-approval
+  cancel-in-progress: false
+permissions: {}
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Read GitHub reviews and update head statuses
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/maintainer_gate.py

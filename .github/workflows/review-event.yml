@@ -1,0 +1,14 @@
+name: PR review event
+on:
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+
+# Fork reviews have a read-only token. Wake the trusted workflow without
+# checking out code or passing any artifacts or decisions to it.
+permissions: {}
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "Review changed"

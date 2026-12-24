@@ -60,7 +60,9 @@ For changes affecting gameplay, build the plugin and Validation project as descr
    Open a PR against `main` and use the [PR template](.github/PULL_REQUEST_TEMPLATE.md) to describe the purpose, changes, actual test results, unverified areas and compatibility impact. Link related issues when applicable.
 3. 最新提交必须通过 `Portable validation` 和 `Codex review`（审查完成且零问题）。根据审核反馈更新代码；更新提交后需重新检查。公共 CI 通过不代表完整游戏环境已验收。
    The latest commit must pass `Portable validation` and `Codex review` (completed with zero findings). Address review feedback and recheck after updating the commit. Passing public CI does not establish full in-game acceptance.
-4. 正式版本由维护者另行授权和发布。普通贡献无需自行修改发行版本号、创建发布标签或上传 Thunderstore。
+4. 外部 PR 还需 TomSunSoya 在最新提交上选择 **Approve**，才能通过 `Maintainer approval`。推送新提交后需重新批准。普通评论和其他账号的批准均不计入。
+   External PRs also need TomSunSoya to select **Approve** on the latest commit for `Maintainer approval` to pass. New commits require fresh approval. Comments and approvals from other accounts do not count.
+5. 正式版本由维护者另行授权和发布。普通贡献无需自行修改发行版本号、创建发布标签或上传 Thunderstore。
    Official releases are separately authorized and published by maintainers. Ordinary contributions do not require changing the release version, creating release tags or uploading to Thunderstore.
 
 ## 许可证 / License
