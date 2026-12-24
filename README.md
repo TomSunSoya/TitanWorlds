@@ -167,6 +167,10 @@ The [1.1.5 test report](docs/release/1.1.5-acceptance.md) covers installation, s
 
 Before merging into `main`, GitHub requires the latest commit of the PR to pass both `Codex review` and `Portable validation`. Codex must finish the review with zero issues. After pushing an update, if Codex has not yet reviewed the latest commit, send `@codex review` in a PR comment. Maintainers can also enter the PR number on the **Sync Codex review** page in Actions to resync an existing review result.
 
+第三项检查 `Maintainer approval` 要求 TomSunSoya 批准外部 PR 的最新提交。只有 TomSunSoya 本人发起的 PR 免除此项人工批准。若审批状态未更新，可在 Actions 手动运行 **Sync maintainer approval**。
+
+The third check, `Maintainer approval`, requires TomSunSoya to approve the latest commit of every external PR. Only PRs opened by TomSunSoya are exempt from manual approval. Run **Sync maintainer approval** in Actions to refresh a stale status.
+
 公共 CI 会编译独立于游戏的模型、运行层级恒星系统等回归测试，并检查模组版本、图标和打包说明。完整插件构建和游戏内验收在本地完成。正式发布需单独授权，先验证 GitHub Release 公开附件，再用 Thunderstore CLI 上传同一份 ZIP。详见[发布与复验指南](docs/release/thunderstore-cli.md)。
 
 Public CI compiles the game-independent model, runs regression tests such as the hierarchical star system, and checks the mod version, icon and packaging notes. The full plugin build and in-game acceptance are done locally. An official release needs separate authorization: verify the public GitHub Release attachment first, then upload the same ZIP with the Thunderstore CLI. See the [release and re-verification guide](docs/release/thunderstore-cli.md) for details.
