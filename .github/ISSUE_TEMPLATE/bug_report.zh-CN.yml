@@ -1,0 +1,68 @@
+name: "缺陷报告"
+description: "报告崩溃、错误行为或性能回退"
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请先搜索已有 Issue，避免重复报告。可以使用中文或英文。
+        Issue 是公开的：请移除日志中的密钥、个人路径、账号信息及其他隐私数据；不要上传真实存档或原版游戏程序集。
+  - type: input
+    id: titanworlds-version
+    attributes:
+      label: "Titan Worlds 版本"
+      placeholder: "例如 1.1.4"
+    validations:
+      required: true
+  - type: input
+    id: dsp-version
+    attributes:
+      label: "DSP 版本及构建号"
+      placeholder: "例如 0.10.35.29659"
+    validations:
+      required: true
+  - type: input
+    id: bepinex-version
+    attributes:
+      label: "BepInEx 版本"
+      placeholder: "例如 5.4.17"
+    validations:
+      required: false
+  - type: textarea
+    id: environment
+    attributes:
+      label: "环境与其他 Mod"
+      description: "操作系统、其他 Mod 及版本、单机或联机、是否能在仅安装 Titan Worlds 和依赖时复现。"
+    validations:
+      required: false
+  - type: textarea
+    id: steps
+    attributes:
+      label: "复现步骤"
+      description: "请描述操作步骤及相关星系设置、种子、行星尺寸、存档来源或游戏阶段（如适用）。"
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "预期行为"
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: "实际行为"
+      description: "实际结果、错误信息、发生频率。"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: "日志和截图"
+      description: "可提供脱敏的 BepInEx/LogOutput.log 相关片段、异常堆栈或截图。无日志时可说明。"
+    validations:
+      required: false

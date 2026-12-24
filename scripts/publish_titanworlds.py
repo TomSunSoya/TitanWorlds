@@ -63,6 +63,21 @@ class Package:
         return hashlib.sha256(self.data).hexdigest()
 
 
+def release_notes(version):
+    entries = []
+    for name in ("CHANGELOG.md", "CHANGELOG.zh-CN.md"):
+        text = (ROOT / name).read_text("utf-8")
+        matches = re.findall(rf"^## {re.escape(version)}([ \t][^\n]*)?\n([\s\S]*?)(?=^## |\Z)",
+                             text, re.M)
+        require(len(matches) == 1 and matches[0][1].strip(),
+                f"Expected one nonempty {version} entry in {name}")
+        heading, body = matches[0]
+        entries.append((heading.strip(), body.strip()))
+    (en_heading, english), (zh_heading, chinese) = entries
+    require(en_heading == zh_heading, f"Changelog headings differ for {version}")
+    return f"### English\n\n{english}\n\n### 中文\n\n{chinese}\n"
+
+
 def inspect_package(expected):
     data = (ROOT / "dist" / ZIP).read_bytes()
     inputs = {"manifest.json": "manifest.json", "README.md": "packaging/README.md",
@@ -92,11 +107,7 @@ def inspect_package(expected):
     pinned = rf"https://raw\.githubusercontent\.com/{REPO}/v[0-9]+\.[0-9]+\.[0-9]+/[\w./-]+"
     require(images and all(re.fullmatch(pinned, url) for url in images)
             and not re.search(r"<img\b", readme, re.I), "Use tag-pinned GitHub Markdown screenshots")
-    changes = (ROOT / "CHANGELOG.md").read_text("utf-8")
-    section = re.search(rf"^## {re.escape(version)}(?: .*)?\n([\s\S]*?)(?=^## |\Z)", changes, re.M)
-    require(section and "### 中文" in section[1] and "### English" in section[1],
-            f"Missing bilingual CHANGELOG section for {version}")
-    package = Package(version, data, images, section[1].strip() + "\n")
+    package = Package(version, data, images, release_notes(version))
     require(not expected or package.sha == expected.lower(), "ZIP differs from the accepted SHA-256")
     return package
 

@@ -1,0 +1,147 @@
+# Titan Worlds
+
+[English](README.md) · **简体中文**
+
+在《戴森球计划》的新游戏星图中设计星系，自选 1×–5× 出生行星。开局前用「条件刷种」寻找世界，进入游戏后按 `Ctrl+F` 检索行星。
+
+**1.1.6** 新增公开 `CentralSystems` API、可选的宽距多星系统（`WideSystems` / `ISunProvider`）以及随包附带的可选 `TitanWorlds.Nebula.dll` 联机同步桥接插件；保留 1.1.5 的单原料冶炼优化、保存扫描等待优化、轨道周期精度保护与「兼容性」面板。
+
+升级时先成套备份 `.dsv`、`.dsv.twmeta` 和可能存在的 `.moddsv`。1.1.5 修复了少数轨道周期保存精度不足导致的拒读，并在提交前检查副档能否读回。已损坏的文件仍需从同一次备份恢复。若自动存档轮换中断，请保留带 `.retained.` 的文件。
+
+[贡献指南](CONTRIBUTING.zh-CN.md) · [更新日志](CHANGELOG.zh-CN.md)
+
+感谢 [sp00ktober](https://github.com/sp00ktober) 为项目文档补充英文（[#8](https://github.com/TomSunSoya/TitanWorlds/pull/8)）以及贡献多星 API、宽距多星、Nebula 同步桥接与浮点往返回归用例（[#9](https://github.com/TomSunSoya/TitanWorlds/pull/9)、[#10](https://github.com/TomSunSoya/TitanWorlds/pull/10)、[#11](https://github.com/TomSunSoya/TitanWorlds/pull/11)、[#13](https://github.com/TomSunSoya/TitanWorlds/pull/13)）。
+
+## 实机预览
+
+[交互预览](https://tomsunsoya.github.io/TitanWorlds/) · 在浏览器中试用分栏式星系设置面板和行星徽标工作台。
+
+**条件刷种**
+
+Simple · 大型世界 · 20 个星系 · 出生尺寸 5× · 天体物理规则与黑雾开启
+
+从种子 `24681357` 开始，在全银河筛选 5× 岩质行星与 1:1 潮汐锁定，勾选「排除出生星」。第 18 个种子 `24681375` 命中，预览自动标出第 2 星系的行星 203。
+
+![条件刷种与命中目标](https://raw.githubusercontent.com/TomSunSoya/TitanWorlds/v1.1.0/docs/images/v1.1.0/01-setup-birth5x-hunter.png)
+
+**5× 出生行星**
+
+种子 `24681357`，20 个星系，出生 5×，天体物理规则与黑雾开启。从全新的默认设置进入 Expert，选择「大型世界」，输入下列权重，再切回 Simple。地中海出生行星 103 半径为 1,000 米，太空舱与着陆平台均距地心 1,001 米。
+
+| 尺寸权重 | 1× | 1.5× | 2× | 2.5× | 3× | 3.5× | 4× | 4.5× | 5× |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 岩质 | 38 | 30 | 20 | 12 | 7 | 4 | 2 | 1 | 1 |
+| 巨行星 | 1000 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+![5× 出生行星上的太空舱与着陆点](https://raw.githubusercontent.com/TomSunSoya/TitanWorlds/v1.1.0/docs/images/v1.1.0/02-birth-5x-landing.png)
+
+**天体检索**
+
+复现两张星图时，从全新的默认设置进入 Master，选择「中心三星」。设种子 `24681357`、20 个星系、出生 5×，开启天体物理规则与黑雾。出生系和外围的岩质尺寸权重均按 1× 至 5×（每档 0.5×）设为 `8, 6, 6, 6, 7, 5, 4, 3, 6`。
+
+岩质、尺寸 ≥ 4× 共命中 46 颗。定位「张宿五 - 10号星」（310），星图与详情均显示 5×。
+
+![星图与行星详情的 5× 徽标](https://raw.githubusercontent.com/TomSunSoya/TitanWorlds/v1.1.0/docs/images/v1.1.0/03-starmap-finder.png)
+
+**中心三星**
+
+同一 Master 星图中，仙女座γ 显示 3★，四辅四显示 2★。选中仙女座γ 可见「中心 3 星」详情卡。
+
+![中心三星及 3★、2★ 徽标](https://raw.githubusercontent.com/TomSunSoya/TitanWorlds/v1.1.0/docs/images/v1.1.0/04-multistar-starmap.png)
+
+---
+
+## 核心特性
+
+- **图形化星图设计器（Simple / Expert / Master / Profiles）**
+  - **Simple**：一键预设（Vanilla-like、More planets、Large worlds 等）与随机种子控制。
+  - **Expert**：自定义每系行星数、巨行星数、卫星容量与亲和度、岩质/巨行星 1×–5× 尺寸分布及权重。
+  - **Master**：分别配置出生系与外围星系；支持 **1–4 颗中心多星**（二星、`2+1` 三星、`2+2` 四星层级），支持主序星、蓝巨星、红巨星、白矮星、中子星、黑洞伴星及按成员瞬时方向与通量计算的光伏发电。
+  - **Profiles**：可浏览已保存的配置，确认加载后才会替换当前编辑内容。
+- **1×–5× 天体尺寸扩展**
+  - 岩质行星与卫星按 0.5× 步进抽样（半径 200–1,000 米）。出生行星默认 1×，新自然布局可单独指定为 1×–5×。巨行星支持 1×–5×（半径 800–4,000 米）。
+  - 同步适配放大岩质星球的建造网格（最高 500 段）、地形压平、面积矿区、全球地基露矿高度、传送带建造面与 Gizmo 预览、物流配送器储能与充电上限、行星内物流机泊位渲染、采矿机范围、电磁弹射器遮挡及地面/太空黑雾战斗逻辑。
+  - 放开气态/冰巨星轨道采集器纬度限制（可通过 `[Gameplay] AllowCollectorsOffEquator=false` 恢复原版赤道限制）。
+- **天体物理规则与自然布局**
+  - 每系最多支持 16 条主轨道、32 个天体、单母体最多 8 颗卫星；结合宿主恒星演化阶段分配主题权重、风能、地热与稀有矿脉。
+- **可选黑雾与实验模式**
+  - 所有现行模式均沿用原版黑雾难度设置，可选择开启或和平模式。
+  - **流浪开局（虚拟锚点实验）**：隐藏出生恒星光源并保留原生星图导航与矿脉规则。
+- **独立安全的存档契约**
+  - 为自定义世界写入配对的 `.dsv.twmeta` 契约文件，带事务性保存与自动存档轮换保护（含 `DSPModSave` 的 `.moddsv` 回滚适配）。
+  - 1.0.0–1.0.1 的存档及旧配置按原有 `layout-1` 至 `layout-3` 规则重放。
+
+**开局与探索**
+
+- 在 Simple、Expert 或 Master 中展开「条件刷种」。可以组合岩质尺寸、卫星数量、主题、潮汐锁定和恒星特征，并设置扫描上限。按 `Esc` 取消。 在开启天体物理规则的扩展或 Master 星系中，还可筛选稀有矿物储量。
+- 游戏中按 `V` 打开星图，再按 `Ctrl+F`。左下角的「天体检索」可按名称、尺寸或资源等条件筛选。资源可见性取决于宇宙探索等级。 可定位天体、切换导航，也可请求后台扫描已观测星系。
+
+---
+
+## 安装与版本兼容性
+
+1. 安装依赖 **xiaoye97-BepInEx 5.4.17**。
+2. 通过 Thunderstore / r2modman 安装 **TitanWorlds**，使用 **Start modded** 启动游戏。
+3. 在新游戏星图界面打开 **Titan Worlds** 面板配置并预览星系。
+
+**从本地 ZIP 安装**时，在 r2modman 中选择 **Settings → Profile → Import local mod**。在 **Installed** 核对 TitanWorlds 和 **xiaoye97** 的 **BepInEx 5.4.17** 都已安装。若只看到模组，请先从 **Online** 补装该依赖。3.2.21 的本地导入可能显示作者为 Unknown。升级已有配置时，确保只启用一份 Titan Worlds。
+
+### 版本支持策略
+
+[1.1.5 验收记录](docs/release/1.1.5-acceptance.md)列出了本版安装、存读和兼容性检查的范围。原版环境伤害开关、中心多星伤害判定以及旧世界生成规则保持不变。
+
+- **本次验证**使用 Windows DSP **0.10.35.29659**（Steam build **27202173**）。保留 29151 的识别和回退，详见[历史验证](docs/release/1.1.3-acceptance.md)，本轮未复测旧构建。
+- **同系列检测**会核对 DSP `0.10.*` 和 Unity `2022.*` 的方法和字段布局。各项优化独立启用或回退。若无法核实中心多星物理行为，插件会阻止创建或加载依赖该行为的世界。升级前请备份存档。
+
+- **大版本更新**：当 DSP 升级至跨大版本（如 `0.11.*` / `1.0.*`）或更换 Unity 主版本，以及关键 Harmony 补丁安装失败时，插件会自动安全禁用以保护存档。
+
+---
+
+## 存档备份与第三方 Mod 兼容
+
+- 从 1.1.1 起，新建且开启天体物理规则的 `layout-4` 世界会按地形压缩前的高度筛选原油等矿点。旧档沿用原有矿点规则，另存后也不会补矿。新规则写入 `.dsv.twmeta`，请使用 1.1.1 或更新版本读档。
+- 备份扩展存档时，请将 `.dsv` 与同名 `.dsv.twmeta` 成对备份（若使用依赖 `DSPModSave` 的 Mod，还需一并备份 `.moddsv`）。
+- 若使用 `DSPModSave 1.2.2`，请使用根目录存档槽名，避免子目录槽名因该版本路径行为差异导致无法读回其他 Mod 数据。
+- **单机兼容性**：
+  - 兼容 BepInEx Preloader（已实机验证 `CommonAPI 1.6.7 + LDBTool 3.0.2 + DSPModSave 1.2.2`）。
+  - 已针对 `BlueprintTweaks`、`LogisticsBotsTweaks 1.1.0`、`CheatEnabler 2.4.8` 与 `UXAssist 1.6.4` 做过补丁适配与实机/字节码回归（含退出时物流提示对象清理）。
+  - 使用 `UXAssist` 载入已有扩展和平存档时，请关闭「和平存档转战斗」。在放大岩星或小卫星上建议用原版手动或蓝图放矿机，不要使用 `UXAssist` 的快速铺矿估算。
+- **暂不支持 / 不兼容**：
+  - 安装 `Nebula` 后，未安装本 Mod 的主机无法被本 Mod 的客户端加入（`Nebula` 会拒绝缺少 Mod 的一方）。未安装 `Nebula` 时本 Mod 的行为不变，BepInEx 只会记录一次 Titan Worlds Nebula 因缺少依赖而未加载。`TitanWorlds.Nebula.dll` 的原生 Windows 联机验收尚待维护者确认。
+  - 与其他星系生成类 Mod（如 Galactic Scale 2、MultiStarSystems、WanderingPlanetIII）不兼容。
+
+---
+
+## 附带蓝图
+
+[assets/blueprints/5x-equatorial/](assets/blueprints/5x-equatorial/README.zh-CN.md) 包含 3 份面向 5× 岩质天体赤道 500 段网格的原版可用大型工厂蓝图（铁齿轮双线 / 384 炉铜锭 / 1152 台铁齿轮阵列）。
+
+---
+
+## 从源码构建与测试
+
+合入 `main` 前，最新提交须通过 `Codex review`（零问题）和 `Portable validation`。可在 PR 评论中发送 `@codex review` 请求复审。维护者可在 Actions 的 **Sync Codex review** 中输入 PR 编号，同步已有审查结果。
+
+第三项检查 `Maintainer approval` 要求 TomSunSoya 批准外部 PR 的最新提交。只有 TomSunSoya 本人发起的 PR 免除此项人工批准。若审批状态未更新，可在 Actions 手动运行 **Sync maintainer approval**。
+
+公共 CI 会编译独立于游戏的模型、运行层级恒星系统等回归测试，并检查模组版本、图标和打包说明。完整插件构建和游戏内验收在本地完成。正式发布需单独授权，先验证 GitHub Release 公开附件，再用 Thunderstore CLI 上传同一份 ZIP。详见[发布与复验指南](docs/release/thunderstore-cli.zh-CN.md)。
+
+要求：.NET SDK（支持 `netstandard2.1` 插件编译与 `net10.0` 验证测试运行器）、一份本地 DSP 游戏目录以及 `xiaoye97-BepInEx 5.4.17` 的 `BepInEx/core` 目录。
+
+```powershell
+# 1. 编译插件并打包为 Thunderstore ZIP（输出到 dist/TitanWorlds.zip）
+./scripts/Package-TitanWorlds.ps1 -GameCopy "<path-to-dsp-copy>" -BepInExCore "<path-to-bepinex-5.4.17-core>" -NebulaApi "<path-to-NebulaAPI.dll>"
+
+# 2. 编译并运行离线回归测试
+dotnet build tests/Validation/TitanWorlds.ValidationTests.csproj -c Release -p:GameCopy="<path-to-dsp-copy>" -p:BepInExCore="<path-to-bepinex-5.4.17-core>"
+dotnet tests/Validation/bin/Release/net10.0/TitanWorlds.ValidationTests.dll
+```
+
+`build/TitanWorlds.Build.csproj` 默认只编译核心插件，不需要 NebulaAPI.dll。要同时编译 Nebula 桥接插件，加 `-p:BuildNebulaHook=true`（可用 `-p:NebulaApi=<NebulaAPI.dll 路径>` 指定）；`Package-TitanWorlds.ps1` 已自动启用。
+
+---
+
+## 开源许可与免责声明
+
+- 本项目基于 [MIT License](LICENSE) 开源。
+- Titan Worlds 为独立的第三方开源模组，与《戴森球计划》（Dyson Sphere Program）及 Youthcat Studio 无任何隶属或官方合作关系。本仓库与发行包均不包含任何游戏原生程序集或专有资产。

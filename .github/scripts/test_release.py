@@ -48,7 +48,8 @@ class ReleaseTests(unittest.TestCase):
             "packaging/README.md": f"![test]({IMAGE})",
             "icon.png": "icon",
             "src/Plugin/TitanWorldsPlugin.cs": f'public const string PluginVersion = "{VERSION}";',
-            "CHANGELOG.md": f"## {VERSION} (2026-12-12)\n### 中文\n### English\n## 1.0.0\nold",
+            "CHANGELOG.md": f"## {VERSION} (2026-12-12)\nUpdate\n## 1.0.0\nold",
+            "CHANGELOG.zh-CN.md": f"## {VERSION} (2026-12-12)\n更新\n## 1.0.0\n旧版",
         }
         for name, text in files.items():
             (root / name).parent.mkdir(parents=True, exist_ok=True)
@@ -132,6 +133,22 @@ class ReleaseTests(unittest.TestCase):
 
     def publish(self):
         release.run(publish=True, expected=self.sha)
+
+    def test_release_notes_use_both_files_for_one_version_english_first(self):
+        self.assertEqual(release.inspect_package(self.sha).notes,
+                         "### English\n\nUpdate\n\n### 中文\n\n更新\n")
+        for name in ("CHANGELOG.md", "CHANGELOG.zh-CN.md"):
+            path = release.ROOT / name
+            original = path.read_text("utf-8")
+            for bad in (original.replace(VERSION, "9.9.9"), original + "\n" + original,
+                        original.replace("2026-12-12", "2026-12-13"),
+                        f"## {VERSION} (2026-12-12)\n\n## 1.0.0\nold"):
+                path.write_text(bad, encoding="utf-8")
+                with self.subTest(name=name, bad=bad), self.assertRaises(release.ReleaseError):
+                    release.run(publish=True, expected=self.sha)
+            path.write_text(original, encoding="utf-8")
+        self.api.assert_not_called()
+        self.command.assert_not_called()
 
     def test_offline_default_and_unaccepted_zip_never_touch_network(self):
         release.run()
