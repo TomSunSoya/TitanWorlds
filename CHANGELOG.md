@@ -2,16 +2,15 @@
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
-## 1.2.0 (in development)
+## 1.2.0
 
-- Dense previews verify detached snapshots and prepare display data in the background after native generation finishes. Long system lists and tied rocky-body results render only nearby rows. Only the latest valid request can enable Start.
-- Preserve orbital periods that Unity Mono used to round differently on reload. Verify the save pair and contract through the loader, then check the written bytes before committing. Roll back on failure and retain orphaned metadata after an interrupted autosave rotation.
-- Reserve room for the innermost planet and all of its moons when setting layer and swarm limits in newly edited systems. Existing worlds retain their original orbit rules.
-- Keep global rules and the selected profile available after map edits. Show the designed birth size when a planet tree controls it. Reject invalid rules before restoring a design and report the flyby protection required by a chosen starting star.
-- Rotate the Master preview map, pick a system and edit its stars with undo and reset controls.
-- Edit planet and moon sizes, add or remove bodies, reorder them, move moons, reroll sizes and lock groups. Compare orbits, themes and seeds after preview.
-- Per-system Master designs support 1–4 stars and primary and companion choices. Edited systems preserve host identity and use versioned profiles and save contracts. Tested selected scenarios on both verified DSP builds. Fixed repeated star counts and overlapping map markers.
-- Fixed direct member focus (detail card double-click or magnifier) not recording the viewed member or tracking its moving position, and always show the `<host> A/B/C/D` member name on hover cards. Native clicks, merging and selection cleanup are preserved.
+- **Design individual systems before launch.** Open the galaxy designer in Master, rotate the map or select a system by number, and choose one to four stars. Set the primary and companions separately, including the starting star.
+- **Edit planets and moons.** Resize, add, remove and reorder bodies, change a moon’s parent, lock sizes or reroll a group. Undo, redo, reset a system and compare the latest preview with the previous one.
+- **Choose what a world contains.** Set an eligible theme and rotation per body. On rocky bodies, choose tidal locking or resonance and set each vein type to default, include or exclude, including crude oil. Starter iron and copper stay available.
+- **Follow individual stars.** The starmap labels members A–D. Double-click a member in the detail card or use its magnifier to keep the camera on that moving star. Clouds on enlarged rocky planets now scale with the planet.
+- **Preview dense galaxies.** The designer checks large snapshots in the background, renders nearby list rows and ignores outdated results after edits or closing the panel. Global rules and profiles remain available after edits.
+- **Protect new and existing worlds.** Edited systems reserve room for Dyson layers and sails around the innermost planet and its moons. Fixed orbital period rounding and interrupted autosave rotation. The plugin verifies the save pair and written bytes before committing a save. Existing saves retain their original rules.
+- **Compatibility.** Back up the main save and its companion files together. Older plugins cannot load newly designed worlds. Live Nebula and MultiSun sessions and a formal performance comparison with 1.1.6 remain unverified.
 
 ## 1.1.6 (2026-12-23)
 

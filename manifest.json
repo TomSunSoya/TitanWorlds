@@ -2,6 +2,6 @@
   "name": "TitanWorlds",
   "version_number": "1.2.0",
   "website_url": "https://github.com/TomSunSoya/TitanWorlds",
-  "description": "Choose 1×–5× birth worlds, hunt seeds before launch and find worlds with starmap search. Includes central multi-star systems, optional Dark Fog and independent per-feature DSP 0.10 compatibility detection.",
+  "description": "Design individual star systems before launch. Pick 1–4 stars, edit planets and moons, choose themes, rotation and resources, and start on a 1×–5× world. Includes seed search and starmap filters.",
   "dependencies": ["xiaoye97-BepInEx-5.4.17"]
 }

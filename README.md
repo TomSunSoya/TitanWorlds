@@ -2,15 +2,33 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-**1.2.0 development branch** · Open the galaxy designer in Master during new game setup. Rotate the map, select a host and edit its stars, planets and moons, including per-body theme, rotation traits (tidal lock, orbital resonance, horizontal, retrograde) and tri-state vein type overrides (default / include / exclude, including crude oil). Manual designs are available on identity-verified DSP 0.10.x builds (multi-star hosts and custom starting stars remain gated by the central physics compatibility group), and integrate with 1.1.6 wide multi-star systems and Nebula sync. See the [preview benchmarks](docs/release/1.2.0-preview-performance.md) and [save and generation checks](docs/release/1.2.0-recheck.md). Use isolated copies and disposable saves during development. Older plugins cannot load designed worlds.
-
-## Previous release
-
 Design a galaxy in Dyson Sphere Program. Choose a 1×–5× birth world, search seeds before landing and press `Ctrl+F` to find planets in game.
 
-**1.1.6** adds the public `CentralSystems` API, opt-in wide multi-star systems (`WideSystems` / `ISunProvider`), and the optional `TitanWorlds.Nebula.dll` multiplayer sync bridge, building on 1.1.5's smelting, save-lock, orbital-period precision and **Compatibility** panel improvements.
+## 1.2.0 · Design a single star system
 
-Back up the matching `.dsv`, `.dsv.twmeta` and any `.moddsv` before upgrading. Version 1.1.5 preserves precise orbital periods and checks that the new metadata can be read before committing the save. Already damaged files require a matching backup. Keep any `.retained.` files after interrupted autosaves.
+Want a binary home system and a moon rich in titanium next door? Choose the systems you want to change and leave the rest to the generator.
+
+**New game → Titan Worlds → Master → Open galaxy designer**
+
+1. **Pick a system.** Rotate the map or select a number. The gold ring marks home. Green diamonds mark systems you have edited.
+2. **Choose the stars.** Select one to four stars, then set the primary and companion types individually. You can keep the original primary.
+3. **Edit planets and moons.** Add a moon, move it to another planet, reorder or resize bodies, and lock the sizes you want to keep before rerolling the rest.
+4. **Choose a theme and rotation.** On rocky bodies, you can also select tidal locking or orbital resonance. Under **Vein types**, click a resource to cycle through default, include (`+`) and exclude (`×`). This controls which resources appear, including crude oil. The game places the deposits.
+5. **Compare previews.** Check which orbits, themes and seeds changed. Undo an edit or reset a system before starting the game.
+
+The birth world keeps its starter iron and copper even if you exclude extra deposits. Waterworld is unavailable there. During play, you can select and follow individual stars in the same system on the starmap.
+
+![Choose a primary and up to three companions on the Master galaxy map](docs/images/v1.2.0/galaxy-designer-en.png)
+
+**Before upgrading**, back up the matching `.dsv`, `.dsv.twmeta` and any `.moddsv` together. The designer is for new Master games with the current natural layout. Existing saves keep their generation rules. Older plugins cannot load worlds created with designer edits. The plugin checks the DSP 0.10.x build before enabling custom designs. Multiple stars and a custom starting primary also require verified central star physics.
+
+[Designer details](docs/architecture/system-designer.md) · [Preview benchmarks](docs/release/1.2.0-preview-performance.md) · [Save tests](docs/release/1.2.0-recheck.md) · [Acceptance scope](docs/release/1.2.0-acceptance.md)
+
+## Other features and compatibility
+
+**1.1.6** added the public `CentralSystems` API, opt-in wide multi-star systems (`WideSystems` / `ISunProvider`), and the optional `TitanWorlds.Nebula.dll` multiplayer sync bridge, building on 1.1.5's smelting, save-lock, orbital-period precision and **Compatibility** panel improvements.
+
+Version 1.1.5 preserves precise orbital periods and checks that the new metadata can be read before committing the save. Already damaged files require a matching backup. Keep any `.retained.` files after interrupted autosaves.
 
 [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
@@ -92,7 +110,7 @@ Install **TitanWorlds** and **xiaoye97-BepInEx 5.4.17** in r2modman, select **St
 
 The [1.1.5 test report](docs/release/1.1.5-acceptance.md) covers installation, saves and compatibility checks. Environmental damage settings, moving-star damage and generation rules for existing worlds are unchanged.
 
-- **Tested for this release** on Windows DSP **0.10.35.29659** (Steam build **27202173**). Recognition and fallback for 29151 remain in place. See the [earlier results](docs/release/1.1.3-acceptance.md) for that build.
+- **Plugin tested** on Windows DSP **0.10.35.29659** (Steam build **27202173**). Recognition and fallback for 29151 remain in place. See the [earlier results](docs/release/1.1.3-acceptance.md) for that build.
 - **Compatibility checks** compare methods and field layouts on DSP `0.10.*` with Unity `2022.*`. Each optimization can fall back independently. If the plugin cannot verify central multi-star physics, it blocks creation or loading of worlds that depend on it. Back up your saves before upgrading.
 
 - **Major updates**: when DSP moves to a different major version (such as `0.11.*` / `1.0.*`), the Unity major version changes, or a key Harmony patch fails to install, the plugin disables itself safely to protect saves.

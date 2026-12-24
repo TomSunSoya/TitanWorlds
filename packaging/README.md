@@ -2,11 +2,29 @@
 
 **English** · [简体中文](https://github.com/TomSunSoya/TitanWorlds/blob/main/packaging/README.zh-CN.md)
 
-**1.2.0 Development build** · Select a system on the Master designer map and edit its primary, companions and planetary layout, including per-body theme, rotation traits (tidal lock, orbital resonance, horizontal, retrograde) and tri-state vein type overrides (default / include / exclude, including crude oil). Available on identity-verified DSP 0.10.x builds (multi-star hosts and custom starting stars remain gated by the central physics compatibility group), with wide multi-star and Nebula sync integration. Newly edited systems reserve space for planets and moons when setting Dyson layer and swarm limits. Existing saves retain their original rules. Use isolated copies and disposable test saves only. Older plugins cannot load designed worlds.
-
 Design your galaxy, choose a 1×–5× birth world, and hunt for a seed before landing. After landing, find planets and set waypoints from the starmap. Master supports central binaries, triples and quadruples. Dark Fog follows the new-game difficulty settings.
 
-**1.1.6** adds the public `CentralSystems` API, opt-in wide multi-star system support (`WideSystems` / `ISunProvider` with `.dsv.twmeta` `sunProvider` validation), and the optional `TitanWorlds.Nebula.dll` multiplayer sync bridge (see [CHANGELOG](https://github.com/TomSunSoya/TitanWorlds/blob/main/CHANGELOG.md)). Without Nebula, single-player behavior is unchanged (BepInEx logs once that the bridge is skipped for its missing dependency); with Nebula installed, both host and client must have Titan Worlds. Without a registered `ISunProvider` mod, single-star and compact multi-star worlds remain unchanged.
+## 1.2.0 · Design a single star system
+
+Want a binary home system and a moon rich in titanium next door? Choose the systems you want to change and leave the rest to the generator.
+
+**New game → Titan Worlds → Master → Open galaxy designer**
+
+1. **Pick a system.** Rotate the map or select a number. The gold ring marks home. Green diamonds mark systems you have edited.
+2. **Choose the stars.** Select one to four stars, then set the primary and companion types individually. You can keep the original primary.
+3. **Edit planets and moons.** Add a moon, move it to another planet, reorder or resize bodies, and lock the sizes you want to keep before rerolling the rest.
+4. **Choose a theme and rotation.** On rocky bodies, you can also select tidal locking or orbital resonance. Under **Vein types**, click a resource to cycle through default, include (`+`) and exclude (`×`). This controls which resources appear, including crude oil. The game places the deposits.
+5. **Compare previews.** Check which orbits, themes and seeds changed. Undo an edit or reset a system before starting the game.
+
+The birth world keeps its starter iron and copper even if you exclude extra deposits. Waterworld is unavailable there. During play, you can select and follow individual stars in the same system on the starmap.
+
+![Choose a primary and up to three companions on the Master galaxy map](https://raw.githubusercontent.com/TomSunSoya/TitanWorlds/v1.2.0/docs/images/v1.2.0/galaxy-designer-en.png)
+
+**Before upgrading**, back up the matching `.dsv`, `.dsv.twmeta` and any `.moddsv` together. The designer is for new Master games with the current natural layout. Existing saves keep their generation rules. Older plugins cannot load worlds created with designer edits. The plugin checks the DSP 0.10.x build before enabling custom designs. Multiple stars and a custom starting primary also require verified central star physics.
+
+## Other features and compatibility
+
+**1.1.6** added the public `CentralSystems` API, opt-in wide multi-star system support (`WideSystems` / `ISunProvider` with `.dsv.twmeta` `sunProvider` validation), and the optional `TitanWorlds.Nebula.dll` multiplayer sync bridge (see [CHANGELOG](https://github.com/TomSunSoya/TitanWorlds/blob/main/CHANGELOG.md)). Without Nebula, single-player behavior is unchanged (BepInEx logs once that the bridge is skipped for its missing dependency); with Nebula installed, both host and client must have Titan Worlds. Without a registered `ISunProvider` mod, single-star and compact multi-star worlds remain unchanged.
 
 **1.1.5** targets single-input smelting in expanded worlds. If a method or layout differs, UXAssist is present, or another mod patches the relevant smelting or power methods, this group falls back to native updates. Existing saves keep their generation contract. Back up the main save and all companion files together, test a copy, and save to a new slot. Do not open saves written by 29659 in an older build. Check the compatibility panel for fallback reasons.
 
@@ -14,7 +32,7 @@ Design your galaxy, choose a 1×–5× birth world, and hunt for a seed before l
 
 While a background scan is running, expanded saves can write the completed planet data in one pass. The game still waits for the current scan and checks each planet. Idle scans, unrecognized code or conflicting patches keep native saving.
 
-## Screenshots
+## More gameplay screenshots
 
 [Interactive preview](https://tomsunsoya.github.io/TitanWorlds/) · Try the split-pane galaxy setup panel and planet badge workbench in your browser.
 
@@ -53,7 +71,7 @@ In the same Master galaxy, the gold 3★ and 2★ badges identify a triple and a
 
 ## Install & explore
 
-Install **TitanWorlds** and **xiaoye97-BepInEx 5.4.17** in r2modman and select **Start modded**. This release is tested on Windows DSP **0.10.35.29659**. Recognition and fallback for **0.10.35.29151** remain available without a new test run on that build. Other `0.10.x` / Unity `2022.x` builds show a compatibility notice.
+Install **TitanWorlds** and **xiaoye97-BepInEx 5.4.17** in r2modman and select **Start modded**. The plugin was tested on Windows DSP **0.10.35.29659**. Recognition and fallback for **0.10.35.29151** remain available without a new test run on that build. Other `0.10.x` / Unity `2022.x` builds show a compatibility notice.
 
 On the new-game star map, open **Titan Worlds** and choose a preset. Birth world size defaults to 1× and goes up to 5× in half steps. In Simple, Expert or Master, expand **Seed Hunter** to combine size, moon, theme, rotation and star filters. The preview jumps to the match. Press `Esc` to stop a hunt. In game, press `V`, then `Ctrl+F`. Use **Focus** for details or **Nav** to toggle a waypoint. Resource searches follow Universe Exploration and can scan observed systems in the background.
 
