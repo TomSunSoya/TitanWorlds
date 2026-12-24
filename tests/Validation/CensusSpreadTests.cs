@@ -23,6 +23,7 @@ namespace TitanWorlds.ValidationTests
             run("census spread keeps the birth design and gives the last systems suns when the galaxy overflows",
                 P5DysonUiTests.WithReferences(Overflow));
             run("census spread round-trips and a load re-derives the counts whatever the capacity", P5DysonUiTests.WithReferences(RoundTrip));
+            run("census spread logs one line with the lowered systems", P5DysonUiTests.WithReferences(LogLine));
             run("census spread has its own version and a galaxy that fits keeps the plain one", P5DysonUiTests.WithReferences(Versions));
             run("census spread JSON is strict and old JSON without it still reads", P5DysonUiTests.WithReferences(Strict));
         }
@@ -181,6 +182,21 @@ namespace TitanWorlds.ValidationTests
                 StarCapacityTests.With(2048, () => restored = Generate(restored: parsed));
                 Check(restored.Json == json, "a load at another capacity makes the same census");
                 Check(restored.Census.Systems.Select(r => r.Count).SequenceEqual(made.Census.Systems.Select(r => r.Count)), "counts");
+            });
+        }
+
+        private static void LogLine()
+        {
+            int capacity = OverflowCapacity(Generate());
+            StarCapacityTests.With(capacity, () =>
+            {
+                GalacticCentralContract census = Generate().Census;
+                int[] draws = census.Systems.Select(row => row.Drawn).ToArray();
+                int[] counts = census.Systems.Select(row => row.Count).ToArray();
+                int lowered = draws.Where((draw, i) => counts[i] < draw).Count();
+                Check(lowered > 0, "the fixture lowers some systems");
+                Check(GalacticCentralContract.SpreadLog(draws, counts, census.Spread) ==
+                    "TW_CENSUS_SPREAD systems=20 ceiling=2 room=" + (capacity - 20) + " lowered=" + lowered, "the log line");
             });
         }
 

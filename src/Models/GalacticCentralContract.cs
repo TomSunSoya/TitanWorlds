@@ -1,7 +1,9 @@
 using System;
+using System.Linq;
 using TitanWorlds.Api;
 using TitanWorlds.Diagnostics;
 using TitanWorlds.Generation;
+using TitanWorlds.Plugin;
 
 namespace TitanWorlds.Models
 {
@@ -37,9 +39,15 @@ namespace TitanWorlds.Models
             }
             CensusSpread spread = world.UsesWideSystems && WideSystems.HasSunProvider ?
                 CensusSpread.Plan(draws, maximum, StarCapacity.MaxStars - hosts) : null;
-            return new GalacticCentralContract(maximum, hosts, world.UsesAstrophysicalRules, spread)
-            { _planned = CountsFor(world.Input.Seed, draws, maximum, spread) };
+            int[] planned = CountsFor(world.Input.Seed, draws, maximum, spread);
+            if (spread != null) TitanWorldsPlugin.SafeLogInfo(SpreadLog(draws, planned, spread));
+            return new GalacticCentralContract(maximum, hosts, world.UsesAstrophysicalRules, spread) { _planned = planned };
         }
+
+        /// <summary>The log line of a new census the spread lowered; a load re-derives the counts without logging.</summary>
+        internal static string SpreadLog(int[] draws, int[] planned, CensusSpread spread) =>
+            "TW_CENSUS_SPREAD systems=" + draws.Length + " ceiling=" + spread.Ceiling + " room=" + spread.Room +
+            " lowered=" + draws.Where((draw, i) => planned[i] < draw).Count();
 
         /// <summary>The member count of this host after the spread.</summary>
         internal int PlannedCount(int hostId)
