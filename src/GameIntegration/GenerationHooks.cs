@@ -168,6 +168,7 @@ namespace TitanWorlds.GameIntegration
                 count += ScaledSpraycoaterPatches.Install(harmony);
                 ScaledPlanetHeightmap.Install(harmony, geometryWarnings);
                 count += RadiusConstantPatches.Install(harmony);
+                KeepLeaves.Apply(harmony);
                 TitanWorldsPlugin.SetConsumerPatchResults(consumerResults);
                 TitanWorldsPlugin.SetGeometryPatchResult(GeometryCompatibilityPatches.InstalledMethodCount,
                     GeometryCompatibilityPatches.RadiusReplacementCount, geometryWarnings);

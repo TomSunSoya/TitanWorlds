@@ -386,6 +386,8 @@ namespace TitanWorlds.GameIntegration
                     return state;
                 }
 
+                // After the audit; the group's rollback removes it with the group's own patches.
+                KeepLeaves.Apply(harmony);
                 state.Installed = true;
                 state.Available = true;
                 state.Harmony = harmony;

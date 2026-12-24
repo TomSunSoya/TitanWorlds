@@ -328,6 +328,7 @@ namespace TitanWorlds.ValidationTests
             RemoteVesselTests.Register(Run);
             RegisterReviewFixes();
             BlueprintCameraTests.Register(Run);
+            KeepLeavesTests.Register(Run);
             GalacticMultiplicityTests.Register(Run);
             GalacticCentralContractTests.Register(Run);
             RegisterSizeReview();

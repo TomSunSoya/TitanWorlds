@@ -81,6 +81,7 @@ namespace TitanWorlds.GameIntegration
                 typeof(SectorPhysics), "HashPhysBlock", 1, LegacyColliderMask, ExpandedColliderMask, colliderMask: true);
             Patch(harmony, results, "SectorPhysics.PossibleAstroIdByHash",
                 typeof(SectorPhysics), "PossibleAstroIdByHash", 1, LegacyColliderMask, ExpandedColliderMask, colliderMask: true);
+            KeepLeaves.Apply(harmony);
             CombatBlockReason = DescribeCombatFailure(results);
             NaturalLayoutBlockReason = DescribeFailure(results, false,
                 "Natural system layouts require these native capacity patches: ");
