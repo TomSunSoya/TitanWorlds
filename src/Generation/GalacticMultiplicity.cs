@@ -18,6 +18,14 @@ namespace TitanWorlds.Generation
     {
         internal const string Version = "titanworlds-multiplicity-1";
         internal const string CoevalVersion = "titanworlds-multiplicity-2";
+        // A census the spread lowered: its counts differ from the draws, so 1.1.6 must not read it as one of the plain rules.
+        internal const string SpreadVersion = "titanworlds-multiplicity-1-spread";
+        internal const string CoevalSpreadVersion = "titanworlds-multiplicity-2-spread";
+
+        /// <summary>The census version of a world's rules, with the spread variant when the spread lowered its counts.</summary>
+        internal static string VersionFor(bool coeval, bool spread) => coeval ?
+            (spread ? CoevalSpreadVersion : CoevalVersion) : (spread ? SpreadVersion : Version);
+
         internal const int CountStream = 1;
         internal const int TypeStream = 2;
         internal const int PhaseStream = 3;

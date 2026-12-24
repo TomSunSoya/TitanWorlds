@@ -15,7 +15,7 @@ namespace TitanWorlds.Models
             Maximum = maximum;
             Spread = spread;
             Systems = new GalacticSystemContract[systemCount];
-            Version = coeval ? GalacticMultiplicity.CoevalVersion : GalacticMultiplicity.Version;
+            Version = GalacticMultiplicity.VersionFor(coeval, spread != null);
         }
 
         internal int Maximum { get; }
@@ -85,8 +85,8 @@ namespace TitanWorlds.Models
 
         internal void Validate(P2Contract world)
         {
-            P2Contract.Require(Version == (world.UsesAstrophysicalRules ? GalacticMultiplicity.CoevalVersion :
-                GalacticMultiplicity.Version), "galactic.version", "The multiplicity rule differs from the world generator.");
+            P2Contract.Require(Version == GalacticMultiplicity.VersionFor(world.UsesAstrophysicalRules, Spread != null),
+                "galactic.version", "The multiplicity rule differs from the world generator or from the spread.");
             P2Contract.Require(Maximum == world.Master.Stars.Length && Systems.Length == world.Stars.Length,
                 "galactic.systems", "The census must cover each native host with the selected maximum.");
             int[] expected = CountsFor(world.Input.Seed, Array.ConvertAll(Systems, row => row?.Drawn ?? 1), Maximum, Spread);
@@ -117,9 +117,12 @@ namespace TitanWorlds.Models
 
         internal static GalacticCentralContract FromJson(JsonValue doc, P2Contract world)
         {
-            string expected = world.UsesAstrophysicalRules ? GalacticMultiplicity.CoevalVersion : GalacticMultiplicity.Version;
-            P2Contract.Require(doc.Get("version").AsString() == expected, "galactic.version",
-                "Unknown galaxy-wide multiplicity rule.");
+            string version = doc.Get("version").AsString();
+            bool coeval = world.UsesAstrophysicalRules;
+            P2Contract.Require(version == GalacticMultiplicity.VersionFor(coeval, false) ||
+                version == GalacticMultiplicity.VersionFor(coeval, true), "galactic.version", "Unknown galaxy-wide multiplicity rule.");
+            P2Contract.Require(version == GalacticMultiplicity.VersionFor(coeval, doc.Has("spread")), "galactic.version",
+                "The census has a spread only under a spread version, and a spread version needs its spread.");
             int maximum = doc.Get("maximum").AsInt();
             var rows = doc.Get("systems").AsArray();
             P2Contract.Require(maximum == world.Master.Stars.Length && rows.Count == world.Stars.Length &&

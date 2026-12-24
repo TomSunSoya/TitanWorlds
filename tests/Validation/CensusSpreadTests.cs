@@ -23,6 +23,7 @@ namespace TitanWorlds.ValidationTests
             run("census spread keeps the birth design and gives the last systems suns when the galaxy overflows",
                 P5DysonUiTests.WithReferences(Overflow));
             run("census spread round-trips and a load re-derives the counts whatever the capacity", P5DysonUiTests.WithReferences(RoundTrip));
+            run("census spread has its own version and a galaxy that fits keeps the plain one", P5DysonUiTests.WithReferences(Versions));
             run("census spread JSON is strict and old JSON without it still reads", P5DysonUiTests.WithReferences(Strict));
         }
 
@@ -180,6 +181,32 @@ namespace TitanWorlds.ValidationTests
                 StarCapacityTests.With(2048, () => restored = Generate(restored: parsed));
                 Check(restored.Json == json, "a load at another capacity makes the same census");
                 Check(restored.Census.Systems.Select(r => r.Count).SequenceEqual(made.Census.Systems.Select(r => r.Count)), "counts");
+            });
+        }
+
+        private static void Versions()
+        {
+            Fixture plain = Generate();
+            JsonValue plainDoc = P2ContractJson.FromRoundTrip(plain.World).Get("galactic");
+            string plainVersion = GalacticMultiplicity.VersionFor(plain.World.UsesAstrophysicalRules, false);
+            Check(plainDoc.Get("version").AsString() == plainVersion && !plainDoc.Has("spread"), "a galaxy that fits keeps the plain version");
+            Check(GalacticMultiplicity.Version == "titanworlds-multiplicity-1" && GalacticMultiplicity.CoevalVersion == "titanworlds-multiplicity-2",
+                "the 1.1.6 versions are unchanged");
+            int capacity = OverflowCapacity(plain);
+            StarCapacityTests.With(capacity, () =>
+            {
+                Fixture spread = Generate();
+                string text = P2ContractJson.ToCanonicalJson(spread.World);
+                JsonValue doc = P2ContractJson.FromRoundTrip(spread.World).Get("galactic");
+                string expected = GalacticMultiplicity.VersionFor(spread.World.UsesAstrophysicalRules, true);
+                Check(doc.Get("version").AsString() == expected && doc.Has("spread") && expected != plainVersion &&
+                    expected.EndsWith("-spread", StringComparison.Ordinal), "a spread galaxy writes the spread version");
+                Check(P2ContractJson.FromJson(JsonValue.Parse(text)).Galactic.Version == expected, "it reads back");
+                Reject(() => P2ContractJson.FromJson(JsonValue.Parse(text.Replace(expected, plainVersion))), "plain version with a spread");
+                string dropped = text.Replace(",\"spread\":{\"ceiling\":2,\"room\":" + (capacity - 20) + "}", "");
+                Check(dropped != text, "the fixture writes the spread");
+                Reject(() => P2ContractJson.FromJson(JsonValue.Parse(dropped)), "spread version without a spread");
+                Reject(() => P2ContractJson.FromJson(JsonValue.Parse(dropped.Replace(expected, plainVersion))), "spread removed, plain version, counts lowered");
             });
         }
 
