@@ -22,7 +22,7 @@ namespace TitanWorlds.ValidationTests
             run("a galactic census of 100 systems validates and round-trips at a raised capacity",
                 P5DysonUiTests.WithReferences(CensusRoundTrip));
             run("a virtual anchor of 100 systems validates and round-trips at a raised capacity", AnchorRoundTrip);
-            run("a world of 100 systems is refused with one clear message when loaded at the game's capacity",
+            run("a world of 100 or 300 systems is refused with one clear message when loaded at the game's capacity",
                 P5DysonUiTests.WithReferences(RefusedAtDefault));
             run("a new game of 100 systems resolves its descriptor at a raised capacity", P5DysonUiTests.WithReferences(Descriptor));
         }
@@ -87,8 +87,8 @@ namespace TitanWorlds.ValidationTests
             Check(resolved, "the descriptor of 100 systems resolves");
         });
 
-        private const string Refusal = "This world has 100 systems, but Titan Worlds allows 80 when the star capacity is 255. " +
-            "It was made with a raised star capacity: load it with the mod that raised it.";
+        private static string Refusal(int systems) => "This world has " + systems + " systems, but Titan Worlds allows 80 when the star capacity " +
+            "is 255. It was made with a raised star capacity: load it with the mod that raised it.";
 
         private static void RefusedAtDefault()
         {
@@ -113,20 +113,31 @@ namespace TitanWorlds.ValidationTests
                 P2Runtime.ResolveDescriptor(working, GenerationContext.Current);
                 return new GalaxyData { stars = Array.Empty<StarData>() };
             }), "descriptor");
+            // Past 255 the input check refuses first: same message, and nothing more is refused.
+            Refused(() => InputValidation.Validate(Input(300)), "input of 300 systems", 300);
+            Check(ReasonOf(() => InputValidation.Validate(Input(1000))) == "star count is outside the vanilla astro-id capacity.",
+                "past 999 the input check keeps its own refusal");
             Check(NewGameSettings.TooManySystemsReason(80) == null && NewGameSettings.TooManySystemsReason(1000) == null &&
                 NewGameSettings.TooManySystemsReason(19) == null, "a count within the cap or outside 20..999 keeps its own refusal");
             StarCapacityTests.With(2048, () => Check(NewGameSettings.TooManySystemsReason(100) == null, "within the raised cap"));
         }
 
-        private static void Refused(Action action, string what)
+        private static GenerationInput Input(int systems) => new GenerationInput
+        {
+            AlgorithmVersion = GalaxyValidator.MinimumAlgorithmVersion, Seed = 1, RequestedStarCount = systems, ResourceMultiplier = 1
+        };
+
+        private static void Refused(Action action, string what, int systems = Systems)
+        {
+            string reason = ReasonOf(action) ?? throw new InvalidOperationException(what + " was not refused");
+            Check(reason == Refusal(systems), what + " reads: " + reason);
+        }
+
+        private static string ReasonOf(Action action)
         {
             try { action(); }
-            catch (TitanWorldsGenerationException e)
-            {
-                Check(e.Reason == Refusal, what + " reads: " + e.Reason);
-                return;
-            }
-            throw new InvalidOperationException(what + " was not refused");
+            catch (TitanWorldsGenerationException e) { return e.Reason; }
+            return null;
         }
 
         private static NewGameSettings Settings()
