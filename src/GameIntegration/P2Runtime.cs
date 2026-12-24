@@ -364,8 +364,8 @@ namespace TitanWorlds.GameIntegration
                 CentralMultiStarRuntime.RequireAvailable(peace, contract.UsesCombatLayout);
             else if (contract.HasMovingHierarchy)
                 MasterRuntimePolicy.RequireAvailable(TitanWorldsPlugin.MovingStarSystemsEnabled, peace);
-            if (SunMapping.LoadBlockReason(contract.Suns, contract.WideHosts().Select(h => h.Id).ToArray(), WideSystems.Provider)
-                is string sunBlock)
+            if (SunMapping.LoadBlockReason(contract.Suns, contract.WideHosts().Select(h => (h.Id, h.Members.Length)).ToArray(),
+                contract.Stars.Length, WideSystems.Provider) is string sunBlock)
                 throw new TitanWorldsGenerationException("Sun provider", "sunProvider", sunBlock);
             if (contract.Profile != null && contract.Profile.TerrestrialRadius != 200 &&
                 contract.GeneratorVersion == P2Profile.LegacyGeneratorVersion)
