@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TitanWorlds.Api;
 using TitanWorlds.Models;
 
 namespace TitanWorlds.Validation
@@ -14,12 +15,11 @@ namespace TitanWorlds.Validation
     {
         public const int MinimumAlgorithmVersion = 20200101;
         public const int MaximumAlgorithmVersion = 20591231;
-        // SectorModel's CPU/GPU astro buffers are smaller than GalaxyData's 25700.
-        // Star ids start at one and id*100 must remain strictly below this bound.
-        public const int MaximumAstroIdExclusive = 25600;
-        public const int MaximumSupportedStars = (MaximumAstroIdExclusive - 1) / 100;
+        // Star ids start at one and id*100 must remain strictly below this bound (vanilla: SectorModel's 25600).
+        public static int MaximumAstroIdExclusive => (StarCapacity.MaxStars + 1) * 100;
+        public static int MaximumSupportedStars => (MaximumAstroIdExclusive - 1) / 100;
         public const int MaximumPlanetsPerStar = 99;  // planet ids encode the star in the hundreds
-        public const int MaximumPlanets = MaximumSupportedStars * MaximumPlanetsPerStar;
+        public static int MaximumPlanets => MaximumSupportedStars * MaximumPlanetsPerStar;
 
         public static void Validate(GalaxySnapshot galaxy)
         {

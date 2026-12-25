@@ -20,10 +20,12 @@ namespace TitanWorlds.ValidationTests
             run("sun spans refuse a wrong sun count", WrongCount);
             run("sun spans refuse ranges outside the added stars and overlaps", RangeAndOverlap);
             run("sun spans refuse stars added outside the spans", ExtraStars);
+            run("sun spans refuse a galaxy past the star capacity", PastCapacity);
             run("sun spans without wide hosts need no spans and no new stars", NoHosts);
             run("sun mapping JSON round-trips and is strict", Json);
             run("sun mapping mismatch names both ranges", Mismatch);
-            run("sun load refuses a missing provider, another revision, a missing or an extra mapping", Load);
+            run("sun load refuses malformed spans before the provider", BadSpans);
+            run("sun load refuses a missing provider, another revision, a missing or an extra mapping and a world past the star capacity", Load);
         }
 
         private static string Reason(SunSpan[] spans, int generated = 80, int total = 85) =>
@@ -60,6 +62,17 @@ namespace TitanWorlds.ValidationTests
         private static void ExtraStars()
         {
             Equal("MultiSun added 6 stars but named 5 of them as suns." + Update, Reason(Good(), 80, 86));
+        }
+
+        private static void PastCapacity()
+        {
+            SunSpan[] spans = { new SunSpan(2, 251, 3), new SunSpan(5, 254, 2) };
+            Equal(null, SunMapping.SpanReason(P, Hosts, 250, 255, spans));
+            Equal("MultiSun brought the galaxy to 256 stars; the star capacity is 255.",
+                SunMapping.SpanReason(P, Hosts, 251, 256, new[] { new SunSpan(2, 252, 3), new SunSpan(5, 255, 2) }));
+            StarCapacityTests.With(2048, () =>
+                Equal("MultiSun brought the galaxy to 2049 stars; the star capacity is 2048 (raised by test).",
+                    SunMapping.SpanReason(P, Hosts, 2044, 2049, new[] { new SunSpan(2, 2045, 3), new SunSpan(5, 2048, 2) })));
         }
 
         private static void NoHosts()
@@ -124,32 +137,64 @@ namespace TitanWorlds.ValidationTests
 
         private static void Load()
         {
-            var ids = new[] { 2, 5 };
+            var ids = Hosts;
             SunProviderId here = Mapping().Provider;
-            Equal(null, SunMapping.LoadBlockReason(Mapping(), ids, here));
-            Equal(null, SunMapping.LoadBlockReason(null, new int[0], null));
+            Equal(null, SunMapping.LoadBlockReason(Mapping(), ids, 80, here));
+            Equal(null, SunMapping.LoadBlockReason(null, new (int, int)[0], 80, null));
             Equal("This world needs MultiSun 0.1.0 (dsp.multisun) for its wide multi-star systems. Install it to load this world.",
-                SunMapping.LoadBlockReason(Mapping(), ids, null));
+                SunMapping.LoadBlockReason(Mapping(), ids, 80, null));
             Equal("This world needs MultiSun 0.1.0 (dsp.multisun) for its wide multi-star systems. Install it to load this world.",
-                SunMapping.LoadBlockReason(Mapping(), ids, Mapping("other.mod").Provider));
+                SunMapping.LoadBlockReason(Mapping(), ids, 80, Mapping("other.mod").Provider));
             SunProviderId newer = Mapping(revision: 2).Provider;
             newer.Version = "0.2.0";
             Equal("This world needs MultiSun 0.1.0; the installed MultiSun 0.2.0 numbers the suns differently. Install MultiSun 0.1.0 to load this world.",
-                SunMapping.LoadBlockReason(Mapping(), ids, newer));
+                SunMapping.LoadBlockReason(Mapping(), ids, 80, newer));
             newer.Version = "0.1.0";
             Equal("This world needs MultiSun 0.1.0; the installed MultiSun 0.1.0 numbers the suns differently. Update MultiSun or report this.",
-                SunMapping.LoadBlockReason(Mapping(), ids, newer));
+                SunMapping.LoadBlockReason(Mapping(), ids, 80, newer));
             Equal("This world has wide multi-star systems but no sun mapping. Load a backup or start a new game.",
-                SunMapping.LoadBlockReason(null, ids, here));
+                SunMapping.LoadBlockReason(null, ids, 80, here));
             const string l4 = "This world's sun mapping does not match its wide multi-star systems. Load a backup.";
-            Equal(l4, SunMapping.LoadBlockReason(Mapping(), new int[0], here));
-            Equal(l4, SunMapping.LoadBlockReason(Mapping(), new[] { 2, 6 }, here));
-            Equal(l4, SunMapping.LoadBlockReason(Mapping(), new[] { 2 }, here));
+            Equal(l4, SunMapping.LoadBlockReason(Mapping(), new (int, int)[0], 80, here));
+            Equal(l4, SunMapping.LoadBlockReason(Mapping(), new[] { (2, 3), (6, 2) }, 80, here));
+            Equal(l4, SunMapping.LoadBlockReason(Mapping(), new[] { (2, 3) }, 80, here));
+            Equal(null, SunMapping.LoadBlockReason(Mapping(first: 251), ids, 250, here));
+            const string full = "This world has 256 stars, but the star capacity is 255. It needs a star capacity of at least 256: " +
+                "load it with the mod that raised the capacity when it was made.";
+            Equal(full, SunMapping.LoadBlockReason(Mapping(), ids, 251, null));
+            Equal(full, SunMapping.LoadBlockReason(Mapping(), ids, 251, Mapping("other.mod").Provider));
+            Equal(l4, SunMapping.LoadBlockReason(Mapping(), new[] { (2, 3), (6, 2) }, 251, here));
+            Equal("This world has 300 stars, but the star capacity is 255. It needs a star capacity of at least 300: " +
+                "load it with the mod that raised the capacity when it was made.", SunMapping.LoadBlockReason(null, new (int, int)[0], 300, null));
+            StarCapacityTests.With(2048, () =>
+            {
+                Equal(null, SunMapping.LoadBlockReason(Mapping(first: 2044), ids, 2043, here));
+                Equal("This world has 2049 stars, but the star capacity is 2048 (raised by test). It needs a star capacity of at least 2049: " +
+                    "load it with the mod that raised the capacity when it was made.", SunMapping.LoadBlockReason(Mapping(), ids, 2044, here));
+            });
         }
 
-        private static void Equal(string expected, string actual)
+        private static void BadSpans()
         {
-            if (expected != actual) throw new InvalidOperationException("expected: " + (expected ?? "null") + "\nactual:   " + (actual ?? "null"));
+            SunProviderId here = Mapping().Provider;
+            var bad = new Dictionary<string, SunSpan[]>
+            {
+                ["count"] = new[] { new SunSpan(2, 81, 2), new SunSpan(5, 83, 2) },
+                ["first in the generated stars"] = new[] { new SunSpan(2, 80, 3), new SunSpan(5, 83, 2) },
+                ["first past the total"] = new[] { new SunSpan(2, 81, 3), new SunSpan(5, 90, 2) },
+                ["overlap"] = new[] { new SunSpan(2, 81, 3), new SunSpan(5, 83, 2) },
+            };
+            foreach (var (name, spans) in bad)
+            {
+                SunMapping saved = new SunMapping { Provider = here, Spans = spans };
+                foreach (SunProviderId installed in new[] { here, null })
+                    Equal(SunMapping.MappingMismatch, SunMapping.LoadBlockReason(saved, Hosts, 80, installed), name);
+            }
+        }
+
+        private static void Equal(string expected, string actual, string what = null)
+        {
+            if (expected != actual) throw new InvalidOperationException(what + " expected: " + (expected ?? "null") + "\nactual:   " + (actual ?? "null"));
         }
 
         private static void Check(bool value, string what)

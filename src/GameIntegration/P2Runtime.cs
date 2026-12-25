@@ -147,7 +147,7 @@ namespace TitanWorlds.GameIntegration
                 if (selection.Settings.RequiresMovingStars)
                     throw new TitanWorldsGenerationException("Master design", "master.stars",
                         "宽距多星已停用。已有宽距存档仍可读取。 Wide-separation multi-star designs are retired.");
-                selected = selection.Settings.Expanded || _selectedMaster != null;
+                selected = selection.Settings.ExpandsWorld;
                 error = null;
             }
             else
@@ -188,10 +188,13 @@ namespace TitanWorlds.GameIntegration
                 throw new TitanWorldsGenerationException("Profile", "gameDesc.galaxyAlgo",
                     "an expanded world must start from the vanilla generation algorithm descriptor.");
             }
-            if (desc.starCount < 20 || desc.starCount > 80)
+            if (NewGameSettings.TooManySystemsReason(desc.starCount) is string tooMany)
+                throw new TitanWorldsGenerationException("Profile", "gameDesc.starCount", tooMany);
+            if (desc.starCount < NewGameSettings.MinStarCount || desc.starCount > NewGameSettings.MaxStarCount)
             {
                 throw new TitanWorldsGenerationException("Profile", "gameDesc.starCount",
-                    "expanded generation is limited to the validated 20..80 star range.");
+                    "expanded generation is limited to the validated " + NewGameSettings.MinStarCount + ".." +
+                    NewGameSettings.MaxStarCount + " star range.");
             }
             SelectedProfile = profile;
             desc.galaxyAlgo = P2Contract.CustomGalaxyAlgorithm;
@@ -223,6 +226,12 @@ namespace TitanWorlds.GameIntegration
             if (contract.NeedsCentralMultiStar)
                 RequireCentralCompatibility();
         }
+
+        /// <summary>The suns a new census may hold: the lobby host's budget when joining, else this install's (0: no provider).</summary>
+        internal static int CensusBudget => CensusBudgetFor(_generationSettings);
+
+        internal static int CensusBudgetFor(FrozenNewGameSettings settings) =>
+            settings?.CensusBudget ?? (WideSystems.HasSunProvider ? StarCapacity.MaxStars : 0);
 
         internal static void BeginGeneration(GameDesc desc, GenerationInput input, string context)
         {
@@ -363,8 +372,8 @@ namespace TitanWorlds.GameIntegration
                 CentralMultiStarRuntime.RequireAvailable(peace, contract.UsesCombatLayout);
             else if (contract.HasMovingHierarchy)
                 MasterRuntimePolicy.RequireAvailable(TitanWorldsPlugin.MovingStarSystemsEnabled, peace);
-            if (SunMapping.LoadBlockReason(contract.Suns, contract.WideHosts().Select(h => h.Id).ToArray(), WideSystems.Provider)
-                is string sunBlock)
+            if (SunMapping.LoadBlockReason(contract.Suns, contract.WideHosts().Select(h => (h.Id, h.Members.Length)).ToArray(),
+                contract.Stars.Length, WideSystems.Provider) is string sunBlock)
                 throw new TitanWorldsGenerationException("Sun provider", "sunProvider", sunBlock);
             if (contract.Profile != null && contract.Profile.TerrestrialRadius != 200 &&
                 contract.GeneratorVersion == P2Profile.LegacyGeneratorVersion)

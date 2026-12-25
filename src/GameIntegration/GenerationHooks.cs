@@ -314,6 +314,7 @@ namespace TitanWorlds.GameIntegration
                         "TW_FEATURE_REVALIDATE_FAILED", "create-galaxy", "revalidation-exception", e));
                 }
             }
+            TitanWorldsPlugin.FreezeStarCapacity();
 
             if (Interlocked.CompareExchange(ref _guard, 1, 0) != 0)
             {
@@ -396,6 +397,9 @@ namespace TitanWorlds.GameIntegration
             if (group != null) MasterGalaxyAdapter.Attach(__result, group);
             if (GenerationContext.PublishesActiveWorld(__state.Context))
             {
+                // Once per new world; previews make censuses too.
+                if (P2Runtime.Mode != P2Runtime.ModeExpandedLoad && contract?.Galactic?.SpreadLog is string spreadLog)
+                    TitanWorldsPlugin.SafeLogInfo(spreadLog);
                 SunProviderRun.Apply(__result, contract, P2Runtime.Mode == P2Runtime.ModeExpandedLoad);
                 __state.SunsRequested = contract?.Suns != null;
             }

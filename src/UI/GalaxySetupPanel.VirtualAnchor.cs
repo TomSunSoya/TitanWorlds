@@ -26,6 +26,7 @@ namespace TitanWorlds.UI
         {
             if (_draft.Mode != GenerationMode.Simple || _draft.VirtualAnchor == enabled) return;
             _draft.VirtualAnchor = enabled;
+            ClampStars();
             ClearConfirmation();
             _nav.Reset();
             SchedulePreview();

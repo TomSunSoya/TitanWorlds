@@ -81,6 +81,8 @@ namespace TitanWorlds.Models
         /// <summary>Why the provider's spans do not fit the wide hosts (id, member count) and the star counts, or null.</summary>
         internal static string SpanReason(string provider, (int Id, int Members)[] hosts, int generated, int total, IReadOnlyList<SunSpan> spans)
         {
+            if (total > StarCapacity.MaxStars)
+                return provider + " brought the galaxy to " + total + " stars; " + StarCapacity.Clause + ".";
             for (int i = 0; i < hosts.Length; i++)
                 if (i >= spans.Count || spans[i].HostStarId != hosts[i].Id)
                     return provider + " made no suns for the wide system at star " + hosts[i].Id + "." + string.Format(UpdateOrReport, provider);
@@ -133,14 +135,26 @@ namespace TitanWorlds.Models
             return null;
         }
 
-        /// <summary>Why the saved record cannot be used with these wide hosts and the installed provider, or null.</summary>
-        internal static string LoadBlockReason(SunMapping saved, IReadOnlyList<int> hostIds, SunProviderId installed)
+        /// <summary>Why a world of this many stars (hosts and suns) does not fit the star capacity, or null.</summary>
+        internal static string CapacityReason(long total) => total <= StarCapacity.MaxStars ? null :
+            "This world has " + total + " stars, but " + StarCapacity.Clause + ". It needs a star capacity of at least " + total +
+            ": load it with the mod that raised the capacity when it was made.";
+
+        /// <summary>Why the saved record cannot be used with these wide hosts (id, member count), the generated stars and the installed provider, or null.</summary>
+        internal static string LoadBlockReason(SunMapping saved, (int Id, int Members)[] hosts, int generated, SunProviderId installed)
         {
-            if (hostIds.Count == 0) return saved == null ? null : MappingMismatch;
-            if (saved == null) return "This world has wide multi-star systems but no sun mapping. Load a backup or start a new game.";
-            if (saved.Spans.Length != hostIds.Count) return MappingMismatch;
-            for (int i = 0; i < hostIds.Count; i++)
-                if (saved.Spans[i].HostStarId != hostIds[i]) return MappingMismatch;
+            if (hosts.Length == 0 && saved != null) return MappingMismatch;
+            if (hosts.Length > 0)
+            {
+                if (saved == null) return "This world has wide multi-star systems but no sun mapping. Load a backup or start a new game.";
+                if (saved.Spans.Length != hosts.Length) return MappingMismatch;
+                for (int i = 0; i < hosts.Length; i++)
+                    if (saved.Spans[i].HostStarId != hosts[i].Id) return MappingMismatch;
+            }
+            long total = generated + hosts.Sum(h => (long)h.Members);
+            if (CapacityReason(total) is string capacity) return capacity;
+            if (hosts.Length == 0) return null;
+            if (SpanReason(saved.Provider.Name, hosts, generated, (int)total, saved.Spans) != null) return MappingMismatch;
             SunProviderId p = saved.Provider;
             if (installed == null || installed.Guid != p.Guid)
                 return "This world needs " + p.Label + " (" + p.Guid + ") for its wide multi-star systems. Install it to load this world.";
