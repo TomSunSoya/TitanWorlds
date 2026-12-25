@@ -41,8 +41,7 @@ namespace TitanWorlds.GameIntegration
         {
             try
             {
-                var keep = new HarmonyMethod(typeof(KeepLeaves).GetMethod(nameof(Transpiler), BindingFlags.NonPublic | BindingFlags.Static))
-                    { priority = Priority.Last };
+                var keep = new HarmonyMethod(Reflected.Transpiler) { priority = Priority.Last };
                 var kept = new List<string>();
                 foreach (MethodBase method in harmony.GetPatchedMethods().ToList())
                     if (Keep(harmony, method, keep)) kept.Add(MethodFingerprint.MethodKey(method));
@@ -118,17 +117,12 @@ namespace TitanWorlds.GameIntegration
             return code;
         }
 
-        // Harmony's Mono build takes an mscorlib ILGenerator, which this build cannot name.
         private static List<CodeInstruction> OriginalInstructions(MethodBase method) =>
-            (List<CodeInstruction>)typeof(PatchProcessor).GetMethods(BindingFlags.Public | BindingFlags.Static).Single(candidate =>
-                candidate.Name == nameof(PatchProcessor.GetOriginalInstructions) && candidate.GetParameters().Length == 2 &&
-                candidate.GetParameters()[1].ParameterType.Name == "ILGenerator").Invoke(null, new object[] { method, null });
+            (List<CodeInstruction>)Reflected.GetOriginalInstructions.Invoke(null, new object[] { method, null });
 
         /// <summary>Whether HarmonyX would send a leave it drops anywhere but where the leave jumps.</summary>
         internal static bool Misroutes(List<CodeInstruction> code)
         {
-            // Harmony's Mono build exposes List<Label> through mscorlib, as in ScaledLancerFacilityPatches.
-            FieldInfo labels = PatchHelpers.DeclaredField(typeof(CodeInstruction), "labels");
             for (int index = 0; index < code.Count; index++)
             {
                 if (!Dropped(code, index)) continue;
@@ -136,7 +130,7 @@ namespace TitanWorlds.GameIntegration
                 bool replaced = leave.blocks.Any(Ends) ||
                     index + 1 < code.Count && code[index + 1].blocks.Any(block => HandlerStarts.Contains(block.blockType));
                 int end = replaced ? EndOfBlock(code, index) : -1;
-                if (end < 0 || end + 1 >= code.Count || !((IList)labels.GetValue(code[end + 1])).Contains(leave.operand)) return true;
+                if (end < 0 || end + 1 >= code.Count || !((IList)Reflected.Labels.GetValue(code[end + 1])).Contains(leave.operand)) return true;
             }
             return false;
         }
@@ -162,6 +156,21 @@ namespace TitanWorlds.GameIntegration
             CodeInstruction leave = code[index];
             return (leave.opcode == OpCodes.Leave || leave.opcode == OpCodes.Leave_S) &&
                 (leave.blocks.Count > 0 || index + 1 < code.Count && code[index + 1].blocks.Count > 0);
+        }
+
+        // Resolved on first use, so other HarmonyX versions never run it. Reflection because Harmony's Mono build takes
+        // an mscorlib ILGenerator and exposes List<Label> through mscorlib (CS7069), as in ScaledLancerFacilityPatches.
+        private static class Reflected
+        {
+            internal static readonly MethodInfo Transpiler =
+                typeof(KeepLeaves).GetMethod(nameof(KeepLeaves.Transpiler), BindingFlags.NonPublic | BindingFlags.Static);
+
+            internal static readonly MethodInfo GetOriginalInstructions =
+                typeof(PatchProcessor).GetMethods(BindingFlags.Public | BindingFlags.Static).Single(candidate =>
+                    candidate.Name == nameof(PatchProcessor.GetOriginalInstructions) && candidate.GetParameters().Length == 2 &&
+                    candidate.GetParameters()[1].ParameterType.Name == "ILGenerator");
+
+            internal static readonly FieldInfo Labels = PatchHelpers.DeclaredField(typeof(CodeInstruction), "labels");
         }
 
         private static bool Ends(ExceptionBlock block) => block.blockType == ExceptionBlockType.EndExceptionBlock;
