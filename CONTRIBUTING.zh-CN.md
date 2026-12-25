@@ -48,7 +48,7 @@ python3 -m unittest discover -s .github/scripts
 
 1. 保持每个 PR 的范围明确，使用有意义的提交说明，并将相关测试随改动一起提交。
 2. 向 `main` 发起 PR（可在创建链接中加上 `template=zh-CN.md` 参数），使用 [PR 模板](.github/PULL_REQUEST_TEMPLATE/zh-CN.md) 说明目的、改动、实际测试结果、尚未验证的范围及兼容性影响；如有相关 Issue，请附链接。
-3. 最新提交必须通过 `Portable validation` 和 `Codex review`（审查完成且零问题）。根据审核反馈更新代码；更新提交后需重新检查。公共 CI 通过不代表完整游戏环境已验收。
+3. 最新提交必须通过 `Portable validation` 和 `Codex review`。Codex 必须完成对该提交的审核，且没有未解决的问题。如果摘要仍记录着问题，还须有 Codex 官方应用针对该提交发出的无重大问题回执，回执时间须晚于同一提交上所有 Codex 正式评审。仅标记讨论已解决不能通过检查。根据审核反馈更新代码；更新提交后需重新检查。公共 CI 通过不代表完整游戏环境已验收。
 4. 外部 PR 还需 TomSunSoya 在最新提交上选择 **Approve**，才能通过 `Maintainer approval`。推送新提交后需重新批准。普通评论和其他账号的批准均不计入。
 5. 正式版本由维护者另行授权和发布。普通贡献无需自行修改发行版本号、创建发布标签或上传 Thunderstore。
 

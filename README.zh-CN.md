@@ -122,7 +122,7 @@ Simple · 大型世界 · 20 个星系 · 出生尺寸 5× · 天体物理规则
 
 ## 从源码构建与测试
 
-合入 `main` 前，最新提交须通过 `Codex review`（零问题）和 `Portable validation`。可在 PR 评论中发送 `@codex review` 请求复审。维护者可在 Actions 的 **Sync Codex review** 中输入 PR 编号，同步已有审查结果。
+合入 `main` 前，最新提交须通过 [`Codex review` 检查](CONTRIBUTING.zh-CN.md) 和 `Portable validation`。可在 PR 评论中发送 `@codex review` 请求复审。维护者可在 Actions 的 **Sync Codex review** 中输入 PR 编号，同步已有审查结果。
 
 第三项检查 `Maintainer approval` 要求 TomSunSoya 批准外部 PR 的最新提交。只有 TomSunSoya 本人发起的 PR 免除此项人工批准。若审批状态未更新，可在 Actions 手动运行 **Sync maintainer approval**。
 
