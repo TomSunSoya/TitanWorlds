@@ -151,6 +151,7 @@ namespace TitanWorlds.Models
                 return "This world has " + total + " stars, but " + StarCapacity.Clause + ". It needs a star capacity of at least " + total +
                     ": load it with the mod that raised the capacity when it was made.";
             if (hosts.Length == 0) return null;
+            if (SpanReason(saved.Provider.Name, hosts, generated, (int)total, saved.Spans) != null) return MappingMismatch;
             SunProviderId p = saved.Provider;
             if (installed == null || installed.Guid != p.Guid)
                 return "This world needs " + p.Label + " (" + p.Guid + ") for its wide multi-star systems. Install it to load this world.";

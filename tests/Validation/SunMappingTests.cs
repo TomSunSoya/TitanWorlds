@@ -24,6 +24,7 @@ namespace TitanWorlds.ValidationTests
             run("sun spans without wide hosts need no spans and no new stars", NoHosts);
             run("sun mapping JSON round-trips and is strict", Json);
             run("sun mapping mismatch names both ranges", Mismatch);
+            run("sun load refuses malformed spans before the provider", BadSpans);
             run("sun load refuses a missing provider, another revision, a missing or an extra mapping and a world past the star capacity", Load);
         }
 
@@ -157,7 +158,7 @@ namespace TitanWorlds.ValidationTests
             Equal(l4, SunMapping.LoadBlockReason(Mapping(), new (int, int)[0], 80, here));
             Equal(l4, SunMapping.LoadBlockReason(Mapping(), new[] { (2, 3), (6, 2) }, 80, here));
             Equal(l4, SunMapping.LoadBlockReason(Mapping(), new[] { (2, 3) }, 80, here));
-            Equal(null, SunMapping.LoadBlockReason(Mapping(), ids, 250, here));
+            Equal(null, SunMapping.LoadBlockReason(Mapping(first: 251), ids, 250, here));
             const string full = "This world has 256 stars, but the star capacity is 255. It needs a star capacity of at least 256: " +
                 "load it with the mod that raised the capacity when it was made.";
             Equal(full, SunMapping.LoadBlockReason(Mapping(), ids, 251, null));
@@ -167,15 +168,33 @@ namespace TitanWorlds.ValidationTests
                 "load it with the mod that raised the capacity when it was made.", SunMapping.LoadBlockReason(null, new (int, int)[0], 300, null));
             StarCapacityTests.With(2048, () =>
             {
-                Equal(null, SunMapping.LoadBlockReason(Mapping(), ids, 2043, here));
+                Equal(null, SunMapping.LoadBlockReason(Mapping(first: 2044), ids, 2043, here));
                 Equal("This world has 2049 stars, but the star capacity is 2048 (raised by test). It needs a star capacity of at least 2049: " +
                     "load it with the mod that raised the capacity when it was made.", SunMapping.LoadBlockReason(Mapping(), ids, 2044, here));
             });
         }
 
-        private static void Equal(string expected, string actual)
+        private static void BadSpans()
         {
-            if (expected != actual) throw new InvalidOperationException("expected: " + (expected ?? "null") + "\nactual:   " + (actual ?? "null"));
+            SunProviderId here = Mapping().Provider;
+            var bad = new Dictionary<string, SunSpan[]>
+            {
+                ["count"] = new[] { new SunSpan(2, 81, 2), new SunSpan(5, 83, 2) },
+                ["first in the generated stars"] = new[] { new SunSpan(2, 80, 3), new SunSpan(5, 83, 2) },
+                ["first past the total"] = new[] { new SunSpan(2, 81, 3), new SunSpan(5, 90, 2) },
+                ["overlap"] = new[] { new SunSpan(2, 81, 3), new SunSpan(5, 83, 2) },
+            };
+            foreach (var (name, spans) in bad)
+            {
+                SunMapping saved = new SunMapping { Provider = here, Spans = spans };
+                foreach (SunProviderId installed in new[] { here, null })
+                    Equal(SunMapping.MappingMismatch, SunMapping.LoadBlockReason(saved, Hosts, 80, installed), name);
+            }
+        }
+
+        private static void Equal(string expected, string actual, string what = null)
+        {
+            if (expected != actual) throw new InvalidOperationException(what + " expected: " + (expected ?? "null") + "\nactual:   " + (actual ?? "null"));
         }
 
         private static void Check(bool value, string what)

@@ -57,7 +57,7 @@ namespace TitanWorlds.ValidationTests
             finally { TitanWorlds.Plugin.TitanWorldsPlugin.Identity = previous; }
         }
 
-        private static Sync.HostWorld RoundTrip(Sync.HostWorld world)
+        internal static Sync.HostWorld RoundTrip(Sync.HostWorld world)
         {
             using (var stream = new MemoryStream())
             {

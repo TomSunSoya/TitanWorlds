@@ -84,7 +84,7 @@ namespace TitanWorlds.ValidationTests
             Check(free.Ceiling == 1 && steps[0] == 1 && steps.Sum(CensusSpread.Appended) == 2, "a single birth star costs nothing");
         }
 
-        private sealed class Fixture
+        internal sealed class Fixture
         {
             internal GalaxyData Galaxy;
             internal P2Contract World;
@@ -92,7 +92,7 @@ namespace TitanWorlds.ValidationTests
             internal string Json => World.Galactic.ToJson().ToJson();
         }
 
-        private static Fixture Generate(bool wide = true, bool provider = true, P2Contract restored = null)
+        internal static Fixture Generate(bool wide = true, bool provider = true, P2Contract restored = null)
         {
             NewGameSettings draft = NewGameSettings.CreateNewGeneration(astrophysicalRules: null);
             draft.Mode = GenerationMode.Master;
@@ -107,7 +107,7 @@ namespace TitanWorlds.ValidationTests
             return result;
         }
 
-        private static void WithProvider(bool registered, Action action)
+        internal static void WithProvider(bool registered, Action action)
         {
             FieldInfo id = typeof(TitanWorlds.Api.WideSystems).GetField("_provider", BindingFlags.NonPublic | BindingFlags.Static);
             object old = id.GetValue(null);
