@@ -10,7 +10,7 @@ Work in the root of the public checkout of `TomSunSoya/TitanWorlds`. Use PowerSh
 
 1. Synchronize `manifest.json` and `src/Plugin/TitanWorldsPlugin.cs`. Update both languages of the root and package READMEs. Add matching `## X.Y.Z (date)` headings with nonempty entries to `CHANGELOG.md` and `CHANGELOG.zh-CN.md`. The script combines the English and Chinese entries in that order for GitHub Releases. Pin Markdown screenshots to this repository’s raw version-tag URLs. Unchanged images can use older tags.
 2. Run the offline tests and packaging per the [build steps in the README](../../README.md), and accept the DLL inside the ZIP using an isolated game copy. The final package contains only `manifest.json`, `README.md`, `icon.png` and `BepInEx/plugins/TitanWorlds.dll`. Run the commands below and record the SHA-256 in the acceptance record. Re-accept after any change to the package.
-3. Check `Portable validation`, `Codex review` and `Maintainer approval` on the latest PR commit. Confirm zero Codex findings and owner approval for external PRs. Submit the candidate package, the changelog, the screenshots and the acceptance scope to the maintainer. Merging, tagging and publishing all require authorization for this version.
+3. Check `Portable validation`, `Codex review` and `Maintainer approval` on the latest PR commit. Confirm the [Codex check](../../CONTRIBUTING.md) passed with no unresolved findings and verify owner approval for external PRs. Submit the candidate package, the changelog, the screenshots and the acceptance scope to the maintainer. Merging, tagging and publishing all require authorization for this version.
 
 ```powershell
 python -B -m unittest discover -s .github/scripts

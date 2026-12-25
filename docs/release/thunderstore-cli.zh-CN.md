@@ -10,7 +10,7 @@
 
 1. 同步 `manifest.json` 和 `src/Plugin/TitanWorldsPlugin.cs`。更新根目录及 `packaging/` 的两版 README。在 `CHANGELOG.md` 和 `CHANGELOG.zh-CN.md` 使用相同的 `## X.Y.Z (日期)` 标题，各自填写非空的英文和中文说明。脚本将按英文、中文顺序生成 GitHub 发行说明。截图使用本仓库固定版本标签的 Raw GitHub Markdown 链接，未变化的图片可复用旧标签。
 2. 按 [README 的构建步骤](../../README.zh-CN.md)执行离线测试和打包，使用隔离游戏副本验收 ZIP 内的 DLL。最终包只含 `manifest.json`、`README.md`、`icon.png` 和 `BepInEx/plugins/TitanWorlds.dll`。执行下方命令并将 SHA-256 记入验收记录。包变更后重新验收。
-3. 核对 PR 最新提交的 `Portable validation`、`Codex review` 和 `Maintainer approval`，确认 Codex 零问题且外部 PR 已获仓库所有者批准。提交候选包、变更记录、截图和验收范围给维护者。合并、打标签、公开发布均需本版授权。
+3. 核对 PR 最新提交的 `Portable validation`、`Codex review` 和 `Maintainer approval`，确认 [Codex 检查](../../CONTRIBUTING.zh-CN.md) 通过且无未解决问题，外部 PR 还须获得仓库所有者批准。提交候选包、变更记录、截图和验收范围给维护者。合并、打标签、公开发布均需本版授权。
 
 ```powershell
 python -B -m unittest discover -s .github/scripts

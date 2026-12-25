@@ -120,7 +120,7 @@ The [1.1.5 test report](docs/release/1.1.5-acceptance.md) covers installation, s
 
 ## Building & Testing from Source
 
-The latest commit must pass `Portable validation` and receive a clean `Codex review` before merging into `main`. Comment `@codex review` on the PR to request another review. Maintainers can enter the PR number in **Sync Codex review** in Actions to refresh an existing result.
+The latest commit must pass `Portable validation` and pass the [`Codex review` check](CONTRIBUTING.md) before merging into `main`. Comment `@codex review` on the PR to request another review. Maintainers can enter the PR number in **Sync Codex review** in Actions to refresh an existing result.
 
 The third check, `Maintainer approval`, requires TomSunSoya to approve the latest commit of every external PR. Only PRs opened by TomSunSoya are exempt from manual approval. Run **Sync maintainer approval** in Actions to refresh a stale status.
 
