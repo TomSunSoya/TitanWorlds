@@ -14,7 +14,7 @@
 
 ## 1.2.0 设计器开发分支
 
-高密度预览的本地候选为 `32e6d97`。双版对照总计 27 个进程、1,070 项检查。主线程边界和兼容性要求见[设计器架构](docs/architecture/system-designer.md)和[预览性能复验](docs/release/1.2.0-preview-performance.md)。原生创建、主题查询、快照复制、释放、环境检查和最终授权均留在主线程。达到 512 个天体的面板自然布局预览只将独立的托管数据交给后台，取消、关闭和旧任务不得回填。临时面板对带演化标记的宿主仍须登记地表规则，保底矿物判断可能生成地形副本。改动后运行两版 Validation 的 `--preview-performance`、`--designer`、`--ui-redesign` 和默认组。对照原始两项摘要，保留输入等待和结果就绪后的帧间隔，覆盖界面连改及密集新局的存读。
+高密度预览的本地候选为 `32e6d97`。双版对照总计 27 个进程、1,070 项检查。主线程边界和兼容性要求见[设计器架构](docs/architecture/system-designer.zh-CN.md)和[预览性能复验](docs/release/1.2.0-preview-performance.md)。原生创建、主题查询、快照复制、释放、环境检查和最终授权均留在主线程。达到 512 个天体的面板自然布局预览只将独立的托管数据交给后台，取消、关闭和旧任务不得回填。临时面板对带演化标记的宿主仍须登记地表规则，保底矿物判断可能生成地形副本。改动后运行两版 Validation 的 `--preview-performance`、`--designer`、`--ui-redesign` 和默认组。对照原始两项摘要，保留输入等待和结果就绪后的帧间隔，覆盖界面连改及密集新局的存读。
 
 新生成的逐系设计使用 v10 的 `dysonClearance = titanworlds-designer-dyson-1`。只对有覆盖的宿主启用，计入输入与契约两项摘要。无标记 v10 和更早世界按原规则重建，另存不得补标记。回归应包括出生 103 之后才出现的首轨卫星、仅行星覆盖的单星、已建戴森层和原生默认帆轨。
 
@@ -22,7 +22,7 @@
 
 [存档与星系复验](docs/release/1.2.0-recheck.md)对应本地 a5d1e3d 的包。两版共 23 个独立游戏进程，1,250 项检查通过，包含预期拒写及恢复、29151 升级到 29659。较早的[双版隔离实机记录](docs/release/1.2.0-player.md)绑定本地 cc6e92f 代码及验收 ZIP。保留快移引起的位移告警与无快移对照，禁止据此声称自然跨星航行或长期性能通过。新包需按新字节复验。
 
-仅新 Master 自然布局第 4 版的手工设计使用用户配置 v14 与 Master 内层契约 v10。未编辑的配置、存档及旧生成分支保持原格式。要复验 29151 和 29659 的 Validation `--designer`、`--galactic-central <DLL SHA-256>`、`--natural-layout`、`--ui-redesign` 和正常回归。见 [设计器开发记录](docs/architecture/system-designer.md)。离线恒星生成和受控轨道样例不能代替真实游戏开局、存档冷载与视觉验收。
+仅新 Master 自然布局第 4 版的手工设计使用用户配置 v14 与 Master 内层契约 v10。未编辑的配置、存档及旧生成分支保持原格式。要复验 29151 和 29659 的 Validation `--designer`、`--galactic-central <DLL SHA-256>`、`--natural-layout`、`--ui-redesign` 和正常回归。见 [设计器开发记录](docs/architecture/system-designer.zh-CN.md)。离线恒星生成和受控轨道样例不能代替真实游戏开局、存档冷载与视觉验收。
 
 ## 精简验收流程（默认执行，适用于后续所有版本）
 

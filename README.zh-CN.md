@@ -24,7 +24,7 @@
 
 **升级前请成套备份**同一次保存的 `.dsv`、`.dsv.twmeta` 及可能存在的 `.moddsv`。设计器用于新建的大师模式自然布局世界。旧档沿用原有生成规则，旧版插件无法读取用新设计器修改过的世界。手工设计要求 DSP 0.10.x 构建通过身份核验，多星和自定义出生主星还需通过中心多星物理兼容性检查。
 
-[设计器说明](docs/architecture/system-designer.md) · [预览性能](docs/release/1.2.0-preview-performance.md) · [存档复验](docs/release/1.2.0-recheck.md) · [验收范围](docs/release/1.2.0-acceptance.md)
+[设计器说明](docs/architecture/system-designer.zh-CN.md) · [预览性能](docs/release/1.2.0-preview-performance.md) · [存档复验](docs/release/1.2.0-recheck.md) · [验收范围](docs/release/1.2.0-acceptance.md)
 
 ## 其他功能与兼容性
 

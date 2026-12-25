@@ -1,89 +1,101 @@
-# Master 系统设计器 · 1.2.0 开发记录
+# Master system designer · 1.2.0 development notes
 
-此分支已 rebase 到 1.1.6（`e8677ba`）之上。逐系编辑用于新建的 Master 自然布局世界，保存事务保护也适用于已有世界，尚未发布。
+**English** · [简体中文](system-designer.zh-CN.md)
 
-## 恒星
+Per-system editing applies to new Master worlds with the current natural layout. Save transaction safeguards also protect existing worlds. The branch was rebased on 1.1.6 (`e8677ba`). Version 1.2.0 remains in development. See the [current UI and feature checks](galaxy-designer-requirements.md#11-template-and-copy-verification).
 
-- 原生先确定星位与宿主身份。在逐宿主行星创建前，CentralMultiStarRuntime.PrepareGalactic 使用当前银河的实际宿主和固定的原生种子校验独立设计。指定 A 时从原生生成器确定性采样，保留宿主编号、原生种子、坐标、资源梯度和原有驻军参数。恒星的物理字段取同一合法候选。单星也执行这一分支。
-- 模板仍是无覆盖时的生成规则。手工覆盖可独立选 1–4 颗恒星。伴星自动槽沿用系统抽样，指定槽的源种子与其他槽的重试轮次无关。无可用空间时报错，不能把指定星型偷偷换掉。
-- 手工设计使用 v14 配置和 v10 Master 内层契约，按宿主号排序，参与两项规范校验。加载时重新核对原生宿主、A 的采样结果、成员与边界。旧版仍走旧规则。新设计向已通过身份核验（`StaticVerified`）的 DSP 0.10.x 自动检测构建开放，多星宿主与自定义出生主星仍由 `CentralMultiStarPhysics` 兼容组门禁控制。
+## Official templates and same-galaxy copying
 
-## 可交互星图
+- The [guide and diagrams](galaxy-designer-templates.md) cover both complete v14 profiles. The [template reader](../../src/Configuration/DesignerTemplates.cs) parses a fresh draft from an embedded resource with the normal profile reader. Replacement clears history and detaches the previous file. Canceling preserves the draft, camera and selection.
+- [Copying](../../src/Preview/DesignerCopy.cs) requires distinct outer hosts in the same galaxy and excludes wide layouts and edited destinations. For a fully inherited system, capture member count, sizes, body classes and moon families from the current preview. For an edited source, transfer only the edited parts. Rebuild local keys, retain locks and explicit overrides, clear reroll counters and regenerate with the destination host ID and native seed.
+- [Trial state](../../src/Preview/DesignerTrial.cs) and [panel integration](../../src/UI/GalaxySetupPanel.Trials.cs) use a separate full preview queue. The temporary `Setup` has no registration for lobby export or game start. Recheck the original draft, profile revision, native combat and environment settings, resource multiplier, themes and compatibility before confirmation. Cancel, reselection, close and stale results discard the trial. Copying adds one undo entry. Both operations require a fresh ordinary preview before starting.
 
-Master 当前自然布局从完整预览快照绘制可旋转星图。显示名称、原生种子及三维位置随快照复制，不保存已释放的游戏对象。重复点选切换同一投影附近的宿主，另提供编号列表。选择与旋转不生成新银河。编辑提交后旧图停止接收选择，只有最新有效预览可开局。设计绑定银河种子、数量、宿主 ID 及原始种子，有设计时锁定刷种和更换银河。撤销历史仅在当前编辑会话保留。
+## Stars
 
-## 行星与卫星
+- Native generation establishes positions and host identities. Before generating a host’s planets, `CentralMultiStarRuntime.PrepareGalactic` checks edits against the actual host and frozen native seed. An explicit primary A triggers deterministic sampling through the native generator. One legal candidate supplies all physical fields. Host ID, native seed, position, resource gradient and garrison parameters survive, including for single stars.
+- Unedited hosts follow the template. Individual overrides allow one to four stars. Automatic companions follow system sampling. A specified slot’s source seed is independent of retries in other slots. If the requested star cannot fit, generation reports an error.
+- Manual designs use profile v14 and inner Master contract v10. Edits are ordered by host ID and participate in both digests. Loading rechecks the native host, the candidate for A, members and boundaries. Legacy generation retains its original rules. Autodetected DSP 0.10.x builds need `StaticVerified`. Multiple stars and custom starting primaries additionally require the `CentralMultiStarPhysics` group.
 
-从「行星与卫星」选择「编辑当前行星布局」将上次成功预览物化为行星树。星型与行星覆盖相互独立。只改行星时不固定原有恒星数，既可以单独恢复恒星或行星，也可以恢复整系。编辑历史最多保留 30 步。已确认编辑使用原预览请求队列合并短时间连续修改。
+## Interactive map
 
-- 每个设计节点有独立键。每次编译再分配实际行星编号。保留出生系首轨岩质、第二轨巨行星和其第一颗卫星 103。第一轨的卫星延后发射，只有两颗主行星时不能给第一轨加卫星。
-- 每系至多 16 条主轨道、32 个天体，每个母体至多 8 颗卫星。结构合法还需通过恒星包络、轨道间距、戴森和黑雾净空检查。新设计的单颗致密主星会计入吸积盘边界。指定出生 A 还要求开场飞越保护所在的物理组可用。
-- 尺寸取 1–5 倍的半档。岩质母体必须容纳其卫星。尺寸锁、行星组锁只保护编辑值。局部重抽使用当前分布和节点自己的计数，不能自动交换其他节点的尺寸。重新排列会影响原生编号和种子，编辑器比较相邻有效预览中的轨道、主题和种子差异。没有生成地表前不预测具体矿点。
-- 编辑后的系统单独投影为合法的数量和容量范围。契约校验进一步按树重建每个槽位、尺寸、母体与种子，拒绝只符合范围但不符合手工指令的存档。恢复默认时保留原模板。未选中的其他系统继续采用原配置，主题可能受原生银河宜居计数影响。
-- v14 使用紧凑 JSON，最大 524,288 个字符。原有配置仍按 16,384 字符限制。恒星和行星编辑共享固定的原始银河身份，暂不支持跨种子移植。旧插件不支持 v10 设计存档。
+The current Master natural layout draws a rotatable map from a full preview snapshot. It copies names, native seeds and 3D positions before freeing native objects. Repeated clicks cycle through nearby projected points. The list also allows exact selection by number. Navigation leaves the galaxy unchanged. After an edit the old map stops accepting selections. Starting requires the latest valid preview. Designs bind the galaxy seed, system count, host ID and native seed. Existing designs lock seed searches and galaxy changes. History lasts for the editing session.
 
-## 单天体主题、旋转特性与矿脉种类覆写
+## Planets and moons
 
-- **可选字段与向后兼容**：`DesignBody` 新增 `theme`、`rotation`、`includeVeins` 和 `excludeVeins` 四个可选 JSON 字段；仅在非默认值（非 0 / 非 `Auto`）时写入，未编辑或仅改尺寸/拓扑的既有 v14 配置和 v10 契约 JSON 与两项摘要保持字节级不变。读取时拒绝显式默认值（如 `"theme":0`、`"rotation":"Auto"`）、重复或未知字段、以及冲突位掩码。契约内存对象在 `ContractFactory.VerifyDesign` / `HydrateDesignOverrides` 中由 `Edits` 还原，不额外重复序列化。
-- **行星主题（`ThemeCatalog` + `AstrophysicalThemePatches`）**：岩质天体（含卫星）可自由选择全部岩质主题，巨行星可在全部气态/冰巨星主题间任选，不受温度带/分布限制且允许同系重复。出生星 103 允许切换为除海洋世界（ID 16 / 算法 7）外的任意岩质主题；`UniverseGen.CreateGalaxy` 在 `Assert.Positive(birthPlanetId)` 前通过 transpiler 调用 `P2Runtime.ApplyContractBirthIds` 确保出生星与出生行星编号始终保持在契约指定的 103。角色在岩质与巨行星之间切换时自动重置不兼容的主题、矿脉及潮汐/共振选项。
-- **旋转特性（`PlanetRotationRules`）**：互斥单选 `Auto`、`Normal`、`TidalLocked`（1:1）、`TidalLocked2`（1:2）、`TidalLocked4`（1:4）、`LaySide`（横躺，`|obliquity| >= 70°`）、`ClockwiseRotate`（逆向自转）。岩质主星与卫星支持全部 7 项（卫星的潮汐与共振按母行星绕恒星公转周期锁定以保持太阳日同步，不限轨道号），巨行星支持 `Auto` / `Normal` / `LaySide` / `ClockwiseRotate`。改写后同步重算 `runtimeSystemRotation` 并保留 `MultipleSatellites` 标志，轨道安置与读档的 `ResizeRotation` 均保持该特性。`GalaxyValidator` 逐项复验标志位与周期/倾角数值。
-- **矿脉种类（`DesignedVeinRules`，三态仅种类）**：对非巨行星天体的全部 14 种 `EVeinType`（含原油 ID 7）逐项在「默认 / 必出 / 禁用」之间切换。未编辑天体完全保持原生行为。
-  - 阶段 1（原生 `veinSpot` / `veinCount` / `veinOpacity` 覆写）：transpiler 在 5 个 `PlanetAlgorithm*.GenerateVeins` 的 `RareVeins` 循环后、`birthPlanetId` 判定前调用 `ApplySpotOverrides`，将禁用种类的点数与强度归零，并为缺少原生点数的必出种类以确定性种子补足基础簇数与强度。
-  - 阶段 2（兜底补矿 `EnsureIncluded`）：在 `AreaVeinClusters.AfterNative` 内（`CompanionRareVeinEnricher.Append` 之后、面积扩展之前）检查仍缺失的必出种类并补放 1 簇（固态矿最多 7 节点；原油贴地吸附并遵循原生油井产量倍率，无限资源下不置为 10 亿）。出生星始终保留开局 1、2 号铁/铜矿簇（禁用仅屏蔽额外随机矿簇）。`CompanionRareVeinEnricher` 的选址与追加均跳过已禁用矿种，`AreaVeinClusters` 在统计与模板选取时亦跳过已禁用矿种。
+**Edit these planets** materializes the last successful preview as a tree. Planet edits leave the star count free unless explicitly set. Stars, planets and the entire system can be reset independently. History holds 30 steps. The preview queue coalesces rapid edits.
 
-## 设计器状态与兼容性
+- Designers use durable local node keys. The compiler assigns game IDs at emission. Keep a rocky first orbit, a giant second orbit and its first moon at #103. Moons of the first planet emit later. With only two primaries the first planet cannot receive a moon.
+- Each system permits 16 primary orbits and 32 bodies, with up to eight moons per parent. Check stellar envelopes, orbital spacing, Dyson clearance and Dark Fog clearance. A single compact primary includes its accretion disk. Explicit birth A also requires the opening flyby protection.
+- Sizes run from 1× to 5× in half steps. Rocky parents must accommodate their moons. Size and group locks protect editing values. A local reroll uses the current distribution and the node’s own counter, leaving other sizes intact. Reordering can affect native IDs and seeds. Compare adjacent valid previews for changes in orbits, themes and seeds. Exact ore locations require surface generation.
+- A local projection sets valid counts and capacities for an edited system. Contract validation reconstructs each slot, size, parent and seed from its tree. Matching the range alone is insufficient. A reset restores the original template. Unedited systems retain their rules, though the native galaxy-wide habitable planet count can affect themes.
+- Compact v14 JSON accepts up to 524,288 characters. Earlier profiles keep their 16,384-character limit. Star and planet edits share a frozen galaxy identity. Cross-seed transplantation is unsupported. Earlier plugins cannot load v10 design saves.
 
-逐系设计绑定种子、星系数量和原生宿主。锁定换种、改数量和刷种后，规则页仍提供天体物理开关及全局出生尺寸。若已编辑出生行星树，就显示树中出生节点的只读尺寸。打开设计器和恢复历史前，先检查未提交的输入与完整候选配置。校验失败不弹出历史，生成阶段的几何错误仍可回到设计器修正。星图编辑、撤销及重做保留已加载配置的关联，保存时仍检查确认时的文件版本。
+## Per-body themes, rotation and ore types
 
-`NeedsCentralMultiStar` 表示多星拓扑。手工选择出生主星 A，即使全银河都是单星，仍需开场飞越保护。读档守卫和兼容性报告共同使用 `RequiresCentralPhysics` 区分这两类依赖。外围单星、自动出生主星和单独的行星编辑不引入飞越依赖，因此在已通过身份核验但未命中中心多星物理组的 DSP 0.10.x 构建上仍可使用。
+**Optional fields.** `DesignBody` writes `theme`, `rotation`, `includeVeins` and `excludeVeins` only when set. Older v14 profiles and v10 contracts with only size or topology edits retain identical JSON and digests. Reject explicit defaults such as `"theme":0` and `"rotation":"Auto"`, duplicate or unknown keys and conflicting masks. `ContractFactory.VerifyDesign` and `HydrateDesignOverrides` rebuild runtime fields from `Edits` without duplicate serialization.
 
-自定义黑洞出生主星沿用原版 `PlanetAlgorithm.GenerateVeins` 规则，在出生星保留原生单极磁石矿点，并在设计器界面明确提示玩家。其他自定义出生主星也会提示启用了开场飞越保护并沿用对应恒星类型的原生资源规则。
+**Themes.** `ThemeCatalog` and `AstrophysicalThemePatches` allow all rocky themes on rocky planets and moons, and all gas and ice themes on giants. Temperature, distribution and uniqueness restrictions do not apply to those overrides. Home #103 excludes Waterworld, theme 16 and algorithm 7. In `UniverseGen.CreateGalaxy` the transpiler calls `P2Runtime.ApplyContractBirthIds` before `Assert.Positive(birthPlanetId)` to restore the contracted birth IDs. Changing roles clears incompatible themes, ore types and tidal or resonance choices.
 
-## 与 1.1.6 宽距多星及 Nebula 同步集成
+**Rotation.** `PlanetRotationRules` supports `Auto`, `Normal`, `TidalLocked` (1:1), `TidalLocked2` (1:2), `TidalLocked4` (1:4), `LaySide` (absolute obliquity at least 70°) and `ClockwiseRotate` (retrograde). Rocky planets and moons support all seven. Moons synchronize against the parent’s solar year on any orbit. Giants allow automatic, normal, horizontal and retrograde rotation. Recompute `runtimeSystemRotation` while retaining `MultipleSatellites`. Orbit fitting and `ResizeRotation` on loading preserve the trait. `GalaxyValidator` checks flags, periods and obliquity.
 
-- **宽距多星 UI 与生命周期隔离**：编辑出生系恒星后会隐藏常规层级轨道编辑卡片，但只要当前处于中心多星自然布局且已注册 `ISunProvider` 或已开启宽距模式，规则页会单独显示「多星间距模式」切换卡片；设计器内亦会提示宽距多星状态。同一世界中，被改写为单星的宿主不进入 `WideHosts()`，仍走 `CentralDysonIntegration.ApplyDesignedSingle`；保留多星的宽距宿主只由 `SunProviderRun` 管理恒星，且跳过 `ApplySystem` 与 `ApplyDesignedSingle`。
-- **Nebula 联机同步**：`HostWorldSync.FromSettings` 会随大厅预览保留 `Edits`；`HostWorldSync.Import` 会同时预检 `Kind.Contract`（`P2Runtime.RequireAdoptable`）与 `Kind.Settings`（`P2Runtime.RequireAdoptableSettings`），在主机暂停等待之前拦截缺少 `ISunProvider`、缺少中心多星/飞越保护兼容组、身份未核验或存在残余补丁阻断的客户端。高密度预览（≥ 512 天体）在后台 `PreviewAnalysis` 完成并由主线程授权之前，`setup.PreviewIsCurrent` 为 `false`，大厅导出只返回 `Kind.None`。
-- **反射兼容**：`GalaxySetupHooks.GeneratePreview` 保持严格 5 参数无重载签名以兼容 `ApiProbe`/`WideProbe`/`NebulaProbe`，带 `PreviewRequest` 的内部入口独立命名为 `GeneratePreviewForRequest`。
+**Ore types.** `DesignedVeinRules` provides default, required and forbidden states for all 14 `EVeinType` values, including crude oil at ID 7. The rules apply to non-giants. Unedited bodies keep native behavior.
 
-## 新设计的戴森区间
+1. In five `PlanetAlgorithm*.GenerateVeins` methods, call `ApplySpotOverrides` after the `RareVeins` loop and before the birth check. Adjust `veinSpot`, `veinCount` and `veinOpacity`, zero forbidden types and use a deterministic seed for missing required clusters.
+2. In `AreaVeinClusters.AfterNative`, after `CompanionRareVeinEnricher.Append` and before area expansion, `EnsureIncluded` adds a cluster if a required type is still missing. Solids get up to seven nodes. Oil snaps to ground, follows native production multipliers and keeps normal oil semantics under infinite resources. The starting iron and copper clusters 1 and 2 survive exclusions. Exclusions suppress additional random clusters and apply to companion enrichment, area counts and template selection.
 
-仅给新建的手工设计在 v10 内写入 `dysonClearance = titanworlds-designer-dyson-1`。它和已有设计数据一样参与输入指纹、契约摘要。标记缺失的 v10 重放旧算法并原样另存。早期 v10 已有工程保持原半径，因此不会自动修复历史世界可能存在的几何重叠。未编辑宿主继续使用原来的规则。v10 战斗世界必须有黑雾布局，天体物理世界必须有矿点筛选标记。
+## Editor state and compatibility
 
-采用游戏单位，1 AU 为 40,000。首轨行星中心到恒星或重心的距离记为 `D`。遍历所有以第一颗行星为母体的卫星，包括为保留 103 而延后生成的卫星。将母体半径与各卫星的“轨道半径加自身半径”取最大值 `R`。行星组内缘为 `D − R`。壳层和帆轨的共同上限不高于 `D − 2200` 与 `D − R − 1000` 中的较小值，最终向下取整。第一个约束保留原生避让距离，第二个保留行星轨道规划器的表面间距。
+The rules page keeps astrophysical settings and global birth size accessible when seed, count and search are locked. An edited birth tree shows the birth node’s size as read-only. Before opening the editor or restoring history, check unfinished inputs and the whole candidate profile. Invalid input leaves history intact. Geometry failures can still be repaired in the editor. Editing, undo and redo retain the loaded profile association. Capture the file revision when browsing and check it again before loading, overwriting, renaming, deleting or confirming a trial.
 
-- 多星系仍须满足原有的恒星包络、能量上限和标称半径限制。保存完整行星组内缘，重建时采用同一版本重新校验。
-- 单星系保留原生最大半径约束。下限至少为原生下限、4,000 和恒星或吸积盘外缘加 1,000 三者的最大值，按 100 向上取整。安置行星时为可用轨道留出空间，预览阶段即拒绝无可用初始层与帆轨的组合。初始化时按当前银河关联的契约设置最小、最大、默认半径，保留单星原生引力和发电参数。导入原有的层和帆轨时不移动工程。
+`NeedsCentralMultiStar` denotes multi-star topology. Explicit birth primary A needs flyby protection even in a galaxy of single stars. The load guard and compatibility report use `RequiresCentralPhysics` to express the combined dependency. Single outer stars, automatic birth primaries and planet-only edits add no flyby dependency on identity-verified DSP 0.10.x builds.
 
-## 保存事务
+A black hole chosen as birth primary retains the native unipolar magnet veins from `PlanetAlgorithm.GenerateVeins`. The inspector explains this. Other custom primaries also explain flyby protection and the native resource rules of their star type.
 
-历史摘要始终使用原有规范文本。对于要存储的非整数，先尝试原有表示，并用当前运行时的读取器检查是否能精确还原。如果不行，再尝试 17 位有效数字并复查。无法精确还原时中止。完整预览与新局计算契约摘要时也做数值检查。序列化副档直接嵌入契约树，避免在选择精确文本前执行一次有损解析。
+## Wide systems and Nebula integration from 1.1.6
 
-原生主档成功写入后，在一个只读句柄内取得长度和完整 SHA-256。副档写入前，使用与读档相同的解析器核验配对、结构、摘要和建造平面版本，另行核对当前世界的摘要。P5 使用虚拟锚点解析器。原子替换后逐字节读回核对，通过后才报告成功、清理事务备份。失败时恢复主档、副档及已登记的 DSPModSave 伴随文件。自动轮换留下孤立临时副档时，下次提交保留独立的 `.retained.*` 恢复文件，不按槽名猜测归属。
+- Editing birth stars hides the usual hierarchical orbit card. For central natural layouts with `ISunProvider` registered or wide mode active, the rules page retains a separate spacing selector. The designer indicates wide mode. A host changed to a single star stays out of `WideHosts()` and uses `CentralDysonIntegration.ApplyDesignedSingle`. `SunProviderRun` alone manages surviving wide hosts, skipping `ApplySystem` and `ApplyDesignedSingle` for them.
+- `HostWorldSync.FromSettings` carries `Edits` in lobby previews. `HostWorldSync.Import` preflights `Kind.Contract` through `P2Runtime.RequireAdoptable` and `Kind.Settings` through `P2Runtime.RequireAdoptableSettings`. Reject missing providers, missing central or flyby compatibility, unverified identity and residual patch blocks before pausing the host. Dense requests (at least 512 bodies) keep `setup.PreviewIsCurrent` false and lobby export at `Kind.None` until background analysis and main-thread authorization finish.
+- Keep the unique five-argument `GalaxySetupHooks.GeneratePreview` signature for `ApiProbe`, `WideProbe` and `NebulaProbe`. The internal request-aware entry is `GeneratePreviewForRequest`.
 
-这些措施不能从已经丢失原始数值的旧副档中恢复内容。配对或摘要不符时仍须用匹配的整套备份恢复。
+## Dyson clearance for new designs
 
-## 高密度预览
+Only newly created manual designs add `dysonClearance = titanworlds-designer-dyson-1` to v10. Include it in the input fingerprint and contract digest. Unmarked v10 saves replay and resave unchanged. Existing layers keep their radii, including past overlaps. Unedited hosts use the original rules. Combat v10 worlds require a Dark Fog layout and astrophysical worlds require an ore screening marker.
 
-实际生成达到 512 个行星天体的自然布局面板预览分为以下步骤。阈值只决定执行方式，不限制星系或天体的数量。输入等待仍为 250 毫秒。普通原版、小型预览、刷种快速探测、真正开局和读档保留各自既有的同步生命周期。
+One AU equals 40,000 game units. Let `D` be the distance from the star or barycenter to the first planet. Let `R` be the maximum of the planet’s radius and each moon’s orbital radius plus its own radius. Include deferred first-orbit moons that appear after #103. The family’s inner edge is `D − R`. The upper bound common to layers and sails is at most `floor(min(D − 2200, D − R − 1000))`. These bounds retain native avoidance and the orbit planner’s surface clearance.
 
-1. 在 Unity 主线程冻结描述符，串行执行原生生成。完成契约结构、多星和战斗净空校验，复制行星数据、气体数组、主题查询结果与原生关系检查结果。释放本轮原生银河，退出生成上下文并清理临时登记。原生生成使用共享状态，不能在工作线程调用或跨帧悬挂。
-2. 只向 `PreviewAnalysis` 提供本次独占的托管契约和快照。工作线程逐系写入两项摘要共同使用的规范文本，保留全部字段顺序和浮点读回检查。分别使用输入头、含输入指纹的契约头计算两项 SHA-256。继续核验快照与冻结世界的每颗天体，生成展示模型。通用校验入口仍独立校验契约结构。天体字段校验失败时才拼接完整报错路径。
-3. 界面轮询完成标志，等待期间不能开局。只在相同请求仍有效、原生描述符未被撤销、战斗和环境开关仍一致时，才由主线程发布指纹和开局授权。更换输入、替换请求、关闭和销毁面板时取消旧工作，废弃结果及异常不能覆盖新请求。刷种命中仍走完整预览，在配置页隐藏期间命中的目标留待返回时定位。
+- Multi-star systems also enforce the stellar envelope, energy cap and nominal radius limits. Save the inner edge of the complete family and verify it under the same version during reconstruction.
+- Single stars keep the native maximum. Round the maximum of the native minimum, 4,000 and the stellar or accretion disk edge plus 1,000 up to the next multiple of 100. Leave room for valid orbits and reject combinations without an initial layer or sail orbit during preview. Initialize minimum, maximum and default radii from this galaxy’s contract. Keep native gravity and power and leave imported structures in place.
 
-概览列表保留所有匹配项的原始系统与天体索引。超过 10 行时用等高占位容器维护完整滚动距离，仅创建可见范围及上下各两行缓冲区的控件。切换筛选、定位、缩放及滚动均使用同一份预览。逐系编辑已经绘制过的显式选项无需在完成时再次重建。继承规则、首次取得完整预览和从预览复制行星树的入口仍需更新。
+## Save transaction
 
-在自然布局的临时面板预览中，无恒星演化标记的宿主仍执行建造半径合法性检查、地表参数冻结和主题分配，但不把即将销毁的对象登记进运行时表。带演化标记的宿主保留完整登记。选择保底矿物的 `HasDryGround` 可能通过 `PlanetData.GetUnloadedCopy` 重建地形，地表规则按原银河与天体编号查找。省去登记会使该检查失去依据。此条件与 512 个天体的异步阈值分开。原生星图、快速刷种、实际开局和读档保持原登记。
+Historical digests retain canonical number text. Try the original representation for each non-integer and confirm an exact read-back using the current runtime. If necessary, repeat with 17 significant digits. Abort if neither round-trips. Full previews and new worlds also check numbers while computing digests. Embed the contract tree directly in the sidecar to avoid an early lossy parse.
 
-预览摘要按完整星系切分 UTF-8 块。每次请求最多缓存 256 个已通过精度检查的数字文本，按原始顺序分别计算两个摘要。不得把缓存用于副档写入。缓冲区按有效长度参与计算，正常完成、异常或取消时均清零归还。并发请求之间不共享已验证的数值。
+After writing the main save, use one read-only handle for length and full SHA-256. Before writing the sidecar, check pairing, structure, digests and build-plane version with the normal loader and independently verify the current world digest. P5 uses the virtual anchor reader. After atomic replacement read back the bytes before reporting success and clearing backups. Roll back the main save, sidecar and registered DSPModSave companions on failure. If autosave rotation leaves an orphan temporary sidecar, preserve a separate `.retained.*` recovery file on the next commit.
 
-诊断开关 `PreviewTiming` 关闭时不采集分段计时。异步请求单列主线程生成段、结果应用段、后台验证与暂停时间。暂停时间包含等待下一帧及调度延迟，不等同于后台工作耗时。`syncMs` 排除这段时间，`totalMs` 仍从最后一次编辑开始。`frameMs` 只对应结果应用所在帧，定位卡顿需要对整个预览区间逐帧采样。
+These checks cannot reconstruct values already lost from an older sidecar. Mismatched pairs and digests require a complete matching backup.
 
-## 与 1.1.5 并行开发
+## Dense previews
 
-本分支的通用保存修复在 `ab9e3ba` 与 `8cce55a`。1.1.5 在 `846be02` 独立移植后增加了共享规范文本的摘要计算路径。两条分支仍各自验证。将来合入性能实现时，需保留 v10 版本判断和逐系设计解析，确保 `P2ContractJson` 的共同字段在 `veinScreening` 后按当前顺序写入 `designer`、`dysonClearance`，并验证新旧两种算法给出的输入指纹和完整契约摘要逐项一致。保留无标记 v10 和 v9 对照。
+Natural-layout panel previews with at least 512 actual bodies follow three stages. The threshold only selects the execution path. Input debounce stays at 250 ms. Vanilla and small previews, fast seed probes, game starts and loads keep their synchronous lifetimes.
 
-## 验证边界
+1. On the Unity main thread freeze the descriptor, serialize native generation, check structure, stars and combat clearance, then copy planet data, gas arrays, theme query results and native relationship checks. Release the native galaxy, exit the generation context and clear temporary registration. Shared native generation must finish on the main thread in one frame.
+2. `PreviewAnalysis` receives only this request’s detached managed contract and snapshot. The worker writes canonical text in system order, preserving field order and numeric read-back checks. Compute SHA-256 for the input header and for the contract header carrying the input fingerprint. Validate every body against the frozen world and build the display model. The general validation entry point still checks the contract structure independently. Construct full body error paths only on failure.
+3. The panel polls completion with starting disabled. The main thread publishes the fingerprint and authorizes starting only for the current request, live descriptor and unchanged combat and environment settings. Input changes, request replacement, close and disposal cancel old work. Discard late successes and errors. A seed match receives a full preview. A target found while profiles are visible waits for the editor to reopen.
 
-本轮复现配置、离线和实机结果见 [1.2.0 存读复验](../release/1.2.0-recheck.md)。[第一批实机验收](../release/1.2.0-player.md)使用更早的构建。
+The overview list retains original system and body indices. Above ten rows, equal-height placeholders preserve scroll distance. Instantiate visible rows plus two on each side. Filtering, locating, zooming and scrolling reuse the preview. Explicit options can reuse their controls after completion. Refresh inherited rules, the first complete result and entry points for capturing a tree.
 
-`--designer` 在桌面测试宿主调用隔离的原生恒星生成器，使用受控行星轨道样例验证契约序列化与再生成。它没有运行 Unity Player。正式验收要覆盖出生主星为 F、红巨星与黑洞，单颗黑洞、全局单星而仅第 17 系四星，及反向覆盖。需核对真实开场曲线、盘面与净空、光伏和戴森、两版战斗、资源、工厂及移除用户配置后的新进程冷载。
+Temporary natural-layout previews still check build radii, freeze surface parameters and assign themes. Hosts without evolution flags can skip registration in runtime tables. Hosts with flags require registration because `HasDryGround` may generate a terrain copy via `PlanetData.GetUnloadedCopy` and look up surface rules by the original galaxy and body ID. This rule applies independently of the 512-body threshold. Native maps, fast searches, starts and loads retain their registrations.
+
+Preview digests use UTF-8 blocks split on system boundaries. Each request can cache up to 256 precision-checked numbers and computes both digests in the original order. Never use this cache when writing a sidecar. Hash only the valid buffer length, clear and return buffers on success, error or cancellation, and keep verified numbers private to each request.
+
+With `PreviewTiming` disabled, no phase timings are collected. Asynchronous requests track generation, application, background verification and suspension separately. Suspension includes scheduling and frame delays. `syncMs` excludes suspension. `totalMs` starts at the last edit. `frameMs` covers only the result application frame. Investigating stalls requires frame intervals across the whole preview.
+
+## Parallel work with 1.1.5
+
+The general save fixes in this branch were `ab9e3ba` and `8cce55a`. Version 1.1.5 ported them separately in `846be02` and added shared canonical text for digest calculation. Keep independent verification, v10 handling and per-system parsing. In `P2ContractJson` retain the order `veinScreening`, `designer`, `dysonClearance`. Compare both input and contract digests across the implementations. Include unmarked v10 and v9 controls.
+
+## Verification limits
+
+The [save and system rechecks](../release/1.2.0-recheck.md) and [earlier Player report](../release/1.2.0-player.md) describe earlier builds. They do not cover this redesigned UI, the templates or same-galaxy copying.
+
+`--designer` runs native star generation with isolated assemblies in a desktop harness and uses controlled orbital fixtures for serialization and regeneration. Real acceptance still includes F, red giant and black hole starts, a single black hole, all singles with only host 17 quadruple, and the reverse override. Check opening flight, disk clearance, solar production, Dyson layers, combat compatibility, resources, factories and a cold load after removing the user profile. Follow the current stable-build policy for live tests.
