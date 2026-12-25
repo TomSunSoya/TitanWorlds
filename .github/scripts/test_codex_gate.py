@@ -80,9 +80,11 @@ class ReceiptTests(unittest.TestCase):
         api.assert_not_called()
 
     def test_manual_resolution_cannot_reuse_a_pass_before_a_new_review(self, api):
-        for when in (AT, "2026-12-25T08:44:04Z", None):
-            api.return_value = [[], [review(when)]]
-            self.assertNotEqual(self.check(summary(HEAD, findings=True), receipt(HEAD)), "success")
+        missing = review()
+        del missing["submitted_at"]
+        for item in (review(AT), review("2026-12-25T08:44:04Z"), review(None), missing):
+            api.return_value = [[], [item]]
+            self.assertEqual(self.check(summary(HEAD, findings=True), receipt(HEAD)), "failure")
         api.return_value = [[review()]]
         later = receipt(HEAD, "2026-12-25T08:45:00Z")
         self.assertEqual(self.check(summary(HEAD, findings=True), later, receipt(HEAD)), "success")

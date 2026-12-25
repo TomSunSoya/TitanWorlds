@@ -44,7 +44,8 @@ def clean_receipt(comments, sha, repo, number):
         for review in page:
             if (review.get("user") or {}).get("id") != BOT_ID or review["commit_id"] != sha:
                 continue
-            if timestamp(review["submitted_at"]) >= received:
+            submitted = review.get("submitted_at")
+            if not submitted or timestamp(submitted) >= received:
                 return False
     return True
 
