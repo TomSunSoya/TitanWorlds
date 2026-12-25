@@ -11,7 +11,7 @@ namespace TitanWorlds.ValidationTests
 {
     internal static class CensusSpreadTests
     {
-        private const int Seed = 12345678;
+        internal const int Seed = 12345678;
         // A spread the generator can make: wide systems at a capacity a mod can raise to.
         internal const int Systems = 120, Capacity = 256, Room = Capacity - Systems;
 
@@ -95,16 +95,19 @@ namespace TitanWorlds.ValidationTests
             internal string Json => World.Galactic.ToJson().ToJson();
         }
 
-        internal static Fixture Generate(bool wide = true, bool provider = true, P2Contract restored = null, int systems = 20)
+        internal static Fixture Generate(bool wide = true, bool provider = true, P2Contract restored = null, int systems = 20, GalaxyEdits edits = null)
         {
-            NewGameSettings draft = NewGameSettings.CreateNewGeneration(astrophysicalRules: null);
+            // A design needs the natural generator and the birth-size layout.
+            NewGameSettings draft = edits == null ? NewGameSettings.CreateNewGeneration(astrophysicalRules: null)
+                : NewGameSettings.CreateNaturalGeneration();
             draft.Mode = GenerationMode.Master;
             draft.Master = MasterDesign.CreateGalacticTemplate(3);
             draft.Master.UsesWideSystems = wide;
+            if (edits != null) draft.Master.Stars[0].Layout = P2Profile.CreateNewGeneration(PlanetaryLayout.CreateBirth());
             Fixture result = null;
             WithProvider(provider, () =>
             {
-                var made = GalacticCentralContractTests.Generate(Seed, systems, 3, restored: restored, settings: restored == null ? draft : null);
+                var made = GalacticCentralContractTests.Generate(Seed, systems, 3, restored: restored, settings: restored == null ? draft : null, edits: edits);
                 result = new Fixture { Galaxy = made.Galaxy, World = made.World };
             });
             return result;
@@ -136,7 +139,7 @@ namespace TitanWorlds.ValidationTests
             });
         }
 
-        internal static Fixture Legal(bool provider = true) => Generate(provider: provider, systems: Systems);
+        internal static Fixture Legal(bool provider = true, GalaxyEdits edits = null) => Generate(provider: provider, systems: Systems, edits: edits);
 
         private static void Overflow()
         {

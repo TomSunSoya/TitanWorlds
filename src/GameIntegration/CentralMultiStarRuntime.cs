@@ -287,9 +287,17 @@ namespace TitanWorlds.GameIntegration
                 }
                 catch (TitanWorldsGenerationException error) { failure = error; }
             }
-            string count = draw.IsBirth || draw.Edit != null ? "selected" : "drew";
-            throw new TitanWorldsGenerationException(failure.Stage, failure.DataPath,
-                $"Host {host.id} ({host.displayName}) {count} {draw.Count} stars. {failure.Reason}", failure);
+            throw HostFailure(host, draw, failure);
+        }
+
+        /// <summary>The failure with the host, its count and why that count was given.</summary>
+        internal static TitanWorldsGenerationException HostFailure(StarData host, GalacticSystemContract draw,
+            TitanWorldsGenerationException failure)
+        {
+            string count = draw.IsBirth || draw.Edit != null ? "selected " + draw.Count :
+                draw.Count < draw.Drawn ? "kept " + draw.Count + " of its " + draw.Drawn + " drawn" : "drew " + draw.Count;
+            return new TitanWorldsGenerationException(failure.Stage, failure.DataPath,
+                $"Host {host.id} ({host.displayName}) {count} stars. {failure.Reason}", failure);
         }
 
         private static void ApplyHostGeometry(StarData host, CentralMultiStarContract contract)
@@ -303,7 +311,11 @@ namespace TitanWorlds.GameIntegration
             P2Contract world, bool restoring)
         {
             if (system == null) return;
-            system.Contract.SetPlanetLimits(planets, world.UsesDesignerDysonLimitsFor(system.Host.id));
+            try { system.Contract.SetPlanetLimits(planets, world.UsesDesignerDysonLimitsFor(system.Host.id)); }
+            catch (TitanWorldsGenerationException failure) when (system.Draw != null)
+            {
+                throw HostFailure(system.Host, system.Draw, failure);
+            }
             if (restoring)
             {
                 CentralMultiStarContract saved = system.Draw == null ? world.Central :

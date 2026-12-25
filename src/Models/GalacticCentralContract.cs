@@ -38,7 +38,7 @@ namespace TitanWorlds.Models
                 draws[i] = GalacticSystemContract.Draw(world.Input.Seed, star.id, star.type, star.spectr, star.mass, maximum);
             }
             bool wide = world.UsesWideSystems && budget > 0;
-            CensusSpread spread = wide ? CensusSpread.Plan(draws, maximum, budget - hosts) : null;
+            CensusSpread spread = wide ? CensusSpread.Plan(Reserve(world, draws, out bool[] reserved), reserved, maximum, budget - hosts) : null;
             int[] planned = CountsFor(world, draws, maximum, spread);
             // A client below the host's capacity cannot hold the host's census.
             if (wide && SunMapping.CapacityReason(hosts + planned.Sum(CensusSpread.Appended)) is string capacity)
@@ -49,7 +49,7 @@ namespace TitanWorlds.Models
         /// <summary>The log line of a census the spread lowered, or null.</summary>
         internal string SpreadLog => Spread == null ? null :
             "TW_CENSUS_SPREAD systems=" + Systems.Length + " ceiling=" + Spread.Ceiling + " room=" + Spread.Room +
-            " lowered=" + Systems.Count(row => row != null && row.Count < row.Drawn);
+            " lowered=" + Systems.Count(row => row != null && row.Edit == null && row.Count < row.Drawn);
 
         /// <summary>The member count of this host after the spread.</summary>
         internal int PlannedCount(int hostId)
@@ -58,18 +58,34 @@ namespace TitanWorlds.Models
             return _planned[hostId - 1];
         }
 
+        /// <summary>The counts the census starts from: designed hosts keep their design; those and the birth system are reserved.</summary>
+        private static int[] Reserve(P2Contract world, int[] draws, out bool[] reserved)
+        {
+            var counts = (int[])draws.Clone();
+            reserved = new bool[draws.Length];
+            reserved[0] = true;
+            for (int i = 0; i < counts.Length; i++)
+                if (world.Edits?.Stellar(i + 1) is HostEdit edit)
+                {
+                    counts[i] = edit.Members.Length;
+                    reserved[i] = true;
+                }
+            return counts;
+        }
+
         private static int[] CountsFor(P2Contract world, int[] draws, int maximum, CensusSpread spread)
         {
-            if (spread == null) return draws;
+            int[] counts = Reserve(world, draws, out bool[] reserved);
+            if (spread == null) return counts;
             // The capacity the world was made at is room + hosts, never the live one: a valid spread replays at any capacity.
             long capacity = (long)spread.Room + draws.Length;
             P2Contract.Require(world.UsesWideSystems && capacity >= StarCapacity.Default && capacity <= StarCapacity.Ceiling &&
                 world.Input.RequestedStarCount <= NewGameSettings.MaxStarCountFor((int)capacity), "galactic.spread",
                 "The census spread needs wide systems and a capacity the world could have been made at.");
-            CensusSpread highest = CensusSpread.Plan(draws, maximum, spread.Room);
+            CensusSpread highest = CensusSpread.Plan(counts, reserved, maximum, spread.Room);
             P2Contract.Require(highest != null && highest.Ceiling == spread.Ceiling, "galactic.spread",
                 "The frozen census ceiling is not the highest one that fits its room.");
-            return spread.Counts(world.Input.Seed, draws);
+            return spread.Counts(world.Input.Seed, counts, reserved);
         }
 
         internal (int[] Counts, int PhysicalStars) CountMembers()
