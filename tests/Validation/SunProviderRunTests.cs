@@ -37,7 +37,7 @@ namespace TitanWorlds.ValidationTests
             run("wide contract JSON has no wideProvider", NoWideProvider);
         }
 
-        private sealed class Fake : ISunProvider
+        internal sealed class Fake : ISunProvider
         {
             public Func<GalaxyData, SunSpan[]> Make;
             public int Calls;
@@ -202,9 +202,9 @@ namespace TitanWorlds.ValidationTests
             SunMapping stored = SunProviderRun.Resolve(fake, Id, Galaxy(), Hosts, 80, false, null, load: false);
             Equal("2:81+3,5:84+2", stored.ToString());
             Check(SunProviderRun.Resolve(fake, Id, Galaxy(), Hosts, 80, false, stored, load: true).ToString() == stored.ToString(), "same spans load");
-            var other = new SunMapping { Provider = Id, Spans = new[] { new SunSpan(2, 82, 3), new SunSpan(5, 85, 2) } };
+            var other = new SunMapping { Provider = Id, Spans = new[] { new SunSpan(2, 83, 3), new SunSpan(5, 81, 2) } };
             string reason = Refusal(() => SunProviderRun.Resolve(fake, Id, Galaxy(), Hosts, 80, false, other, load: true));
-            Equal("The suns of star 2 are stars 82-84 in this world, but MultiSun 0.1.0 made 81-83. Update MultiSun or report this.", reason);
+            Equal("The suns of star 2 are stars 83-85 in this world, but MultiSun 0.1.0 made 81-83. Update MultiSun or report this.", reason);
             Check(fake.Discards == 1, "a changed span discards");
         }
 
@@ -220,7 +220,7 @@ namespace TitanWorlds.ValidationTests
         }
 
         // Runs with the provider registered the way a plugin does it, then restores the static slots.
-        private static void WithProvider(ISunProvider provider, Action action)
+        internal static void WithProvider(ISunProvider provider, Action action)
         {
             const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Static;
             FieldInfo instance = typeof(WideSystems).GetField("_instance", flags), id = typeof(WideSystems).GetField("_provider", flags);

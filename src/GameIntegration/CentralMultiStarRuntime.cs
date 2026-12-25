@@ -241,11 +241,9 @@ namespace TitanWorlds.GameIntegration
         private static CentralMultiStarSystem PrepareGalactic(GalaxyData galaxy, StarData host, GameDesc desc,
             P2Contract world, bool restoring)
         {
-            if (!restoring && world.Galactic == null)
-                world.Galactic = new GalacticCentralContract(world.Master.Stars.Length, galaxy.starCount,
-                    world.UsesAstrophysicalRules);
+            if (!restoring && world.Galactic == null) world.Galactic = GalacticCentralContract.Create(galaxy, world, P2Runtime.CensusBudget);
             CentralStarMember? source = CentralStarFactory.ApplyPrimary(galaxy, host, desc, world.Edits?.For(host.id));
-            GalacticSystemContract draw = GalacticSystemContract.Sample(host, world, source);
+            GalacticSystemContract draw = GalacticSystemContract.Sample(host, world, world.Galactic.PlannedCount(host.id), source);
             if (restoring)
             {
                 GalacticSystemContract storedDraw = world.Galactic.ForHost(host.id);

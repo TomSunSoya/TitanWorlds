@@ -48,7 +48,7 @@ For changes affecting gameplay, build the plugin and Validation project as descr
 
 1. Keep each PR focused, use meaningful commit messages, and include relevant tests with the change.
 2. Open a PR against `main` and use the [PR template](.github/PULL_REQUEST_TEMPLATE.md) to describe the purpose, changes, actual test results, unverified areas and compatibility impact. Link related issues when applicable.
-3. The latest commit must pass `Portable validation` and `Codex review` (completed with zero findings). Address review feedback and recheck after updating the commit. Passing public CI does not establish full in-game acceptance.
+3. The latest commit must pass `Portable validation` and `Codex review`. Codex must finish reviewing that commit with no unresolved findings. If the summary still lists findings, the gate also requires a clean review receipt from the official Codex app for that commit, newer than any Codex review submitted on the same commit. Resolving threads alone cannot satisfy this check. Address review feedback and recheck after updating the commit. Passing public CI does not establish full in-game acceptance.
 4. External PRs also need TomSunSoya to select **Approve** on the latest commit for `Maintainer approval` to pass. New commits require fresh approval. Comments and approvals from other accounts do not count.
 5. Official releases are separately authorized and published by maintainers. Ordinary contributions do not require changing the release version, creating release tags or uploading to Thunderstore.
 

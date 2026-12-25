@@ -18,11 +18,20 @@ namespace TitanWorlds.Generation
     {
         internal const string Version = "titanworlds-multiplicity-1";
         internal const string CoevalVersion = "titanworlds-multiplicity-2";
+        // A census the spread lowered: its counts differ from the draws, so 1.1.6 must not read it as one of the plain rules.
+        internal const string SpreadVersion = "titanworlds-multiplicity-1-spread";
+        internal const string CoevalSpreadVersion = "titanworlds-multiplicity-2-spread";
+
+        /// <summary>The census version of a world's rules, with the spread variant when the spread lowered its counts.</summary>
+        internal static string VersionFor(bool coeval, bool spread) => coeval ?
+            (spread ? CoevalSpreadVersion : CoevalVersion) : (spread ? SpreadVersion : Version);
+
         internal const int CountStream = 1;
         internal const int TypeStream = 2;
         internal const int PhaseStream = 3;
         internal const int StellarStream = 4;
         internal const int GeometryStream = 5;
+        internal const int SpreadStream = 6;
         private const ulong VersionSalt = 0x54574d554c544931UL;
         private const ulong CoevalTypeSalt = 0x54574d554c544932UL;
         private const ulong DrawIncrement = 0x9e3779b97f4a7c15UL;
@@ -128,6 +137,9 @@ namespace TitanWorlds.Generation
             }
             throw new InvalidOperationException("Coeval companion weights did not cover the sampled value.");
         }
+
+        /// <summary>Orders the systems that share the room left over after a census spread.</summary>
+        internal static int SpreadKey(int galaxySeed, int hostId) => DeriveSeed(galaxySeed, hostId, SpreadStream);
 
         internal static int DeriveSeed(int galaxySeed, int hostId, int stream, int ordinal = 0) =>
             (int)(Mix(Address(galaxySeed, hostId, stream, ordinal)) & int.MaxValue);

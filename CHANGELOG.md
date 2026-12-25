@@ -16,6 +16,19 @@
 - **Rendering and profiles.** Guard a late rendering callback during loading on build 29659. Handle negative cloud style indices and release GPU buffers on renderer reuse or failed initialization. Detect external profile edits before overwriting a file or confirming a preview.
 - **Compatibility.** Back up the main save and its companion files together. Older plugins cannot load newly designed worlds. Live Nebula and MultiSun sessions and a formal performance comparison with 1.1.6 remain unverified.
 
+## 1.1.8 (2026-12-25)
+
+- Added `TitanWorlds.Api.StarCapacity` for mods that expand the game's star tables. Thanks to [sp00ktober](https://github.com/sp00ktober) for [#17](https://github.com/TomSunSoya/TitanWorlds/pull/17). Titan Worlds alone still allows up to 80 systems and 255 native stars. Vanilla-equivalent starts remain capped at 80 systems even with a capacity mod.
+- In new wide systems with a sun provider, the birth system keeps its design. If the extra suns would exceed capacity, other systems share the available space. Only worlds that need this adjustment record the new distribution rule. Existing saves keep their original counts.
+- Loading a save or joining a host now checks capacity and sun mappings before calling the sun provider. Back up the save and all companion files together. Keep the required capacity and sun provider mods installed.
+- The Nebula bridge now uses sync protocol v5. Lobby previews use the host's star budget and reject invalid settings. Update the host and all clients together.
+
+## 1.1.7 (2026-12-25)
+
+- Fixed a HarmonyX 2.6–2.11 issue that could make blueprint pastes apply the wrong foundation changes on uneven ground or show incorrect build previews near Dark Fog bases and ruins. Thanks to [sp00ktober](https://github.com/sp00ktober) for [#22](https://github.com/TomSunSoya/TitanWorlds/pull/22).
+- Titan Worlds now preserves affected control flow when patching game methods. If cleanup after a failed patch cannot be verified, restart the game before entering an expanded world.
+- The workaround stays off on HarmonyX 2.5.5 (included with the Thunderstore BepInEx 5.4.17 package) and 2.12 or later. Save formats and galaxy generation rules are unchanged.
+
 ## 1.1.6 (2026-12-23)
 
 - Thanks to [sp00ktober](https://github.com/sp00ktober) for [#9](https://github.com/TomSunSoya/TitanWorlds/pull/9), [#10](https://github.com/TomSunSoya/TitanWorlds/pull/10), [#11](https://github.com/TomSunSoya/TitanWorlds/pull/11), and the regression case from [#13](https://github.com/TomSunSoya/TitanWorlds/pull/13) (the rounding fix itself was superseded by `ToStorageJson` in 1.1.5).

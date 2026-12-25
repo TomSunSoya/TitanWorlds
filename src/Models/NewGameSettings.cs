@@ -1,4 +1,5 @@
 using System;
+using TitanWorlds.Api;
 using TitanWorlds.Validation;
 
 namespace TitanWorlds.Models
@@ -14,7 +15,28 @@ namespace TitanWorlds.Models
     public sealed class NewGameSettings
     {
         public const int MinStarCount = 20;
-        public const int MaxStarCount = 80;
+        private const int DefaultMaxStarCount = 80;
+        // The game's cluster key keeps at most 999 as the star count, so more systems would share one metadata record.
+        private const int CeilingStarCount = 999;
+        /// <summary>The most systems a new game may have: 80, or half the star capacity (at most 999) once a mod raised it.</summary>
+        public static int MaxStarCount => MaxStarCountFor(StarCapacity.MaxStars);
+
+        /// <summary>The most systems a world may have under this star capacity.</summary>
+        internal static int MaxStarCountFor(int capacity) => capacity == StarCapacity.Default ? DefaultMaxStarCount :
+            Math.Clamp(capacity / 2, DefaultMaxStarCount, CeilingStarCount);
+
+        /// <summary>Whether a start leaves vanilla generation: expanded or Master, never a virtual anchor.</summary>
+        internal static bool ExpandsWorld(bool virtualAnchor, bool expanded, GenerationMode mode) =>
+            !virtualAnchor && (expanded || mode == GenerationMode.Master);
+
+        /// <summary>The most systems this start may have: a plain vanilla start keeps the game's own 80.</summary>
+        internal int StarLimit => VirtualAnchor || ExpandsWorld(VirtualAnchor, Expanded, Mode) ? MaxStarCount : DefaultMaxStarCount;
+
+        /// <summary>Why a saved or joined world of this many systems is refused at the current capacity, or null.</summary>
+        internal static string TooManySystemsReason(int systems) => systems <= MaxStarCount || systems > CeilingStarCount ? null :
+            "This world has " + systems + " systems, but Titan Worlds allows " + MaxStarCount + " when " + StarCapacity.Clause +
+            ". It was made with a raised star capacity: load it with the mod that raised it.";
+
         public const int MaxSeed = 99999999;
 
         public GenerationMode Mode;
@@ -51,8 +73,8 @@ namespace TitanWorlds.Models
                 throw new TitanWorldsGenerationException("Profile", "mode", "Choose Simple, Expert or Master mode.");
             if (Seed < 0 || Seed > MaxSeed)
                 throw new TitanWorldsGenerationException("Profile", "seed", "Enter a seed from 0 to 99999999.");
-            if (StarCount < MinStarCount || StarCount > MaxStarCount)
-                throw new TitanWorldsGenerationException("Profile", "starCount", "Choose 20 to 80 stars.");
+            if (StarCount < MinStarCount || StarCount > StarLimit)
+                throw new TitanWorldsGenerationException("Profile", "starCount", "Choose " + MinStarCount + " to " + StarLimit + " stars.");
             Edits?.Validate(Seed, StarCount, Mode == GenerationMode.Master && !VirtualAnchor ? Master : null, Layout);
             if (VirtualAnchor)
             {
@@ -133,11 +155,14 @@ namespace TitanWorlds.Models
         public bool Expanded { get; }
         public bool VirtualAnchor { get; }
         public bool UsesAstrophysicalRules { get; }
+        internal bool ExpandsWorld => NewGameSettings.ExpandsWorld(VirtualAnchor, Expanded, Mode);
         public int Seed { get; private set; }
         public int StarCount { get; }
         public bool RequiresMovingStars => _master != null && !_master.IsCentral && _master.Stars.Length > 1;
         internal bool UsesSizeMultipliers => _layout.UsesSizeMultipliers;
         internal string CentralPreviewFingerprint { get; set; }
+        /// <summary>The census budget a Nebula host's preview used; null for a local start.</summary>
+        internal int? CensusBudget { get; set; }
 
         public P2Profile CopyLayout() { return _layout.Clone(); }
         public MasterDesign CopyMaster() { return _master?.Clone(); }

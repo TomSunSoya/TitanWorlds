@@ -59,8 +59,9 @@ namespace TitanWorlds.Models
         {
             if (Input == null || Input.AlgorithmVersion != CustomGalaxyAlgorithm)
                 throw Invalid("input.algorithmVersion", "the virtual-anchor identity marker is missing.");
+            if (NewGameSettings.TooManySystemsReason(Input.RequestedStarCount) is string tooMany) throw Invalid("input", tooMany);
             if (Input.Seed < 0 || Input.Seed > NewGameSettings.MaxSeed ||
-                Input.RequestedStarCount < 20 || Input.RequestedStarCount > 80)
+                Input.RequestedStarCount < NewGameSettings.MinStarCount || Input.RequestedStarCount > NewGameSettings.MaxStarCount)
                 throw Invalid("input", "the virtual-anchor seed or star count is outside the supported range.");
             if (Version == SchemaVersion)
             {

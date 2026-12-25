@@ -121,8 +121,14 @@ namespace TitanWorlds.Configuration
             return settings.Layout.UsesSizeMultipliers ? MultiplierSchemaVersion : SchemaVersion;
         }
 
-        public static NewGameSettings Parse(string json)
+        public static NewGameSettings Parse(string json) => ParseCore(json, false, out _);
+
+        internal static NewGameSettings ParseLobby(string json, out string capacityError) =>
+            ParseCore(json, true, out capacityError);
+
+        private static NewGameSettings ParseCore(string json, bool lobby, out string capacityError)
         {
+            capacityError = null;
             if (json != null && (json.Length > MaximumDesignLength ||
                 json.Length > MaximumLength && string.IsNullOrWhiteSpace(json)))
                 throw new UserProfileFormatException(UserProfileFormatError.TooLarge,
@@ -182,12 +188,20 @@ namespace TitanWorlds.Configuration
             }
             if (retiredShared) throw WideMasterRetired();
 
+            // Use the bounded profile document. Report missing capacity before normal range validation.
+            int starCount = Read(doc, "starCount", value => value.AsInt());
+            if (lobby && NewGameSettings.TooManySystemsReason(starCount) is string reason)
+            {
+                capacityError = reason;
+                return null;
+            }
+
             var settings = new NewGameSettings
             {
                 Mode = mode,
                 Expanded = Read(doc, "expanded", value => value.AsBool()),
                 Seed = Read(doc, "seed", value => value.AsInt()),
-                StarCount = Read(doc, "starCount", value => value.AsInt()),
+                StarCount = starCount,
                 AstrophysicalRules = astrophysical ? Read(doc, "astrophysicalRules", value => value.AsBool()) : (bool?)null,
                 Layout = Read(doc, "layout", ReadLayout)
             };

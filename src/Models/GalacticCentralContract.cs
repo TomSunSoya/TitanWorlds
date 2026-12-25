@@ -1,23 +1,76 @@
 using System;
+using System.Linq;
+using TitanWorlds.Api;
 using TitanWorlds.Diagnostics;
 using TitanWorlds.Generation;
+using TitanWorlds.Validation;
 
 namespace TitanWorlds.Models
 {
     /// <summary>A canonical census indexed by the original, one-based host ID.</summary>
     internal sealed class GalacticCentralContract
     {
-        internal GalacticCentralContract(int maximum, int systemCount, bool coeval = false)
+        private int[] _planned;
+
+        internal GalacticCentralContract(int maximum, int systemCount, bool coeval = false, CensusSpread spread = null)
         {
             Maximum = maximum;
+            Spread = spread;
             Systems = new GalacticSystemContract[systemCount];
-            Version = coeval ? GalacticMultiplicity.CoevalVersion : GalacticMultiplicity.Version;
+            Version = GalacticMultiplicity.VersionFor(coeval, spread != null);
         }
 
         internal int Maximum { get; }
+        /// <summary>Set only when the drawn suns would not fit the star capacity.</summary>
+        internal CensusSpread Spread { get; }
         internal string Version { get; }
         internal GalacticSystemContract[] Systems { get; }
         internal CentralMultiStarContract BirthSystem => Systems[0]?.Central;
+
+        /// <summary>The census of a new galaxy: every host's draw, spread when its suns would not fit the budget (0: no sun provider).</summary>
+        internal static GalacticCentralContract Create(GalaxyData galaxy, P2Contract world, int budget)
+        {
+            int maximum = world.Master.Stars.Length, hosts = galaxy.starCount;
+            var draws = new int[hosts];
+            for (int i = 0; i < hosts; i++)
+            {
+                StarData star = galaxy.stars[i];
+                draws[i] = GalacticSystemContract.Draw(world.Input.Seed, star.id, star.type, star.spectr, star.mass, maximum);
+            }
+            bool wide = world.UsesWideSystems && budget > 0;
+            CensusSpread spread = wide ? CensusSpread.Plan(draws, maximum, budget - hosts) : null;
+            int[] planned = CountsFor(world, draws, maximum, spread);
+            // A client below the host's capacity cannot hold the host's census.
+            if (wide && SunMapping.CapacityReason(hosts + planned.Sum(CensusSpread.Appended)) is string capacity)
+                throw new TitanWorldsGenerationException("Sun provider", "sunProvider", capacity);
+            return new GalacticCentralContract(maximum, hosts, world.UsesAstrophysicalRules, spread) { _planned = planned };
+        }
+
+        /// <summary>The log line of a census the spread lowered, or null.</summary>
+        internal string SpreadLog => Spread == null ? null :
+            "TW_CENSUS_SPREAD systems=" + Systems.Length + " ceiling=" + Spread.Ceiling + " room=" + Spread.Room +
+            " lowered=" + Systems.Count(row => row != null && row.Count < row.Drawn);
+
+        /// <summary>The member count of this host after the spread.</summary>
+        internal int PlannedCount(int hostId)
+        {
+            ForHost(hostId);
+            return _planned[hostId - 1];
+        }
+
+        private static int[] CountsFor(P2Contract world, int[] draws, int maximum, CensusSpread spread)
+        {
+            if (spread == null) return draws;
+            // The capacity the world was made at is room + hosts, never the live one: a valid spread replays at any capacity.
+            long capacity = (long)spread.Room + draws.Length;
+            P2Contract.Require(world.UsesWideSystems && capacity >= StarCapacity.Default && capacity <= StarCapacity.Ceiling &&
+                world.Input.RequestedStarCount <= NewGameSettings.MaxStarCountFor((int)capacity), "galactic.spread",
+                "The census spread needs wide systems and a capacity the world could have been made at.");
+            CensusSpread highest = CensusSpread.Plan(draws, maximum, spread.Room);
+            P2Contract.Require(highest != null && highest.Ceiling == spread.Ceiling, "galactic.spread",
+                "The frozen census ceiling is not the highest one that fits its room.");
+            return spread.Counts(world.Input.Seed, draws);
+        }
 
         internal (int[] Counts, int PhysicalStars) CountMembers()
         {
@@ -47,10 +100,11 @@ namespace TitanWorlds.Models
 
         internal void Validate(P2Contract world)
         {
-            P2Contract.Require(Version == (world.UsesAstrophysicalRules ? GalacticMultiplicity.CoevalVersion :
-                GalacticMultiplicity.Version), "galactic.version", "The multiplicity rule differs from the world generator.");
+            P2Contract.Require(Version == GalacticMultiplicity.VersionFor(world.UsesAstrophysicalRules, Spread != null),
+                "galactic.version", "The multiplicity rule differs from the world generator or from the spread.");
             P2Contract.Require(Maximum == world.Master.Stars.Length && Systems.Length == world.Stars.Length,
                 "galactic.systems", "The census must cover each native host with the selected maximum.");
+            int[] expected = CountsFor(world, Array.ConvertAll(Systems, row => row?.Drawn ?? 1), Maximum, Spread);
             for (int index = 0; index < Systems.Length; index++)
             {
                 GalacticSystemContract row = Systems[index];
@@ -59,6 +113,8 @@ namespace TitanWorlds.Models
                     "The physical host record is missing, duplicated or in the wrong slot.");
                 row.CheckDraw(world.Input.Seed, Maximum);
                 row.CheckEdit(world.Edits?.Stellar(row.HostId));
+                P2Contract.Require(row.Count == expected[index], row.Path,
+                    "The frozen count differs from the recorded draw and spread.");
                 if (world.UsesAstrophysicalRules)
                     P2Contract.Require(row.Evolution == world.Stars[index].Evolution, row.Path + ".evolution",
                         "Frozen resource evolution must match A and all central companions.");
@@ -70,22 +126,38 @@ namespace TitanWorlds.Models
         {
             var rows = JsonValue.Array(null);
             foreach (GalacticSystemContract row in Systems) rows.Items.Add(row.ToJson());
-            return JsonValue.Object(null).Add("version", JsonValue.String(Version))
+            JsonValue doc = JsonValue.Object(null).Add("version", JsonValue.String(Version))
                 .Add("maximum", JsonValue.Number(Maximum)).Add("systems", rows);
+            return Spread == null ? doc : doc.Add("spread", Spread.ToJson());
         }
 
         internal static GalacticCentralContract FromJson(JsonValue doc, P2Contract world)
         {
-            string expected = world.UsesAstrophysicalRules ? GalacticMultiplicity.CoevalVersion : GalacticMultiplicity.Version;
-            P2Contract.Require(doc.Get("version").AsString() == expected, "galactic.version",
-                "Unknown galaxy-wide multiplicity rule.");
+            string version = doc.Get("version").AsString();
+            bool coeval = world.UsesAstrophysicalRules;
+            P2Contract.Require(version == GalacticMultiplicity.VersionFor(coeval, false) ||
+                version == GalacticMultiplicity.VersionFor(coeval, true), "galactic.version", "Unknown galaxy-wide multiplicity rule.");
+            P2Contract.Require(version == GalacticMultiplicity.VersionFor(coeval, doc.Has("spread")), "galactic.version",
+                "The census has a spread only under a spread version, and a spread version needs its spread.");
             int maximum = doc.Get("maximum").AsInt();
             var rows = doc.Get("systems").AsArray();
+            P2Contract.Require(NewGameSettings.TooManySystemsReason(rows.Count) == null, "galactic.systems",
+                NewGameSettings.TooManySystemsReason(rows.Count));
             P2Contract.Require(maximum == world.Master.Stars.Length && rows.Count == world.Stars.Length &&
                 rows.Count >= 1 && rows.Count <= NewGameSettings.MaxStarCount, "galactic.systems",
                 "The census is incomplete or exceeds the number of physical hosts.");
-            var contract = new GalacticCentralContract(maximum, rows.Count, world.UsesAstrophysicalRules);
-            foreach (JsonValue item in rows) contract.Add(GalacticSystemContract.FromJson(item, world));
+            CensusSpread spread = doc.Has("spread") ? CensusSpread.FromJson(doc.Get("spread")) : null;
+            var draws = new int[rows.Count];
+            for (int i = 0; i < draws.Length; i++)
+            {
+                P2Contract.Require(rows[i].Get("hostId").AsInt() == i + 1, "galactic.systems[" + i + "]",
+                    "The physical host record is missing, duplicated or in the wrong slot.");
+                draws[i] = GalacticSystemContract.Draw(rows[i], world);
+            }
+            var contract = new GalacticCentralContract(maximum, rows.Count, world.UsesAstrophysicalRules, spread);
+            contract._planned = CountsFor(world, draws, maximum, spread);
+            for (int i = 0; i < rows.Count; i++)
+                contract.Add(GalacticSystemContract.FromJson(rows[i], world, contract._planned[i]));
             P2Contract.Require(contract.ToJson().ToJson() == doc.ToJson(), "galactic",
                 "The census must use native host order with the canonical fields.");
             return contract;
@@ -99,7 +171,8 @@ namespace TitanWorlds.Models
         private readonly bool _coeval;
 
         private GalacticSystemContract(int galaxySeed, int hostId, int nativeSeed, EStarType type,
-            ESpectrType spectrum, float mass, float dysonLumino, int maximum, bool coeval, HostEdit edit, CentralStarMember? source)
+            ESpectrType spectrum, float mass, float dysonLumino, int maximum, bool coeval, int? count, HostEdit edit,
+            CentralStarMember? source)
         {
             _galaxySeed = galaxySeed;
             _coeval = coeval;
@@ -114,14 +187,17 @@ namespace TitanWorlds.Models
                 Edit = new HostEdit { HostId = edit.HostId, NativeSeed = edit.NativeSeed,
                     Members = (StarChoice[])edit.Members.Clone(), Rolls = (int[])edit.Rolls.Clone() };
             PrimarySource = source;
-            Count = edit?.Members.Length ?? (IsBirth ? maximum :
-                GalacticMultiplicity.SampleCount(galaxySeed, hostId, type, spectrum, mass, maximum));
+            Drawn = Draw(galaxySeed, hostId, type, spectrum, mass, maximum);
+            // A stellar design fixes the count; otherwise the census plan (after any spread) or the seed's draw.
+            Count = edit?.Members.Length ?? count ?? Drawn;
             CheckEdit(edit);
         }
 
         internal int HostId { get; }
         internal int NativeSeed { get; }
         internal int Count { get; }
+        /// <summary>The count the seed gives this host; Count is lower when the census spread lowered it.</summary>
+        internal int Drawn { get; }
         internal EStarType PrimaryType { get; }
         internal ESpectrType PrimarySpectrum { get; }
         internal float PrimaryMass { get; }
@@ -168,9 +244,18 @@ namespace TitanWorlds.Models
 
         private int Seed(int stream, int ordinal = 0) => GalacticMultiplicity.DeriveSeed(_galaxySeed, HostId, stream, ordinal);
 
-        internal static GalacticSystemContract Sample(StarData host, P2Contract world, CentralStarMember? source = null) => new GalacticSystemContract(
+        internal static GalacticSystemContract Sample(StarData host, P2Contract world, int? count = null,
+            CentralStarMember? source = null) => new GalacticSystemContract(
             world.Input.Seed, host.id, host.seed, host.type, host.spectr, host.mass, host.dysonLumino,
-            world.Master.Stars.Length, world.UsesAstrophysicalRules, world.Edits?.Stellar(host.id), source);
+            world.Master.Stars.Length, world.UsesAstrophysicalRules, count, world.Edits?.Stellar(host.id), source);
+
+        internal static int Draw(int galaxySeed, int hostId, EStarType type, ESpectrType spectrum, float mass, int maximum) =>
+            hostId == 1 ? maximum : GalacticMultiplicity.SampleCount(galaxySeed, hostId, type, spectrum, mass, maximum);
+
+        /// <summary>The seed's count for a saved host, read from its primary.</summary>
+        internal static int Draw(JsonValue doc, P2Contract world) => Draw(world.Input.Seed, doc.Get("hostId").AsInt(),
+            (EStarType)doc.Get("primaryType").AsInt(), (ESpectrType)doc.Get("primarySpectrum").AsInt(),
+            (float)doc.Get("primaryMass").AsDouble(), world.Master.Stars.Length);
 
         internal MasterDesign CreateDesign(P2Contract world)
         {
@@ -196,7 +281,8 @@ namespace TitanWorlds.Models
 
         internal void CheckDraw(int galaxySeed, int maximum)
         {
-            P2Contract.Require(Count >= 1 && Count <= (Edit == null ? maximum : MasterDesign.MaxStars) && _galaxySeed == galaxySeed &&
+            P2Contract.Require(Count >= 1 && (Edit == null ? Count <= Drawn : Count <= MasterDesign.MaxStars) &&
+                Drawn <= maximum && _galaxySeed == galaxySeed &&
                 PairingAttempt >= 0 && PairingAttempt < (MayRefitPairing ? MaximumPairingAttempts : 1) &&
                 Enum.IsDefined(typeof(EStarType), PrimaryType) && Enum.IsDefined(typeof(ESpectrType), PrimarySpectrum) &&
                 float.IsFinite(PrimaryMass) && PrimaryMass > 0 && float.IsFinite(PrimaryDysonLumino) && PrimaryDysonLumino > 0 &&
@@ -245,13 +331,13 @@ namespace TitanWorlds.Models
             return row;
         }
 
-        internal static GalacticSystemContract FromJson(JsonValue doc, P2Contract world)
+        internal static GalacticSystemContract FromJson(JsonValue doc, P2Contract world, int count)
         {
             int id = doc.Get("hostId").AsInt();
             var row = new GalacticSystemContract(world.Input.Seed, id, doc.Get("nativeSeed").AsInt(),
                 (EStarType)doc.Get("primaryType").AsInt(), (ESpectrType)doc.Get("primarySpectrum").AsInt(),
                 (float)doc.Get("primaryMass").AsDouble(), (float)doc.Get("primaryDysonLumino").AsDouble(),
-                world.Master.Stars.Length, world.UsesAstrophysicalRules, world.Edits?.Stellar(id),
+                world.Master.Stars.Length, world.UsesAstrophysicalRules, count, world.Edits?.Stellar(id),
                 doc.Has("primarySource") ? CentralStarMember.FromJson(doc.Get("primarySource"), true) : (CentralStarMember?)null);
             P2Contract.Require(row.Count == doc.Get("initialCount").AsInt(), row.Path,
                 "The frozen count differs from the recorded draw.");
