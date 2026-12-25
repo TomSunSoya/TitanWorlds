@@ -269,11 +269,8 @@ namespace TitanWorlds.Persistence
 
         private static HostWorld ParseSettings(string json, string fingerprint, int budget, GenerationInput hostInput)
         {
-            // Before the profile's own range check, so a client below the host's capacity gets the capacity wording.
-            JsonValue count = JsonValue.Parse(json).Get("starCount");
-            if (count.Type == JsonValue.Kind.Number && NewGameSettings.TooManySystemsReason(count.AsInt()) is string tooMany)
-                return Unsupported(tooMany);
-            NewGameSettings settings = UserProfileJson.Parse(json);
+            NewGameSettings settings = UserProfileJson.ParseLobby(json, out string capacityError);
+            if (capacityError != null) return Unsupported(capacityError);
             if (BudgetReason(budget, settings.StarCount) is string badBudget) return Unsupported(badBudget);
             FrozenNewGameSettings frozen = settings.Freeze();
             frozen.CentralPreviewFingerprint = fingerprint.Length == 0 ? null : fingerprint;

@@ -4,6 +4,8 @@
 
 在《戴森球计划》中设计星系，自选 1×–5× 出生行星，在开局前刷种寻找目标。进入游戏后用星图检索行星、设置导航。Master 可配置中心双星、三星或四星，黑雾沿用新游戏难度设置。
 
+**1.1.8** 新增 `TitanWorlds.Api.StarCapacity` 接口，供独立扩容模组提高恒星上限。未安装扩容模组时，仍最多生成 80 个星系，原生恒星对象总数上限为 255（含追加的恒星）。「原版等价」开局始终最多 80 个星系。读取扩容存档时请保留所需模组。使用 Nebula 联机时，主机和客户端请一起升级到 1.1.8。
+
 **1.1.7** 修复了使用 HarmonyX 2.6–2.11 时，在起伏地形上粘贴蓝图可能铺错地基、黑雾基地和废墟附近建造预览可能出错的问题。Thunderstore 标准依赖 BepInEx 5.4.17 不受影响。存档格式保持不变。
 
 **1.1.6** 集成公开 `CentralSystems` API、可选的宽距多星系统接口（`WideSystems` / `ISunProvider` 与 `.dsv.twmeta` 的 `sunProvider` 校验）以及随包附带的可选 `TitanWorlds.Nebula.dll` 联机同步桥接插件（详见 [CHANGELOG](https://github.com/TomSunSoya/TitanWorlds/blob/main/CHANGELOG.md)）。未安装 Nebula 时单机行为不变（BepInEx 仅记录一次因缺少依赖而跳过加载）；安装 Nebula 后，主机与客户端须同时安装 Titan Worlds。未注册 `ISunProvider` 模组时，单星与紧凑多星世界保持不变。

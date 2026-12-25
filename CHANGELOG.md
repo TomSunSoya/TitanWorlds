@@ -2,6 +2,13 @@
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
+## 1.1.8 (2026-12-25)
+
+- Added `TitanWorlds.Api.StarCapacity` for mods that expand the game's star tables. Thanks to [sp00ktober](https://github.com/sp00ktober) for [#17](https://github.com/TomSunSoya/TitanWorlds/pull/17). Titan Worlds alone still allows up to 80 systems and 255 native stars. Vanilla-equivalent starts remain capped at 80 systems even with a capacity mod.
+- In new wide systems with a sun provider, the birth system keeps its design. If the extra suns would exceed capacity, other systems share the available space. Only worlds that need this adjustment record the new distribution rule. Existing saves keep their original counts.
+- Loading a save or joining a host now checks capacity and sun mappings before calling the sun provider. Back up the save and all companion files together. Keep the required capacity and sun provider mods installed.
+- The Nebula bridge now uses sync protocol v5. Lobby previews use the host's star budget and reject invalid settings. Update the host and all clients together.
+
 ## 1.1.7 (2026-12-25)
 
 - Fixed a HarmonyX 2.6–2.11 issue that could make blueprint pastes apply the wrong foundation changes on uneven ground or show incorrect build previews near Dark Fog bases and ruins. Thanks to [sp00ktober](https://github.com/sp00ktober) for [#22](https://github.com/TomSunSoya/TitanWorlds/pull/22).
