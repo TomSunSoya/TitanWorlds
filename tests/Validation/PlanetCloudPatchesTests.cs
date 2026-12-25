@@ -17,6 +17,71 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(ScalingFormulas));
             run("cloud renderer transpiler replaces only the two native 32768 constants",
                 P5DysonUiTests.WithReferences(RenderTranspiler));
+            run("cloud and atmosphere variants wrap negative styles without changing nonnegative selection",
+                P5DysonUiTests.WithReferences(VariantSelection));
+            run("cloud initialization transfers buffer ownership and guards failed setup",
+                P5DysonUiTests.WithReferences(BufferOwnership));
+        }
+
+        private static MethodBase[] Calls(MethodInfo method)
+        {
+            var code = P5DysonUiTests.OriginalInstructions(method);
+            var operand = code[0].GetType().GetField("operand");
+            return code.Cast<object>().Select(i => operand.GetValue(i)).OfType<MethodBase>().ToArray();
+        }
+
+        private static MethodInfo Patch(string name) =>
+            typeof(PlanetCloudPatches).GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic)
+            ?? throw new MissingMethodException(name);
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void VariantSelection()
+        {
+            Check(ReferenceEquals(PlanetCloudPatches.ThemeVariant(null, -1), null), "missing variants");
+            Check(ReferenceEquals(PlanetCloudPatches.ThemeVariant(Array.Empty<Material>(), int.MinValue), null), "empty variants");
+            foreach (int length in new[] { 1, 2, 3, 7 })
+            {
+                // Only identity matters. Never invoke a native Unity constructor or equality operator here.
+                var variants = Enumerable.Range(0, length)
+                    .Select(_ => (Material)RuntimeHelpers.GetUninitializedObject(typeof(Material))).ToArray();
+                foreach (int style in new[] { int.MinValue, -61, -length, -1, 0, 1, length, 59, int.MaxValue })
+                {
+                    int expected = (int)(((long)style % length + length) % length);
+                    Check(ReferenceEquals(PlanetCloudPatches.ThemeVariant(variants, style), variants[expected]),
+                        $"wrong variant for style {style} with {length} choices");
+                }
+            }
+            var select = Patch(nameof(PlanetCloudPatches.ThemeVariant));
+            Check(Calls(Patch("TryGetBaseAtmosphereThickness")).Count(m => m == select) == 1, "atmosphere variant");
+            Check(Calls(Patch("ApplyCloudMaterialScale")).Count(m => m == select) == 2, "cloud and nephogram variants");
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void BufferOwnership()
+        {
+            // The desktop harness has no Unity GPU. Check the real cleanup contract
+            // and the order of the compiled allocation, transfer and failure paths.
+            var free = typeof(CloudRenderer).GetMethod(nameof(CloudRenderer.Free), Type.EmptyTypes);
+            var init = Patch("InitScaledCloudRenderer");
+            var attach = Patch("AttachBuffer");
+            var calls = Calls(init);
+            Check(Calls(free).Count(m => m.DeclaringType == typeof(ComputeBuffer) && m.Name == "Release") == 3,
+                "native Free must release all three buffers");
+            Check(calls.Count(m => m == attach) == 3 && calls.Count(m => m == free) == 2,
+                "one owner for each buffer, native cleanup for reuse and failure");
+            int first = Array.IndexOf(calls, attach);
+            int kernel = Array.FindIndex(calls, m => m.Name == "GetKernelThreadGroupSizes");
+            int upload = Array.FindLastIndex(calls, m => m.DeclaringType == typeof(ComputeBuffer) && m.Name == "SetData");
+            Check(kernel >= 0 && kernel < first && Array.IndexOf(calls, free) < first &&
+                upload > Array.LastIndexOf(calls, attach) && Array.LastIndexOf(calls, free) > upload,
+                "prepare shaders and release old buffers before allocation, guard uploads");
+            var transfer = Calls(attach);
+            Check(transfer.First() is ConstructorInfo ctor && ctor.DeclaringType == typeof(ComputeBuffer) &&
+                transfer.Any(m => m.Name == "SetValue") && transfer.Last().Name == "Release",
+                "release the unowned allocation if reflection fails");
+            foreach (var method in new[] { init, attach })
+                Check(method.GetMethodBody().ExceptionHandlingClauses.Any(c => c.Flags == ExceptionHandlingClauseOptions.Clause),
+                    method.Name + " must clean up on failure");
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]

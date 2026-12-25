@@ -100,18 +100,14 @@ namespace TitanWorlds.GameIntegration
             thickness = 0f;
             if (planet == null) return false;
             ThemeProto theme = LDB.themes?.Select(planet.theme);
-            Material[] atmosVariants = theme?.atmosMat;
-            if (atmosVariants != null && atmosVariants.Length > 0)
+            Material source = ThemeVariant(theme?.atmosMat, planet.style);
+            if (source != null && source.HasProperty(PlanetRadiusProperty))
             {
-                Material source = atmosVariants[planet.style % atmosVariants.Length];
-                if (source != null && source.HasProperty(PlanetRadiusProperty))
+                Vector4 radii = source.GetVector(PlanetRadiusProperty);
+                if (radii.x > 0f && radii.z > radii.x)
                 {
-                    Vector4 radii = source.GetVector(PlanetRadiusProperty);
-                    if (radii.x > 0f && radii.z > radii.x)
-                    {
-                        thickness = radii.z - radii.x;
-                        return true;
-                    }
+                    thickness = radii.z - radii.x;
+                    return true;
                 }
             }
             float fallback = planet.atmosphereHeight / Mathf.Max(1f, planet.scale);
@@ -123,8 +119,12 @@ namespace TitanWorlds.GameIntegration
             return false;
         }
 
-        private static Material ThemeVariant(Material[] variants, int style) =>
-            variants != null && variants.Length > 0 ? variants[style % variants.Length] : null;
+        internal static Material ThemeVariant(Material[] variants, int style)
+        {
+            if (variants == null || variants.Length == 0) return null;
+            int index = style % variants.Length;
+            return variants[index < 0 ? index + variants.Length : index];
+        }
 
         // ---- Harmony hooks -----------------------------------------------------
 
@@ -211,27 +211,54 @@ namespace TitanWorlds.GameIntegration
             }
 
             uint[] args = { 6u, (uint)count, 0u, 0u, 0u };
-            var instBuffer = new ComputeBuffer(count, 16, ComputeBufferType.Default);
-            var indexBuffer = new ComputeBuffer(MaxCloudParticleCount, 4, ComputeBufferType.Append);
-            var argBuffer = new ComputeBuffer(20, 4, ComputeBufferType.IndirectArguments);
-            instBuffer.SetData(particles, 0, 0, count);
-            argBuffer.SetData(args, 0, 0, args.Length);
-
             ComputeShader cs = Configs.GPGPU.CloudCullingShader;
             int kernelId = cs.FindKernel("AppendMain");
             cs.GetKernelThreadGroupSizes(kernelId, out uint threadsX, out _, out _);
 
-            PlanetField.SetValue(__instance, _planet);
-            InstArrField.SetValue(__instance, particles);
-            ArgsField.SetValue(__instance, args);
-            InstBufferField.SetValue(__instance, instBuffer);
-            IndexBufferField.SetValue(__instance, indexBuffer);
-            ArgBufferField.SetValue(__instance, argBuffer);
-            SetMaterialMethod.Invoke(__instance, new object[] { _planet.cloudMaterial });
-            SetComputeShaderMethod.Invoke(__instance, new object[] { cs });
-            KernelIdField.SetValue(__instance, kernelId);
-            ThreadsField.SetValue(__instance, threadsX);
+            // OnEnable normally supplies a fresh renderer. Direct reinitialization
+            // must also release and clear the previous native buffers.
+            if (InstBufferField.GetValue(__instance) != null || IndexBufferField.GetValue(__instance) != null ||
+                ArgBufferField.GetValue(__instance) != null)
+                __instance.Free();
+            try
+            {
+                var instances = AttachBuffer(__instance, InstBufferField, count, 16, ComputeBufferType.Default);
+                AttachBuffer(__instance, IndexBufferField, MaxCloudParticleCount, 4, ComputeBufferType.Append);
+                var arguments = AttachBuffer(__instance, ArgBufferField, 20, 4, ComputeBufferType.IndirectArguments);
+                instances.SetData(particles, 0, 0, count);
+                arguments.SetData(args, 0, 0, args.Length);
+
+                PlanetField.SetValue(__instance, _planet);
+                InstArrField.SetValue(__instance, particles);
+                ArgsField.SetValue(__instance, args);
+                SetMaterialMethod.Invoke(__instance, new object[] { _planet.cloudMaterial });
+                SetComputeShaderMethod.Invoke(__instance, new object[] { cs });
+                KernelIdField.SetValue(__instance, kernelId);
+                ThreadsField.SetValue(__instance, threadsX);
+            }
+            catch
+            {
+                __instance.Free();
+                throw;
+            }
             return false;
+        }
+
+        private static ComputeBuffer AttachBuffer(CloudRenderer renderer, FieldInfo field, int count, int stride,
+            ComputeBufferType type)
+        {
+            var buffer = new ComputeBuffer(count, stride, type);
+            try
+            {
+                field.SetValue(renderer, buffer);
+                return buffer;
+            }
+            catch
+            {
+                // Free() can only see buffers already attached to the renderer.
+                buffer.Release();
+                throw;
+            }
         }
 
         private static IEnumerable<CodeInstruction> UseActualParticleCount(IEnumerable<CodeInstruction> instructions)
