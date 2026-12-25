@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.md) · **简体中文**
 
+## 1.1.7 (2026-12-25)
+
+- 修复了使用 HarmonyX 2.6–2.11 时，在起伏地形上粘贴蓝图可能铺错地基、黑雾基地和废墟附近建造预览可能出错的问题。感谢 [sp00ktober](https://github.com/sp00ktober) 贡献 [#22](https://github.com/TomSunSoya/TitanWorlds/pull/22)。
+- Titan Worlds 在安装补丁时会保留受影响的跳转指令。如果补丁安装失败且无法确认已清理干净，游戏将阻止进入扩展世界，请重启游戏后再试。
+- Thunderstore 标准依赖 BepInEx 5.4.17 自带的 HarmonyX 2.5.5 及 HarmonyX 2.12 以上版本（含 2.12）均不启用此修复。存档格式和星系生成规则保持不变。
+
 ## 1.1.6 (2026-12-23)
 
 - 感谢 [sp00ktober](https://github.com/sp00ktober) 贡献 [#9](https://github.com/TomSunSoya/TitanWorlds/pull/9)、[#10](https://github.com/TomSunSoya/TitanWorlds/pull/10)、[#11](https://github.com/TomSunSoya/TitanWorlds/pull/11) 和 [#13](https://github.com/TomSunSoya/TitanWorlds/pull/13) 中的回归用例（#13 的浮点往返修复已由 1.1.5 的 `ToStorageJson` 方案覆盖）。
