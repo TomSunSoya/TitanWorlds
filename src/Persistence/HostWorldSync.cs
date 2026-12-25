@@ -4,6 +4,7 @@ using System.IO;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
+using TitanWorlds.Api;
 using TitanWorlds.Configuration;
 using TitanWorlds.Diagnostics;
 using TitanWorlds.GameIntegration;
@@ -256,6 +257,16 @@ namespace TitanWorlds.Persistence
             { Kind = Kind.Contract, ContractJson = json, Contract = contract, LegacyBuildPlane = SaveMetadataStore.IsLegacyBuildPlane(schema) };
         }
 
+        /// <summary>Why no host could send this census budget for this many systems, or null: 0 (no provider) or a capacity that allows them.</summary>
+        internal static string BudgetReason(int budget, int systems)
+        {
+            if (budget == 0) return null;
+            if (budget < StarCapacity.Default || budget > StarCapacity.Ceiling)
+                return "the host's census budget " + budget + " is not a star capacity from " + StarCapacity.Default + " to " + StarCapacity.Ceiling;
+            int most = NewGameSettings.MaxStarCountFor(budget);
+            return systems <= most ? null : "the host's census budget " + budget + " allows " + most + " systems, not " + systems;
+        }
+
         private static HostWorld ParseSettings(string json, string fingerprint, int budget, GenerationInput hostInput)
         {
             // Before the profile's own range check, so a client below the host's capacity gets the capacity wording.
@@ -263,6 +274,7 @@ namespace TitanWorlds.Persistence
             if (count.Type == JsonValue.Kind.Number && NewGameSettings.TooManySystemsReason(count.AsInt()) is string tooMany)
                 return Unsupported(tooMany);
             NewGameSettings settings = UserProfileJson.Parse(json);
+            if (BudgetReason(budget, settings.StarCount) is string badBudget) return Unsupported(badBudget);
             FrozenNewGameSettings frozen = settings.Freeze();
             frozen.CentralPreviewFingerprint = fingerprint.Length == 0 ? null : fingerprint;
             frozen.CensusBudget = budget;

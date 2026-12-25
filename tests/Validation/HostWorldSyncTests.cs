@@ -43,6 +43,7 @@ namespace TitanWorlds.ValidationTests
             run("nebula new game refuses a world that was not final", NotFinalRefused);
             run("nebula settings payload carries the census budget and its identity", CensusBudgetPayload);
             run("nebula settings of more systems than the client's capacity read as unsupported with the capacity wording", TooManySystems);
+            run("nebula settings accept only a census budget a host can send", BudgetRange);
             run("nebula previous sync format is refused clearly", () =>
                 Check(ReadBlob(Blob(4, 0, 0, 0, 2, 0)).Reason == "unsupported sync format 4", "format 4"));
             run("nebula sync version is inactive without the plugin", () => Check(Sync.Version == "inactive", "version"));
@@ -84,6 +85,33 @@ namespace TitanWorlds.ValidationTests
             Check(RoundTrip(Preview(1)).CensusBudget == 0, "no provider, no budget");
             StarCapacityTests.With(1024, () => CensusSpreadTests.WithProvider(true, () =>
                 Check(RoundTrip(Preview(1)).CensusBudget == 1024, "the host's own budget")));
+        }
+
+        private static void BudgetRange()
+        {
+            foreach (int budget in new[] { -1, 0, 254, 255, 2048, 2049 })
+            {
+                Sync.HostWorld host = Preview(1);
+                host.CensusBudget = budget;
+                Sync.HostWorld read = RoundTrip(host);
+                bool sendable = budget == 0 || budget == 255 || budget == 2048;
+                Check(sendable ? read.Kind == Sync.Kind.Settings && read.Frozen.CensusBudget == budget :
+                    read.Kind == Sync.Kind.Unsupported && read.Reason == Sync.BudgetReason(budget, 64) && read.Reason != null,
+                    "budget " + budget + ": " + read.Kind + " " + read.Reason);
+            }
+            StarCapacityTests.With(2048, () =>
+            {
+                NewGameSettings settings = NewGameSettings.CreateNaturalGeneration();
+                settings.Expanded = true;
+                settings.StarCount = 120;
+                Sync.HostWorld host = Sync.FromSettings(settings.Freeze(), HostPreview());
+                host.CensusBudget = 255;
+                Sync.HostWorld read = RoundTrip(host);
+                Check(read.Kind == Sync.Kind.Unsupported && read.Reason == Sync.BudgetReason(255, 120) && read.Reason.Contains("allows 80"),
+                    "120 systems at 255: " + read.Reason);
+                host.CensusBudget = 2048;
+                Check(RoundTrip(host).Kind == Sync.Kind.Settings, "120 systems at 2048");
+            });
         }
 
         private static void TooManySystems()
