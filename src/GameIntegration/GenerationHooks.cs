@@ -45,10 +45,10 @@ namespace TitanWorlds.GameIntegration
                 ActiveGalaxyGeneration.Install(harmony);
                 count += 3;
 
-                GameMainTeardownPatch.Install(harmony);
+                count += GameMainTeardownPatch.Install(harmony);
                 Patch(harmony, typeof(DSPGame), nameof(DSPGame.HandleMonoApplicationQuit), Type.EmptyTypes,
                     typeof(TitanWorldsPlugin), prefix: nameof(TitanWorldsPlugin.BeforeNativeQuit));
-                count += 3;
+                count++;
 
                 Patch(harmony, galaxySelect, "SetStarmapGalaxy", Type.EmptyTypes,
                     typeof(PreviewContextPatch), prefix: "Prefix", finalizer: "Finalizer");
