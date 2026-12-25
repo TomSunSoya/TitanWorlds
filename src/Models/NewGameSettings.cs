@@ -19,8 +19,11 @@ namespace TitanWorlds.Models
         // The game's cluster key keeps at most 999 as the star count, so more systems would share one metadata record.
         private const int CeilingStarCount = 999;
         /// <summary>The most systems a new game may have: 80, or half the star capacity (at most 999) once a mod raised it.</summary>
-        public static int MaxStarCount => StarCapacity.MaxStars == StarCapacity.Default ? DefaultMaxStarCount :
-            Math.Clamp(StarCapacity.MaxStars / 2, DefaultMaxStarCount, CeilingStarCount);
+        public static int MaxStarCount => MaxStarCountFor(StarCapacity.MaxStars);
+
+        /// <summary>The most systems a world may have under this star capacity.</summary>
+        internal static int MaxStarCountFor(int capacity) => capacity == StarCapacity.Default ? DefaultMaxStarCount :
+            Math.Clamp(capacity / 2, DefaultMaxStarCount, CeilingStarCount);
 
         /// <summary>Why a saved or joined world of this many systems is refused at the current capacity, or null.</summary>
         internal static string TooManySystemsReason(int systems) => systems <= MaxStarCount || systems > CeilingStarCount ? null :

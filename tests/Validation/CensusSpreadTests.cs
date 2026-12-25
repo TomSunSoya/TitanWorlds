@@ -12,6 +12,8 @@ namespace TitanWorlds.ValidationTests
     internal static class CensusSpreadTests
     {
         private const int Seed = 12345678;
+        // A spread the generator can make: wide systems at a capacity a mod can raise to.
+        private const int Systems = 120, Capacity = 256, Room = Capacity - Systems;
 
         public static void Register(Action<string, Action> run)
         {
@@ -26,6 +28,7 @@ namespace TitanWorlds.ValidationTests
             run("census spread logs one line with the lowered systems", P5DysonUiTests.WithReferences(LogLine));
             run("census spread has its own version and a galaxy that fits keeps the plain one", P5DysonUiTests.WithReferences(Versions));
             run("census spread JSON is strict and old JSON without it still reads", P5DysonUiTests.WithReferences(Strict));
+            run("census spread refuses a compact design and a capacity generation cannot have had", P5DysonUiTests.WithReferences(Impossible));
         }
 
         private static void SystemCap()
@@ -92,7 +95,7 @@ namespace TitanWorlds.ValidationTests
             internal string Json => World.Galactic.ToJson().ToJson();
         }
 
-        internal static Fixture Generate(bool wide = true, bool provider = true, P2Contract restored = null)
+        internal static Fixture Generate(bool wide = true, bool provider = true, P2Contract restored = null, int systems = 20)
         {
             NewGameSettings draft = NewGameSettings.CreateNewGeneration(astrophysicalRules: null);
             draft.Mode = GenerationMode.Master;
@@ -101,7 +104,7 @@ namespace TitanWorlds.ValidationTests
             Fixture result = null;
             WithProvider(provider, () =>
             {
-                var made = GalacticCentralContractTests.Generate(Seed, 20, 3, restored: restored, settings: restored == null ? draft : null);
+                var made = GalacticCentralContractTests.Generate(Seed, systems, 3, restored: restored, settings: restored == null ? draft : null);
                 result = new Fixture { Galaxy = made.Galaxy, World = made.World };
             });
             return result;
@@ -133,34 +136,29 @@ namespace TitanWorlds.ValidationTests
             });
         }
 
-        // Room that holds every system at ceiling 2 plus one step.
-        private static int OverflowCapacity(Fixture baseline) =>
-            20 + 3 + 2 * baseline.Census.Systems.Skip(1).Count(row => row.Drawn >= 2) + 1;
+        private static Fixture Legal() => Generate(systems: Systems);
 
         private static void Overflow()
         {
-            Fixture baseline = Generate();
-            int[] drawn = baseline.Census.Systems.Select(row => row.Drawn).ToArray();
-            Check(drawn.Skip(1).Count(c => c == 3) >= 2, "the fixture has several triple systems");
-            int capacity = OverflowCapacity(baseline);
-            StarCapacityTests.With(capacity, () =>
+            StarCapacityTests.With(Capacity, () =>
             {
-                Fixture spread = Generate();
-                GalacticCentralContract census = spread.Census;
-                Check(census.Spread != null && census.Spread.Ceiling == 2 && census.Spread.Room == capacity - 20, "ceiling 2 in the room");
-                Check(census.Systems[0].Count == 3 && census.Systems[0].Count == baseline.Census.Systems[0].Count, "birth keeps its design");
-                Check(census.Systems.Sum(row => CensusSpread.Appended(row.Count)) == capacity - 20, "the room is used up");
+                GalacticCentralContract census = Legal().Census;
+                int[] drawn = census.Systems.Select(row => row.Drawn).ToArray();
+                Check(census.Spread != null && census.Spread.Ceiling == 2 && census.Spread.Room == Room, "ceiling 2 in the room");
+                Check(census.Systems[0].Count == 3 && drawn[0] == 3, "birth keeps its design");
+                Check(census.Systems.Sum(row => CensusSpread.Appended(row.Count)) == Room, "the room is used up");
                 Check(census.Systems.All(row => row.Drawn < 2 || row.Count >= 2), "every system with companions keeps some");
-                Check(census.Systems.Skip(1).Count(row => row.Count == 3) == 1 &&
-                    census.Systems.Skip(1).Count(row => row.Count < row.Drawn) == drawn.Skip(1).Count(c => c == 3) - 1, "one step goes to a triple");
-                int stepped = Array.FindIndex(census.Systems, 1, row => row.Count == 3);
-                var triples = Enumerable.Range(1, 19).Where(i => drawn[i] == 3).OrderBy(i => GalacticMultiplicity.SpreadKey(Seed, i + 1)).ThenBy(i => i);
-                Check(stepped == triples.First(), "the step goes first in the seeded order");
-                for (int i = 0; i < 20; i++)
+                int steps = Room - drawn.Select((d, i) => CensusSpread.Appended(i == 0 ? d : Math.Min(d, 2))).Sum();
+                int[] triples = Enumerable.Range(1, Systems - 1).Where(i => drawn[i] == 3)
+                    .OrderBy(i => GalacticMultiplicity.SpreadKey(Seed, i + 1)).ThenBy(i => i).ToArray();
+                Check(steps > 0 && steps < triples.Length, "the room steps some triples only");
+                Check(Enumerable.Range(1, Systems - 1).Where(i => census.Systems[i].Count == 3).SequenceEqual(triples.Take(steps).OrderBy(i => i)),
+                    "the steps go first in the seeded order");
+                for (int i = 0; i < Systems; i++)
                     Check(census.Systems[i].Central?.Members.Length == census.Systems[i].Count || (census.Systems[i].Count == 1 && census.Systems[i].Central == null),
                         "the hierarchy has the lowered count");
-                Check(Generate().Json == spread.Json, "deterministic");
-                Check(WideHosts(spread).All(host => host.Members.Length == census.ForHost(host.Id).Count), "suns follow the lowered count");
+                Check(Legal().Json == census.ToJson().ToJson(), "deterministic");
+                Check(WideHosts(Legal()).All(host => host.Members.Length == census.ForHost(host.Id).Count), "suns follow the lowered count");
             });
         }
 
@@ -168,18 +166,17 @@ namespace TitanWorlds.ValidationTests
 
         private static void RoundTrip()
         {
-            int capacity = OverflowCapacity(Generate());
-            StarCapacityTests.With(capacity, () =>
+            StarCapacityTests.With(Capacity, () =>
             {
-                Fixture made = Generate();
+                Fixture made = Legal();
                 string json = made.Json;
                 JsonValue doc = P2ContractJson.FromRoundTrip(made.World);
                 Check(doc.Get("galactic").Has("spread") && doc.Get("galactic").Get("spread").ToJson() ==
-                    "{\"ceiling\":2,\"room\":" + (capacity - 20) + "}", "the spread is written");
+                    "{\"ceiling\":2,\"room\":" + Room + "}", "the spread is written");
                 P2Contract parsed = P2ContractJson.FromJson(doc);
                 Check(parsed.Galactic.ToJson().ToJson() == json, "the JSON round-trips");
                 Fixture restored = null;
-                StarCapacityTests.With(2048, () => restored = Generate(restored: parsed));
+                StarCapacityTests.With(2048, () => restored = Generate(restored: parsed, systems: Systems));
                 Check(restored.Json == json, "a load at another capacity makes the same census");
                 Check(restored.Census.Systems.Select(r => r.Count).SequenceEqual(made.Census.Systems.Select(r => r.Count)), "counts");
             });
@@ -187,15 +184,12 @@ namespace TitanWorlds.ValidationTests
 
         private static void LogLine()
         {
-            int capacity = OverflowCapacity(Generate());
-            StarCapacityTests.With(capacity, () =>
+            StarCapacityTests.With(Capacity, () =>
             {
-                GalacticCentralContract census = Generate().Census;
-                int[] draws = census.Systems.Select(row => row.Drawn).ToArray();
-                int[] counts = census.Systems.Select(row => row.Count).ToArray();
-                int lowered = draws.Where((draw, i) => counts[i] < draw).Count();
+                GalacticCentralContract census = Legal().Census;
+                int lowered = census.Systems.Count(row => row.Count < row.Drawn);
                 Check(lowered > 0, "the fixture lowers some systems");
-                Check(census.SpreadLog == "TW_CENSUS_SPREAD systems=20 ceiling=2 room=" + (capacity - 20) + " lowered=" + lowered,
+                Check(census.SpreadLog == "TW_CENSUS_SPREAD systems=" + Systems + " ceiling=2 room=" + Room + " lowered=" + lowered,
                     "the log line");
             });
         }
@@ -208,10 +202,9 @@ namespace TitanWorlds.ValidationTests
             Check(plainDoc.Get("version").AsString() == plainVersion && !plainDoc.Has("spread"), "a galaxy that fits keeps the plain version");
             Check(GalacticMultiplicity.Version == "titanworlds-multiplicity-1" && GalacticMultiplicity.CoevalVersion == "titanworlds-multiplicity-2",
                 "the 1.1.6 versions are unchanged");
-            int capacity = OverflowCapacity(plain);
-            StarCapacityTests.With(capacity, () =>
+            StarCapacityTests.With(Capacity, () =>
             {
-                Fixture spread = Generate();
+                Fixture spread = Legal();
                 string text = P2ContractJson.ToCanonicalJson(spread.World);
                 JsonValue doc = P2ContractJson.FromRoundTrip(spread.World).Get("galactic");
                 string expected = GalacticMultiplicity.VersionFor(spread.World.UsesAstrophysicalRules, true);
@@ -219,7 +212,7 @@ namespace TitanWorlds.ValidationTests
                     expected.EndsWith("-spread", StringComparison.Ordinal), "a spread galaxy writes the spread version");
                 Check(P2ContractJson.FromJson(JsonValue.Parse(text)).Galactic.Version == expected, "it reads back");
                 Reject(() => P2ContractJson.FromJson(JsonValue.Parse(text.Replace(expected, plainVersion))), "plain version with a spread");
-                string dropped = text.Replace(",\"spread\":{\"ceiling\":2,\"room\":" + (capacity - 20) + "}", "");
+                string dropped = text.Replace(",\"spread\":{\"ceiling\":2,\"room\":" + Room + "}", "");
                 Check(dropped != text, "the fixture writes the spread");
                 Reject(() => P2ContractJson.FromJson(JsonValue.Parse(dropped)), "spread version without a spread");
                 Reject(() => P2ContractJson.FromJson(JsonValue.Parse(dropped.Replace(expected, plainVersion))), "spread removed, plain version, counts lowered");
@@ -231,25 +224,52 @@ namespace TitanWorlds.ValidationTests
             Fixture baseline = Generate();
             JsonValue plain = P2ContractJson.FromRoundTrip(baseline.World);
             Check(P2ContractJson.FromJson(plain).Galactic.Spread == null, "old JSON reads");
-            int capacity = OverflowCapacity(baseline);
             JsonValue forged = P2ContractJson.FromRoundTrip(baseline.World);
-            forged.Get("galactic").Add("spread", JsonValue.Object(null).Add("ceiling", JsonValue.Number(2)).Add("room", JsonValue.Number(capacity - 20)));
+            forged.Get("galactic").Add("spread", JsonValue.Object(null).Add("ceiling", JsonValue.Number(2)).Add("room", JsonValue.Number(Capacity - 20)));
             Reject(() => P2ContractJson.FromJson(forged), "a spread nobody needed");
-            StarCapacityTests.With(capacity, () =>
+            StarCapacityTests.With(Capacity, () =>
             {
-                string good = P2ContractJson.ToCanonicalJson(Generate().World);
-                foreach (string bad in new[] { "\"ceiling\":1", "\"ceiling\":3", "\"ceiling\":0", "\"room\":" + (capacity - 19), "\"room\":-1" })
+                string good = P2ContractJson.ToCanonicalJson(Legal().World);
+                foreach (string bad in new[] { "\"ceiling\":1", "\"ceiling\":3", "\"ceiling\":0", "\"room\":" + (Room + 1), "\"room\":-1" })
                 {
-                    string key = bad.Substring(0, bad.IndexOf(':') + 1);
-                    int at = good.IndexOf(key, good.IndexOf("\"spread\"", StringComparison.Ordinal), StringComparison.Ordinal);
-                    int end = good.IndexOfAny(new[] { ',', '}' }, at);
-                    string text = good.Substring(0, at) + bad + good.Substring(end);
-                    Reject(() => P2ContractJson.FromJson(JsonValue.Parse(text)), bad);
+                    Reject(() => P2ContractJson.FromJson(JsonValue.Parse(Edited(good, bad))), bad);
                 }
-                string dropped = good.Replace(",\"spread\":{\"ceiling\":2,\"room\":" + (capacity - 20) + "}", "");
+                string dropped = good.Replace(",\"spread\":{\"ceiling\":2,\"room\":" + Room + "}", "");
                 Check(dropped != good, "the fixture writes the spread");
                 Reject(() => P2ContractJson.FromJson(JsonValue.Parse(dropped)), "counts without their spread");
             });
+        }
+
+        // The spread member named by bad ("key":value) set to that value.
+        private static string Edited(string json, string bad)
+        {
+            string key = bad.Substring(0, bad.IndexOf(':') + 1);
+            int at = json.IndexOf(key, json.IndexOf("\"spread\"", StringComparison.Ordinal), StringComparison.Ordinal);
+            int end = json.IndexOfAny(new[] { ',', '}' }, at);
+            return json.Substring(0, at) + bad + json.Substring(end);
+        }
+
+        private static void Impossible()
+        {
+            StarCapacityTests.With(Capacity, () =>
+            {
+                string good = P2ContractJson.ToCanonicalJson(Legal().World);
+                // Room 100 is capacity 220, 2000 is 2120 and 135 is 255, which allows 80 systems.
+                foreach (int room in new[] { 100, 2000, 135 })
+                    Check(Illegal(() => P2ContractJson.FromJson(JsonValue.Parse(Edited(good, "\"room\":" + room)))), "room " + room);
+                Fixture compact = Legal();
+                compact.World.Master.UsesWideSystems = false;
+                Check(Illegal(() => compact.Census.Validate(compact.World)), "a compact design");
+            });
+        }
+
+        private static bool Illegal(Action action) => RefusedAt(action).StartsWith("galactic.spread: The census spread needs", StringComparison.Ordinal);
+
+        private static string RefusedAt(Action action)
+        {
+            try { action(); }
+            catch (TitanWorldsGenerationException e) { return e.DataPath + ": " + e.Reason; }
+            throw new InvalidOperationException("expected a refusal");
         }
 
         private static void Reject(Action action, string reason)
