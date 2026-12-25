@@ -1,6 +1,6 @@
 {
   "name": "TitanWorlds",
-  "version_number": "1.1.6",
+  "version_number": "1.1.7",
   "website_url": "https://github.com/TomSunSoya/TitanWorlds",
   "description": "Choose 1×–5× birth worlds, hunt seeds before launch and find worlds with starmap search. Includes central multi-star systems, optional Dark Fog and independent per-feature DSP 0.10 compatibility detection.",
   "dependencies": ["xiaoye97-BepInEx-5.4.17"]

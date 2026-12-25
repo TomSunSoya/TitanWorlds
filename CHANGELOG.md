@@ -2,6 +2,12 @@
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
+## 1.1.7 (2026-12-25)
+
+- Fixed a HarmonyX 2.6–2.11 issue that could make blueprint pastes apply the wrong foundation changes on uneven ground or show incorrect build previews near Dark Fog bases and ruins. Thanks to [sp00ktober](https://github.com/sp00ktober) for [#22](https://github.com/TomSunSoya/TitanWorlds/pull/22).
+- Titan Worlds now preserves affected control flow when patching game methods. If cleanup after a failed patch cannot be verified, restart the game before entering an expanded world.
+- The workaround stays off on HarmonyX 2.5.5 (included with the Thunderstore BepInEx 5.4.17 package) and 2.12 or later. Save formats and galaxy generation rules are unchanged.
+
 ## 1.1.6 (2026-12-23)
 
 - Thanks to [sp00ktober](https://github.com/sp00ktober) for [#9](https://github.com/TomSunSoya/TitanWorlds/pull/9), [#10](https://github.com/TomSunSoya/TitanWorlds/pull/10), [#11](https://github.com/TomSunSoya/TitanWorlds/pull/11), and the regression case from [#13](https://github.com/TomSunSoya/TitanWorlds/pull/13) (the rounding fix itself was superseded by `ToStorageJson` in 1.1.5).
