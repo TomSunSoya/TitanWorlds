@@ -147,7 +147,7 @@ namespace TitanWorlds.GameIntegration
                 if (selection.Settings.RequiresMovingStars)
                     throw new TitanWorldsGenerationException("Master design", "master.stars",
                         "宽距多星已停用。已有宽距存档仍可读取。 Wide-separation multi-star designs are retired.");
-                selected = selection.Settings.Expanded || _selectedMaster != null;
+                selected = selection.Settings.ExpandsWorld;
                 error = null;
             }
             else

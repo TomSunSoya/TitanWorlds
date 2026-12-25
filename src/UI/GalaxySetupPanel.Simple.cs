@@ -294,6 +294,7 @@ namespace TitanWorlds.UI
             string previousInputError = ActiveInputError();
             bool changed = GenerationPresets.Match(_draft) != preset;
             ApplyPresetInputs(_draft, preset, _numberText, _numberErrors, _masterNumberText, _masterNumberErrors);
+            changed |= ClampStars();
             _expandedPlanetaryWeights.Clear();
             _legacyDesignDetails = null;
             _selectedProfile = null;
@@ -302,6 +303,19 @@ namespace TitanWorlds.UI
             if (changed || previousInputError != ActiveInputError()) SchedulePreview();
             else RebuildPreview(resetScroll: true);
             RenderTab();
+        }
+
+        private bool ClampStars() => ClampStars(_draft, _numberText, _numberErrors);
+
+        /// <summary>Pull the draft's system count back under its limit after a mode, preset or anchor change.</summary>
+        internal static bool ClampStars(NewGameSettings draft, Dictionary<Number, string> numberText,
+            Dictionary<Number, string> numberErrors)
+        {
+            if (draft.StarCount <= draft.StarLimit) return false;
+            draft.StarCount = draft.StarLimit;
+            numberText.Remove(Number.Stars);
+            numberErrors.Remove(Number.Stars);
+            return true;
         }
 
         private void RenderSeedAndStarFields(Transform content, string starCountLabel)
@@ -320,7 +334,7 @@ namespace TitanWorlds.UI
             SetupControls.Size((RectTransform)seed.transform, 34, 118);
             _controls.StyledButton(seedRow, L("Random", "随机"), ChangeSeed, 78, 34);
 
-            int firstStar = NewGameSettings.MinStarCount, lastStar = NewGameSettings.MaxStarCount;
+            int firstStar = NewGameSettings.MinStarCount, lastStar = _draft.StarLimit;
             _controls.SliderStepperRow(content, starCountLabel + " (" + firstStar + "–" + lastStar + ")",
                 firstStar, lastStar, _draft.StarCount, NumberText(Number.Stars, _draft.StarCount),
                 value => EditStars(value.ToString(CultureInfo.InvariantCulture)),

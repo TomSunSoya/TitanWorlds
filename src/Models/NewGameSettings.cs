@@ -25,6 +25,13 @@ namespace TitanWorlds.Models
         internal static int MaxStarCountFor(int capacity) => capacity == StarCapacity.Default ? DefaultMaxStarCount :
             Math.Clamp(capacity / 2, DefaultMaxStarCount, CeilingStarCount);
 
+        /// <summary>Whether a start leaves vanilla generation: expanded or Master, never a virtual anchor.</summary>
+        internal static bool ExpandsWorld(bool virtualAnchor, bool expanded, GenerationMode mode) =>
+            !virtualAnchor && (expanded || mode == GenerationMode.Master);
+
+        /// <summary>The most systems this start may have: a plain vanilla start keeps the game's own 80.</summary>
+        internal int StarLimit => VirtualAnchor || ExpandsWorld(VirtualAnchor, Expanded, Mode) ? MaxStarCount : DefaultMaxStarCount;
+
         /// <summary>Why a saved or joined world of this many systems is refused at the current capacity, or null.</summary>
         internal static string TooManySystemsReason(int systems) => systems <= MaxStarCount || systems > CeilingStarCount ? null :
             "This world has " + systems + " systems, but Titan Worlds allows " + MaxStarCount + " when " + StarCapacity.Clause +
@@ -64,8 +71,8 @@ namespace TitanWorlds.Models
                 throw new TitanWorldsGenerationException("Profile", "mode", "Choose Simple, Expert or Master mode.");
             if (Seed < 0 || Seed > MaxSeed)
                 throw new TitanWorldsGenerationException("Profile", "seed", "Enter a seed from 0 to 99999999.");
-            if (StarCount < MinStarCount || StarCount > MaxStarCount)
-                throw new TitanWorldsGenerationException("Profile", "starCount", "Choose " + MinStarCount + " to " + MaxStarCount + " stars.");
+            if (StarCount < MinStarCount || StarCount > StarLimit)
+                throw new TitanWorldsGenerationException("Profile", "starCount", "Choose " + MinStarCount + " to " + StarLimit + " stars.");
             if (VirtualAnchor)
             {
                 if (Mode != GenerationMode.Simple)
@@ -139,6 +146,7 @@ namespace TitanWorlds.Models
         public bool Expanded { get; }
         public bool VirtualAnchor { get; }
         public bool UsesAstrophysicalRules { get; }
+        internal bool ExpandsWorld => NewGameSettings.ExpandsWorld(VirtualAnchor, Expanded, Mode);
         public int Seed { get; private set; }
         public int StarCount { get; }
         public bool RequiresMovingStars => _master != null && !_master.IsCentral && _master.Stars.Length > 1;

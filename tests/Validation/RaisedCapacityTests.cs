@@ -1,12 +1,15 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using TitanWorlds.Api;
 using TitanWorlds.Diagnostics;
 using TitanWorlds.GameIntegration;
+using TitanWorlds.Configuration;
 using TitanWorlds.Models;
 using TitanWorlds.Persistence;
 using TitanWorlds.Plugin;
+using TitanWorlds.UI;
 using TitanWorlds.Validation;
 
 namespace TitanWorlds.ValidationTests
@@ -25,6 +28,9 @@ namespace TitanWorlds.ValidationTests
             run("a world of 100 or 300 systems is refused with one clear message when loaded at the game's capacity",
                 P5DysonUiTests.WithReferences(RefusedAtDefault));
             run("a new game of 100 systems resolves its descriptor at a raised capacity", P5DysonUiTests.WithReferences(Descriptor));
+            run("a vanilla-equivalent start keeps the game's 80 systems at a raised capacity", VanillaStartCap);
+            run("the setup panel offers a vanilla-equivalent start 20..80 and clamps a draft that leaves expansion", VanillaStartUi);
+            run("a vanilla descriptor of up to 255 systems still loads and resolves as vanilla", VanillaDescriptors);
         }
 
         private static void FreezeBeforeDescriptor()
@@ -86,6 +92,60 @@ namespace TitanWorlds.ValidationTests
             });
             Check(resolved, "the descriptor of 100 systems resolves");
         });
+
+        private static NewGameSettings Plain(GenerationMode mode, int systems, bool expanded = false) =>
+            new NewGameSettings { Mode = mode, Expanded = expanded, StarCount = systems };
+
+        private static void VanillaStartCap() => StarCapacityTests.With(2048, () =>
+        {
+            foreach (GenerationMode mode in new[] { GenerationMode.Simple, GenerationMode.Expert })
+            {
+                Plain(mode, 80).Freeze();
+                foreach (int systems in new[] { 81, 150, 255, 256 })
+                    Check(ReasonOf(() => Plain(mode, systems).Freeze()) != null, mode + " vanilla start of " + systems + " is refused");
+                Check(!Plain(mode, 80).Freeze().ExpandsWorld, mode + " vanilla start does not expand");
+            }
+            Plain(GenerationMode.Simple, 150, expanded: true).Freeze();
+            var anchor = Plain(GenerationMode.Simple, 100);
+            anchor.VirtualAnchor = true;
+            Check(anchor.Freeze().VirtualAnchor && !anchor.Freeze().ExpandsWorld, "a virtual anchor of 100 passes and does not expand");
+            Check(Settings().Freeze().ExpandsWorld, "Master expands");
+        });
+
+        private static void VanillaStartUi() => StarCapacityTests.With(2048, () =>
+        {
+            Check(Plain(GenerationMode.Simple, 64).StarLimit == 80 && Plain(GenerationMode.Expert, 64).StarLimit == 80, "vanilla limit");
+            Check(Plain(GenerationMode.Simple, 64, expanded: true).StarLimit == NewGameSettings.MaxStarCount, "expanded limit");
+            Check(Settings().StarLimit == NewGameSettings.MaxStarCount, "Master limit");
+            var anchor = Plain(GenerationMode.Simple, 64);
+            anchor.VirtualAnchor = true;
+            Check(anchor.StarLimit == NewGameSettings.MaxStarCount, "anchor limit");
+            Check(NewGameSettings.MaxStarCount == 999, "raised maximum");
+            var draft = Plain(GenerationMode.Simple, 150, expanded: true);
+            var text = new Dictionary<GalaxySetupPanel.Number, string> { [GalaxySetupPanel.Number.Stars] = "150" };
+            var errors = new Dictionary<GalaxySetupPanel.Number, string> { [GalaxySetupPanel.Number.Stars] = "range" };
+            Check(!GalaxySetupPanel.ClampStars(draft, text, errors) && draft.StarCount == 150, "expanded keeps 150");
+            GenerationPresets.Apply(draft, GenerationPreset.Vanilla);
+            Check(GalaxySetupPanel.ClampStars(draft, text, errors) && draft.StarCount == 80 && text.Count == 0 && errors.Count == 0,
+                "switching to vanilla clamps to 80 and drops the typed text");
+            draft.Mode = GenerationMode.Master;
+            draft.StarCount = 150;
+            Check(!GalaxySetupPanel.ClampStars(draft, text, errors), "Master keeps 150");
+        });
+
+        private static void VanillaDescriptors()
+        {
+            Check(StarCapacity.MaxStars == 255, "default capacity");
+            foreach (int systems in new[] { 20, 64, 80, 150, 255 })
+            {
+                var desc = new GameDesc { galaxySeed = 1, starCount = systems, isPeaceMode = true, savedThemeIds = new[] { 1, 2 } };
+                int algo = desc.galaxyAlgo;
+                P2Runtime.ResolveDescriptor(desc, GenerationContext.NewGame);
+                Check(desc.galaxyAlgo == algo && !P2Contract.DescriptorIsCustom(desc), systems + " resolves as vanilla");
+                Check(!(ReasonOf(() => InputValidation.Validate(Input(systems))) ?? "").Contains("star"), systems + " passes the star check");
+            }
+            Refused(() => InputValidation.Validate(Input(256)), "256 systems", 256);
+        }
 
         private static string Refusal(int systems) => "This world has " + systems + " systems, but Titan Worlds allows 80 when the star capacity " +
             "is 255. It was made with a raised star capacity: load it with the mod that raised it.";
