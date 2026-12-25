@@ -132,12 +132,42 @@ namespace TitanWorlds.Configuration
         internal static NewGameSettings ParseLobby(string json, out string capacityError) =>
             ParseCore(json, true, out capacityError);
 
+        private const int ParseDepth = 9;
+
+        private static UserProfileFormatException Malformed(FormatException error) =>
+            new UserProfileFormatException(UserProfileFormatError.MalformedJson,
+                "The configuration JSON could not be read. Copy the complete JSON export and try again.", inner: error);
+
+        // The only place that admits a document over MaximumLength: a designer profile within its hosts' bound.
+        private static void AdmitLong(string json)
+        {
+            JsonValue root;
+            try { root = JsonValue.ParseShallow(json, ParseDepth); }
+            catch (FormatException error) { throw Malformed(error); }
+            bool admitted = root.Type == JsonValue.Kind.Object &&
+                root.TryGet("schema", out JsonValue schema) && schema.Type == JsonValue.Kind.String && schema.StringValue == Schema &&
+                root.TryGet("schemaVersion", out JsonValue version) && version.Type == JsonValue.Kind.Number &&
+                version.NumberValue == DesignerVersion &&
+                root.TryGet("designer", out JsonValue designer) && designer.Type == JsonValue.Kind.Object;
+            if (admitted)
+            {
+                int hosts = 0;
+                if (root.TryGet("starCount", out JsonValue count))
+                {
+                    try { hosts = count.AsInt(); }
+                    catch (FormatException) { } // not an integer: no hosts
+                }
+                admitted = json.Length <= DesignLengthFor(hosts);
+            }
+            if (!admitted) throw new UserProfileFormatException(UserProfileFormatError.TooLarge, "The configuration is too large.");
+        }
+
         private static NewGameSettings ParseCore(string json, bool lobby, out string capacityError)
         {
             capacityError = null;
-            // Absolute bound before any tree is built; a long document must also name a designer.
+            // Absolute bound before any tree is built.
             if (json != null && (json.Length > DesignLengthFor(NewGameSettings.CeilingStarCount) ||
-                json.Length > MaximumLength && (string.IsNullOrWhiteSpace(json) || !json.Contains("\"designer\""))))
+                json.Length > MaximumLength && string.IsNullOrWhiteSpace(json)))
                 throw new UserProfileFormatException(UserProfileFormatError.TooLarge,
                     "The configuration is too large. Copy a JSON export from Titan Worlds.");
             if (!string.IsNullOrEmpty(json) && json[0] == '\uFEFF') json = json.Substring(1);
@@ -145,23 +175,19 @@ namespace TitanWorlds.Configuration
                 throw new UserProfileFormatException(UserProfileFormatError.Empty,
                     "No configuration JSON was found. Copy a JSON export from Titan Worlds.");
 
+            if (json.Length > MaximumLength) AdmitLong(json);
             JsonValue doc;
             try
             {
-                doc = JsonValue.Parse(json, maximumDepth: 9);
+                doc = JsonValue.Parse(json, maximumDepth: ParseDepth);
                 if (doc.Type != JsonValue.Kind.Object || !doc.TryGet("schemaVersion", out JsonValue revision) ||
                     revision.Type != JsonValue.Kind.Number || !IsNaturalSchemaVersion(revision.NumberValue))
                     doc = JsonValue.Parse(json, maximumDepth: 5);
             }
             catch (FormatException error)
             {
-                throw new UserProfileFormatException(UserProfileFormatError.MalformedJson,
-                    "The configuration JSON could not be read. Copy the complete JSON export and try again.", inner: error);
+                throw Malformed(error);
             }
-            bool designerDoc = doc.Type == JsonValue.Kind.Object && doc.TryGet("schemaVersion", out JsonValue stamp) &&
-                stamp.Type == JsonValue.Kind.Number && stamp.NumberValue == DesignerVersion;
-            if (!designerDoc && json.Length > MaximumLength)
-                throw new UserProfileFormatException(UserProfileFormatError.TooLarge, "The configuration is too large.");
             if (!doc.TryGet("schema", out JsonValue schema) || schema.Type != JsonValue.Kind.String || schema.AsString() != Schema)
                 throw new UserProfileFormatException(UserProfileFormatError.WrongSchema,
                     "The JSON is not a Titan Worlds user configuration. Copy a JSON export from Titan Worlds.");
@@ -205,8 +231,6 @@ namespace TitanWorlds.Configuration
                 capacityError = reason;
                 return null;
             }
-            if (designer && json.Length > DesignLengthFor(starCount))
-                throw new UserProfileFormatException(UserProfileFormatError.TooLarge, "The configuration is too large.");
 
             var settings = new NewGameSettings
             {

@@ -21,6 +21,10 @@ namespace TitanWorlds.ValidationTests
             run("single-player start notes a 128-host design", () => StarCapacityTests.With(1024, StartNote));
             run("designer document over DesignLengthFor(starCount) is too large", OverLength);
             run("non-designer document over 16 KiB is too large", NonDesignerLength);
+            run("escaped designer key over 16 KiB parses", EscapedKey);
+            run("long non-designer profile naming designer as a value is too large", ValueOnly);
+            run("long profile with designer only as a nested key is too large", NestedKeyOnly);
+            run("ParseShallow keeps root members and skips the rest", Shallow);
             run("lower-capacity lobby client gets the capacity message for a big design", LobbyBelow);
             run("designed world above the capacity is refused with the capacity message", CapacityBeforeDesign);
         }
@@ -133,6 +137,61 @@ namespace TitanWorlds.ValidationTests
             string simple = UserProfileJson.Serialize(NewGameSettings.CreateNaturalGeneration());
             ExpectTooLarge(() => UserProfileJson.Parse(Pad(simple, UserProfileJson.MaximumLength + 1)));
             ExpectTooLarge(() => UserProfileJson.Parse("{\"starCount\":100}".PadRight(UserProfileJson.MaximumLength + 1)));
+        }
+
+        private static void EscapedKey()
+        {
+            string json = UserProfileJson.Serialize(Dense(20));
+            string escaped = json.Replace("\"designer\"", "\"\\u0064esigner\"");
+            Check(escaped != json && escaped.Length > UserProfileJson.MaximumLength, "escaped and long");
+            Check(UserProfileJson.Serialize(UserProfileJson.Parse(escaped)) == json, "same design");
+            Check(UserProfileJson.ParseLobby(escaped, out string error) != null && error == null, "lobby accepts it");
+        }
+
+        // A nested duplicate key makes the full parser report MalformedJson, so TooLarge proves no tree was built.
+        private static string LongProfile(int version, string extra, string designer = "")
+        {
+            string head = "{\"schema\":\"" + UserProfileJson.Schema + "\",\"schemaVersion\":" + version + designer +
+                ",\"starCount\":20," + extra + ",\"pad\":\"";
+            return head + new string('x', UserProfileJson.MaximumLength) + "\"}";
+        }
+
+        private static void ValueOnly()
+        {
+            string json = LongProfile(4, "\"label\":\"designer\",\"x\":{\"a\":\"designer\",\"a\":0}");
+            ExpectTooLarge(() => UserProfileJson.Parse(json));
+            ExpectTooLarge(() => UserProfileJson.ParseLobby(json, out _));
+        }
+
+        private static void NestedKeyOnly()
+        {
+            string json = LongProfile(UserProfileJson.DesignerVersion, "\"x\":{\"designer\":{},\"designer\":0}");
+            ExpectTooLarge(() => UserProfileJson.Parse(json));
+        }
+
+        private static void Shallow()
+        {
+            JsonValue root = JsonValue.ParseShallow(
+                "{\"\\u0061\":\"\\u0062\",\"n\":-1.5,\"t\":true,\"z\":null,\"o\":{\"k\":[1,{\"k\":2,\"k\":3}]},\"l\":[{\"q\":1}]}", 4);
+            Check(root.Get("a").StringValue == "b" && root.Get("n").NumberValue == -1.5, "escaped key and string decoded");
+            Check(root.Get("t").BoolValue && root.Get("z").Type == JsonValue.Kind.Null, "scalars kept");
+            Check(root.Get("o").Type == JsonValue.Kind.Object && root.Get("o").Members.Count == 0, "object member empty");
+            Check(root.Get("l").Type == JsonValue.Kind.Array && root.Get("l").Items.Count == 0, "array member empty");
+            Check(JsonValue.ParseShallow("[1,{\"a\":1}]", 4).Items.Count == 0, "array root empty");
+            foreach (string bad in new[]
+            {
+                "{\"a\":1,\"a\":2}", "{\"o\":{\"s\":\"\\q\"}}", "{\"o\":[\"\\u12G4\"]}", "{\"o\":[\"\\u12\"]}",
+                "{\"o\":[\"\\u 041\"]}", "{\"o\":[[[[1]]]]}", "{\"a\":1} x"
+            })
+            {
+                // One grammar: the full parse refuses the same input.
+                foreach (Func<string, JsonValue> parse in new Func<string, JsonValue>[] { t => JsonValue.ParseShallow(t, 3), t => JsonValue.Parse(t, 3) })
+                {
+                    try { parse(bad); }
+                    catch (FormatException) { continue; }
+                    throw new InvalidOperationException("accepted " + bad);
+                }
+            }
         }
 
         private static void ExpectTooLarge(Action action)
