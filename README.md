@@ -4,27 +4,36 @@
 
 Design a galaxy in Dyson Sphere Program. Choose a 1×–5× birth world, search seeds before landing and press `Ctrl+F` to find planets in game.
 
-## 1.2.0 · Design a single star system
+## 1.2.0 · Design a star system before you land
 
-Want a binary home system and a moon rich in titanium next door? Choose the systems you want to change and leave the rest to the generator.
+Try a binary sunrise or build a family of moons around a giant. Open **New game → Titan Worlds → Master → Open galaxy designer**. You can also enter from **Designer** in Simple or Expert mode and confirm the switch to Master.
 
-**New game → Titan Worlds → Master → Open galaxy designer**
+### Start with a template
 
-1. **Pick a system.** Rotate the map or select a number. The gold ring marks home. Green diamonds mark systems you have edited.
-2. **Choose the stars.** Select one to four stars, then set the primary and companion types individually. You can keep the original primary.
-3. **Edit planets and moons.** Add a moon, move it to another planet, reorder or resize bodies, and lock the sizes you want to keep before rerolling the rest.
-4. **Choose a theme and rotation.** On rocky bodies, you can also select tidal locking or orbital resonance. Under **Vein types**, click a resource to cycle through default, include (`+`) and exclude (`×`). This controls which resources appear, including crude oil. The game places the deposits.
-5. **Compare previews.** Check which orbits, themes and seeds changed. Undo an edit or reset a system before starting the game.
+Select **Templates** and preview **Twin Suns** for a G and K binary, or **Giant’s Cradle** to start on **#103**, the innermost of five moons orbiting a 3× giant. Both templates use 20 systems. **Cancel** returns to your draft. **Replace entire draft** changes the seed and rules, discards system edits and clears undo history. Save your draft first if you want to keep it.
 
-The birth world keeps its starter iron and copper even if you exclude extra deposits. Waterworld is unavailable there. During play, you can select and follow individual stars in the same system on the starmap.
+![Twin Suns preview with both stars and the birth moon highlighted](docs/images/v1.2.0/template-en.png)
 
-![Choose a primary and up to three companions on the Master galaxy map](docs/images/v1.2.0/galaxy-designer-en.png)
+### Give a planet a moon with titanium
 
-[See the planet editor with rotation and vein controls (Chinese UI)](docs/images/v1.2.0/planet-editor-zh.png)
+1. In **Galaxy**, select a system on the map or find it by number. The gold ring marks home. A diamond marks an edited system.
+2. In **System**, choose a planet in the tree. If the layout is inherited, select **Edit these planets** first. Use **+ Moon** to add a satellite. You can also resize it, move it to another parent, lock a group or reroll unlocked sizes.
+3. Open **Edit vein types** on the moon and cycle titanium to include (`+`). Each ore type, including crude oil, can be left at its default, required or excluded (`×`). The game determines the deposit locations.
+4. Check the orbit and parent in **Moons** or **AU scale**. **Changes** compares adjacent successful previews. Undo a change or reset a system if needed. Wait for the current preview before starting.
+
+![A four-star system with planet III selected in the tree, diagram and inspector](docs/images/v1.2.0/workspace-en.png)
+
+### Copy a design inside the same galaxy
+
+Choose an outer system and open **Copy inherited layout** or **Copy system design** in its inspector. Compare **Before** and **After** and confirm the destination number. The destination keeps its own seed. A copied layout can have different terrain, automatic themes or deposits. One **Undo** reverses the copy.
+
+Home, wide layouts and destinations with existing edits are excluded. [See exactly what gets copied](docs/architecture/galaxy-designer-templates.md).
+
+You can choose one to four stars per system, including the birth primary. Rocky planets and moons support tidal locking and orbital resonance. The birth world retains its starter iron and copper even if you exclude extra deposits. Waterworld is unavailable there. Once in game, the starmap can follow an individual star in a multi-star system.
 
 **Before upgrading**, back up the matching `.dsv`, `.dsv.twmeta` and any `.moddsv` together. The designer is for new Master games with the current natural layout. Existing saves keep their generation rules. Older plugins cannot load worlds created with designer edits. The plugin checks the DSP 0.10.x build before enabling custom designs. Multiple stars and a custom starting primary also require verified central star physics.
 
-[Designer details](docs/architecture/system-designer.md) · [Preview benchmarks](docs/release/1.2.0-preview-performance.md) · [Save tests](docs/release/1.2.0-recheck.md) · [Acceptance scope](docs/release/1.2.0-acceptance.md)
+[Designer details](docs/architecture/system-designer.md) · [Preview benchmarks](docs/release/1.2.0-preview-performance.md) · [Save tests](docs/release/1.2.0-recheck.md) · [Earlier build tests](docs/release/1.2.0-acceptance.md)
 
 ## Other features and compatibility
 

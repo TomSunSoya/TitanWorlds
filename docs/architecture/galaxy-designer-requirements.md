@@ -2,7 +2,7 @@
 
 **English** · [简体中文](galaxy-designer-requirements.zh-CN.md)
 
-**Requirements v0.2 · In development · Latest checks in section 13**
+**Requirements v0.2 · In development · Latest checks in section 14**
 
 The baseline is `38da897` on `feat/1.2.0-system-designer`. This document tracks the requirements and initial implementation. Keep 1.1.6 as the public stable release while 1.2.0 is on hold.
 
@@ -276,3 +276,13 @@ The new offline DLL has SHA-256 `67667a003ecfab799386bfde1bfb50da18536ecd858d029
 The next build, `c2501fb12a32838db860d21d12bfcbad637bbb2460d547925031d6de8eece9e5`, moves a crowded selection label outward and connects it to the selected marker. The failure message gives the cause once and suggests recovery. The template prompt distinguishes zero, one and multiple edits. Twelve offline Validation modes recorded 1,184 passes, zero failures and eight repeated environment skips. The nine processes above tested the previous DLL.
 
 After collecting evidence and releasing protection, run [the cleanup script](../../scripts/Clear-IsolatedDspRuntime.ps1) with `-BatchName` and the exact batch folder name under `../.local/runs`. Inspect the dry run before adding `-Apply`. It checks runtime copies against the clean base and unlinks verified junctions without traversing them. It keeps saves, configuration, logs, images and probes. Never use it on a running game.
+
+## 14. Local 1.2.0 candidate for owner testing
+
+A later English 1920 × 1080 Player run of the `c2501fb1…` DLL in section 13 passed 83 assertions in one process. The crowded label was visible, but its connector passed close to a moon. The run also covered the replacement warning for zero, one and two edits and undo after an invalid theme. The tested DLL predates both the cloud resource fix and the updated connector routing.
+
+**2026-12-25 · Offline checks passed. Player verification of this ZIP is pending.** The current local ZIP is 615,570 bytes. Its SHA-256 is `f70ede4497f81967254f5d06bd6b6dffc97629c705cb14145f18fae84ded53b0`. The two packaged DLLs match the offline build. The main DLL has SHA-256 `9ea9eeaea95ccade1dfc4c8eb0149aab87edbe90508371955a7eb0f1a3267820`. Twelve Validation modes recorded 1,187 passes, zero failures and eight repeated environment skips. Portable passed 41 tests and the release scripts passed 22. The existing CS0649 warning in Portable concerns the optional wide-system provider.
+
+- The [connector regression](../../tests/Validation/DesignerWorkspaceTests.cs) checks the path between moon markers in a four-star system with 32 bodies across three chart widths and 32 rotations. When no route clears every marker, the layout keeps the best available route.
+- For manual verification, rotate and zoom a dense system and check hit targets. Visit an enlarged rocky world, cross its cloud layer, leave and return, then reload the save in a new process. A visual check alone cannot prove GPU buffer release.
+- The [English](../images/v1.2.0/workspace-en.png) and [Chinese](../images/v1.2.0/workspace-zh.png) guide images come from earlier 1.2.0 Player sessions. They illustrate the controls. The older acceptance report and those images do not establish release acceptance of this ZIP.

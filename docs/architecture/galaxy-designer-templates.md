@@ -2,7 +2,7 @@
 
 **English** · [简体中文](galaxy-designer-templates.zh-CN.md)
 
-**1.2.0 development build · Offline checks complete.** In-game interaction, actual starts and loading the resulting saves in a new process still need verification. The diagrams show the birth systems from the offline fixtures. Marker sizes, paths and spacing are illustrative.
+The diagrams show the birth systems from the 1.2.0 test profiles. Marker sizes, paths and spacing are illustrative. See the [verification record](galaxy-designer-requirements.md#13-player-results-and-follow-up-ui-changes) for the builds tested in game.
 
 ## Try a template
 
