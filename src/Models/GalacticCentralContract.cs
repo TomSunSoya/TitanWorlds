@@ -3,6 +3,7 @@ using System.Linq;
 using TitanWorlds.Api;
 using TitanWorlds.Diagnostics;
 using TitanWorlds.Generation;
+using TitanWorlds.Validation;
 
 namespace TitanWorlds.Models
 {
@@ -26,8 +27,8 @@ namespace TitanWorlds.Models
         internal GalacticSystemContract[] Systems { get; }
         internal CentralMultiStarContract BirthSystem => Systems[0]?.Central;
 
-        /// <summary>The census of a new galaxy: every host's draw, spread when its suns would not fit the star capacity.</summary>
-        internal static GalacticCentralContract Create(GalaxyData galaxy, P2Contract world)
+        /// <summary>The census of a new galaxy: every host's draw, spread when its suns would not fit the budget (0: no sun provider).</summary>
+        internal static GalacticCentralContract Create(GalaxyData galaxy, P2Contract world, int budget)
         {
             int maximum = world.Master.Stars.Length, hosts = galaxy.starCount;
             var draws = new int[hosts];
@@ -36,10 +37,13 @@ namespace TitanWorlds.Models
                 StarData star = galaxy.stars[i];
                 draws[i] = GalacticSystemContract.Draw(world.Input.Seed, star.id, star.type, star.spectr, star.mass, maximum);
             }
-            CensusSpread spread = world.UsesWideSystems && WideSystems.HasSunProvider ?
-                CensusSpread.Plan(draws, maximum, StarCapacity.MaxStars - hosts) : null;
-            return new GalacticCentralContract(maximum, hosts, world.UsesAstrophysicalRules, spread)
-            { _planned = CountsFor(world, draws, maximum, spread) };
+            bool wide = world.UsesWideSystems && budget > 0;
+            CensusSpread spread = wide ? CensusSpread.Plan(draws, maximum, budget - hosts) : null;
+            int[] planned = CountsFor(world, draws, maximum, spread);
+            // A client below the host's capacity cannot hold the host's census.
+            if (wide && SunMapping.CapacityReason(hosts + planned.Sum(CensusSpread.Appended)) is string capacity)
+                throw new TitanWorldsGenerationException("Sun provider", "sunProvider", capacity);
+            return new GalacticCentralContract(maximum, hosts, world.UsesAstrophysicalRules, spread) { _planned = planned };
         }
 
         /// <summary>The log line of a census the spread lowered, or null.</summary>

@@ -227,6 +227,12 @@ namespace TitanWorlds.GameIntegration
                 RequireCentralCompatibility();
         }
 
+        /// <summary>The suns a new census may hold: the lobby host's budget when joining, else this install's (0: no provider).</summary>
+        internal static int CensusBudget => CensusBudgetFor(_generationSettings);
+
+        internal static int CensusBudgetFor(FrozenNewGameSettings settings) =>
+            settings?.CensusBudget ?? (WideSystems.HasSunProvider ? StarCapacity.MaxStars : 0);
+
         internal static void BeginGeneration(GameDesc desc, GenerationInput input, string context)
         {
             if (desc != null && P2Contract.DescriptorIsCustom(desc))

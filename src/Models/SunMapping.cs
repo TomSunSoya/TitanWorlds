@@ -135,6 +135,11 @@ namespace TitanWorlds.Models
             return null;
         }
 
+        /// <summary>Why a world of this many stars (hosts and suns) does not fit the star capacity, or null.</summary>
+        internal static string CapacityReason(long total) => total <= StarCapacity.MaxStars ? null :
+            "This world has " + total + " stars, but " + StarCapacity.Clause + ". It needs a star capacity of at least " + total +
+            ": load it with the mod that raised the capacity when it was made.";
+
         /// <summary>Why the saved record cannot be used with these wide hosts (id, member count), the generated stars and the installed provider, or null.</summary>
         internal static string LoadBlockReason(SunMapping saved, (int Id, int Members)[] hosts, int generated, SunProviderId installed)
         {
@@ -147,9 +152,7 @@ namespace TitanWorlds.Models
                     if (saved.Spans[i].HostStarId != hosts[i].Id) return MappingMismatch;
             }
             long total = generated + hosts.Sum(h => (long)h.Members);
-            if (total > StarCapacity.MaxStars)
-                return "This world has " + total + " stars, but " + StarCapacity.Clause + ". It needs a star capacity of at least " + total +
-                    ": load it with the mod that raised the capacity when it was made.";
+            if (CapacityReason(total) is string capacity) return capacity;
             if (hosts.Length == 0) return null;
             if (SpanReason(saved.Provider.Name, hosts, generated, (int)total, saved.Spans) != null) return MappingMismatch;
             SunProviderId p = saved.Provider;

@@ -152,6 +152,8 @@ namespace TitanWorlds.Models
         public bool RequiresMovingStars => _master != null && !_master.IsCentral && _master.Stars.Length > 1;
         internal bool UsesSizeMultipliers => _layout.UsesSizeMultipliers;
         internal string CentralPreviewFingerprint { get; set; }
+        /// <summary>The census budget a Nebula host's preview used; null for a local start.</summary>
+        internal int? CensusBudget { get; set; }
 
         public P2Profile CopyLayout() { return _layout.Clone(); }
         public MasterDesign CopyMaster() { return _master?.Clone(); }

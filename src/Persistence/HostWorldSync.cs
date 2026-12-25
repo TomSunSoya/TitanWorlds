@@ -19,7 +19,7 @@ namespace TitanWorlds.Persistence
     /// </summary>
     internal static class HostWorldSync
     {
-        internal const int FormatVersion = 4;
+        internal const int FormatVersion = 5;
         internal const int MaximumPayload = 32 * 1024 * 1024;
 
         internal enum Kind : byte { None = 0, Contract = 1, Settings = 2, Unsupported = 3 }
@@ -36,6 +36,8 @@ namespace TitanWorlds.Persistence
             internal P2Contract Contract;
             internal string SettingsJson;
             internal string PreviewFingerprint;
+            /// <summary>The suns the host's census may hold (0: none); a client generates its preview with it.</summary>
+            internal int CensusBudget;
             // The preview's descriptor fields that Nebula's lobby leaves at the client's own values.
             internal GenerationInput HostInput;
             internal FrozenNewGameSettings Frozen;
@@ -134,6 +136,7 @@ namespace TitanWorlds.Persistence
             {
                 Kind = Kind.Settings, SettingsJson = UserProfileJson.Serialize(settings),
                 PreviewFingerprint = frozen.CentralPreviewFingerprint ?? "",
+                CensusBudget = P2Runtime.CensusBudgetFor(frozen),
                 HostInput = VanillaSnapshotAdapter.CaptureInput(previewDescriptor)
             };
         }
@@ -167,6 +170,7 @@ namespace TitanWorlds.Persistence
                         case Kind.Settings:
                             w.Write(world.SettingsJson);
                             w.Write(world.PreviewFingerprint ?? "");
+                            w.Write(world.CensusBudget);
                             w.Write(world.HostInput.StarNameLcid);
                             w.Write(world.HostInput.PlayerProto);
                             w.Write(world.HostInput.CreationVersion ?? "");
@@ -233,7 +237,7 @@ namespace TitanWorlds.Persistence
                 case Kind.Unsupported: return Unsupported(r.ReadString()).WithFinal(final);
                 case Kind.Contract: return ParseContract(r.ReadString()).WithFinal(final);
                 case Kind.Settings:
-                    return ParseSettings(r.ReadString(), r.ReadString(), new GenerationInput
+                    return ParseSettings(r.ReadString(), r.ReadString(), r.ReadInt32(), new GenerationInput
                         { StarNameLcid = r.ReadInt32(), PlayerProto = r.ReadInt32(), CreationVersion = r.ReadString() }).WithFinal(final);
                 default: return new HostWorld { Kind = Kind.None, Final = final };
             }
@@ -252,13 +256,21 @@ namespace TitanWorlds.Persistence
             { Kind = Kind.Contract, ContractJson = json, Contract = contract, LegacyBuildPlane = SaveMetadataStore.IsLegacyBuildPlane(schema) };
         }
 
-        private static HostWorld ParseSettings(string json, string fingerprint, GenerationInput hostInput)
+        private static HostWorld ParseSettings(string json, string fingerprint, int budget, GenerationInput hostInput)
         {
+            // Before the profile's own range check, so a client below the host's capacity gets the capacity wording.
+            JsonValue count = JsonValue.Parse(json).Get("starCount");
+            if (count.Type == JsonValue.Kind.Number && NewGameSettings.TooManySystemsReason(count.AsInt()) is string tooMany)
+                return Unsupported(tooMany);
             NewGameSettings settings = UserProfileJson.Parse(json);
             FrozenNewGameSettings frozen = settings.Freeze();
             frozen.CentralPreviewFingerprint = fingerprint.Length == 0 ? null : fingerprint;
+            frozen.CensusBudget = budget;
             return new HostWorld
-            { Kind = Kind.Settings, SettingsJson = json, PreviewFingerprint = fingerprint, HostInput = hostInput, Frozen = frozen };
+            {
+                Kind = Kind.Settings, SettingsJson = json, PreviewFingerprint = fingerprint, CensusBudget = budget,
+                HostInput = hostInput, Frozen = frozen
+            };
         }
 
         // ---- world identity ----
@@ -269,14 +281,14 @@ namespace TitanWorlds.Persistence
         private static HostWorld _startedWorld;
         private static WeakReference _startedGalaxy;
 
-        /// <summary>What a client holding this world generates: equal ids, equal galaxy.</summary>
+        /// <summary>What a client holding this world generates: equal ids, equal galaxy (settings, census budget and descriptor fields).</summary>
         internal static string Identity(HostWorld world)
         {
             switch (world.Kind)
             {
                 case Kind.Settings:
-                    return Hash(world.SettingsJson, world.PreviewFingerprint, world.HostInput.StarNameLcid.ToString(),
-                        world.HostInput.PlayerProto.ToString(), world.HostInput.CreationVersion);
+                    return Hash(world.SettingsJson, world.PreviewFingerprint, world.CensusBudget.ToString(),
+                        world.HostInput.StarNameLcid.ToString(), world.HostInput.PlayerProto.ToString(), world.HostInput.CreationVersion);
                 case Kind.Contract: return "contract:" + Hash(world.ContractJson);
                 case Kind.Unsupported: return "unsupported";
                 default: return "none";

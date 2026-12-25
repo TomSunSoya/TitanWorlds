@@ -335,6 +335,7 @@ namespace TitanWorlds.ValidationTests
             GalacticCentralContractTests.Register(Run);
             CensusSpreadTests.Register(Run);
             SunSpanPreflightTests.Register(Run);
+            LobbyBudgetTests.Register(Run);
             RegisterSizeReview();
             RegisterSizeProductionFix();
 

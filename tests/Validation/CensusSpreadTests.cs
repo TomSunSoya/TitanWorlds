@@ -13,7 +13,7 @@ namespace TitanWorlds.ValidationTests
     {
         private const int Seed = 12345678;
         // A spread the generator can make: wide systems at a capacity a mod can raise to.
-        private const int Systems = 120, Capacity = 256, Room = Capacity - Systems;
+        internal const int Systems = 120, Capacity = 256, Room = Capacity - Systems;
 
         public static void Register(Action<string, Action> run)
         {
@@ -136,7 +136,7 @@ namespace TitanWorlds.ValidationTests
             });
         }
 
-        private static Fixture Legal() => Generate(systems: Systems);
+        internal static Fixture Legal(bool provider = true) => Generate(provider: provider, systems: Systems);
 
         private static void Overflow()
         {

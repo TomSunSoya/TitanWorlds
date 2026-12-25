@@ -41,6 +41,10 @@ namespace TitanWorlds.ValidationTests
             run("nebula start failure and cancel forget the pending world", StartFailure);
             run("nebula lobby descriptor is restored on every import", DescriptorRestore);
             run("nebula new game refuses a world that was not final", NotFinalRefused);
+            run("nebula settings payload carries the census budget and its identity", CensusBudgetPayload);
+            run("nebula settings of more systems than the client's capacity read as unsupported with the capacity wording", TooManySystems);
+            run("nebula previous sync format is refused clearly", () =>
+                Check(ReadBlob(Blob(4, 0, 0, 0, 2, 0)).Reason == "unsupported sync format 4", "format 4"));
             run("nebula sync version is inactive without the plugin", () => Check(Sync.Version == "inactive", "version"));
             run("nebula handshake version carries the sync format", () =>
                 Check(Sync.ActiveVersion == TitanWorlds.Plugin.TitanWorldsPlugin.PluginVersion + "+sync" + Sync.FormatVersion, Sync.ActiveVersion));
@@ -65,6 +69,36 @@ namespace TitanWorlds.ValidationTests
                 stream.Position = 0;
                 using (var r = new BinaryReader(stream)) return Sync.Read(r);
             }
+        }
+
+        private static void CensusBudgetPayload()
+        {
+            Sync.HostWorld a = Preview(1);
+            a.CensusBudget = 255;
+            Sync.HostWorld read = RoundTrip(a);
+            Check(read.CensusBudget == 255 && read.Frozen.CensusBudget == 255, "read back");
+            Sync.HostWorld b = a.WithFinal(false);
+            b.CensusBudget = 2048;
+            Check(Sync.Identity(a) != Sync.Identity(b) && Sync.Identity(a) == Sync.Identity(a.WithFinal(true)), "identity follows the budget");
+            Check(Sync.GalaxyChanged(a, new[] { Sync.Identity(b) }), "a client holding another budget redraws");
+            Check(RoundTrip(Preview(1)).CensusBudget == 0, "no provider, no budget");
+            StarCapacityTests.With(1024, () => CensusSpreadTests.WithProvider(true, () =>
+                Check(RoundTrip(Preview(1)).CensusBudget == 1024, "the host's own budget")));
+        }
+
+        private static void TooManySystems()
+        {
+            Sync.HostWorld host = null;
+            StarCapacityTests.With(2048, () =>
+            {
+                NewGameSettings settings = NewGameSettings.CreateNaturalGeneration();
+                settings.Expanded = true;
+                settings.StarCount = 100;
+                host = Sync.FromSettings(settings.Freeze(), HostPreview());
+            });
+            Sync.HostWorld read = RoundTrip(host);
+            Check(read.Kind == Sync.Kind.Unsupported && read.Reason == NewGameSettings.TooManySystemsReason(100) && read.Reason != null,
+                "refused: " + read.Reason);
         }
 
         private static void ContractRoundTrip()
@@ -457,7 +491,7 @@ namespace TitanWorlds.ValidationTests
                 Check(RoundTrip(new Sync.HostWorld { Kind = Sync.Kind.Unsupported, Reason = "r", Final = final }).Final == final, "unsupported " + final);
             }
             Check(Sync.Identity(Preview(1)) == Sync.Identity(Preview(1).WithFinal(true)), "final is not part of the id");
-            Check(Sync.FormatVersion == 4, "the format with the flag");
+            Check(Sync.FormatVersion == 5, "the format with the census budget");
         }
 
         private static void ContractPreCheck()
