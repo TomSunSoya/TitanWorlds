@@ -249,7 +249,7 @@ namespace TitanWorlds.ValidationTests
                 max.Edits.Hosts.Add(id, h);
             }
             string maxJson = UserProfileJson.Serialize(max);
-            Require(maxJson.Length < UserProfileJson.MaximumDesignLength);
+            Require(maxJson.Length < UserProfileJson.DesignLengthFor(80));
             Require(UserProfileJson.Serialize(UserProfileJson.Parse(maxJson)) == maxJson);
         }
 

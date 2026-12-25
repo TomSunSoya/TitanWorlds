@@ -17,7 +17,7 @@ namespace TitanWorlds.Models
         public const int MinStarCount = 20;
         private const int DefaultMaxStarCount = 80;
         // The game's cluster key keeps at most 999 as the star count, so more systems would share one metadata record.
-        private const int CeilingStarCount = 999;
+        internal const int CeilingStarCount = 999;
         /// <summary>The most systems a new game may have: 80, or half the star capacity (at most 999) once a mod raised it.</summary>
         public static int MaxStarCount => MaxStarCountFor(StarCapacity.MaxStars);
 

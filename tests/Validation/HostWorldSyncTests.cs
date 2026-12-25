@@ -352,7 +352,7 @@ namespace TitanWorlds.ValidationTests
         }
 
         // The galaxy screen sets the player's language for star names; Nebula's lobby leaves a client at 0.
-        private static GameDesc HostPreview() =>
+        internal static GameDesc HostPreview() =>
             new GameDesc { starNameLCID = 1033, playerProto = 1, creationVersion = new global::Version(0, 10, 35) { Build = 29659 } };
 
         private static void LobbyDescriptor()

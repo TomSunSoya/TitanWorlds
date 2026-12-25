@@ -349,6 +349,7 @@ namespace TitanWorlds.ValidationTests
             CensusReservationTests.Register(Run);
             SunSpanPreflightTests.Register(Run);
             LobbyBudgetTests.Register(Run);
+            DesignCapacityTests.Register(Run);
             RegisterSizeReview();
             RegisterSizeProductionFix();
             PlanetCloudPatchesTests.Register(Run);

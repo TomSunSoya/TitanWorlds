@@ -78,6 +78,22 @@ namespace TitanWorlds.Models
             return doc;
         }
 
+        /// <summary>The host edit with every field at its widest admitted value, to bound profile length.</summary>
+        internal static HostEdit Widest(int hostId)
+        {
+            string widest = "";
+            foreach (string name in Enum.GetNames(typeof(StarChoice))) if (name.Length > widest.Length) widest = name;
+            var choice = (StarChoice)Enum.Parse(typeof(StarChoice), widest);
+            var edit = new HostEdit { HostId = hostId, NativeSeed = -int.MaxValue, Planets = PlanetTree.Widest() };
+            edit.Resize(MasterDesign.MaxStars);
+            for (int i = 0; i < edit.Members.Length; i++)
+            {
+                edit.Members[i] = choice;
+                edit.Rolls[i] = int.MaxValue;
+            }
+            return edit;
+        }
+
         internal static HostEdit Read(JsonValue data)
         {
             if (data.Has("planets")) PlanetaryLayout.RequireFields(data, "designer.host", "host", "nativeSeed", "members", "planets");
@@ -157,7 +173,7 @@ namespace TitanWorlds.Models
             if (data.Get("version").AsString() != Version) throw new FormatException("Unknown designer revision.");
             var result = new GalaxyEdits(data.Get("seed").AsInt(), data.Get("starCount").AsInt());
             var rows = data.Get("hosts").AsArray();
-            if (rows.Count < 1 || rows.Count > NewGameSettings.MaxStarCount) throw new FormatException("Invalid host count.");
+            if (rows.Count < 1 || rows.Count > NewGameSettings.CeilingStarCount) throw new FormatException("Invalid host count.");
             int last = 0;
             foreach (var row in rows)
             {

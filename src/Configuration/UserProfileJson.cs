@@ -50,7 +50,13 @@ namespace TitanWorlds.Configuration
         public const int BirthSizeSchemaVersion = 13;
         public const int MaximumLength = 16 * 1024;
         internal const int DesignerVersion = 14;
-        internal const int MaximumDesignLength = 512 * 1024;
+
+        /// <summary>The longest single host edit the designer validation admits.</summary>
+        internal static readonly int MaximumHostLength = HostEdit.Widest(NewGameSettings.CeilingStarCount).ToJson().ToJson().Length;
+
+        /// <summary>The longest designer profile for this many systems: profile overhead plus a widest host (and comma) each.</summary>
+        internal static int DesignLengthFor(int hosts) =>
+            MaximumLength + Math.Clamp(hosts, 0, NewGameSettings.CeilingStarCount) * (MaximumHostLength + 1);
 
         private static readonly HashSet<string> Fields = new HashSet<string>(StringComparer.Ordinal)
         {
@@ -94,7 +100,7 @@ namespace TitanWorlds.Configuration
             }
             if (settings.Edits != null) doc.Add("designer", settings.Edits.ToJson());
             string result = doc.ToJson(settings.Edits == null);
-            if (result.Length > (settings.Edits == null ? MaximumLength : MaximumDesignLength))
+            if (result.Length > (settings.Edits == null ? MaximumLength : DesignLengthFor(settings.StarCount)))
                 throw new UserProfileFormatException(UserProfileFormatError.TooLarge, "The configuration is too large to import.");
             return result;
         }
@@ -129,8 +135,9 @@ namespace TitanWorlds.Configuration
         private static NewGameSettings ParseCore(string json, bool lobby, out string capacityError)
         {
             capacityError = null;
-            if (json != null && (json.Length > MaximumDesignLength ||
-                json.Length > MaximumLength && string.IsNullOrWhiteSpace(json)))
+            // Absolute bound before any tree is built; a long document must also name a designer.
+            if (json != null && (json.Length > DesignLengthFor(NewGameSettings.CeilingStarCount) ||
+                json.Length > MaximumLength && (string.IsNullOrWhiteSpace(json) || !json.Contains("\"designer\""))))
                 throw new UserProfileFormatException(UserProfileFormatError.TooLarge,
                     "The configuration is too large. Copy a JSON export from Titan Worlds.");
             if (!string.IsNullOrEmpty(json) && json[0] == '\uFEFF') json = json.Substring(1);
@@ -151,12 +158,15 @@ namespace TitanWorlds.Configuration
                 throw new UserProfileFormatException(UserProfileFormatError.MalformedJson,
                     "The configuration JSON could not be read. Copy the complete JSON export and try again.", inner: error);
             }
+            bool designerDoc = doc.Type == JsonValue.Kind.Object && doc.TryGet("schemaVersion", out JsonValue stamp) &&
+                stamp.Type == JsonValue.Kind.Number && stamp.NumberValue == DesignerVersion;
+            if (!designerDoc && json.Length > MaximumLength)
+                throw new UserProfileFormatException(UserProfileFormatError.TooLarge, "The configuration is too large.");
             if (!doc.TryGet("schema", out JsonValue schema) || schema.Type != JsonValue.Kind.String || schema.AsString() != Schema)
                 throw new UserProfileFormatException(UserProfileFormatError.WrongSchema,
                     "The JSON is not a Titan Worlds user configuration. Copy a JSON export from Titan Worlds.");
             int version = Read(doc, "schemaVersion", value => value.AsInt());
             bool designer = version == DesignerVersion;
-            if (!designer && json.Length > MaximumLength) throw new UserProfileFormatException(UserProfileFormatError.TooLarge, "The configuration is too large.");
             bool natural = IsNaturalSchemaVersion(version);
             bool astrophysical = natural || version == AstrophysicalSchemaVersion;
             JsonValue design = astrophysical && doc.Has("master") ? doc.Get("master") : null;
@@ -195,6 +205,8 @@ namespace TitanWorlds.Configuration
                 capacityError = reason;
                 return null;
             }
+            if (designer && json.Length > DesignLengthFor(starCount))
+                throw new UserProfileFormatException(UserProfileFormatError.TooLarge, "The configuration is too large.");
 
             var settings = new NewGameSettings
             {
