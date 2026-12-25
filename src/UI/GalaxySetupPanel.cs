@@ -82,6 +82,7 @@ namespace TitanWorlds.UI
         private NewGameSettings _draft;
         private bool _showProfiles;
         private string _selectedProfile;
+        private UserProfileRevision _selectedRevision, _browsedRevision;
         private NewGameSettings _browsedSettings;
         private string _browsedProfile;
         private GenerationPreset? _browsedPreset;
@@ -121,7 +122,7 @@ namespace TitanWorlds.UI
                 canvas.sortingLayerID = sourceCanvas.sortingLayerID;
                 canvas.sortingOrder = 30000;
                 _overlay.gameObject.AddComponent<GraphicRaycaster>();
-                SetupControls.Background(_overlay, DspTheme.ModalScrim);
+                SetupControls.Background(_overlay, DesignerInk.Backdrop).raycastTarget = true;
 
                 _window = SetupControls.Column(_overlay, "Titan Worlds");
                 _window.anchorMin = _window.anchorMax = new Vector2(0.5f, 0.5f);
@@ -237,6 +238,7 @@ namespace TitanWorlds.UI
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 VFInput.UseEscape();
+                if (_trialWindow != null) { CloseTrial(); return true; }
                 if (CancelHunt()) return true;
                 GameObject selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
                 if (_inputCancelledFrame == Time.frameCount ||
@@ -244,10 +246,12 @@ namespace TitanWorlds.UI
                     return true; // The native field restores the pre-edit text and deselects itself on Escape.
                 if (_confirmedAction != null) CancelConfirmation();
                 else if (_showProfiles) ShowProfiles(false);
+                else if (EscapeDesigner()) return true;
                 else Close();
                 return true;
             }
 
+            if (_trialWindow != null) { TickTrial(); return true; }
             UpdateWindowSize();
             RefreshSystemRows();
             ReflowHunter();
@@ -283,12 +287,16 @@ namespace TitanWorlds.UI
         internal bool TryGetStart(out FrozenNewGameSettings settings)
         {
             settings = null;
-            return IsOpen && _previews.TryGetStart(out settings);
+            return IsOpen && _trialWindow == null && !_showProfiles && _confirmedAction == null &&
+                !_transferMoon && !_hunt.IsRunning && _previewFailure == null &&
+                (!InDesigner || CurrentDesignerPreview != null && _system != null && !_system.Mismatch) &&
+                _previews.TryGetStart(out settings);
         }
 
         internal void Close()
         {
             if (!IsOpen) return;
+            CloseTrial(false);
             Closed?.Invoke();
             CancelHunt();
             _pendingHuntJump = null;
@@ -305,10 +313,9 @@ namespace TitanWorlds.UI
             ClearChildren(_rightScroll.content);
             _hasRenderedPreview = false;
             _designing = false;
-            _autoThemeLabel = null;
-            _designSource = null;
-            _changes = null;
-            _previewedEdits = null;
+            _selection = _selection.Persistent;
+            ReleaseDesignerPreview();
+            _desk?.Hide();
             _overlay.gameObject.SetActive(false);
         }
 
@@ -318,6 +325,7 @@ namespace TitanWorlds.UI
             finally
             {
                 // Close can return early if the native selector already hid its overlay.
+                CloseTrial(false);
                 _previews.Cancel();
                 _requestForNextFrame = null;
                 _systemRows = null;
@@ -371,6 +379,7 @@ namespace TitanWorlds.UI
             float scale = Mathf.Clamp(Mathf.Min(width / 1180f, height / 760f), 0.52f, 1f);
             _window.localScale = new Vector3(scale, scale, 1f);
             _window.sizeDelta = new Vector2(Mathf.Min(1480f, width / scale), Mathf.Min(920f, height / scale));
+            if (InDesigner && _desk != null && _desk.Resize(size, _drawerOpen)) RenderTab();
             if (previousColumns != WeightColumns && _inlineErrors.Count > 0 && !_showProfiles) RenderTab();
         }
 
@@ -406,6 +415,17 @@ namespace TitanWorlds.UI
         private void RenderTab()
         {
             _autoThemeLabel = null;
+            SwitchDesignerWindow();
+            if (InDesigner)
+            {
+                _hunterDrawer = null;
+                _huntActionButton = null;
+                _huntStatusLabel = null;
+                _systemRows = null;
+                _presetChoices = null;
+                RenderDesignerWorkspace();
+                return;
+            }
             RenderHeader();
             if (_showProfiles)
             {
@@ -451,7 +471,7 @@ namespace TitanWorlds.UI
                 L("TITAN WORLDS · New Galaxy", "TITAN WORLDS · 新星系配置"), 20);
             FlexibleHeaderSlot(title.rectTransform);
             RectTransform modes = SetupControls.Row(_header);
-            SetupControls.Size(modes, 40, _draft.VirtualAnchor ? 364 : 260);
+            SetupControls.Size(modes, 40, _draft.VirtualAnchor ? 364 : 402);
             foreach (GenerationMode mode in Modes)
                 _controls.StyledButton(modes, ModeLabel(mode), () => ChangeMode(mode), 80,
                     active: mode == _draft.Mode).interactable = !_draft.VirtualAnchor || mode == GenerationMode.Simple;
@@ -460,9 +480,13 @@ namespace TitanWorlds.UI
                 Text hint = _controls.Label(modes, L("Rogue start\nSimple only", "流浪开局\n仅限简单模式"), 13, DspTheme.Amber);
                 SetupControls.Size(hint.rectTransform, 36, 100);
             }
+            else
+                _controls.StyledButton(modes, L("Designer", "星系设计器"), EnterDesigner, 128,
+                    accentOverride: DesignerInk.Amber, active: true);
             RectTransform actions = SetupControls.Row(_header);
             modes.gameObject.SetActive(!_showProfiles);
-            FlexibleHeaderSlot(actions);
+            // Reserve space for the profile badge and all actions on the minimum canvas.
+            SetupControls.Size(actions, 40, (_showProfiles ? 392 : 346) + (_selectedProfile != null ? 150 : 0));
             actions.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleRight;
             if (_selectedProfile != null)
                 _controls.Badge(actions, CompactProfileName(_selectedProfile), DspTheme.CardSelectedFill, DspTheme.CardBorder,
@@ -510,7 +534,7 @@ namespace TitanWorlds.UI
             CancelHunt();
             if (_draft.Edits != null && _draft.Mode != mode)
             {
-                Ask(L("Switch modes and discard this draft's system edits?", "切换模式并放弃当前草稿的逐系设计？"), () =>
+                Ask(DiscardDesignPrompt(_draft.Expanded, _zh), () =>
                 {
                     _draft.Edits = null;
                     ClearDesigner();
@@ -544,6 +568,12 @@ namespace TitanWorlds.UI
             RestoreScroll(_leftScroll, 0);
         }
 
+        internal static string DiscardDesignPrompt(bool expanded, bool zh) => expanded ?
+            (zh ? "切换模式并放弃当前草稿的逐系设计？仍使用扩展生成规则，存档会保留副档。" :
+                "Switch modes and discard this draft's system edits? Expanded rules and save sidecars will remain enabled.") :
+            (zh ? "切换模式并放弃当前草稿的逐系设计？将按原版规则生成银河。" :
+                "Switch modes and discard this draft's system edits? The galaxy will use vanilla generation.");
+
         private void SchedulePreview()
         {
             CancelHunt();
@@ -556,6 +586,14 @@ namespace TitanWorlds.UI
 
         private void ResetPreviewRequest()
         {
+            CloseTrial();
+            _designerErrorHost = 0;
+            _chartFeedback = null;
+            if (!_designing)
+            {
+                _savedRules = false;
+                _savedEdits = null;
+            }
             _pendingHuntJump = null;
             _revealOnReturn = false;
             _nav.OnPresetOrSeedChanged();
@@ -584,7 +622,6 @@ namespace TitanWorlds.UI
             PreviewWork work = request.Timing;
             long displayTicks = 0;
             bool succeeded = false;
-            bool refreshDesigner = false;
             try
             {
                 if (request.Analysis != null)
@@ -619,22 +656,23 @@ namespace TitanWorlds.UI
                 }
                 if (succeeded && _designing)
                 {
-                    // ApplyDesign already rendered explicit choices. Inherited
-                    // controls and the copy-from-preview button need fresh data.
-                    refreshDesigner = _designSource == null || (_planetTab
-                        ? _draft.Edits?.For(_designHost)?.Planets == null
-                        : _draft.Edits?.Stellar(_designHost) == null);
                     AcceptDesignerPreview(_previews.Result);
                 }
             }
             catch (Exception error)
             {
                 TitanWorldsPlugin.SafeLogWarning("TW_SETUP_PREVIEW_FAILED " + error);
+                _designerErrorHost = DesignerEditing.ErrorHost((error as TitanWorldsGenerationException)?.DataPath,
+                    _draft.StarCount);
                 string reason = request.Settings.Mode == GenerationMode.Master && error is TitanWorldsGenerationException validation &&
                     (validation.Stage == "Master design" || request.Settings.HasEdits || request.Settings.CopyMaster()?.IsCentral == true)
                     ? validation.Reason
                     : L("Preview failed. Change settings or retry.", "预览失败。请调整设置或重试。");
-                _previews.Fail(request, reason);
+                if (!_previews.Fail(request, reason) && succeeded)
+                {
+                    _previewFailure = reason;
+                    succeeded = false;
+                }
             }
 
             long controlsStarted = work == null ? 0 : Stopwatch.GetTimestamp();
@@ -654,8 +692,6 @@ namespace TitanWorlds.UI
                     }
                 }
                 else RebuildPreview();
-                if (refreshDesigner && !_showProfiles) RenderTab();
-                else if (succeeded && _designing && _planetTab && !_showProfiles) RefreshAutoThemeLabel();
                 _pendingHuntJump = null;
                 RenderStatus();
                 refreshed = true;
@@ -708,6 +744,8 @@ namespace TitanWorlds.UI
 
         private void Start()
         {
+            if (_trialWindow != null || _previewFailure != null) return;
+            if (InDesigner && (_transferMoon || CurrentDesignerPreview == null || _system == null || _system.Mismatch)) return;
             if (_hunt.IsRunning || _starting || _confirmedAction != null || _showProfiles || GalaxySetupHooks.StartsThroughLobby ||
                 !_previews.TryGetStart(out FrozenNewGameSettings frozen)) return;
             LegacyGlobalProfileSelection legacy = LegacyGlobalProfileSelectionPatch.ForSelector(_owner);
@@ -750,8 +788,15 @@ namespace TitanWorlds.UI
                 UpdateHuntProgress();
                 return;
             }
+            RenderSetupStatus();
+            UpdateDesignerStatus();
+        }
+
+        private void RenderSetupStatus()
+        {
             if (_huntActionButton != null) _huntActionButton.interactable = CanHunt;
-            bool canStart = _previews.TryGetStart(out FrozenNewGameSettings frozen);
+            bool canStart = _previews.TryGetStart(out FrozenNewGameSettings frozen) &&
+                _previewFailure == null && _trialWindow == null;
             LegacyGlobalProfileSelection legacy = canStart ? LegacyGlobalProfileSelectionPatch.ForSelector(_owner) : null;
             bool needsLegacyChoice = legacy != null && !legacy.AllowsPanelStart(frozen);
             _startButton.interactable = !_starting && _confirmedAction == null && canStart && !needsLegacyChoice &&
@@ -846,8 +891,8 @@ namespace TitanWorlds.UI
                 _controls.StyledButton(detail, L("Load into current draft", "载入当前草稿"), () => Ask(
                     L("Replace the entire current draft with ", "将当前整份草稿替换为") + Quote(title) + "?", () =>
                 {
-                    // Read saved files again so an external edit or deletion cannot apply a stale copy.
-                    LoadDraft(_browsedProfile == null ? _browsedSettings : _profiles.Load(_browsedProfile), _browsedProfile);
+                    if (_browsedProfile != null) _profiles.CheckVersion(_browsedProfile, _browsedRevision);
+                    LoadDraft(_browsedSettings, _browsedProfile, _browsedRevision);
                     ProfileDone(L("Loaded ", "已加载 ") + Quote(title));
                 }), primary: true);
                 return;
@@ -891,7 +936,12 @@ namespace TitanWorlds.UI
 
             PlanetTree tree = settings.Edits?.For(1)?.Planets;
             if (settings.Edits != null)
-                Paragraph(content, L("Designed systems · ", "独立设计的星系 · ") + string.Join(", ", settings.Edits.Hosts.Keys), DspTheme.Cyan);
+            {
+                Paragraph(content, L($"Designed systems ({settings.Edits.Hosts.Count}) · ", $"手工设计 {settings.Edits.Hosts.Count} 系 · ") +
+                    string.Join(", ", settings.Edits.Hosts.Keys), DspTheme.Cyan);
+                Paragraph(content, L("The complete profile includes this galaxy's seed and system edits. Older plugins cannot load these worlds.",
+                    "整份配置包含本银河的种子和逐系设计。旧插件不能读取用此配置新建的世界。"), DspTheme.Amber);
+            }
             if (tree != null)
                 Paragraph(content, L("Birth size · ", "出生尺寸 · ") + BirthSizeValue(tree.Find(tree.BirthKey).Steps), DspTheme.Cyan);
             else if (BirthLayout(settings) is PlanetaryLayout chosen && chosen.UsesBirthSize && chosen.BirthSizeSteps > SizeChoices.MinimumHalfSteps)
@@ -932,11 +982,10 @@ namespace TitanWorlds.UI
             {
                 string newName = _profileName.Trim();
                 if (string.Equals(selected, newName, StringComparison.Ordinal)) return;
-                UserProfileRevision revision = _profiles.GetRevision(selected);
+                UserProfileRevision revision = ProfileRevision(selected);
                 Ask(L("Rename ", "重命名配置 ") + Quote(selected) + L(" to ", " 为 ") + Quote(newName) + "?", () =>
                 {
-                    if (!revision.Matches(_profiles.GetRevision(selected))) throw new UserProfileChangedException();
-                    _profiles.Rename(selected, newName);
+                    _selectedRevision = _profiles.RenameVersioned(selected, newName, revision);
                     _selectedProfile = newName;
                     _profileName = newName;
                     ProfileDone(L("Profile renamed.", "配置已重命名。"));
@@ -944,11 +993,14 @@ namespace TitanWorlds.UI
             })).interactable = selected != null;
             _controls.StyledButton(write, L("Delete", "删除"), () => RunProfileAction(() =>
             {
-                UserProfileRevision revision = _profiles.GetRevision(selected);
+                UserProfileRevision revision = ProfileRevision(selected);
                 Ask(L("Delete profile ", "删除配置 ") + Quote(selected) + "?", () =>
                 {
                     _profiles.Delete(selected, revision);
                     _selectedProfile = null;
+                    _selectedRevision = null;
+                    _savedRules = false;
+                    _savedEdits = null;
                     _profileName = "";
                     ProfileDone(L("Profile deleted. Your current draft is still open.", "配置已删除，当前草稿仍保留。"));
                 });
@@ -959,7 +1011,9 @@ namespace TitanWorlds.UI
             {
                 NewGameSettings imported = UserProfileJson.Parse(GUIUtility.systemCopyBuffer);
                 RefuseLegacyDesign(imported);
-                Ask(L("Replace the entire current draft with the imported profile?", "用导入的配置替换当前整份草稿？"), () =>
+                int count = imported.Edits?.Hosts.Count ?? 0;
+                Ask(L($"Replace the entire draft? Seed {imported.Seed} · {imported.StarCount} systems · {count} designed.",
+                    $"替换当前整份草稿？种子 {imported.Seed} · {imported.StarCount} 系 · 已设计 {count} 系。"), () =>
                 {
                     LoadDraft(imported, null);
                     ProfileDone(L("Imported into the current draft. Use Save as to keep it.", "已导入当前草稿。使用另存为即可保留。"));
@@ -976,6 +1030,8 @@ namespace TitanWorlds.UI
         {
             _controls.StyledButton(content, L("Current draft", "当前草稿"),
                 () => BrowseProfile(null), active: _browsedSettings == null);
+            _controls.StyledButton(content, L("Official system templates…", "官方星系模板…"), BrowseTemplates,
+                accentOverride: DesignerInk.Amber).interactable = !_draft.VirtualAnchor;
             RectTransform builtIn = _controls.Card(content, "Built-in preset list", L("Built-in presets", "内置预设"));
             foreach (GenerationPreset preset in GameplayPresets)
             {
@@ -998,9 +1054,9 @@ namespace TitanWorlds.UI
                 {
                     _controls.StyledButton(content, name, () => RunProfileAction(() =>
                     {
-                        NewGameSettings settings = _profiles.Load(name);
+                        NewGameSettings settings = _profiles.LoadVersioned(name, out var revision);
                         RefuseLegacyDesign(settings);
-                        BrowseProfile(settings, name);
+                        BrowseProfile(settings, name, revision: revision);
                     }), active: string.Equals(name, _browsedProfile, StringComparison.OrdinalIgnoreCase));
                 }
             }
@@ -1012,13 +1068,15 @@ namespace TitanWorlds.UI
             }
         }
 
-        private void BrowseProfile(NewGameSettings settings, string profile = null, GenerationPreset? preset = null)
+        private void BrowseProfile(NewGameSettings settings, string profile = null, GenerationPreset? preset = null,
+            UserProfileRevision revision = null)
         {
             ClearConfirmation();
             SetNotice(null);
             _legacyDesignDetails = null;
             _browsedSettings = settings;
             _browsedProfile = profile;
+            _browsedRevision = revision;
             _browsedPreset = preset;
             RenderTab();
             RestoreScroll(_profileEditorScroll, 0);
@@ -1029,6 +1087,7 @@ namespace TitanWorlds.UI
         {
             _browsedSettings = null;
             _browsedProfile = null;
+            _browsedRevision = null;
             _browsedPreset = null;
         }
 
@@ -1044,17 +1103,27 @@ namespace TitanWorlds.UI
             Save(name);
         }
 
+        private UserProfileRevision ProfileRevision(string name)
+        {
+            if (!string.Equals(name, _selectedProfile, StringComparison.OrdinalIgnoreCase))
+                return _profiles.GetRevision(name);
+            _profiles.CheckVersion(_selectedProfile, _selectedRevision);
+            return _selectedRevision;
+        }
+
         private void AskOverwrite(string name)
         {
             CheckedDraft();
-            UserProfileRevision revision = _profiles.GetRevision(name);
+            UserProfileRevision revision = ProfileRevision(name);
             Ask(L("Overwrite ", "覆盖配置 ") + Quote(name) + "?", () => Save(name, revision));
         }
 
         private void Save(string name, UserProfileRevision revision = null)
         {
-            _profiles.Save(name, CheckedDraft(), revision);
+            _selectedRevision = _profiles.SaveVersioned(name, CheckedDraft(), revision);
             _selectedProfile = name;
+            _savedRules = true;
+            _savedEdits = _draft.Edits;
             _profileName = name;
             ProfileDone(L("Saved ", "已保存 ") + Quote(name));
         }
@@ -1067,7 +1136,7 @@ namespace TitanWorlds.UI
             return _draft;
         }
 
-        private void LoadDraft(NewGameSettings settings, string selected)
+        private void LoadDraft(NewGameSettings settings, string selected, UserProfileRevision revision = null)
         {
             CancelHunt();
             RefuseLegacyDesign(settings);
@@ -1090,9 +1159,12 @@ namespace TitanWorlds.UI
             _numberErrors.Clear();
             ResetMasterEditor();
             _selectedProfile = selected;
+            _selectedRevision = revision;
             _profileName = selected ?? "";
             _nav.Reset();
             SchedulePreview();
+            _savedRules = selected != null;
+            _savedEdits = _savedRules ? _draft.Edits : null;
         }
 
         private void ProfileDone(string notice)
@@ -1154,8 +1226,8 @@ namespace TitanWorlds.UI
                 }
             }
             if (error is UserProfileChangedException || error is FileNotFoundException || error is DirectoryNotFoundException)
-                return L("The profile changed or was removed. Reopen the profile list and confirm the operation again.",
-                    "配置已更改或移除。请重新打开配置列表，核对后再确认。");
+                return L("Profile changed or removed. Save this draft under a new name or reload the file.",
+                    "配置已更改或移除。请将当前草稿另存为新名称，或重新载入文件。");
             if (error is ArgumentException)
                 return L("Check the profile name and correct any highlighted settings before trying again.",
                     "请检查配置名称，并修正提示的设置后重试。");
@@ -1195,6 +1267,7 @@ namespace TitanWorlds.UI
         {
             _confirmedAction = null;
             _confirm.gameObject.SetActive(false);
+            _desk?.Confirm(null);
         }
 
         private void SetNotice(string text, bool error = false)
@@ -1205,6 +1278,7 @@ namespace TitanWorlds.UI
                 _controls.Frame(_noticeStrip, DspTheme.CardFill, error ? DspTheme.AmberBorder : DspTheme.ActiveBorder,
                     chamfered: true);
             _noticeStrip.gameObject.SetActive(!string.IsNullOrEmpty(text));
+            if (InDesigner && !_renderingDesigner) UpdateDesignerStatus();
         }
 
         private void TrackInputCancellation(InputField input)

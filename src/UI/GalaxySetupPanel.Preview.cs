@@ -18,6 +18,23 @@ namespace TitanWorlds.UI
         private void RebuildPreview(bool resetScroll = false, bool focusSystemList = false)
         {
             if (!IsOpen || _rightScroll == null) return;
+            if (InDesigner)
+            {
+                if (_desk != null)
+                {
+                    if (CurrentDesignerPreview != null) RenderDesignerWorkspace(completed: true);
+                    else
+                    {
+                        // Retry and a rejected start can invalidate a published
+                        // result without an edit or a subsequent tab rebuild.
+                        if (_system?.Result != null && _system.Host == _designHost && ReferenceEquals(_previewedEdits, _draft.Edits))
+                            RenderDesignerWorkspace();
+                        ShowUnavailableChart();
+                        _desk.Detail.gameObject.SetActive(false);
+                    }
+                }
+                return;
+            }
             string inputError = ActiveInputError();
             PreviewStatus status = _previews.Status;
             GalaxyPreview preview = _previews.Result;
@@ -82,12 +99,6 @@ namespace TitanWorlds.UI
 
             _nav.ClampSystems(preview.Systems.Count);
             _hasRenderedPreview = true;
-            if (_designing && CanDesign)
-            {
-                RenderDesignerMap(content, preview);
-                if (resetScroll) ResetPreviewScroll();
-                return;
-            }
             bool showHighlights = _nav.SubView == PreviewSubView.Overview;
             _rightHighlights.gameObject.SetActive(showHighlights);
             _rightBar.gameObject.SetActive(true);

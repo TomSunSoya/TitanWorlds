@@ -13,6 +13,9 @@ namespace TitanWorlds.Preview
     internal sealed class PreviewAnalysis : IDisposable
     {
         internal const int MinimumBodies = 512;
+        internal static bool ShouldDefer(P2Contract contract, bool panelRequest, bool expandedPreview) =>
+            panelRequest && expandedPreview && contract.UsesNaturalLayout && contract.TotalBodies >= MinimumBodies;
+
         private readonly CancellationTokenSource _stop = new CancellationTokenSource();
         private readonly Task _task;
         private ExceptionDispatchInfo _failure;

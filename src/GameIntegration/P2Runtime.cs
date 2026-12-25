@@ -579,8 +579,8 @@ namespace TitanWorlds.GameIntegration
             CentralMultiStarRuntime.ValidateGalaxy(galaxy, BuildingContract);
             ExpandedSystemGenerator.ValidateCombatNeighbors(galaxy, BuildingContract);
             if (fastProbe) return BuildingContract;
-            if (panel?.AllowDeferredAnalysis == true && Mode == ModeExpandedPreview &&
-                BuildingContract.UsesNaturalLayout && BuildingContract.TotalBodies >= PreviewAnalysis.MinimumBodies)
+            if (PreviewAnalysis.ShouldDefer(BuildingContract, panel?.AllowDeferredAnalysis == true,
+                Mode == ModeExpandedPreview))
             {
                 panel.DeferredContract = BuildingContract;
                 return BuildingContract;

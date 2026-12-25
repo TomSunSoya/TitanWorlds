@@ -181,14 +181,11 @@ namespace TitanWorlds.UI
             MasterDesign design = _draft.Master;
             if (CanDesign)
             {
-                if (_designing)
-                {
-                    RenderDesigner(content);
-                    return;
-                }
                 _controls.StyledButton(content, L("Open galaxy designer", "打开星图设计器") +
                     L($"   ·   {_draft.Edits?.Hosts.Count ?? 0} edited", $"   ·   已编辑 {_draft.Edits?.Hosts.Count ?? 0} 系"),
-                    ToggleDesigner, height: 40, primary: true);
+                    EnterDesigner, height: 40, primary: true);
+                _controls.StyledButton(content, L("Preview official system templates…", "预览官方星系模板…"),
+                    BrowseTemplates, accentOverride: DesignerInk.Amber);
             }
             RectTransform templateCard = _controls.Card(content, "Starting system template card",
                 _draft.Edits == null ? L("Starting system template", "出生星系模板") : L("Default template", "默认规则模板"));
@@ -235,12 +232,7 @@ namespace TitanWorlds.UI
             {
                 Paragraph(seeds, L($"Seed {_draft.Seed} · {_draft.StarCount} systems. Clear edits to change galaxy or hunt seeds.",
                     $"种子 {_draft.Seed} · {_draft.StarCount} 系。清除逐系设计后可更改银河或刷种。"));
-                _controls.StyledButton(seeds, L("Clear all designs", "清除全部逐系设计"), () =>
-                    Ask(L("Discard all system designs in this draft?", "清除当前草稿中的全部逐系设计？"), () =>
-                    {
-                        ClearDesigner();
-                        ApplyDesign(null, false);
-                    }));
+                _controls.StyledButton(seeds, L("Clear all designs", "清除全部逐系设计"), ConfirmClearDesigns);
                 RenderAstrophysicalRules(seeds);
                 RenderBirthSize(seeds);
             }
@@ -320,6 +312,7 @@ namespace TitanWorlds.UI
             _draft.Master = replacement;
             _legacyDesignDetails = null;
             _selectedProfile = null;
+            _selectedRevision = null;
             _profileName = "";
             SchedulePreview();
             RenderTab();
@@ -368,6 +361,7 @@ namespace TitanWorlds.UI
             _draft.Master.UsesGalaxyMultiplicity = true;
             _draft.Master.AutoFitCentralOrbits = _draft.Master.IsCentral;
             _selectedProfile = null;
+            _selectedRevision = null;
             _profileName = "";
             SchedulePreview();
             RenderTab();

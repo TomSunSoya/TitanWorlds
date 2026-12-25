@@ -82,6 +82,47 @@ namespace TitanWorlds.Configuration
             }
         }
 
+        // A preview, its confirmation and the next write must refer to the same file.
+        // Checking only when the overwrite prompt opens would adopt a concurrent edit.
+        internal NewGameSettings LoadVersioned(string name, out UserProfileRevision revision)
+        {
+            revision = GetRevision(name);
+            NewGameSettings settings = Load(name);
+            CheckVersion(name, revision);
+            return settings;
+        }
+
+        internal void CheckVersion(string name, UserProfileRevision revision)
+        {
+            if (revision == null) throw new UserProfileChangedException();
+            RequireRevision(ProfilePath(name), revision);
+        }
+
+        internal UserProfileRevision SaveVersioned(string name, NewGameSettings settings, UserProfileRevision revision)
+        {
+            lock (MutationLock)
+            {
+                Save(name, settings, revision);
+                var saved = GetRevision(name);
+                using (SHA256 sha = SHA256.Create())
+                    if (saved.Hash != Convert.ToBase64String(sha.ComputeHash(Utf8.GetBytes(UserProfileJson.Serialize(settings)))))
+                        throw new UserProfileChangedException();
+                return saved;
+            }
+        }
+
+        internal UserProfileRevision RenameVersioned(string name, string newName, UserProfileRevision revision)
+        {
+            lock (MutationLock)
+            {
+                CheckVersion(name, revision);
+                Rename(name, newName);
+                var renamed = GetRevision(newName);
+                if (renamed.Hash != revision.Hash) throw new UserProfileChangedException();
+                return renamed;
+            }
+        }
+
         /// <summary>Capture the current file before asking the user to overwrite or delete it.</summary>
         public UserProfileRevision GetRevision(string name)
         {

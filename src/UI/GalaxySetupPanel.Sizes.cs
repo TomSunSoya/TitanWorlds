@@ -46,6 +46,13 @@ namespace TitanWorlds.UI
             if (_draft.Edits?.For(1)?.Planets is PlanetTree tree)
             {
                 Paragraph(parent, L("Designer birth size · ", "设计器出生尺寸 · ") + BirthSizeValue(tree.Find(tree.BirthKey).Steps));
+                _controls.StyledButton(parent, L("Edit birth world 103", "编辑出生星 103"), () =>
+                {
+                    EnterDesigner();
+                    if (!InDesigner) return;
+                    SelectDesignHost(1);
+                    SelectDesignerObject(DesignerTarget.Body(1, tree.BirthKey));
+                });
                 return;
             }
             if (!layout.UsesBirthSize)

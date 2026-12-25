@@ -234,7 +234,7 @@ namespace TitanWorlds.GameIntegration
             return settings;
         }
 
-        private static GalaxySnapshot Preview(UIGalaxySelect owner, Setup setup, PreviewRequest request,
+        internal static GalaxySnapshot Preview(UIGalaxySelect owner, Setup setup, PreviewRequest request,
             PreviewWork work) =>
             GeneratePreviewForRequest(ReadDescriptor(owner), request.Settings, setup, work, UniverseGen.CreateGalaxy, request);
 

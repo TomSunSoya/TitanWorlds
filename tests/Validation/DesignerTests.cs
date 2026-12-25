@@ -53,6 +53,8 @@ namespace TitanWorlds.ValidationTests
             run("designer birth F, giant and black hole survive contract replay and override the template count",
                 P5DysonUiTests.WithReferences(Birth));
             RegisterBodyOverrideTests(run);
+            RegisterWorkspaceTests(run);
+            RegisterTrialTests(run);
         }
 
         private static NewGameSettings Draft(int maximum = 1)
@@ -325,7 +327,18 @@ namespace TitanWorlds.ValidationTests
                 }).ToArray();
                 var galaxy = new GalaxySnapshot { BirthPlanetId = 103, StarCount = 1,
                     Stars = new[] { new StarSnapshot { Id = star + 1, Planets = snapshots } } };
-                PlanetTree tree = PlanetTree.Capture(GalaxyPreview.FromSnapshot(galaxy).Systems[0]);
+                var preview = GalaxyPreview.FromSnapshot(galaxy).Systems[0];
+                PlanetTree tree = PlanetTree.Capture(preview);
+                var inherited = new DesignerSystem(star + 1, null, preview);
+                var captured = new DesignerSystem(star + 1,
+                    new HostEdit { HostId = star + 1, NativeSeed = preview.NativeSeed, Planets = tree }, preview);
+                Require(!captured.Mismatch && inherited.Rows.Count == captured.Rows.Count);
+                foreach (var row in inherited.Rows)
+                {
+                    var target = inherited.CaptureSelection(tree, row.Target);
+                    Require(captured.Find(target)?.Result?.Id == row.Result.Id &&
+                        captured.Find(target).Address == row.Address);
+                }
                 BodySpec[] replay = tree.Compile(star == 0);
                 Require(replay.Length == plan.Length);
                 for (int i = 0; i < plan.Length; i++)
@@ -409,6 +422,11 @@ namespace TitanWorlds.ValidationTests
             var difference = DesignerChanges.Compare(a, before, b, after);
             Require(difference.Hosts.SequenceEqual(new[] { 1, 2 }) && difference.Themes == 1 &&
                 difference.Seeds == 2 && difference.Removed == 1 && difference.Added == 0 && difference.Resized == 0);
+            Require(difference.RemovedByHost[1] == 1 && !difference.Bodies.ContainsKey(DesignerTarget.Body(1, 4)));
+            Require((difference.Bodies[DesignerTarget.Body(1, 5)] & BodyChange.Seed) != 0);
+            Require(difference.Bodies[DesignerTarget.Inherited(2, 201)] == BodyChange.Theme);
+            var reset = DesignerChanges.Compare(b, after, a, null);
+            Require(reset.ResetHosts.Contains(1) && !reset.Bodies.Keys.Any(t => t.Host == 1));
             Require(DesignerChanges.Compare(a, before, a, before).Hosts.Count == 0);
         }
 

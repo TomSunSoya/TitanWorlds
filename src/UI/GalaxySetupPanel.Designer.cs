@@ -1,6 +1,6 @@
 using System;
-using System.Collections.Generic;
 using TitanWorlds.Models;
+using TitanWorlds.Plugin;
 using TitanWorlds.Preview;
 using TitanWorlds.Validation;
 using UnityEngine;
@@ -10,14 +10,30 @@ namespace TitanWorlds.UI
     internal sealed partial class GalaxySetupPanel
     {
         private bool _designing;
-        private int _designHost = 1, _designMember;
         private GalaxyPreview _designSource;
         private GalaxyEdits _previewedEdits;
+        private HostEdit _copiedTarget;
         private DesignerChanges _changes;
 
         private void AcceptDesignerPreview(GalaxyPreview preview)
         {
-            _changes = DesignerChanges.Compare(_designSource, _previewedEdits, preview, _draft.Edits);
+            if (!DesignerSystem.MatchesGalaxy(_draft, preview))
+            {
+                _previewFailure = L("The preview no longer matches this design. Refresh before editing.",
+                    "预览与当前设计不一致。请刷新后再编辑。");
+                _changes = null;
+                _designSource = null;
+                _galaxyMap = null;
+                return;
+            }
+            if (!ReferenceEquals(_designSource, preview))
+            {
+                _galaxyMap = null;
+                _selection = _selection.Persistent;
+            }
+            int replaced = _copiedTarget?.Planets != null && _previewedEdits?.For(_copiedTarget.HostId) == null &&
+                ReferenceEquals(_copiedTarget, _draft.Edits?.For(_copiedTarget.HostId)) ? _copiedTarget.HostId : 0;
+            _changes = DesignerChanges.Compare(_designSource, _previewedEdits, preview, _draft.Edits, replaced);
             _designSource = preview;
             _previewedEdits = _draft.Edits;
         }
@@ -40,9 +56,41 @@ namespace TitanWorlds.UI
                 return star.Spectrum == MasterSpectrum.Vanilla ? StarChoice.RandomMainSequence : (StarChoice)star.Spectrum;
             return Enum.TryParse(star.StellarType.ToString(), out StarChoice choice) ? choice : StarChoice.Auto;
         }
-        private readonly DesignerStarMap.View _view = new DesignerStarMap.View();
-        private readonly List<GalaxyEdits> _undo = new List<GalaxyEdits>();
-        private readonly List<GalaxyEdits> _redo = new List<GalaxyEdits>();
+        private readonly DesignerHistory _designHistory = new DesignerHistory();
+        private DesignerTarget _selection = DesignerTarget.Star(1);
+        private int _designHost => _selection.Host;
+        private int _designMember => _selection.Kind == DesignerKind.Star ? _selection.Id : 0;
+        private int _bodyKey => _selection.Kind == DesignerKind.Body ? _selection.Id : 0;
+        private bool _planetTab => _selection.IsPlanet;
+        private readonly DesignerCamera _galaxyCamera = new DesignerCamera { Tilt = 0.42 };
+        private readonly DesignerCamera _orbitCamera = new DesignerCamera();
+        private bool _inGalaxy, _drawerOpen = true, _proportional, _introDismissed;
+        private bool ShowBoundaries => _designerDetail == DesignerDetail.Limits &&
+            _orbitScope == OrbitScope.System && _proportional && !_inGalaxy;
+        private OrbitScope _orbitScope;
+        private DesignerFilter _systemFilter;
+        private string _hostQuery = "";
+        private bool InDesigner => _designing && !_showProfiles && CanDesign;
+
+        private GalaxyPreview CurrentDesignerPreview => _designing && _previewFailure == null &&
+            _previews.Status == PreviewStatus.Succeeded && ReferenceEquals(_designSource, _previews.Result) &&
+            ReferenceEquals(_previewedEdits, _draft.Edits) ? _designSource : null;
+
+        private static SystemPreview FindSystem(GalaxyPreview preview, int host)
+        {
+            if (preview == null || host < 1 || host > preview.Systems.Count) return null;
+            var system = preview.Systems[host - 1];
+            return system.StarId == host ? system : null;
+        }
+
+        private void ResetDesignerSelection(DesignerTarget target)
+        {
+            _selection = target;
+            _transferMoon = _themePicker = _veinEditor = false;
+            _drawerOpen = true;
+            _resetProperties = true;
+            _revealSelection = true;
+        }
 
         internal static string CustomBirthPrimaryNotice(StarChoice choice, bool zh)
         {
@@ -61,15 +109,17 @@ namespace TitanWorlds.UI
 
         private void ClearDesigner()
         {
-            _designing = _planetTab = _transferMoon = _themePicker = _veinEditor = false;
-            _bodyKey = 0;
-            _designSource = null;
-            _previewedEdits = null;
-            _changes = null;
-            _designMember = 0;
-            _designHost = 1;
-            _undo.Clear();
-            _redo.Clear();
+            _designing = _transferMoon = _themePicker = _veinEditor = false;
+            _selection = DesignerTarget.Star(1);
+            _designHistory.Clear();
+            _hostQuery = "";
+            _systemFilter = DesignerFilter.All;
+            _galaxyCamera.Reset(0.42);
+            _orbitCamera.Reset();
+            _orbitScope = OrbitScope.System;
+            _inGalaxy = _proportional = false;
+            _galaxyPage = 0;
+            ReleaseDesignerPreview();
         }
 
         // The rules page owns unfinished text and template constraints. Keep it
@@ -96,6 +146,49 @@ namespace TitanWorlds.UI
             return false;
         }
 
+        private void EnterDesigner()
+        {
+            if (_confirmedAction != null || _showProfiles || _starting) return;
+            if (_hunt.IsRunning || _pendingHuntJump.HasValue)
+            {
+                SetNotice(L("Wait for the seed search or stop it before designing.",
+                    "请先结束刷种，或等待目标定位完成。"), true);
+                return;
+            }
+            if (_draft.VirtualAnchor || _draft.Layout.PlanetaryLayout?.UsesBirthSize != true)
+            {
+                SetNotice(L("Use a current natural layout and turn off Rogue start to design systems.",
+                    "请使用当前自然布局并关闭流浪开局，再进入设计器。"), true);
+                return;
+            }
+            if (!TitanWorldsPlugin.StaticBuildVerified)
+            {
+                SetNotice(L("This game build is not verified. Check Compatibility.", "当前构建未通过身份核验，请查看兼容性。"), true);
+                return;
+            }
+            if (_draft.Master != null && !_draft.Master.UsesGalaxyMultiplicity)
+            {
+                SetNotice(L("Convert this legacy layout in the Master rules or choose a current profile first.",
+                    "请先在大师规则页转换旧布局，或选择当前版本的配置。"), true);
+                return;
+            }
+            if (!CheckDesignRules(_draft.Edits)) return;
+            if (_draft.Mode == GenerationMode.Master)
+            {
+                if (CanDesign) ToggleDesigner();
+                else SetNotice(L("This legacy profile needs a current Master layout. Return to the rules first.",
+                    "旧配置需要当前大师布局，请先返回规则页处理。"), true);
+                return;
+            }
+            Ask(L("Switch this draft to Master and open the galaxy designer? Your profile file will not change.",
+                "将当前草稿切换到大师模式并打开星系设计器？不会改写配置文件。"), () =>
+            {
+                ChangeMode(GenerationMode.Master);
+                if (CanDesign) ToggleDesigner();
+                else SetNotice(L("Select a current natural layout in Master first.", "请先在大师模式选择当前自然布局。"), true);
+            });
+        }
+
         private void ToggleDesigner()
         {
             if (!CanDesign || _hunt.IsRunning) return;
@@ -104,144 +197,93 @@ namespace TitanWorlds.UI
             CancelConfirmation();
             if (!_designing)
             {
-                if (_previews.Result == null && _draft.Edits == null)
-                {
-                    SetNotice(L("Wait for a valid preview before editing.", "请先完成一次有效预览。"), true);
-                    return;
-                }
-                _designSource = _previews.Result;
-                _previewedEdits = _draft.Edits;
+                if (_previews.Result != null) AcceptDesignerPreview(_previews.Result);
                 _changes = null;
-                if (_designSource == null)
-                    foreach (int host in _draft.Edits.Hosts.Keys) { _designHost = host; break; }
-                else if (_designHost > _designSource.StarCount) _designHost = 1;
+                if (_designSource == null && _draft.Edits != null && _draft.Edits.For(_designHost) == null)
+                {
+                    foreach (int host in _draft.Edits.Hosts.Keys) { _selection = DesignerTarget.Star(host); break; }
+                }
+                if (_designHost > _draft.StarCount) _selection = DesignerTarget.Star(1);
+                ResetDesignerSelection(_selection.Persistent);
+                _inGalaxy = false;
+                _designerDetail = DesignerDetail.Closed;
+            }
+            else
+            {
+                _selection = _selection.Persistent;
+                ReleaseDesignerPreview();
             }
             _designing = !_designing;
             _transferMoon = _themePicker = _veinEditor = false;
             SetNotice(null);
             RenderTab();
-            RebuildPreview(resetScroll: true);
-            RestoreScroll(_leftScroll, 0);
+            if (!_designing)
+            {
+                RebuildPreview(resetScroll: true);
+                RestoreScroll(_leftScroll, 0);
+            }
+            RenderStatus();
         }
 
         private void SelectDesignHost(int id)
         {
-            if (!_designing || _showProfiles || _confirmedAction != null || id < 1 || id > _draft.StarCount) return;
-            _designHost = id;
-            _bodyKey = _designMember = 0;
-            _transferMoon = _themePicker = _veinEditor = false;
+            if (!InDesigner || _confirmedAction != null || id < 1 || id > _draft.StarCount) return;
+            if (FindSystem(CurrentDesignerPreview, id) == null && _draft.Edits?.For(id) == null) return;
+            if (id != _designHost)
+            {
+                ResetDesignerSelection(DesignerTarget.Star(id));
+                _orbitScope = OrbitScope.System;
+                _orbitCamera.Reset();
+            }
+            _revealSelection = true;
+            SetNotice(null);
             RenderTab();
-            RebuildPreview(resetScroll: true);
-            RestoreScroll(_leftScroll, 0);
         }
 
-        private void RenderDesignerMap(Transform content, GalaxyPreview preview)
-        {
-            var system = preview.Systems[_designHost - 1];
-            var card = _controls.Card(content, "Galaxy map", L("Galaxy map", "银河星图") +
-                $"   ·   #{system.StarId}   {system.Name}   {system.DistanceLy:0.00} ly", paddingV: 6);
-            var background = SetupControls.Node(card, "Galaxy backdrop");
-            SetupControls.Size(background, 352);
-            SetupControls.Background(background, new Color(0.016f, 0.039f, 0.068f, 0.96f));
-            var map = SetupControls.Node(background, "Select a host");
-            SetupControls.Fill(map);
-            map.gameObject.AddComponent<DesignerStarMap>().Bind(preview, _draft.Edits, _view, _designHost, id =>
-            {
-                if (_previews.Status == PreviewStatus.Succeeded && ReferenceEquals(_previews.Result, preview))
-                    SelectDesignHost(id);
-            });
-            Paragraph(card, L("Drag to rotate · click again to cycle overlaps · gold ring = home · green diamond = edited",
-                "拖动旋转 · 重复点选切换重叠星点 · 金环为出生系 · 绿色菱形为已编辑"));
-            Paragraph(card, SystemSpectrum(preview, system) + "  ·  " +
-                L(system.Bodies.Count == 1 ? "1 body" : $"{system.Bodies.Count} bodies", $"{system.Bodies.Count} 个行星天体"), DspTheme.Cyan);
-            var members = preview.Galactic?.ForHost(system.StarId)?.Central?.Members;
-            int active = Math.Min(system.MemberCount - 1, _designMember);
-            double mass = members?[active].Mass ?? system.Mass;
-            double temp = members?[active].Temperature ?? system.Temperature;
-            double radius = members?[active].Radius ?? system.StellarRadius;
-            double luminosity = members?[active].Luminosity ?? system.Luminosity;
-            Paragraph(card, L($"Star {(char)('A' + active)}  ·  Mass {mass:0.###}  ·  Radius {radius:0.###}  ·  {temp:0} K  ·  Light {luminosity:0.###}",
-                $"恒星 {(char)('A' + active)}  ·  质量 {mass:0.###}  ·  半径 {radius:0.###}  ·  {temp:0} K  ·  光度 {luminosity:0.###}"));
-            if (_changes != null && _changes.Hosts.Count > 0)
-            {
-                var delta = _changes;
-                var summary = _controls.Card(content, "Changes", L("Since last preview", "与上次有效预览相比"));
-                Paragraph(summary, L($"Affected systems · {string.Join(", ", delta.Hosts)}",
-                    $"受影响星系 · {string.Join(", ", delta.Hosts)}"), DspTheme.Amber);
-                Paragraph(summary, L($"Stellar groups {delta.Stars} · Bodies +{delta.Added} / −{delta.Removed} · Type or size {delta.Resized} · Reset layouts {delta.Resets}",
-                    $"恒星组变化 {delta.Stars} · 天体 +{delta.Added} / −{delta.Removed} · 类型或尺寸 {delta.Resized} · 恢复布局 {delta.Resets}"));
-                Paragraph(summary, L($"Orbits {delta.Orbits} · Themes {delta.Themes} · Changed seeds {delta.Seeds}",
-                    $"轨道变化 {delta.Orbits} · 主题变化 {delta.Themes} · 生成种子变化 {delta.Seeds}"));
-                if (delta.Rotations > 0 || delta.Veins > 0)
-                    Paragraph(summary, L($"Rotations {delta.Rotations} · Vein overrides {delta.Veins}",
-                        $"旋转变化 {delta.Rotations} · 矿脉覆写变化 {delta.Veins}"));
-                if (delta.Seeds > 0) Paragraph(summary, L("Changed seeds may affect terrain and deposits.", "种子变化可能影响地形与矿点。"), DspTheme.Amber);
-            }
-            if (_planetTab)
-            {
-                var table = _controls.Card(content, "Resolved planets", L("Resolved orbits", "实际轨道"));
-                var editedOrder = _draft.Edits?.For(system.StarId)?.Planets?.EmissionOrder(system.StarId == 1);
-                for (int i = 0; i < system.Bodies.Count; i++)
-                {
-                    var body = system.Bodies[i];
-                    string themeName = GameIntegration.ThemeCatalog.DisplayName(body.ThemeId, _zh);
-                    string rot = SingularitySummary(body.SingularityFlags, _zh);
-                    string veinTag = "";
-                    if (editedOrder != null && editedOrder.Count == system.Bodies.Count)
-                    {
-                        int inc = CountBits(editedOrder[i].IncludeVeins);
-                        int exc = CountBits(editedOrder[i].ExcludeVeins);
-                        if (inc > 0 || exc > 0) veinTag = $" · +{inc}/−{exc}";
-                    }
-                    Paragraph(table, $"#{body.Id}  " + (body.IsMoon ? $"↳ #{body.ParentId}  " : "") +
-                        $"{body.SizeMultiplier:0.#}×   ·   {body.OrbitRadius:0.####} AU   ·   " +
-                        themeName + (string.IsNullOrEmpty(rot) ? "" : " · " + rot) + veinTag);
-                }
-            }
-            else if (system.MemberCount > 1) RenderGalacticSystemPreview(content, preview, system.StarId);
-            var hosts = _controls.Card(content, "Map host list", L("Select by system number", "按星系编号选择"));
-            RectTransform row = null;
-            foreach (SystemPreview item in preview.Systems)
-            {
-                if ((item.StarId - 1) % 8 == 0) row = SetupControls.Row(hosts);
-                int id = item.StarId;
-                _controls.StyledButton(row, (_draft.Edits?.For(id) == null ? "" : "◆") + id,
-                    () => SelectDesignHost(id), active: id == _designHost);
-            }
-        }
-
-        private void ApplyDesign(GalaxyEdits next, bool remember = true)
+        private void ApplyDesign(GalaxyEdits next, bool remember = true, DesignerTarget? select = null)
         {
             ClearConfirmation();
-            if (remember)
-            {
-                _undo.Add(_draft.Edits);
-                if (_undo.Count > 30) _undo.RemoveAt(0);
-                _redo.Clear();
-            }
+            if (remember) _designHistory.Record(_draft.Edits, _selection);
             _draft.Edits = next?.Hosts.Count > 0 ? next : null;
+            var target = select ?? _selection.Persistent;
+            if (!target.Equals(_selection))
+            {
+                if (_designHost != target.Host) _orbitCamera.Reset();
+                ResetDesignerSelection(target);
+            }
             _transferMoon = false;
+            _designerDetail = DesignerDetail.Closed;
+            _chartFeedback = null;
             SetNotice(null);
             SchedulePreview();
             RenderTab();
         }
 
-        private void TravelDesign(List<GalaxyEdits> source, List<GalaxyEdits> target)
+        private void TravelDesign(bool redo)
         {
+            if (!InDesigner || _confirmedAction != null) return;
             BindDesignHistory();
-            if (source.Count == 0) return;
-            GalaxyEdits next = source[source.Count - 1];
-            if (next != null && (next.Seed != _draft.Seed || next.StarCount != _draft.StarCount))
+            if (!_designHistory.Travel(redo, _draft.Seed, _draft.StarCount, _draft.Edits, _selection,
+                CheckDesignRules, out var entry)) return;
+            _inGalaxy = false;
+            _revealSelection = true;
+            _themePicker = _veinEditor = false;
+            ApplyDesign(entry.Edits, false, entry.Selection);
+        }
+
+        private void ConfirmClearDesigns()
+        {
+            if (_draft.Edits == null) return;
+            int count = _draft.Edits.Hosts.Count;
+            Ask(L($"Discard edits in all {count} systems? Changing the seed or system count will also clear undo history.",
+                $"清除全部 {count} 个星系的手工设计？更换种子或星系数量后，撤销历史也将清空。"), () =>
             {
-                ClearDesigner();
-                RenderTab();
-                RebuildPreview();
-                return;
-            }
-            if (!CheckDesignRules(next)) return;
-            target.Add(_draft.Edits);
-            source.RemoveAt(source.Count - 1);
-            ApplyDesign(next, false);
+                BindDesignHistory();
+                _systemFilter = DesignerFilter.All;
+                _hostQuery = "";
+                _galaxyPage = 0;
+                ApplyDesign(null, select: DesignerTarget.Star(1));
+            });
         }
 
         private void EditHost(Action<HostEdit> update)
@@ -250,9 +292,8 @@ namespace TitanWorlds.UI
             HostEdit edit = next.For(_designHost);
             if (edit == null || edit.Members.Length == 0)
             {
-                if (_designSource == null || _previews.Status != PreviewStatus.Succeeded ||
-                    !ReferenceEquals(_designSource, _previews.Result)) return;
-                SystemPreview system = _designSource.Systems[_designHost - 1];
+                SystemPreview system = FindSystem(CurrentDesignerPreview, _designHost);
+                if (system == null) return;
                 edit ??= new HostEdit { HostId = system.StarId, NativeSeed = system.NativeSeed };
                 edit.Resize(system.MemberCount);
                 for (int i = 1; i < edit.Members.Length; i++) edit.Members[i] = InheritedChoice(i);
@@ -266,88 +307,46 @@ namespace TitanWorlds.UI
         {
             var next = _draft.Edits?.Clone();
             next?.Hosts.Remove(_designHost);
-            _designMember = 0;
-            ApplyDesign(next);
+            ApplyDesign(next, select: DesignerTarget.Star(_designHost));
         }
 
-        private void RenderDesigner(Transform content)
+        private void RenderStellarInspector(Transform content, SystemPreview system)
         {
-            var tools = SetupControls.Row(content);
-            _controls.StyledButton(tools, L("‹ Rules", "‹ 返回规则"), ToggleDesigner);
-            _controls.StyledButton(tools, L("Undo", "撤销"), () => TravelDesign(_undo, _redo)).interactable = _undo.Count > 0;
-            _controls.StyledButton(tools, L("Redo", "重做"), () => TravelDesign(_redo, _undo)).interactable = _redo.Count > 0;
-
-            var edit = _draft.Edits?.For(_designHost);
-            SystemPreview system = _designSource?.Systems[_designHost - 1];
-            var group = _controls.Card(content, "Selected system", L($"System #{_designHost}", $"星系 #{_designHost}") +
-                (_designHost == 1 ? L(" · Birth", " · 出生") : "") +
-                (edit != null ? L(" · Edited", " · 已编辑") : L(" · Inherited", " · 继承")));
-            var pager = SetupControls.Row(group);
-            _controls.StyledButton(pager, L("‹ Previous", "‹ 上一系"), () => SelectDesignHost(_designHost - 1))
-                .interactable = system != null && _designHost > 1;
-            _controls.StyledButton(pager, L("Next ›", "下一系 ›"), () => SelectDesignHost(_designHost + 1))
-                .interactable = system != null && _designHost < _draft.StarCount;
-            _controls.StyledButton(pager, L("Reset system", "恢复本系"), () =>
-                Ask(L("Remove this system's edits?", "移除本星系的全部手工设置？"), RestoreHost)).interactable = edit != null;
-            if (_draft.Edits != null)
+            var edit = _draft.Edits?.Stellar(_designHost);
+            if (edit == null && system == null)
             {
-                var links = SetupControls.Row(group);
-                int n = 0;
-                foreach (int id in _draft.Edits.Hosts.Keys)
-                {
-                    if (n++ > 0 && n % 6 == 1) links = SetupControls.Row(group);
-                    _controls.StyledButton(links, "#" + id, () => SelectDesignHost(id), active: id == _designHost);
-                }
-            }
-            if (system == null && edit == null) return;
-            var pages = SetupControls.Row(group);
-            _controls.StyledButton(pages, L("Stars", "恒星"), () => { _planetTab = false; RenderTab(); RebuildPreview(); }, active: !_planetTab);
-            _controls.StyledButton(pages, L("Planets & moons", "行星与卫星"), () => { _planetTab = true; RenderTab(); RebuildPreview(); }, active: _planetTab);
-            if (_planetTab)
-            {
-                RenderPlanetDesigner(content, edit, system);
+                _studio.Label(content, L("A current preview is required to edit inherited stars.",
+                    "请等待最新预览完成后再编辑继承的恒星。"));
                 return;
             }
-            edit = _draft.Edits?.Stellar(_designHost);
-            if (edit == null && (system == null || !ReferenceEquals(_designSource, _previews.Result)))
-            {
-                Paragraph(group, L("Stellar controls require a current preview.", "请等待最新预览完成后再编辑恒星。"));
-                return;
-            }
+            var group = _studio.Card(content, "Stars");
             int count = edit?.Members.Length ?? system.MemberCount;
-            _designMember = Math.Min(_designMember, count - 1);
-            Heading(group, L("Stars in this system", "本系恒星数量"));
-            RectTransform choices = SetupControls.Row(group);
+            _studio.Label(group, L("Stars in this system", "本系恒星数量"), 17, DesignerInk.Text);
+            RectTransform choices = _studio.Row(group);
             for (int i = 1; i <= 4; i++)
             {
                 int requested = i;
-                _controls.StyledButton(choices, i.ToString(), () =>
+                _studio.Button(choices, i.ToString(), () =>
                 {
                     if (requested < count)
-                        Ask(L("Remove the outer members and their settings?", "移除多出的成员及其设置？"),
+                        Ask(L($"Remove stars {(char)('A' + requested)} through {(char)('A' + count - 1)} and their settings from #{_designHost}?",
+                            $"移除 #{_designHost} 成员 {(char)('A' + requested)} 至 {(char)('A' + count - 1)} 及其设置？"),
                             () => EditHost(h => h.Resize(requested)));
                     else EditHost(h => h.Resize(requested));
                 }, active: count == i).interactable = count != i;
             }
             if (_draft.Master.UsesWideSystems && count > 1)
-                Paragraph(group, L("Wide spacing is enabled: each star keeps its own room for a Dyson sphere and Dark Fog hives.",
-                    "已启用宽距多星模式：本系每颗恒星保留独立的戴森球与黑雾巢穴空间。"), DspTheme.Cyan);
+                DesignerParagraph(group, L("Wide spacing is enabled: each star keeps its own room for a Dyson sphere and Dark Fog hives.",
+                    "已启用宽距多星模式：本系每颗恒星保留独立的戴森球与黑雾巢穴空间。"), DesignerInk.Amber);
             if (edit == null)
-                _controls.StyledButton(group, L("Fix current count", "固定当前星数"), () => EditHost(h => h.Resize(count)));
-            var tabs = SetupControls.Row(group);
-            for (int i = 0; i < count; i++)
-            {
-                int member = i;
-                _controls.StyledButton(tabs, i == 0 ? L("A · Primary", "A · 主星") :
-                    ((char)('A' + member)) + L(" · Star", " · 伴星"), () => { _designMember = member; RenderTab(); RebuildPreview(); },
-                    active: member == _designMember);
-            }
+                _studio.Button(group, L("Fix current count", "固定当前星数"), () => EditHost(h => h.Resize(count)));
+            // Member selection is shared with the tree and the projected star markers.
             int slot = _designMember;
             StarChoice selected = edit?.Members[slot] ?? InheritedChoice(slot);
-            var types = _controls.Card(content, "Stellar choices", L("Stellar type", "恒星类型"));
+            var types = _studio.Card(content, "Stellar choices", L("Stellar type", "恒星类型"));
             void Choice(Transform row, StarChoice value, string label)
             {
-                _controls.StyledButton(row, label, () => EditHost(h =>
+                _studio.Button(row, label, () => EditHost(h =>
                 {
                     h.Members[slot] = value;
                     h.Rolls[slot] = 0;
@@ -356,30 +355,30 @@ namespace TitanWorlds.UI
             Choice(types, StarChoice.Auto, slot == 0 ? L("Keep native primary", "保留原生主星") : L("Automatic companion", "自动选择伴星"));
             if (slot > 0)
             {
-                var families = SetupControls.Row(types);
+                var families = _studio.Row(types);
                 Choice(families, StarChoice.RandomMainSequence, L("Random M–F", "随机主序 M–F"));
                 Choice(families, StarChoice.AnyGiant, L("Any giant", "随机巨星"));
             }
-            RectTransform main = SetupControls.Row(types);
+            RectTransform main = _studio.Row(types);
             for (int i = 1; i <= 7; i++) Choice(main, (StarChoice)i, ((StarChoice)i).ToString());
-            var giants = SetupControls.Row(types);
+            var giants = _studio.Row(types);
             Choice(giants, StarChoice.RedGiant, L("Red giant", "红巨星"));
             Choice(giants, StarChoice.BlueGiant, L("Blue giant", "蓝巨星"));
-            var compact = SetupControls.Row(types);
+            var compact = _studio.Row(types, 40);
             Choice(compact, StarChoice.WhiteDwarf, L("White dwarf", "白矮星"));
             Choice(compact, StarChoice.NeutronStar, L("Neutron star", "中子星"));
             Choice(compact, StarChoice.BlackHole, L("Black hole", "黑洞"));
             if (selected != StarChoice.Auto && edit != null)
-                _controls.StyledButton(types, L("Reroll same type", "重抽同型参数") + "  ·  " + edit.Rolls[slot],
+                _studio.Button(types, L("Reroll same type", "重抽同型参数") + "  ·  " + edit.Rolls[slot],
                     () => EditHost(h => h.Rolls[slot]++)).interactable = edit.Rolls[slot] < int.MaxValue;
             if (edit != null)
-                _controls.StyledButton(types, L("Restore generated stars", "恢复恒星默认值"), () =>
+                _studio.Button(types, L("Restore generated stars", "恢复恒星默认值"), () =>
                     Ask(L("Clear this system's stellar choices?", "恢复本系恒星规则并保留行星编辑？"), () => ResetPart(false)));
             if (_designHost == 1 && edit?.HasPrimary == true)
             {
                 string notice = CustomBirthPrimaryNotice(edit.Members[0], _zh);
                 if (notice != null)
-                    Paragraph(types, notice, edit.Members[0] == StarChoice.BlackHole ? DspTheme.Amber : DspTheme.Cyan);
+                    DesignerParagraph(types, notice, edit.Members[0] == StarChoice.BlackHole ? DesignerInk.Warning : DesignerInk.Amber);
             }
         }
     }

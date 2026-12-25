@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.Linq;
 using TitanWorlds.Models;
 using TitanWorlds.Preview;
@@ -10,8 +9,7 @@ namespace TitanWorlds.UI
 {
     internal sealed partial class GalaxySetupPanel
     {
-        private bool _planetTab, _transferMoon, _themePicker, _veinEditor;
-        private int _bodyKey;
+        private bool _transferMoon, _themePicker, _veinEditor;
         private UnityEngine.UI.Text _autoThemeLabel;
 
         // The previous snapshot is retained for comparisons, but its body indices
@@ -32,7 +30,8 @@ namespace TitanWorlds.UI
         private void RefreshAutoThemeLabel()
         {
             if (_autoThemeLabel == null) return;
-            int theme = AutoThemeId(_previews, _draft.Edits?.For(_designHost)?.Planets, _designHost, _bodyKey);
+            int theme = CurrentDesignerPreview == null ? 0 :
+                AutoThemeId(_previews, _draft.Edits?.For(_designHost)?.Planets, _designHost, _bodyKey);
             _autoThemeLabel.text = L("Auto", "自动") +
                 (theme > 0 ? " · " + GameIntegration.ThemeCatalog.DisplayName(theme, _zh) : "");
         }
@@ -98,7 +97,7 @@ namespace TitanWorlds.UI
         {
             if (body == null || !body.HasOverrides) return "";
             var parts = new System.Collections.Generic.List<string>(3);
-            if (body.ThemeId != 0) parts.Add(zh ? $"T{body.ThemeId}" : $"T{body.ThemeId}");
+            if (body.ThemeId != 0) parts.Add($"T{body.ThemeId}");
             if (body.Rotation != BodyRotationChoice.Auto) parts.Add(RotationLabel(body.Rotation, zh));
             int inc = CountBits(body.IncludeVeins);
             int exc = CountBits(body.ExcludeVeins);
@@ -119,32 +118,33 @@ namespace TitanWorlds.UI
             return string.Join("/", parts);
         }
 
-        private void MutateTree(Action<PlanetTree> action)
+        private void MutateTree(Action<PlanetTree> action) => ChangeTree(tree =>
         {
-            int oldKey = _bodyKey;
+            action(tree);
+            return _selection;
+        });
+
+        private void ChangeTree(Func<PlanetTree, DesignerTarget> command)
+        {
+            if (!InDesigner || _confirmedAction != null || _system == null || _system.Mismatch || _system.Host != _designHost) return;
             try
             {
                 var next = _draft.Edits?.Clone() ?? new GalaxyEdits(_draft.Seed, _draft.StarCount);
                 var edit = next.For(_designHost);
-                if (edit == null)
+                if (edit?.Planets == null)
                 {
-                    if (_designSource == null) return;
-                    var system = _designSource.Systems[_designHost - 1];
-                    next.Hosts.Add(_designHost, edit = new HostEdit { HostId = _designHost, NativeSeed = system.NativeSeed });
+                    var preview = FindSystem(CurrentDesignerPreview, _designHost);
+                    if (preview == null || !ReferenceEquals(_system.Result, preview) || _system.Tree != null) return;
+                    if (edit == null)
+                        next.Hosts.Add(_designHost, edit = new HostEdit { HostId = _designHost, NativeSeed = preview.NativeSeed });
+                    edit.Planets = PlanetTree.Capture(preview);
                 }
-                if (edit.Planets == null)
-                {
-                    if (_designSource == null || !ReferenceEquals(_designSource, _previews.Result)) return;
-                    edit.Planets = PlanetTree.Capture(_designSource.Systems[_designHost - 1]);
-                }
-                action(edit.Planets);
+                var target = command(edit.Planets);
                 edit.Validate(_draft.StarCount);
-                _transferMoon = false;
-                ApplyDesign(next);
+                ApplyDesign(next, select: target);
             }
             catch (TitanWorldsGenerationException e)
             {
-                _bodyKey = oldKey;
                 SetNotice(FriendlyValidation(e.Reason), true);
             }
         }
@@ -156,9 +156,91 @@ namespace TitanWorlds.UI
             if (planets) edit.Planets = null;
             else { edit.Members = Array.Empty<StarChoice>(); edit.Rolls = Array.Empty<int>(); }
             if (edit.Planets == null && edit.Members.Length == 0) next.Hosts.Remove(_designHost);
-            _bodyKey = _designMember = 0;
+            ApplyDesign(next, select: DesignerTarget.Star(_designHost));
+        }
+
+        private string DestinationReason(DesignerBodyRow candidate)
+        {
+            var moon = _system.Tree.Find(_bodyKey);
+            return DesignerEditing.Destination(_system.Tree, _bodyKey, candidate.Target.Id) switch
+            {
+                MoonDestination.Allowed => L("Available", "可选择"),
+                MoonDestination.Current => L("Current parent", "当前母体"),
+                MoonDestination.Locked => L("Group locked", "整组已锁定"),
+                MoonDestination.TooSmall => L("Too small", "母体过小") +
+                    $" · {SizeMultiplierLabel(candidate.Steps)} < {SizeMultiplierLabel(moon.Steps)}",
+                MoonDestination.Full => L("All 8 moon slots are occupied", "卫星槽位已满 8/8"),
+                MoonDestination.BirthOrbit => L("Add a third primary first", "请先添加第三颗主行星"),
+                _ => L("Protected body", "受保护的天体")
+            };
+        }
+
+        private void SelectParent(DesignerTarget target)
+        {
+            if (!_transferMoon || _confirmedAction != null || _system.Tree == null || _system.Mismatch) return;
+            var source = _system.Find(_selection);
+            var candidate = _system.Find(target);
+            if (source == null || candidate == null || candidate.IsMoon) return;
+            if (DesignerEditing.Destination(_system.Tree, source.Target.Id, target.Id) != MoonDestination.Allowed)
+            {
+                SetNotice(DestinationReason(candidate), true);
+                return;
+            }
+            Ask(L($"Move moon {source.Address} to planet {candidate.Address} in #{_designHost}? Its size and resource settings will be kept.",
+                $"将 #{_designHost} 的卫星 {source.Address} 移至主行星 {candidate.Address}？尺寸与矿种设置将保留。"), () =>
+            {
+                if (!_transferMoon || !_selection.Equals(source.Target) ||
+                    DesignerEditing.Destination(_draft.Edits?.For(_designHost)?.Planets, source.Target.Id, target.Id)
+                    != MoonDestination.Allowed) return;
+                _revealSelection = _resetProperties = true;
+                MutateTree(tree => tree.Reparent(source.Target.Id, target.Id));
+            });
+        }
+
+        private void ParentPicker(Transform content)
+        {
+            _studio.Button(content, L("Cancel move", "取消迁移"), CancelParent);
+            DesignerParagraph(content, L("Pick a highlighted primary in the tree, diagram or list.",
+                "在天体树、轨道图或下列选项中选择高亮母体。"));
+            foreach (var row in _system.Rows)
+            {
+                if (row.IsMoon) continue;
+                bool ok = _destinations.Contains(row.Target.Id);
+                string caption = (ok ? "✓  " : "") + BodyTitle(row) + "  " + SizeMultiplierLabel(row.Steps) +
+                    "\n" + DestinationReason(row);
+                _studio.Button(content, caption, () => SelectParent(row.Target), height: 54, active: ok,
+                    accentOverride: DesignerInk.Good, left: true).interactable = ok;
+            }
+        }
+
+        private void CancelParent()
+        {
             _transferMoon = false;
-            ApplyDesign(next);
+            SetNotice(null);
+            _resetProperties = true;
+            RenderTab();
+        }
+
+        private void ChangeRole(DesignBody body, string address)
+        {
+            void Apply()
+            {
+                _themePicker = _veinEditor = false;
+                MutateTree(t =>
+                {
+                    var node = t.Find(body.Key);
+                    node.Giant = !node.Giant;
+                    node.ClearIncompatibleForRole();
+                });
+            }
+            if (!DesignerEditing.ChangeClearsSettings(body)) { Apply(); return; }
+            var lost = new System.Collections.Generic.List<string>();
+            if (body.ThemeId > 0) lost.Add(L("theme", "指定主题"));
+            if (body.IncludeVeins != 0 || body.ExcludeVeins != 0) lost.Add(L("vein overrides", "矿脉覆写"));
+            if (body.Rotation is BodyRotationChoice.TidalLocked or BodyRotationChoice.TidalLocked2 or BodyRotationChoice.TidalLocked4)
+                lost.Add(L("tidal lock or resonance", "潮汐锁定或共振"));
+            Ask(L($"Change #{_designHost} / {address} and clear {string.Join(", ", lost)}?",
+                $"切换 #{_designHost} / {address} 的类别并清除{string.Join("、", lost)}？"), Apply);
         }
 
         private void RerollBodies(int key, bool group)
@@ -181,16 +263,22 @@ namespace TitanWorlds.UI
             var tree = edit?.Planets;
             if (tree == null)
             {
-                Paragraph(content, L("Copy the latest preview into an editable layout. Changing the order may change IDs, terrain and resources.",
-                    "从最新预览生成可编辑的行星树。调整顺序可能改变编号、地形和资源。"));
-                _controls.StyledButton(content, L("Edit these planets", "编辑当前行星布局"), () => MutateTree(t => _bodyKey = t.Nodes[0].Key),
-                    primary: true).interactable = system != null && ReferenceEquals(_designSource, _previews.Result);
+                DesignerParagraph(content, L("Inherited from the current preview. Editing captures this layout. Reordering can change IDs, terrain and resources.",
+                    "当前继承规则。编辑会固定本系行星树，调序可能改变编号、地形和资源。"));
+                _studio.Button(content, L("Edit these planets", "编辑当前行星布局"), () =>
+                    ChangeTree(t => _system.CaptureSelection(t, _selection)), primary: true, height: 40)
+                    .interactable = system != null && CurrentDesignerPreview != null && _system.Find(_selection) != null;
+                return;
+            }
+            if (_transferMoon)
+            {
+                ParentPicker(content);
                 return;
             }
             bool birth = _designHost == 1;
             var primaries = tree.Children(0);
-            DesignBody item = tree.Find(_bodyKey) ?? primaries[0];
-            _bodyKey = item.Key;
+            DesignBody item = tree.Find(_bodyKey);
+            if (item == null) return;
             bool moon = item.Parent != 0;
             bool protectedGroup = tree.Protected(item);
             bool home = item.Key == tree.BirthKey;
@@ -198,93 +286,88 @@ namespace TitanWorlds.UI
             bool core = birth && !moon && primaryIndex < 2;
             var siblings = tree.Children(item.Parent);
             int slot = siblings.IndexOf(item);
-            string address = (primaryIndex + 1).ToString() + (moon ? "-" + (slot + 1) : "");
+            string address = _system.Find(_selection).Address;
             string kind = home ? L("Birth world", "出生星") : moon ? L("Moon", "卫星") :
                 item.Giant ? L("Giant", "巨行星") : L("Rocky", "岩质行星");
-            var panel = _controls.Card(content, "Planet properties", address + "   " + kind);
+            var panel = _studio.Card(content, "Planet properties", address + "   " + kind);
             int key = item.Key;
             void Change(Action<DesignBody> action) => MutateTree(t => action(t.Find(key)));
-            var sizes = SetupControls.Row(panel);
-            _controls.StyledButton(sizes, "−", () => Change(n => n.Steps--), 38).interactable =
+            var sizes = _studio.Row(panel);
+            _studio.Button(sizes, "−", () => Change(n => n.Steps--), 38).interactable =
                 !protectedGroup && !item.Fixed && item.Steps > 2 && (item.Giant || tree.Children(key).All(m => m.Steps < item.Steps));
             int radius = item.Steps * (item.Giant ? 400 : 100);
-            _controls.Label(sizes, SizeMultiplierLabel(item.Steps) + " · " + radius + " m", 16, DspTheme.Cyan);
-            _controls.StyledButton(sizes, "+", () => Change(n => n.Steps++), 38).interactable =
+            _studio.Line(sizes, SizeMultiplierLabel(item.Steps) + " · " + radius + " m", 16, DesignerInk.Amber, 34, TextAnchor.MiddleCenter);
+            _studio.Button(sizes, "+", () => Change(n => n.Steps++), 38).interactable =
                 !protectedGroup && !item.Fixed && item.Steps < 10 &&
                 (!moon || primaries[primaryIndex].Giant || item.Steps < primaries[primaryIndex].Steps);
-            _controls.StyledButton(sizes, item.Fixed ? L("Unlock", "解锁") : L("Fix size", "锁定尺寸"),
+            _studio.Button(sizes, item.Fixed ? L("Unlock", "解锁") : L("Fix size", "锁定尺寸"),
                 () => Change(n => n.Fixed = !n.Fixed), 84, active: item.Fixed).interactable = !protectedGroup;
 
-            var actions = SetupControls.Row(panel);
-            _controls.StyledButton(actions, L("Reroll", "重抽尺寸"), () => RerollBodies(key, false))
+            var actions = _studio.Row(panel);
+            _studio.Button(actions, L("Reroll", "重抽尺寸"), () => RerollBodies(key, false))
                 .interactable = !protectedGroup && !item.Fixed && !home;
             if (!moon)
             {
-                _controls.StyledButton(actions, L("Reroll group", "重抽整组"), () => RerollBodies(key, true)).interactable = !protectedGroup;
-                _controls.StyledButton(actions, item.GroupLocked ? L("Unlock group", "解锁整组") : L("Lock group", "锁定整组"),
+                _studio.Button(actions, L("Reroll group", "重抽整组"), () => RerollBodies(key, true)).interactable = !protectedGroup;
+                _studio.Button(actions, item.GroupLocked ? L("Unlock group", "解锁整组") : L("Lock group", "锁定整组"),
                     () => Change(n => n.GroupLocked = !n.GroupLocked), active: item.GroupLocked);
             }
             else
             {
-                _controls.StyledButton(actions, L("Change parent", "更换母体"), () =>
+                _studio.Button(actions, L("Change parent", "更换母体"), () =>
                 {
-                    _transferMoon = !_transferMoon;
+                    _transferMoon = true;
+                    _resetProperties = true;
+                    _orbitScope = OrbitScope.System;
+                    _orbitCamera.Reset();
                     RenderTab();
                 }, active: _transferMoon).interactable = !home && !protectedGroup;
             }
 
-            if (_transferMoon && moon && !home && !protectedGroup)
-            {
-                for (int i = 0; i < primaries.Count; i++)
-                {
-                    var planet = primaries[i];
-                    if (planet.Key == item.Parent || planet.GroupLocked || (!planet.Giant && planet.Steps < item.Steps) ||
-                        tree.Children(planet.Key).Count >= 8 || birth && i == 0 && primaries.Count == 2) continue;
-                    _controls.StyledButton(panel, L($"Move to orbit {i + 1}", $"移到第 {i + 1} 轨母体"),
-                        () => MutateTree(t => t.Reparent(key, planet.Key)));
-                }
-            }
-            var order = SetupControls.Row(panel);
+            if (home)
+                DesignerParagraph(panel, L("Birth moon 103 stays on the second primary.", "出生星 103 固定在第二颗主行星。"), DesignerInk.Warning);
+            if (protectedGroup || item.Fixed)
+                DesignerParagraph(panel, protectedGroup ? L("The group lock protects the primary and all its moons.", "组锁保护母体和直属卫星。") :
+                    L("Size is fixed. Orbits, themes and terrain may change.", "锁定尺寸阻止调节和重抽，轨道、主题和地形仍可能变化。"));
+            var order = _studio.Row(panel);
             bool canMove = !protectedGroup && !home && !core;
-            _controls.StyledButton(order, L("↑ Earlier", "↑ 前移"), () => MutateTree(t => t.Move(key, -1)))
+            _studio.Button(order, L("↑ Earlier", "↑ 前移"), () => MutateTree(t => t.Move(key, -1)))
                 .interactable = canMove && slot > 0 && !(birth && !moon && slot == 2) &&
                     siblings[slot - 1].Key != tree.BirthKey && !tree.Protected(siblings[slot - 1]);
-            _controls.StyledButton(order, L("↓ Later", "↓ 后移"), () => MutateTree(t => t.Move(key, 1)))
+            _studio.Button(order, L("↓ Later", "↓ 后移"), () => MutateTree(t => t.Move(key, 1)))
                 .interactable = canMove && slot + 1 < siblings.Count && !tree.Protected(siblings[slot + 1]);
-            _controls.StyledButton(order, L("Remove", "删除"), () =>
-            {
-                int count = tree.Children(key).Count;
-                Ask(L($"Delete {address} and its {count} moons?", $"删除 {address} 及其 {count} 颗卫星？"),
-                    () => MutateTree(t => { t.Remove(key); _bodyKey = item.Parent; }));
-            }).interactable = canMove && (moon || primaries.Count > 1) &&
-                !(birth && !moon && primaries.Count == 3 && tree.Children(primaries[0].Key).Count != 0);
             if (!moon)
             {
-                var roles = SetupControls.Row(panel);
-                _controls.StyledButton(roles, item.Giant ? L("To rocky", "改为岩质") : L("To giant", "改为巨行星"),
-                    () => Change(n => { n.Giant = !n.Giant; n.ClearIncompatibleForRole(); })).interactable = canMove && !item.Fixed &&
+                var roles = _studio.Row(panel);
+                _studio.Button(roles, item.Giant ? L("To rocky", "改为岩质") : L("To giant", "改为巨行星"),
+                    () => ChangeRole(item, address)).interactable = canMove && !item.Fixed &&
                     (!item.Giant || tree.Children(key).All(child => child.Steps <= item.Steps));
-                _controls.StyledButton(roles, L("+ Moon", "+ 添加卫星"), () =>
-                    MutateTree(t => _bodyKey = t.Add(key, false, 2).Key)).interactable =
-                    !protectedGroup && tree.Nodes.Count < 32 && tree.Children(key).Count < 8 &&
-                    !(birth && primaryIndex == 0 && primaries.Count == 2);
+                bool needsThird = birth && primaryIndex == 0 && primaries.Count == 2;
+                int children = tree.Children(key).Count;
+                _studio.Button(roles, L("+ Moon", "+ 添加卫星"), () =>
+                    ChangeTree(t => DesignerTarget.Body(_designHost, t.Add(key, false, 2).Key)), active: true).interactable =
+                    !protectedGroup && tree.Nodes.Count < 32 && children < 8 && !needsThird;
+                if (needsThird || children >= 8 || tree.Nodes.Count >= 32)
+                    DesignerParagraph(panel, needsThird ? L("Add a third primary before assigning moons to orbit I.", "先添加第三颗主行星，才能给首轨添加卫星。") :
+                        children >= 8 ? L("All 8 moon slots are occupied.", "卫星槽位已满 8/8。") :
+                        L("This system has reached 32 bodies.", "本系天体已满 32 个。"), DesignerInk.Warning);
             }
 
-            var themeCard = _controls.Card(content, "Planet theme", L("Planet theme", "行星主题"), spacing: 4);
+            var themeCard = _studio.Card(content, "Planet theme", L("Planet theme", "行星主题"), spacing: 4);
             if (item.ThemeId > 0)
-                Paragraph(themeCard, GameIntegration.ThemeCatalog.DisplayName(item.ThemeId, _zh) + $" (#{item.ThemeId})", DspTheme.Cyan);
+                DesignerParagraph(themeCard, GameIntegration.ThemeCatalog.DisplayName(item.ThemeId, _zh) + $" (#{item.ThemeId})", DesignerInk.Amber);
             else
             {
-                _autoThemeLabel = _controls.Label(themeCard, L("Auto", "自动"), 17, DspTheme.Ink);
+                _autoThemeLabel = _controls.Label(themeCard, L("Auto", "自动"), 17, DesignerInk.Text);
                 RefreshAutoThemeLabel();
             }
-            var themeToggle = SetupControls.Row(themeCard);
-            _controls.StyledButton(themeToggle, _themePicker ? L("Hide themes ▴", "收起主题 ▴") : L("Choose theme ▾", "选择主题 ▾"), () =>
+            var themeToggle = _studio.Row(themeCard);
+            _studio.Button(themeToggle, _themePicker ? L("Hide themes ▴", "收起主题 ▴") : L("Choose theme ▾", "选择主题 ▾"), () =>
             {
                 _themePicker = !_themePicker;
                 RenderTab();
             }, height: 28, active: _themePicker).interactable = !protectedGroup;
-            _controls.StyledButton(themeToggle, L("Auto", "恢复自动"), () =>
+            _studio.Button(themeToggle, L("Auto", "恢复自动"), () =>
             {
                 _themePicker = false;
                 Change(n => n.ThemeId = 0);
@@ -292,48 +375,61 @@ namespace TitanWorlds.UI
             if (_themePicker && !protectedGroup)
             {
                 var options = GameIntegration.ThemeCatalog.EligibleThemes(item.Giant, home);
-                RectTransform gridRow = null;
-                for (int i = 0; i < options.Count; i++)
+                var search = _studio.Search(themeCard, "", L("Filter by name, type or #ID", "按名称、类型或 #编号筛选"), null);
+                TrackInputCancellation(search);
+                var results = SetupControls.Column(themeCard, "Eligible themes", 4);
+                search.onValueChanged.AddListener(Filter);
+                Filter("");
+                void Filter(string query)
                 {
-                    if (i % 2 == 0) gridRow = SetupControls.Row(themeCard);
-                    var opt = options[i];
-                    string tag = GameIntegration.ThemeCatalog.Tag(opt, _zh);
-                    string caption = string.IsNullOrEmpty(tag) ? opt.DisplayName : $"{opt.DisplayName} · {tag}";
-                    int chosenId = opt.Id;
-                    _controls.StyledButton(gridRow, caption, () =>
+                    ClearChildren(results);
+                    int shown = 0;
+                    RectTransform gridRow = null;
+                    foreach (var opt in options)
                     {
-                        _themePicker = false;
-                        Change(n => n.ThemeId = chosenId);
-                    }, height: 26, active: item.ThemeId == chosenId).interactable = item.ThemeId != chosenId;
+                        string tag = GameIntegration.ThemeCatalog.Tag(opt, _zh);
+                        string caption = string.IsNullOrEmpty(tag) ? opt.DisplayName : $"{opt.DisplayName} · {tag}";
+                        if (!DesignerSearch.MatchesName(caption, opt.Id, query)) continue;
+                        if (shown++ % 2 == 0) gridRow = _studio.Row(results, 44);
+                        int chosenId = opt.Id;
+                        _studio.Button(gridRow, caption, () =>
+                        {
+                            _themePicker = false;
+                            Change(n => n.ThemeId = chosenId);
+                        }, height: 44, active: item.ThemeId == chosenId).interactable = item.ThemeId != chosenId;
+                    }
+                    if (shown == 0) DesignerParagraph(results, L("No matching theme.", "没有匹配主题。"));
                 }
             }
-            if (home && item.ThemeId > 0 && item.ThemeId != 1)
-                Paragraph(themeCard, L("Starter landing and Iron/Copper clusters remain intact. Waterworld is disabled for the birth world.",
-                    "出生点与开局铁/铜矿簇保持不变；出生星禁用海洋世界主题。"), DspTheme.Cyan);
+            if (home)
+                DesignerParagraph(themeCard, L("Starter landing and Iron/Copper clusters remain intact. Waterworld is disabled for the birth world.",
+                    "出生点与开局铁/铜矿簇保持不变；出生星禁用海洋世界主题。"), DesignerInk.Amber);
 
-            var rotationCard = _controls.Card(content, "Rotation traits", L("Rotation traits", "旋转特性"), spacing: 4);
-            var rotRow1 = SetupControls.Row(rotationCard);
+            var rotationCard = _studio.Card(content, "Rotation traits", L("Rotation traits", "旋转特性"), spacing: 4);
+            var rotRow1 = _studio.Row(rotationCard);
             foreach (var choice in new[] { BodyRotationChoice.Auto, BodyRotationChoice.Normal, BodyRotationChoice.LaySide, BodyRotationChoice.ClockwiseRotate })
             {
                 var picked = choice;
-                _controls.StyledButton(rotRow1, RotationLabel(picked, _zh), () => Change(n => n.Rotation = picked),
+                _studio.Button(rotRow1, RotationLabel(picked, _zh), () => Change(n => n.Rotation = picked),
                     height: 28, active: item.Rotation == picked).interactable = !protectedGroup && item.Rotation != picked;
             }
             if (!item.Giant)
             {
-                var rotRow2 = SetupControls.Row(rotationCard);
+                var rotRow2 = _studio.Row(rotationCard, 40);
                 foreach (var choice in new[] { BodyRotationChoice.TidalLocked, BodyRotationChoice.TidalLocked2, BodyRotationChoice.TidalLocked4 })
                 {
                     var picked = choice;
-                    _controls.StyledButton(rotRow2, RotationLabel(picked, _zh), () => Change(n => n.Rotation = picked),
+                    _studio.Button(rotRow2, RotationLabel(picked, _zh), () => Change(n => n.Rotation = picked),
                         height: 28, active: item.Rotation == picked).interactable = !protectedGroup && item.Rotation != picked;
                 }
             }
+            if (!moon && item.Rotation == BodyRotationChoice.TidalLocked)
+                DesignerParagraph(rotationCard, L("The same face stays toward the star.", "同一面持续朝向恒星。"));
             if (moon && (item.Rotation == BodyRotationChoice.TidalLocked ||
                          item.Rotation == BodyRotationChoice.TidalLocked2 ||
                          item.Rotation == BodyRotationChoice.TidalLocked4))
-                Paragraph(rotationCard, L("Locks to the parent planet's solar year for persistent day/night alignment with the star.",
-                    "按母行星绕恒星公转周期同步，保持与恒星的昼夜锁定关系。"), DspTheme.Cyan);
+                DesignerParagraph(rotationCard, L("Locks to the parent planet's solar year for persistent day/night alignment with the star.",
+                    "按母行星绕恒星公转周期同步，保持与恒星的昼夜锁定关系。"), DesignerInk.Amber);
 
             if (!item.Giant)
             {
@@ -342,72 +438,65 @@ namespace TitanWorlds.UI
                 string veinSummary = incCount == 0 && excCount == 0
                     ? L("Default", "默认")
                     : L($"Include {incCount} · Exclude {excCount}", $"必出 {incCount} · 禁用 {excCount}");
-                var veinCard = _controls.Card(content, "Vein types", L("Vein types", "矿脉种类") + " · " + veinSummary, spacing: 4);
-                var veinActions = SetupControls.Row(veinCard);
-                _controls.StyledButton(veinActions, _veinEditor ? L("Hide vein types ▴", "收起矿脉种类 ▴") : L("Edit vein types ▾", "编辑矿脉种类 ▾"), () =>
+                var veinCard = _studio.Card(content, "Vein types", L("Vein types", "矿脉种类") + " · " + veinSummary, spacing: 4);
+                var veinActions = _studio.Row(veinCard);
+                _studio.Button(veinActions, _veinEditor ? L("Hide vein types ▴", "收起矿脉种类 ▴") : L("Edit vein types ▾", "编辑矿脉种类 ▾"), () =>
                 {
                     _veinEditor = !_veinEditor;
                     RenderTab();
                 }, height: 28, active: _veinEditor).interactable = !protectedGroup;
-                _controls.StyledButton(veinActions, L("Reset", "恢复默认"), () => Change(n =>
+                _studio.Button(veinActions, L("Reset", "恢复默认"), () => Change(n =>
                 {
                     n.IncludeVeins = 0;
                     n.ExcludeVeins = 0;
                 }), width: 84, height: 28).interactable = !protectedGroup && (item.IncludeVeins != 0 || item.ExcludeVeins != 0);
                 if (_veinEditor && !protectedGroup)
                 {
+                    DesignerParagraph(veinCard, L("Click a mineral to cycle Default, Include and Exclude.",
+                        "点击矿物，依次切换默认、必出和禁用。"));
                     RectTransform gridRow = null;
                     for (int t = 1; t < (int)EVeinType.Max; t++)
                     {
-                        if ((t - 1) % 2 == 0) gridRow = SetupControls.Row(veinCard);
+                        if ((t - 1) % 2 == 0) gridRow = _studio.Row(veinCard, 44);
                         var veinType = (EVeinType)t;
                         uint bit = 1u << t;
                         bool included = (item.IncludeVeins & bit) != 0;
                         bool excluded = (item.ExcludeVeins & bit) != 0;
-                        string prefix = included ? "+ " : excluded ? "× " : "";
-                        Color? accent = included ? DspTheme.Success : excluded ? DspTheme.Danger : (Color?)null;
-                        _controls.StyledButton(gridRow, prefix + VeinLabel(veinType, _zh),
-                            () => Change(n => CycleVeinState(n, veinType)),
-                            height: 26, active: included || excluded, accentOverride: accent);
+                        string state = included ? L("+ Include", "+ 必出") : excluded ? L("× Exclude", "× 禁用") : L("Default", "默认");
+                        Color? accent = included ? DesignerInk.Good : excluded ? DesignerInk.Danger : (Color?)null;
+                        _studio.Button(gridRow, VeinLabel(veinType, _zh) + "\n" + state, () => Change(n => CycleVeinState(n, veinType)),
+                            height: 44, active: included || excluded, accentOverride: accent);
                     }
                 }
                 if (home)
-                    Paragraph(veinCard, L("The birth world always keeps its starter Iron and Copper clusters; excluding them suppresses only extra random clusters.",
-                        "出生星始终保留开局铁矿与铜矿簇；禁用仅屏蔽额外随机矿簇。"), DspTheme.Cyan);
-                Paragraph(veinCard, L("Veins generate natively on first scan or landing and preserve large-planet area scaling.",
-                    "矿脉在首次扫描或降落时由原生算法生成，并保留大行星面积缩放。"), DspTheme.Muted);
+                    DesignerParagraph(veinCard, L("The birth world always keeps its starter Iron and Copper clusters; excluding them suppresses only extra random clusters.",
+                        "出生星始终保留开局铁矿与铜矿簇；禁用仅屏蔽额外随机矿簇。"), DesignerInk.Amber);
+                DesignerParagraph(veinCard, L("Veins generate natively on first scan or landing and preserve large-planet area scaling.",
+                    "矿脉在首次扫描或降落时由原生算法生成，并保留大行星面积缩放。"), DesignerInk.Secondary);
             }
-            var toolbar = SetupControls.Row(content);
-            _controls.StyledButton(toolbar, L("+ Primary", "+ 主行星"), () => MutateTree(t => _bodyKey = t.Add(0, false, 2).Key))
+            var toolbar = _studio.Row(content);
+            _studio.Button(toolbar, L("+ Primary", "+ 主行星"), () =>
+                ChangeTree(t => DesignerTarget.Body(_designHost, t.Add(0, false, 2).Key)))
                 .interactable = primaries.Count < 16 && tree.Nodes.Count < 32;
-            _controls.StyledButton(toolbar, L("Reroll all", "重抽未锁定"), () => RerollBodies(0, true));
-            _controls.StyledButton(toolbar, L("Reset planets", "恢复行星"), () =>
-                Ask(L("Return to generated planets?", "放弃行星树，恢复规则生成？"), () => ResetPart(true)));
-
-            var list = _controls.Card(content, "Planet tree", L($"Bodies · {tree.Nodes.Count}/32", $"天体 · {tree.Nodes.Count}/32"), spacing: 3);
-            void Row(DesignBody n, string label)
+            _studio.Button(toolbar, L("Reroll unlocked", "重抽未锁定"), () => RerollBodies(0, true));
+            if (primaries.Count >= 16 || tree.Nodes.Count >= 32)
+                DesignerParagraph(content, L("Limit: 16 primaries and 32 bodies in total.", "上限为 16 颗主行星、32 个天体。"), DesignerInk.Warning);
+            _studio.Button(content, L("Reset planets", "恢复行星"), () =>
+                Ask(L($"Reset all planets and moons in #{_designHost}? Stellar choices stay.",
+                    $"恢复 #{_designHost} 的全部行星与卫星？保留恒星设置。"), () => ResetPart(true)));
+            _studio.Button(content, moon ? L("Remove moon", "删除卫星") : L("Remove planet", "删除行星"), () =>
             {
-                string prefix = n.Key == tree.BirthKey ? "★ " : n.Parent != 0 ? "↳ " : "";
-                string text = n.Key == tree.BirthKey ? L("Birth", "出生星") : n.Parent != 0 ? L("Moon", "卫星") :
-                    n.Giant ? L("Giant", "巨行星") : L("Rocky", "岩质行星");
-                string state = tree.Protected(n) ? L(" · Group locked", " · 整组锁定") : n.Fixed ? L(" · Fixed", " · 已锁定") : "";
-                _controls.StyledButton(list, prefix + label + "   " + text + "   " + SizeMultiplierLabel(n.Steps) + state + BodyOverrideBadge(n, _zh), () =>
-                {
-                    if (_bodyKey != n.Key) _themePicker = _veinEditor = false;
-                    _bodyKey = n.Key;
-                    _transferMoon = false;
-                    RenderTab();
-                    RestoreScroll(_leftScroll, 0);
-                }, height: 28, active: key == n.Key);
-            }
-            for (int i = 0; i < primaries.Count; i++)
-            {
-                Row(primaries[i], (i + 1).ToString(CultureInfo.InvariantCulture));
-                int number = 0;
-                foreach (var child in tree.Children(primaries[i].Key)) Row(child, (i + 1) + "-" + (++number));
-            }
-            Paragraph(content, L("Locks protect design values. Orbit, theme and terrain may still change.",
-                "锁定仅保护设计值，实际轨道、主题和地形仍可能变化。"), DspTheme.Muted);
+                string affected = string.Join(", ", _system.Rows.Where(r => r.Parent == key).Select(r => r.Address));
+                string suffix = affected.Length == 0 ? "" : L($" and moons {affected}", $" 及卫星 {affected}");
+                Ask(L($"Remove #{_designHost} / {address}{suffix}?", $"删除 #{_designHost} / {address}{suffix}？"), () =>
+                    ChangeTree(t =>
+                    {
+                        var fallback = _system.AfterRemoval(key);
+                        t.Remove(key);
+                        return fallback;
+                    }));
+            }, active: true, accentOverride: DesignerInk.Danger).interactable = canMove && (moon || primaries.Count > 1) &&
+                !(birth && !moon && primaries.Count == 3 && tree.Children(primaries[0].Key).Count != 0);
         }
     }
 }
