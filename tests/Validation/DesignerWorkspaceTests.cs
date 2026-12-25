@@ -27,6 +27,7 @@ namespace TitanWorlds.ValidationTests
             run("designer transfer ignores occluding locked hosts, stars and empty targets", WorkspaceOcclusion);
             run("designer dense captions preserve selection, reserve markers and expose hovered moons", WorkspaceCaptions);
             run("designer connects the selected primary when eight moons occupy the nearby label positions", CrowdedPrimary);
+            run("designer routes the selected label between eight moon markers", LeaderClearance);
             run("designer template and recovery prompts match the draft and available history",
                 P5DysonUiTests.WithReferences(DesignerPromptText));
             run("designer overlays intercept pointer events and passive labels leave map picking intact",
@@ -218,6 +219,39 @@ namespace TitanWorlds.ValidationTests
             Require(UI.GalaxySetupPanel.TemplateReplacement(20, 1, true).Contains("1 个逐系设计"));
             Require(UI.GalaxySetupPanel.PreviewRecovery(true, true).Contains("撤销"));
             Require(!UI.GalaxySetupPanel.PreviewRecovery(false, false).Contains("Undo"));
+        }
+
+        private static void LeaderClearance()
+        {
+            var tree = new PlanetTree();
+            for (int i = 0; i < 16; i++) tree.Add(0, false, 10);
+            for (int i = 0; i < 8; i++) tree.Add(1, false, 2);
+            for (int i = 0; i < 8; i++) tree.Add(2, false, 2);
+            var edit = new HostEdit { HostId = 15, NativeSeed = 115, Planets = tree };
+            edit.Resize(4);
+            var model = new DesignerSystem(15, edit, null);
+            var selected = DesignerTarget.Body(15, 1);
+            var plot = new DesignerProjection();
+            var labels = new DesignerLabelLayout();
+            var captions = model.Rows.ToDictionary(row => row.Target, row => row.Address + "  5×");
+            foreach (int width in new[] { 412, 556, 746 })
+            for (int i = 0; i < 32; i++)
+            {
+                var camera = new DesignerCamera { Yaw = i * Math.PI / 16 };
+                int height = width == 746 ? 538 : 430;
+                plot.System(model, selected, camera, width, height, OrbitScope.System, false, null, true);
+                Require(plot.Markers.Count(m => !m.Local) == 36);
+                labels.Arrange(plot, model, selected, default, captions, null, width, height);
+                Require(labels.Leader.HasValue && labels.Labels[0].Target.Equals(selected));
+                var (from, to) = labels.Leader.Value;
+                foreach (var m in plot.Markers.Where(m => model.Find(m.Target)?.IsMoon == true))
+                for (int sample = 0; sample <= 80; sample++)
+                {
+                    var point = new ChartPoint(from.X + (to.X - from.X) * sample / 80,
+                        from.Y + (to.Y - from.Y) * sample / 80);
+                    Require(point.SquaredDistance(m.Point) >= 64 - 1e-6);
+                }
+            }
         }
 
         private static void CrowdedPrimary()

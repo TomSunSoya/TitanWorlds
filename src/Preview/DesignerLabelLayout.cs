@@ -63,12 +63,13 @@ namespace TitanWorlds.Preview
                     row?.IsMoon == true ? 5 : 4;
                 if (rank != priority || dense && rank == 5) continue;
                 if (dense && rank >= 2 && row != null) text = row.Address;
-                Place(m, text, width, height, rank);
+                Place(m, text, width, height, rank, plot, model);
                 if (Labels.Count >= budget) break;
             }
         }
 
-        private void Place(DesignerMarker marker, string caption, double width, double height, int rank)
+        private void Place(DesignerMarker marker, string caption, double width, double height, int rank,
+            DesignerProjection plot, DesignerSystem model)
         {
             var p = marker.Point;
             if (Math.Abs(p.X) > width / 2 || Math.Abs(p.Y) > height / 2) return;
@@ -80,35 +81,69 @@ namespace TitanWorlds.Preview
             {
                 double x = i == 2 || i == 3 ? 0 : (i & 1) == 0 ? dx : -dx;
                 double y = i < 2 ? 0 : i == 2 ? dy : i == 3 ? -dy : i < 6 ? dy * 0.70 : -dy * 0.70;
-                if (TryPlace(x, y)) return;
+                var box = new Box(p.X + x, p.Y + y, w, 20);
+                if (!Fits(box)) continue;
+                Add(box);
+                return;
             }
 
             // Eight moons can surround the selected primary on every side.
             // Search farther out only for this one label and connect it to its marker.
             if (rank != 0) return;
             double outward = Math.Atan2(p.Y, p.X);
-            for (int radius = 48; radius <= 240; radius += 12)
-            for (int i = 0; i < 16; i++)
+            double best = -1;
+            Box chosen = default;
+            // A free label rectangle alone doesn't guarantee a clear line to it.
+            // Prefer the nearest clear route. In an overlapping cluster retain
+            // the least obstructed route rather than hiding the selection.
+            for (int radius = 48; radius <= 240 && best < 1; radius += 12)
+            for (int i = 0; i < 32 && best < 1; i++)
             {
-                double angle = outward + (i % 2 == 0 ? i / 2 : -(i + 1) / 2) * Math.PI / 8;
+                double angle = outward + (i % 2 == 0 ? i / 2 : -(i + 1) / 2) * Math.PI / 16;
                 double ux = Math.Cos(angle), uy = Math.Sin(angle);
-                if (!TryPlace(radius * ux, radius * uy)) continue;
+                var box = new Box(p.X + radius * ux, p.Y + radius * uy, w, 20);
+                if (!Fits(box)) continue;
                 double edge = Math.Min(w / (2 * Math.Abs(ux)), 10 / Math.Abs(uy));
+                double end = radius - edge;
+                if (end <= 18) continue;
+                double clearance = 1;
+                foreach (var other in plot.Markers)
+                {
+                    if (other.Local || marker.Target.Equals(other.Target)) continue;
+                    double x = other.Point.X - p.X, y = other.Point.Y - p.Y;
+                    double t = Math.Max(18, Math.Min(end, x * ux + y * uy));
+                    double distance = (x - t * ux) * (x - t * ux) + (y - t * uy) * (y - t * uy);
+                    if (distance >= 14 * 14) continue;
+                    double padding = model?.Find(other.Target)?.IsMoon == true ? 8 : 14;
+                    clearance = Math.Min(clearance, distance / (padding * padding));
+                    if (clearance <= best) break;
+                }
+                if (clearance <= best) continue;
+                best = clearance;
+                chosen = box;
                 Leader = (new ChartPoint(p.X + 18 * ux, p.Y + 18 * uy),
-                    new ChartPoint(p.X + (radius - edge) * ux, p.Y + (radius - edge) * uy));
-                return;
+                    new ChartPoint(p.X + end * ux, p.Y + end * uy));
             }
+            if (best < 0) return;
+            Add(chosen);
+            var (from, to) = Leader.Value;
+            int steps = (int)Math.Ceiling(Math.Sqrt(from.SquaredDistance(to)) / 8);
+            for (int i = 1; i < steps; i++)
+                _reserved.Add(new Box(from.X + (to.X - from.X) * i / steps, from.Y + (to.Y - from.Y) * i / steps, 4, 4));
 
-            bool TryPlace(double x, double y)
+            bool Fits(Box candidate)
             {
-                var candidate = new Box(p.X + x, p.Y + y, w, 20);
                 if (Math.Abs(candidate.X) + w / 2 + 2 > width / 2 ||
                     Math.Abs(candidate.Y) + 12 > height / 2) return false;
                 foreach (var other in _reserved)
                     if (candidate.Intersects(other)) return false;
+                return true;
+            }
+
+            void Add(Box candidate)
+            {
                 _reserved.Add(candidate);
                 Labels.Add((marker.Target, caption, candidate));
-                return true;
             }
         }
     }
