@@ -482,14 +482,26 @@ namespace TitanWorlds.GameIntegration
 
         private static void BlockResidue(FeatureId feature, string stage, string reasonCode, Exception exception = null)
         {
-            _residualBlock = true;
-            _residualReason = "patch cleanup could not be verified for " + feature + " (" + stage + "/" + reasonCode + ").";
+            Block("patch cleanup could not be verified for " + feature + " (" + stage + "/" + reasonCode + ").", feature.ToString());
             Log(CompatibilityReport.FormatFeatureEventLog("TW_FEATURE_RESIDUE_BLOCK", feature, stage,
                 "patch-cleanup-unverified", exception));
+        }
+
+        /// <summary>Blocks expanded worlds until restart after a cleanup outside any feature (e.g. the nop pass) cannot be proven.</summary>
+        internal static void BlockResidue(string owner, string method)
+        {
+            Block("patch cleanup could not be verified for the nop pass on " + method + " (" + owner + ").", "nop pass on " + method);
+            Log("TW_KEEP_LEAVES_RESIDUE_BLOCK owner=" + owner + " method=" + method);
+        }
+
+        private static void Block(string reason, string subject)
+        {
+            _residualBlock = true;
+            _residualReason = reason;
             try
             {
-                TitanWorldsRuntime.Enqueue("Titan Worlds could not verify removal of optional patches (" +
-                    feature + "). Entering expanded worlds is blocked until the game is restarted. " +
+                TitanWorldsRuntime.Enqueue("Titan Worlds could not verify removal of its patches (" +
+                    subject + "). Entering expanded worlds is blocked until the game is restarted. " +
                     "See the BepInEx log.");
             }
             catch

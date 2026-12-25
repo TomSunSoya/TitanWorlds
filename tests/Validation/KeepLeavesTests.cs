@@ -20,6 +20,21 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(EveryGameMethod));
             run("the nop pass picks the blueprint paste and preview and the power tick, not a lock that leaves to its end",
                 P5DysonUiTests.WithReferences(Selection));
+            run("a nop pass that cannot be removed blocks expanded worlds", () => Recovery(() => throw new InvalidOperationException(), () => false, true));
+            run("a nop pass proven removed after a failed unpatch blocks nothing", () => Recovery(() => throw new InvalidOperationException(), () => true, false));
+            run("an unprovable nop pass removal blocks expanded worlds", () => Recovery(() => { }, () => throw new InvalidOperationException(), true));
+        }
+
+        private static void Recovery(Action unpatch, Func<bool> removed, bool blocked)
+        {
+            OptionalPatchGroups.ResetForTests();
+            try
+            {
+                KeepLeaves.Recover("owner.id", "Some.Method", new InvalidOperationException("boom"), unpatch, removed);
+                Check(OptionalPatchGroups.ResidualPatchesBlockWorlds == blocked, "block state " + OptionalPatchGroups.ResidualPatchesBlockWorlds);
+                Check(!blocked || OptionalPatchGroups.ResidualReason.Contains("nop pass"), OptionalPatchGroups.ResidualReason);
+            }
+            finally { OptionalPatchGroups.ResetForTests(); }
         }
 
         private static void Synthetic()

@@ -63,7 +63,7 @@ namespace TitanWorlds.GameIntegration
                 Patches info = Harmony.GetPatchInfo(method);
                 if (body == null || body.ExceptionHandlingClauses.Count == 0 || info == null ||
                     !info.Transpilers.Any(patch => patch.owner == harmony.Id) ||
-                    info.Transpilers.Any(patch => patch.PatchMethod == keep.method) ||
+                    HasTranspiler(method, keep.method) ||
                     !Misroutes(OriginalInstructions(method))) return false;
                 harmony.Patch(method, transpiler: keep);
                 return true;
@@ -71,14 +71,27 @@ namespace TitanWorlds.GameIntegration
             catch (Exception e)
             {
                 // Back to the method as this instance's own patches left it.
-                string cleanup = "";
-                try { harmony.Unpatch(method, keep.method); }
-                catch (Exception error) { cleanup = "; could not remove the nop pass: " + error.GetType().Name; }
-                TitanWorldsPlugin.SafeLogWarning("TW_KEEP_LEAVES_FAILED method=" + MethodFingerprint.MethodKey(method) + " " +
-                    e.GetType().Name + ": " + e.Message + cleanup);
+                Recover(harmony.Id, MethodFingerprint.MethodKey(method), e,
+                    () => harmony.Unpatch(method, keep.method), () => !HasTranspiler(method, keep.method));
                 return false;
             }
         }
+
+        /// <summary>Undoes a failed nop pass; blocks expanded worlds unless <paramref name="removed"/> proves it gone.</summary>
+        internal static void Recover(string owner, string methodKey, Exception error, Action unpatch, Func<bool> removed)
+        {
+            try { unpatch(); }
+            catch { /* the metadata check below decides */ }
+            bool proven;
+            try { proven = removed(); }
+            catch { proven = false; }
+            if (!proven) OptionalPatchGroups.BlockResidue(owner, methodKey);
+            TitanWorldsPlugin.SafeLogWarning("TW_KEEP_LEAVES_FAILED method=" + methodKey + " " + error.GetType().Name + ": " +
+                error.Message + (proven ? "" : "; could not remove the nop pass"));
+        }
+
+        private static bool HasTranspiler(MethodBase method, MethodBase transpiler) =>
+            Harmony.GetPatchInfo(method)?.Transpilers.Any(patch => patch.PatchMethod == transpiler) == true;
 
         internal static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
         {
