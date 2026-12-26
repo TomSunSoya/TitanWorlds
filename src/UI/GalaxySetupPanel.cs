@@ -310,7 +310,7 @@ namespace TitanWorlds.UI
             ClearChildren(_rightHighlights);
             ClearChildren(_rightBar);
             _systemRows = null;
-            ClearChildren(_rightScroll.content);
+            if (_rightScroll != null && _rightScroll.content != null) ClearChildren(_rightScroll.content);
             _hasRenderedPreview = false;
             _designing = false;
             _selection = _selection.Persistent;

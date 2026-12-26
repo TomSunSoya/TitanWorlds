@@ -14,7 +14,7 @@ namespace TitanWorlds.UI
         IDragHandler, IScrollHandler, IPointerEnterHandler, IPointerExitHandler
     {
         private readonly DesignerProjection _plot = new DesignerProjection();
-        private readonly List<Text> _labels = new List<Text>();
+        private readonly List<(RectTransform Plate, Text Label)> _labels = new();
         private readonly DesignerLabelLayout _layout = new DesignerLabelLayout();
         private RectTransform _leader;
         private readonly Dictionary<DesignerTarget, string> _captions = new Dictionary<DesignerTarget, string>();
@@ -123,8 +123,9 @@ namespace TitanWorlds.UI
             _layout.Clear();
             if (_leader != null) _leader.gameObject.SetActive(false);
             _reproject = false;
-            foreach (var label in _labels) label.transform.parent.gameObject.SetActive(false);
-            SetVerticesDirty();
+            _used = 0;
+            HideLabelsFrom(0);
+            if (this != null) SetVerticesDirty();
         }
 
         protected override void OnRectTransformDimensionsChange()
@@ -435,7 +436,7 @@ namespace TitanWorlds.UI
             _layout.Arrange(_plot, _model, _selected, _hover, _captions, _destinations, area.width, area.height);
             UpdateLeader();
             foreach (var label in _layout.Labels) PlaceLabel(label.Target, label.Text, label.Bounds);
-            for (int i = _used; i < _labels.Count; i++) _labels[i].transform.parent.gameObject.SetActive(false);
+            HideLabelsFrom(_used);
             if (!_interactive) return;
             string legend;
             if (_galaxy != null)
@@ -475,21 +476,37 @@ namespace TitanWorlds.UI
             _leader.gameObject.SetActive(true);
         }
 
+        private void HideLabelsFrom(int first)
+        {
+            // The native panel can tear down its children before releasing the chart.
+            for (int i = _labels.Count - 1; i >= first; i--)
+            {
+                RectTransform plate = _labels[i].Plate;
+                if (plate == null) _labels.RemoveAt(i);
+                else plate.gameObject.SetActive(false);
+            }
+        }
+
         private void PlaceLabel(DesignerTarget target, string caption, DesignerLabelLayout.Box box)
         {
-            if (_labels.Count == _used)
+            if (_used == _labels.Count) _labels.Add(default);
+            var (rect, item) = _labels[_used];
+            if (rect == null)
             {
-                var plate = SetupControls.Node(transform, "Chart caption");
-                SetupControls.Background(plate, DesignerArt.Alpha(DesignerInk.Sky, 0.91f)).raycastTarget = false;
-                var label = _ui.Label(plate, "", 14, DesignerInk.Text, TextAnchor.MiddleCenter);
-                SetupControls.Fill(label.rectTransform, 2, 0, 2, 0);
-                label.resizeTextForBestFit = true;
-                label.resizeTextMinSize = 12;
-                label.resizeTextMaxSize = 14;
-                _labels.Add(label);
+                rect = SetupControls.Node(transform, "Chart caption");
+                SetupControls.Background(rect, DesignerArt.Alpha(DesignerInk.Sky, 0.91f)).raycastTarget = false;
+                item = null;
             }
-            var item = _labels[_used++];
-            var rect = (RectTransform)item.transform.parent;
+            if (item == null || item.rectTransform == null || item.rectTransform.parent != rect)
+            {
+                item = _ui.Label(rect, "", 14, DesignerInk.Text, TextAnchor.MiddleCenter);
+                SetupControls.Fill(item.rectTransform, 2, 0, 2, 0);
+                item.resizeTextForBestFit = true;
+                item.resizeTextMinSize = 12;
+                item.resizeTextMaxSize = 14;
+                _labels[_used] = (rect, item);
+            }
+            _used++;
             rect.sizeDelta = new Vector2((float)box.Width, (float)box.Height);
             rect.anchoredPosition = new Vector2((float)box.X, (float)box.Y);
             item.text = caption;

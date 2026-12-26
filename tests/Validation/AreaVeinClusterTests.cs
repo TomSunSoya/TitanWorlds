@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using TitanWorlds.GameIntegration;
+using TitanWorlds.Models;
 using UnityEngine;
 
 namespace TitanWorlds.ValidationTests
@@ -14,6 +15,8 @@ namespace TitanWorlds.ValidationTests
     {
         internal static void Register(Action<string, Action> run)
         {
+            run("vein postprocessing tolerates a missing raw planet or pool in both placement paths",
+                P5DysonUiTests.WithReferences(MissingRawData));
             run("Master area veins add distinct compact solids at 2x and 5x and preserve the native pool",
                 P5DysonUiTests.WithReferences(AreaAndSpacing));
             run("Master area veins respect native center capacity, solid type eligibility and legal terrain",
@@ -26,6 +29,31 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(VerifiedAppendPoint));
             run("native vein serialization keeps the amount, identity and position at cluster slot 512",
                 P5DysonUiTests.WithReferences(NativeVeinDataRoundTrip));
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void MissingRawData()
+        {
+            var planet = Planet(2f);
+            planet.star = new StarData { planets = new[] { planet } };
+            var body = new BodyContract { EvolutionVeins = new[] { new EvolutionVeinGoal(EVeinType.Mag, 1) } };
+            var host = new StarContract { Bodies = new[] { body } };
+            var world = new P2Contract { Input = new GenerationInput { ResourceMultiplier = 1 } };
+            CompanionRareVeinEnricher.PrepareHost(planet.star, host, world, StellarEvolution.None, restoring: true);
+            var centers = new Vector3[AreaVeinClusters.CenterCapacity];
+            var types = new EVeinType[centers.Length];
+            centers[0] = Vector3.up;
+            foreach (bool area in new[] { false, true })
+            {
+                if (area) ScaledVeinClusters.Register(planet, true);
+                Check(ScaledVeinClusters.UsesAreaVeins(planet) == area, "unexpected placement path");
+                foreach (var raw in new[] { null, new PlanetRawData(16) { veinPool = null, veinCursor = 2 } })
+                {
+                    planet.data = raw;
+                    AreaVeinClusters.AfterNative(planet, centers, types, 1);
+                    Check(centers[0].y == 1f && centers[1].sqrMagnitude == 0f, "changed native centers");
+                }
+            }
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]

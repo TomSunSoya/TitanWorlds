@@ -42,6 +42,7 @@ namespace TitanWorlds.UI
             if (!visible) return;
 
             RectTransform content = _rightScroll.content;
+            if (content == null) return;
             ClearChildren(_rightHighlights);
             ClearChildren(_rightBar);
             _rightHighlights.gameObject.SetActive(false);
@@ -125,7 +126,11 @@ namespace TitanWorlds.UI
             }
         }
 
-        private void ResetPreviewScroll() => _rightScroll.content.anchoredPosition = Vector2.zero;
+        private void ResetPreviewScroll()
+        {
+            if (_rightScroll != null && _rightScroll.content != null)
+                _rightScroll.content.anchoredPosition = Vector2.zero;
+        }
 
         private void RenderPreviewMessage(Transform content, string title, string message, bool warning = false, string retry = null)
         {
@@ -371,7 +376,7 @@ namespace TitanWorlds.UI
 
         private void RefreshSystemRows()
         {
-            if (_systemRows != null && _rightScroll.gameObject.activeInHierarchy &&
+            if (_systemRows != null && _rightScroll != null && _rightScroll.gameObject.activeInHierarchy &&
                 !CanvasUpdateRegistry.IsRebuildingLayout() && !CanvasUpdateRegistry.IsRebuildingGraphics())
                 _systemRows.Refresh(_rightScroll.viewport);
         }
@@ -398,6 +403,7 @@ namespace TitanWorlds.UI
 
             internal void Refresh(RectTransform viewport)
             {
+                if (viewport == null || _host == null) return;
                 var top = viewport.TransformPoint(new Vector3(0, viewport.rect.yMax));
                 var (first, end) = _entries.Visible(_host.rect.yMax - _host.InverseTransformPoint(top).y,
                     viewport.rect.height);

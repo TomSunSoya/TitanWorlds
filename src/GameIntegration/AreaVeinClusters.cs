@@ -89,8 +89,9 @@ namespace TitanWorlds.GameIntegration
                 DesignedVeinRules.EnsureIncluded(planet, centers, combined);
                 return;
             }
-            var timer = Stopwatch.StartNew();
             PlanetRawData data = planet.data;
+            if (data?.veinPool == null) return;
+            var timer = Stopwatch.StartNew();
             int nativeCursor = data.veinCursor;
             var native = new VeinData[nativeCursor];
             Array.Copy(data.veinPool, native, nativeCursor);

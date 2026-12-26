@@ -30,6 +30,8 @@ namespace TitanWorlds.ValidationTests
             run("designer routes the selected label between eight moon markers", LeaderClearance);
             run("designer template and recovery prompts match the draft and available history",
                 P5DysonUiTests.WithReferences(DesignerPromptText));
+            run("preview row refresh tolerates an absent scroll view", P5DysonUiTests.WithReferences(MissingScroll));
+            run("designer release discards missing labels and ignores late input", P5DysonUiTests.WithReferences(ReleasedChart));
             run("designer overlays intercept pointer events and passive labels leave map picking intact",
                 P5DysonUiTests.WithReferences(WorkspaceOverlays));
             run("designer rejects incomplete or stale galaxies and shows equal-result override changes", WorkspacePublication);
@@ -466,6 +468,38 @@ namespace TitanWorlds.ValidationTests
                     Math.Abs(panes.Tree + panes.Chart + panes.Inspector + (panes.Inspector > 0 ? 56 : 44) - width) < 0.01);
                 Require((panes.Inspector == 0) == (width < 1180 && !drawer));
             }
+        }
+
+        private static void MissingScroll()
+        {
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            var type = typeof(UI.GalaxySetupPanel);
+            var panel = System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(type);
+            var rows = type.GetField("_systemRows", flags);
+            rows.SetValue(panel, System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(rows.FieldType));
+            type.GetMethod("RefreshSystemRows", flags).Invoke(panel, BindingFlags.DoNotWrapExceptions, null, null, null);
+        }
+
+        private static void ReleasedChart()
+        {
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+            var type = typeof(UI.DesignerStarMap);
+            var chart = System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(type);
+            foreach (string name in new[] { "_labels", "_captions", "_layout" })
+            {
+                var field = type.GetField(name, flags);
+                field.SetValue(chart, Activator.CreateInstance(field.FieldType, true));
+            }
+            var labels = (System.Collections.IList)type.GetField("_labels", flags).GetValue(chart);
+            labels.Add(Activator.CreateInstance(labels.GetType().GetGenericArguments()[0]));
+            type.GetField("_interactive", flags).SetValue(chart, true);
+            type.GetField("_camera", flags).SetValue(chart, new DesignerCamera());
+            type.GetMethod("Release", flags).Invoke(chart, BindingFlags.DoNotWrapExceptions, null, null, null);
+            Require(labels.Count == 0 && !(bool)type.GetField("_interactive", flags).GetValue(chart));
+            Require(type.GetField("_camera", flags).GetValue(chart) == null);
+            type.GetMethod("Release", flags).Invoke(chart, BindingFlags.DoNotWrapExceptions, null, null, null);
+            foreach (string name in new[] { "OnDrag", "OnScroll" })
+                type.GetMethod(name, flags).Invoke(chart, new object[] { null });
         }
 
         private static void WorkspaceOverlays()

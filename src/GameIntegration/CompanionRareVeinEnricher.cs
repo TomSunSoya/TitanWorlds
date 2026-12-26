@@ -198,6 +198,7 @@ namespace TitanWorlds.GameIntegration
                 return nativeCenters;
 
             PlanetRawData data = planet.data;
+            if (data?.veinPool == null) return nativeCenters;
             int nativeCursor = data.veinCursor;
             var occupiedNodes = new List<Vector3>(nativeCursor);
             for (int i = 1; i < nativeCursor; i++)
