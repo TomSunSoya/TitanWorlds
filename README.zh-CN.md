@@ -33,11 +33,11 @@
 
 **升级前请成套备份**同一次保存的 `.dsv`、`.dsv.twmeta` 及可能存在的 `.moddsv`。设计器用于新建的大师模式自然布局世界。旧档沿用原有生成规则，旧版插件无法读取用新设计器修改过的世界。手工设计要求 DSP 0.10.x 构建通过身份核验，多星和自定义出生主星还需通过中心多星物理兼容性检查。
 
+1.2.0 同时新增 `TitanWorlds.Api.StarCapacity` 接口，供独立扩容模组提高恒星上限。未安装扩容模组时，仍最多生成 80 个星系，原生恒星对象总数上限为 255（含追加的恒星），「原版等价」开局始终最多 80 个星系。读取扩容存档时请保留所需的扩容与恒星提供模组。Nebula 桥接插件升级到同步协议 v5，联机时请将主机和所有客户端同步更新到 **1.2.0**。
+
 [设计器说明](docs/architecture/system-designer.zh-CN.md) · [预览性能](docs/release/1.2.0-preview-performance.md) · [存档复验](docs/release/1.2.0-recheck.md) · [早期构建验收](docs/release/1.2.0-acceptance.md)
 
 ## 其他功能与兼容性
-
-**1.1.8** 新增 `TitanWorlds.Api.StarCapacity` 接口，供独立扩容模组提高恒星上限。未安装扩容模组时，仍最多生成 80 个星系，原生恒星对象总数上限为 255（含追加的恒星）。「原版等价」开局始终最多 80 个星系。读取扩容存档时请保留所需模组。使用 Nebula 联机时，主机和客户端请一起升级到 1.1.8。
 
 **1.1.7** 修复了使用 HarmonyX 2.6–2.11 时，在起伏地形上粘贴蓝图可能铺错地基、黑雾基地和废墟附近建造预览可能出错的问题。Thunderstore 标准依赖 BepInEx 5.4.17 不受影响。存档格式保持不变。
 
@@ -47,7 +47,7 @@
 
 [贡献指南](CONTRIBUTING.zh-CN.md) · [更新日志](CHANGELOG.zh-CN.md)
 
-感谢 [sp00ktober](https://github.com/sp00ktober) 为项目文档补充英文（[#8](https://github.com/TomSunSoya/TitanWorlds/pull/8)）以及贡献多星 API、宽距多星、Nebula 同步桥接与浮点往返回归用例（[#9](https://github.com/TomSunSoya/TitanWorlds/pull/9)、[#10](https://github.com/TomSunSoya/TitanWorlds/pull/10)、[#11](https://github.com/TomSunSoya/TitanWorlds/pull/11)、[#13](https://github.com/TomSunSoya/TitanWorlds/pull/13)）。
+感谢 [sp00ktober](https://github.com/sp00ktober) 为项目文档补充英文（[#8](https://github.com/TomSunSoya/TitanWorlds/pull/8)）以及贡献多星 API、宽距多星、Nebula 同步桥接、浮点往返回归用例、恒星容量 API、HarmonyX 跳转修复与设计器容量整合（[#9](https://github.com/TomSunSoya/TitanWorlds/pull/9)、[#10](https://github.com/TomSunSoya/TitanWorlds/pull/10)、[#11](https://github.com/TomSunSoya/TitanWorlds/pull/11)、[#13](https://github.com/TomSunSoya/TitanWorlds/pull/13)、[#17](https://github.com/TomSunSoya/TitanWorlds/pull/17)、[#22](https://github.com/TomSunSoya/TitanWorlds/pull/22)、[#27](https://github.com/TomSunSoya/TitanWorlds/pull/27)）。
 
 ## 实机预览
 

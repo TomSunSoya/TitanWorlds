@@ -33,11 +33,11 @@ You can choose one to four stars per system, including the birth primary. Rocky 
 
 **Before upgrading**, back up the matching `.dsv`, `.dsv.twmeta` and any `.moddsv` together. The designer is for new Master games with the current natural layout. Existing saves keep their generation rules. Older plugins cannot load worlds created with designer edits. The plugin checks the DSP 0.10.x build before enabling custom designs. Multiple stars and a custom starting primary also require verified central star physics.
 
+1.2.0 also adds `TitanWorlds.Api.StarCapacity` so a separate capacity mod can raise the star limit. Without one, the limits remain 80 systems and 255 native stars, including any extra suns, and Vanilla-equivalent starts always stay capped at 80 systems. Keep the required capacity and sun provider mods installed when loading a larger save. The Nebula bridge now uses sync protocol v5; update both host and clients to **1.2.0** together.
+
 [Designer details](docs/architecture/system-designer.md) · [Preview benchmarks](docs/release/1.2.0-preview-performance.md) · [Save tests](docs/release/1.2.0-recheck.md) · [Earlier build tests](docs/release/1.2.0-acceptance.md)
 
 ## Other features and compatibility
-
-**1.1.8** lets a separate capacity mod raise the star limit through `TitanWorlds.Api.StarCapacity`. Without one, the limits remain 80 systems and 255 native stars, including any extra suns. Vanilla-equivalent starts always keep the 80-system limit. Keep the required mods installed when loading a larger save. Nebula players should update both host and clients to 1.1.8.
 
 **1.1.7** fixes blueprint foundation placement on uneven terrain and preview errors near Dark Fog bases and ruins when using HarmonyX 2.6–2.11. The standard Thunderstore BepInEx 5.4.17 package is unaffected. Existing saves keep their format.
 
@@ -47,7 +47,7 @@ Version 1.1.5 preserves precise orbital periods and checks that the new metadata
 
 [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
-Thanks to [sp00ktober](https://github.com/sp00ktober) for the English documentation ([#8](https://github.com/TomSunSoya/TitanWorlds/pull/8)) and contributing the multi-star API, wide systems, Nebula sync bridge, and rounding regression test ([#9](https://github.com/TomSunSoya/TitanWorlds/pull/9), [#10](https://github.com/TomSunSoya/TitanWorlds/pull/10), [#11](https://github.com/TomSunSoya/TitanWorlds/pull/11), [#13](https://github.com/TomSunSoya/TitanWorlds/pull/13)).
+Thanks to [sp00ktober](https://github.com/sp00ktober) for the English documentation ([#8](https://github.com/TomSunSoya/TitanWorlds/pull/8)) and contributing the multi-star API, wide systems, Nebula sync bridge, rounding regression test, star capacity API, HarmonyX control-flow fix, and designer capacity integration ([#9](https://github.com/TomSunSoya/TitanWorlds/pull/9), [#10](https://github.com/TomSunSoya/TitanWorlds/pull/10), [#11](https://github.com/TomSunSoya/TitanWorlds/pull/11), [#13](https://github.com/TomSunSoya/TitanWorlds/pull/13), [#17](https://github.com/TomSunSoya/TitanWorlds/pull/17), [#22](https://github.com/TomSunSoya/TitanWorlds/pull/22), [#27](https://github.com/TomSunSoya/TitanWorlds/pull/27)).
 
 ## Screenshots
 
