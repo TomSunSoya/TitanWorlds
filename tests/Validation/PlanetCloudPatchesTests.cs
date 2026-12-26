@@ -19,6 +19,8 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(RenderTranspiler));
             run("cloud and atmosphere variants wrap negative styles without changing nonnegative selection",
                 P5DysonUiTests.WithReferences(VariantSelection));
+            run("cloud indirect arguments fit the upload, counter and native draw offsets",
+                P5DysonUiTests.WithReferences(IndirectArguments));
             run("cloud initialization transfers buffer ownership and guards failed setup",
                 P5DysonUiTests.WithReferences(BufferOwnership));
         }
@@ -133,6 +135,43 @@ namespace TitanWorlds.ValidationTests
             Near((float)jitter5, (float)(3.5 * Math.Pow(5.0, 0.25)), 1e-4f, "5x altitude jitter scales gently");
         }
 
+        private static (OpCode Op, object Val)[] Read(IEnumerable seq)
+        {
+            object[] items = seq.Cast<object>().ToArray();
+            Type ciType = items[0].GetType();
+            FieldInfo opField = ciType.GetField("opcode");
+            FieldInfo valField = ciType.GetField("operand");
+            return items.Select(c => ((OpCode)opField.GetValue(c), valField.GetValue(c))).ToArray();
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void IndirectArguments()
+        {
+            var init = Read(P5DysonUiTests.OriginalInstructions(Patch("InitScaledCloudRenderer")));
+            int args = Array.FindIndex(init, c => c.Op == OpCodes.Newarr && Equals(c.Val, typeof(uint)));
+            Check(args > 0 && init[args - 1].Op == OpCodes.Ldc_I4_5, "keep the five-word GPU readback array");
+            var attach = Patch("AttachBuffer");
+            int allocation = Array.FindLastIndex(init, c => Equals(c.Val, attach));
+            Check(allocation >= 5 && init[allocation - 2].Op == OpCodes.Ldc_I4_4 &&
+                Equals(init[allocation - 1].Val, (int)ComputeBufferType.IndirectArguments) &&
+                init[allocation - 4].Op == OpCodes.Ldlen && init[allocation - 3].Op == OpCodes.Conv_I4,
+                "allocate one four-byte element per argument");
+
+            // The desktop harness cannot allocate GPU buffers. Check the actual native consumers.
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            var render = typeof(CloudRenderer).GetMethod(nameof(CloudRenderer.Render), flags, null,
+                new[] { typeof(float), typeof(float), typeof(float) }, null);
+            var draw = Read(P5DysonUiTests.OriginalInstructions(render));
+            int copy = Array.FindIndex(draw, c => c.Val is MethodInfo m && m.Name == "CopyCount");
+            int call = Array.FindIndex(draw, c => c.Val is MethodInfo m && m.Name == "DrawProceduralIndirectNow" &&
+                m.GetParameters().Length == 3);
+            var buffer = typeof(CloudRenderer).GetField("argBuffer", flags);
+            Check(buffer != null && copy >= 2 && Equals(draw[copy - 2].Val, buffer) &&
+                draw[copy - 1].Op == OpCodes.Ldc_I4_4, "counter writes the second word");
+            Check(call > copy && Equals(draw[call - 2].Val, buffer) && draw[call - 1].Op == OpCodes.Ldc_I4_0,
+                "draw reads from byte zero");
+        }
+
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void RenderTranspiler()
         {
@@ -144,12 +183,6 @@ namespace TitanWorlds.ValidationTests
             Check(render != null && transpiler != null && instArr != null, "required CloudRenderer reflection members exist");
 
             IList source = P5DysonUiTests.OriginalInstructions(render);
-            Type ciType = source[0].GetType();
-            FieldInfo opField = ciType.GetField("opcode");
-            FieldInfo valField = ciType.GetField("operand");
-            (OpCode Op, object Val)[] Read(IEnumerable seq) => seq.Cast<object>()
-                .Select(c => ((OpCode)opField.GetValue(c), valField.GetValue(c))).ToArray();
-
             var before = Read(source);
             var after = Read((IEnumerable)transpiler.Invoke(null, new object[] { source }));
             Check(after.Length == before.Length + 6, "exactly two constants expanded (+3 instructions each)");

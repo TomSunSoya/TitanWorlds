@@ -31,8 +31,40 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(RotationOverrideAndValidation));
             run("designer vein overrides transpile all five algorithms and respect exclusions and Oil rescue",
                 P5DysonUiTests.WithReferences(VeinOverridesAndTranspiler));
+            run("white dwarf reserves respect all subsets of the three allowed ores",
+                P5DysonUiTests.WithReferences(DwarfOreSubsets));
             run("designer diff reports rotation and vein override edits",
                 P5DysonUiTests.WithReferences(DesignerChangesRotationsAndVeins));
+        }
+
+        private static void DwarfOreSubsets()
+        {
+            var ores = new[] { EVeinType.Diamond, EVeinType.Fractal, EVeinType.Grat };
+            for (int mask = 0; mask < 8; mask++)
+            {
+                // Exclude Iron too, so even the three-ore case uses the filtered branch.
+                uint excluded = 1u << (int)EVeinType.Iron;
+                for (int i = 0; i < ores.Length; i++)
+                    if ((mask & (1 << i)) != 0) excluded |= 1u << (int)ores[i];
+                var allowed = ores.Where(t => (excluded & (1u << (int)t)) == 0).ToArray();
+                bool sawPair = false;
+                for (int seed = 0; seed < 32; seed++)
+                {
+                    var planet = new PlanetData { id = 201, galaxy = new GalaxyData(), waterItemId = 0 };
+                    planet.star = new StarData { id = 2, planets = new[] { planet } };
+                    var body = new BodyContract { ExcludeVeins = excluded };
+                    var host = new StarContract { Bodies = new[] { body } };
+                    var world = new P2Contract { Input = new GenerationInput { Seed = seed, ResourceMultiplier = 1 } };
+                    CompanionRareVeinEnricher.PrepareHost(planet.star, host, world,
+                        StellarEvolution.WhiteDwarfCompanion, restoring: false);
+                    var goals = body.EvolutionVeins ?? Array.Empty<EvolutionVeinGoal>();
+                    Require(allowed.Length == 0 ? goals.Length == 0 : goals.Length >= 1 && goals.Length <= 2);
+                    Require(goals.All(g => allowed.Contains(g.Type) && g.Guaranteed));
+                    Require(goals.Select(g => g.Type).Distinct().Count() == goals.Length);
+                    sawPair |= goals.Length == 2;
+                }
+                Require(sawPair == (allowed.Length > 1));
+            }
         }
 
         private static void AutomaticThemeFollowsPreview()

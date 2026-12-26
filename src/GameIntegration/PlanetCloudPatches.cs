@@ -224,7 +224,9 @@ namespace TitanWorlds.GameIntegration
             {
                 var instances = AttachBuffer(__instance, InstBufferField, count, 16, ComputeBufferType.Default);
                 AttachBuffer(__instance, IndexBufferField, MaxCloudParticleCount, 4, ComputeBufferType.Append);
-                var arguments = AttachBuffer(__instance, ArgBufferField, 20, 4, ComputeBufferType.IndirectArguments);
+                // The draw uses four words, but CloudRenderer.GpuAnalysis reads back the full five-word array.
+                var arguments = AttachBuffer(__instance, ArgBufferField, args.Length, sizeof(uint),
+                    ComputeBufferType.IndirectArguments);
                 instances.SetData(particles, 0, 0, count);
                 arguments.SetData(args, 0, 0, args.Length);
 
