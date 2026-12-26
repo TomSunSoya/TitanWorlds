@@ -16,6 +16,7 @@ namespace TitanWorlds.ValidationTests
         public static void Register(Action<string, Action> run)
         {
             run("widest host built by hand stays within MaximumHostLength", WidestHost);
+            run("999 widest non-birth hosts round-trip at the ceiling capacity", () => StarCapacityTests.With(2048, WidestCeiling));
             run("128 dense hosts round-trip at a raised capacity", () => StarCapacityTests.With(1024, Dense128));
             run("999 dense hosts round-trip at the ceiling capacity", () => StarCapacityTests.With(2048, DenseCeiling));
             run("single-player start notes a 128-host design", () => StarCapacityTests.With(1024, StartNote));
@@ -95,28 +96,64 @@ namespace TitanWorlds.ValidationTests
             finally { Sync.CancelStart(desc); }
         }
 
-        private static void WidestHost()
+        private static HostEdit BuildWidestNonBirthHost(int hostId, bool fourPrimaries, out string text)
         {
-            // 16 rocky primaries and 16 moons, every number at its widest admitted value.
             var bodies = new System.Text.StringBuilder();
             for (int i = 0; i < 32; i++)
             {
-                int parent = i < 16 ? 0 : 2147483646 - (i - 16);
+                int parent = fourPrimaries
+                    ? (i < 4 ? 0 : 2147483646 - ((i - 4) / 8))
+                    : (i < 16 ? 0 : 2147483646 - (i - 16));
+                int steps = fourPrimaries || i < 16 ? 10 : 2;
                 if (i > 0) bodies.Append(',');
                 bodies.Append("{\"key\":" + (2147483646 - i) + ",\"parent\":" + parent + ",\"giant\":false,\"steps\":" +
-                    (i < 16 ? 10 : 2) + ",\"roll\":2147483647,\"fixed\":false,\"locked\":false,\"theme\":2147483647," +
+                    steps + ",\"roll\":2147483647,\"fixed\":false,\"locked\":false,\"theme\":2147483647," +
                     "\"rotation\":\"ClockwiseRotate\",\"includeVeins\":21844,\"excludeVeins\":10922}");
             }
             string first = "{\"choice\":\"NeutronStar\",\"roll\":2147483647}";
             string members = "{\"choice\":\"RandomMainSequence\",\"roll\":2147483647}";
-            string text = "{\"host\":" + Ceiling + ",\"nativeSeed\":-2147483647,\"members\":[" + first + "," + members + "," +
+            text = "{\"host\":" + hostId + ",\"nativeSeed\":-2147483647,\"members\":[" + first + "," + members + "," +
                 members + "," + members + "],\"planets\":{\"next\":2147483647,\"birth\":0,\"bodies\":[" + bodies + "]}}";
             HostEdit host = HostEdit.Read(JsonValue.Parse(text));
             host.Validate(Ceiling);
-            int length = host.ToJson().ToJson().Length;
-            Check(length == text.Length, "the hand-built host serializes as written");
-            Check(length <= UserProfileJson.MaximumHostLength, "within MaximumHostLength");
-            Check(UserProfileJson.MaximumHostLength - length < 400, "the bound is tight: " + UserProfileJson.MaximumHostLength + " vs " + length);
+            return host;
+        }
+
+        private static void WidestHost()
+        {
+            // 16 rocky primaries and 16 moons, and 4 rocky primaries with 28 ten-step moons, every field at its widest admitted value.
+            foreach (bool fourPrimaries in new[] { false, true })
+            {
+                HostEdit host = BuildWidestNonBirthHost(Ceiling, fourPrimaries, out string text);
+                int length = host.ToJson().ToJson().Length;
+                Check(length == text.Length, "the hand-built host serializes as written");
+                Check(length <= UserProfileJson.MaximumHostLength,
+                    "within MaximumHostLength: " + length + " vs " + UserProfileJson.MaximumHostLength);
+                Check(UserProfileJson.MaximumHostLength - length < 400,
+                    "the bound is tight: " + UserProfileJson.MaximumHostLength + " vs " + length);
+            }
+        }
+
+        private static void WidestCeiling()
+        {
+            NewGameSettings s = Dense(1);
+            s.StarCount = Ceiling;
+            HostEdit birth = s.Edits.Hosts[1];
+            s.Edits = new GalaxyEdits(s.Seed, Ceiling);
+            s.Edits.Hosts.Add(1, birth);
+            HostEdit template = BuildWidestNonBirthHost(Ceiling, true, out _);
+            for (int id = 2; id <= Ceiling; id++)
+            {
+                HostEdit copy = template.Clone();
+                copy.HostId = id;
+                s.Edits.Hosts.Add(id, copy);
+            }
+            string json = UserProfileJson.Serialize(s);
+            int bound = UserProfileJson.DesignLengthFor(Ceiling);
+            Check(json.Length <= bound, "within the ceiling bound: " + json.Length + " vs " + bound);
+            Check(UserProfileJson.Serialize(UserProfileJson.Parse(json)) == json, "parse back identically");
+            Check(UserProfileJson.ParseLobby(json, out string error) != null && error == null,
+                "lobby reads it at the ceiling capacity: " + error);
         }
 
         private static string Pad(string json, int length) => json.Substring(0, 1) + new string(' ', length - json.Length) + json.Substring(1);

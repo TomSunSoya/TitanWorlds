@@ -277,7 +277,7 @@ namespace TitanWorlds.Models
                 {
                     Key = int.MaxValue - 1 - i, Parent = int.MaxValue - 1, Steps = SizeChoices.MaximumHalfSteps, Roll = int.MaxValue,
                     ThemeId = int.MaxValue, Rotation = (BodyRotationChoice)Enum.Parse(typeof(BodyRotationChoice), rotation),
-                    IncludeVeins = ValidVeinMask, ExcludeVeins = ValidVeinMask, Giant = true, Fixed = true, GroupLocked = true
+                    IncludeVeins = ValidVeinMask, ExcludeVeins = ValidVeinMask, Giant = false, Fixed = false, GroupLocked = false
                 });
             return tree;
         }
