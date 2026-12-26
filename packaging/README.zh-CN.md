@@ -35,6 +35,10 @@
 
 ## 其他功能与兼容性
 
+**1.1.8** 新增 `TitanWorlds.Api.StarCapacity` 接口，供独立扩容模组提高恒星上限。未安装扩容模组时，仍最多生成 80 个星系，原生恒星对象总数上限为 255（含追加的恒星）。「原版等价」开局始终最多 80 个星系。读取扩容存档时请保留所需模组。使用 Nebula 联机时，主机和客户端请一起升级到 1.1.8。
+
+**1.1.7** 修复了使用 HarmonyX 2.6–2.11 时，在起伏地形上粘贴蓝图可能铺错地基、黑雾基地和废墟附近建造预览可能出错的问题。Thunderstore 标准依赖 BepInEx 5.4.17 不受影响。存档格式保持不变。
+
 **1.1.6** 集成公开 `CentralSystems` API、可选的宽距多星系统接口（`WideSystems` / `ISunProvider` 与 `.dsv.twmeta` 的 `sunProvider` 校验）以及随包附带的可选 `TitanWorlds.Nebula.dll` 联机同步桥接插件（详见 [CHANGELOG](https://github.com/TomSunSoya/TitanWorlds/blob/main/CHANGELOG.zh-CN.md)）。未安装 Nebula 时单机行为不变（BepInEx 仅记录一次因缺少依赖而跳过加载）；安装 Nebula 后，主机与客户端须同时安装 Titan Worlds。未注册 `ISunProvider` 模组时，单星与紧凑多星世界保持不变。
 
 **1.1.5** 优化扩展世界的单原料冶炼。游戏方法或布局不匹配、启用 UXAssist 或其他模组改写冶炼及供电依赖时，该组使用原版更新。普通世界及其他配方沿用原生行为。无需重开世界，旧存档沿用原有生成契约。升级前成套备份主档、副档和适用的 DSPModSave 文件，用副本试读并另存。请勿用旧版 DSP 打开 29659 写出的存档。菜单中的兼容性面板显示检测结果和回退原因。

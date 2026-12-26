@@ -57,7 +57,7 @@ namespace TitanWorlds.ValidationTests
             RegisterTrialTests(run);
         }
 
-        private static NewGameSettings Draft(int maximum = 1)
+        internal static NewGameSettings Draft(int maximum = 1)
         {
             var s = NewGameSettings.CreateNaturalGeneration();
             s.Mode = GenerationMode.Master;
@@ -259,7 +259,7 @@ namespace TitanWorlds.ValidationTests
             Require(total == 22620 && rejected > 0);
         }
 
-        private static PlanetTree Home()
+        internal static PlanetTree Home()
         {
             var tree = new PlanetTree();
             var first = tree.Add(0, false, 5);
@@ -368,7 +368,7 @@ namespace TitanWorlds.ValidationTests
                 s.Edits.Hosts.Add(id, edit);
             }
             string json = UserProfileJson.Serialize(s);
-            Require(json.Length > UserProfileJson.MaximumLength && json.Length < UserProfileJson.MaximumDesignLength);
+            Require(json.Length > UserProfileJson.MaximumLength && json.Length < UserProfileJson.DesignLengthFor(80));
             Require(UserProfileJson.Serialize(UserProfileJson.Parse(json)) == json);
         }
 
@@ -545,6 +545,18 @@ namespace TitanWorlds.ValidationTests
                 Require(world.Galactic.ForHost(1).Count == count && world.BirthPlanetId == 103);
                 Require(world.HasCentralMultiStar == (count > 1));
             }
+        }
+
+        /// <summary>A valid 20-system designed contract with one edited home host.</summary>
+        internal static P2Contract SampleWorld()
+        {
+            var s = Draft();
+            var galaxy = GalacticCentralContractTests.NativeHosts(Desc(s));
+            s.Edits = new GalaxyEdits(s.Seed, s.StarCount);
+            var home = Edit(galaxy.stars[0]);
+            home.Planets = Home();
+            s.Edits.Hosts.Add(1, home);
+            return RoundTrip(s);
         }
 
         private static P2Contract RoundTrip(NewGameSettings s)

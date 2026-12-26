@@ -16,6 +16,19 @@
 - **渲染与配置保护。** 修正 29659 读档切换时可能触发的渲染空引用。云层材质支持负数样式索引，重新初始化或中途失败时释放显存缓冲区。覆盖文件或确认预览前会检查配置是否被外部修改。
 - **兼容性。** 升级前请成套备份主档和伴随文件。旧插件无法读取新设计的世界。真实 Nebula、MultiSun 联机及与 1.1.6 的正式性能对照仍未验证。
 
+## 1.1.8 (2026-12-25)
+
+- 新增 `TitanWorlds.Api.StarCapacity` 接口，供扩展游戏恒星数据表的独立模组使用。感谢 [sp00ktober](https://github.com/sp00ktober) 贡献 [#17](https://github.com/TomSunSoya/TitanWorlds/pull/17)。单独安装 Titan Worlds 时，仍最多生成 80 个星系，原生恒星对象总数上限为 255。即使安装扩容模组，「原版等价」开局也始终最多 80 个星系。
+- 新建宽距多星世界并启用恒星提供模组时，如果追加恒星会超出容量，将保留出生星系的设计，在其余星系间分配可用名额。仅需要调整的世界记录新版分配规则，旧存档沿用原有恒星数量。
+- 读档和加入联机世界时，会在调用恒星提供模组前检查容量和恒星编号映射。升级前请成套备份主档和所有伴随文件，读档时保留所需的扩容和恒星提供模组。
+- Nebula 桥接插件升级到同步协议 v5。大厅预览按主机的恒星容量生成，并拒绝无效设置。请同步更新主机和所有客户端。
+
+## 1.1.7 (2026-12-25)
+
+- 修复了使用 HarmonyX 2.6–2.11 时，在起伏地形上粘贴蓝图可能铺错地基、黑雾基地和废墟附近建造预览可能出错的问题。感谢 [sp00ktober](https://github.com/sp00ktober) 贡献 [#22](https://github.com/TomSunSoya/TitanWorlds/pull/22)。
+- Titan Worlds 在安装补丁时会保留受影响的跳转指令。如果补丁安装失败且无法确认已清理干净，游戏将阻止进入扩展世界，请重启游戏后再试。
+- Thunderstore 标准依赖 BepInEx 5.4.17 自带的 HarmonyX 2.5.5 及 HarmonyX 2.12 以上版本（含 2.12）均不启用此修复。存档格式和星系生成规则保持不变。
+
 ## 1.1.6 (2026-12-23)
 
 - 感谢 [sp00ktober](https://github.com/sp00ktober) 贡献 [#9](https://github.com/TomSunSoya/TitanWorlds/pull/9)、[#10](https://github.com/TomSunSoya/TitanWorlds/pull/10)、[#11](https://github.com/TomSunSoya/TitanWorlds/pull/11) 和 [#13](https://github.com/TomSunSoya/TitanWorlds/pull/13) 中的回归用例（#13 的浮点往返修复已由 1.1.5 的 `ToStorageJson` 方案覆盖）。

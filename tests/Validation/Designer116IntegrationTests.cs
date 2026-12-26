@@ -383,7 +383,9 @@ namespace TitanWorlds.ValidationTests
             wideWorld.Suns = new SunMapping
             {
                 Provider = TestSunId,
-                Spans = wideWorld.WideHosts().Select((h, i) => new SunSpan(h.Id, 21 + i * 3, h.Members.Length)).ToArray()
+                // Each span starts where the previous one ends.
+                Spans = wideWorld.WideHosts().Select((h, i) => new SunSpan(h.Id,
+                    21 + wideWorld.WideHosts().Take(i).Sum(p => p.Members.Length), h.Members.Length)).ToArray()
             };
             var widePacket = WireRoundTrip(Sync.FromContract(wideWorld).WithFinal(true));
             Require(widePacket.Kind == Sync.Kind.Contract &&

@@ -37,6 +37,10 @@
 
 ## 其他功能与兼容性
 
+**1.1.8** 新增 `TitanWorlds.Api.StarCapacity` 接口，供独立扩容模组提高恒星上限。未安装扩容模组时，仍最多生成 80 个星系，原生恒星对象总数上限为 255（含追加的恒星）。「原版等价」开局始终最多 80 个星系。读取扩容存档时请保留所需模组。使用 Nebula 联机时，主机和客户端请一起升级到 1.1.8。
+
+**1.1.7** 修复了使用 HarmonyX 2.6–2.11 时，在起伏地形上粘贴蓝图可能铺错地基、黑雾基地和废墟附近建造预览可能出错的问题。Thunderstore 标准依赖 BepInEx 5.4.17 不受影响。存档格式保持不变。
+
 **1.1.6** 新增公开 `CentralSystems` API、可选的宽距多星系统（`WideSystems` / `ISunProvider`）以及随包附带的可选 `TitanWorlds.Nebula.dll` 联机同步桥接插件；保留 1.1.5 的单原料冶炼优化、保存扫描等待优化、轨道周期精度保护与「兼容性」面板。
 
 1.1.5 修复了少数轨道周期保存精度不足导致的拒读，并在提交前检查副档能否读回。已损坏的文件仍需从同一次备份恢复。若自动存档轮换中断，请保留带 `.retained.` 的文件。
@@ -153,7 +157,7 @@ Simple · 大型世界 · 20 个星系 · 出生尺寸 5× · 天体物理规则
 
 ## 从源码构建与测试
 
-合入 `main` 前，最新提交须通过 `Codex review`（零问题）和 `Portable validation`。可在 PR 评论中发送 `@codex review` 请求复审。维护者可在 Actions 的 **Sync Codex review** 中输入 PR 编号，同步已有审查结果。
+合入 `main` 前，最新提交须通过 [`Codex review` 检查](CONTRIBUTING.zh-CN.md) 和 `Portable validation`。可在 PR 评论中发送 `@codex review` 请求复审。维护者可在 Actions 的 **Sync Codex review** 中输入 PR 编号，同步已有审查结果。
 
 第三项检查 `Maintainer approval` 要求 TomSunSoya 批准外部 PR 的最新提交。只有 TomSunSoya 本人发起的 PR 免除此项人工批准。若审批状态未更新，可在 Actions 手动运行 **Sync maintainer approval**。
 

@@ -74,7 +74,9 @@ namespace TitanWorlds.Configuration
         {
             string path = ProfilePath(name);
             RequireRegularFile(path);
-            var characters = new char[UserProfileJson.MaximumDesignLength + 1];
+            // A file never holds more characters than bytes, so small profiles do not pay for the ceiling bound.
+            int limit = UserProfileJson.DesignLengthFor(NewGameSettings.CeilingStarCount) + 1;
+            var characters = new char[(int)Math.Min(limit, new FileInfo(path).Length + 1)];
             using (var reader = new StreamReader(path, Utf8, detectEncodingFromByteOrderMarks: false))
             {
                 int count = reader.ReadBlock(characters, 0, characters.Length);
@@ -210,7 +212,7 @@ namespace TitanWorlds.Configuration
             using (SHA256 sha = SHA256.Create())
             {
                 // Normal profiles are small. Bound fingerprinting even for a corrupt file.
-                if (stream.Length > Utf8.GetMaxByteCount(UserProfileJson.MaximumDesignLength))
+                if (stream.Length > Utf8.GetMaxByteCount(UserProfileJson.DesignLengthFor(NewGameSettings.CeilingStarCount)))
                     throw new UserProfileFormatException(UserProfileFormatError.TooLarge,
                         "The profile file is too large. Remove it from the user-profiles folder or replace it with a valid export.");
                 return new UserProfileRevision(path, File.GetCreationTimeUtc(path), File.GetLastWriteTimeUtc(path),

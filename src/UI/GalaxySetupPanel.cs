@@ -560,6 +560,7 @@ namespace TitanWorlds.UI
             ClearPlanetaryInputs(PlanetaryOutsideKey);
             ClearPlanetaryInputs(PlanetaryBirthKey);
             _draft.Mode = mode;
+            ClampStars();
             _nav.Reset();
             ResetPreviewScroll();
             SchedulePreview();

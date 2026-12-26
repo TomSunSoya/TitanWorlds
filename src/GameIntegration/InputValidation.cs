@@ -32,7 +32,7 @@ namespace TitanWorlds.GameIntegration
             if (input.RequestedStarCount <= 0 || input.RequestedStarCount > GalaxyValidator.MaximumSupportedStars)
             {
                 throw new TitanWorldsGenerationException("Input", "input.requestedStarCount",
-                    "star count is outside the vanilla astro-id capacity.");
+                    NewGameSettings.TooManySystemsReason(input.RequestedStarCount) ?? "star count is outside the vanilla astro-id capacity.");
             }
             if (double.IsNaN(input.ResourceMultiplier) || double.IsInfinity(input.ResourceMultiplier) ||
                 input.ResourceMultiplier <= 0)

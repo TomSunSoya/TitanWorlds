@@ -209,6 +209,7 @@ namespace TitanWorlds.ValidationTests
             Run("valid 20/64/80-shaped galaxy passes", ValidGalaxyPasses);
             Run("255-star CPU/GPU address boundary passes", CapacityBoundaryPasses);
             Run("256/257 stars rejected before unsafe astro indexing", UnsafeStarCountsRejected);
+            Run("star limits follow the star capacity", StarLimitsFollowCapacity);
             Run("star astro address beyond GPU buffer rejected", UnsafeStarAstroAddressRejected);
             Run("planet astro record beyond GPU buffer rejected", UnsafePlanetAstroAddressRejected);
             Run("planet id beyond GPU buffer rejected", UnsafePlanetIdRejected);
@@ -303,6 +304,8 @@ namespace TitanWorlds.ValidationTests
             P4PersistenceTests.Register(Run);
             P4PreviewTests.Register(Run);
             UiRedesignTests.Register(Run);
+            StarCapacityTests.Register(Run);
+            RaisedCapacityTests.Register(Run);
             SunMappingTests.Register(Run);
             SunProviderRunTests.Register(Run);
             RegisterPreviewPerformance();
@@ -339,8 +342,14 @@ namespace TitanWorlds.ValidationTests
             RemoteVesselTests.Register(Run);
             RegisterReviewFixes();
             BlueprintCameraTests.Register(Run);
+            KeepLeavesTests.Register(Run);
             GalacticMultiplicityTests.Register(Run);
             GalacticCentralContractTests.Register(Run);
+            CensusSpreadTests.Register(Run);
+            CensusReservationTests.Register(Run);
+            SunSpanPreflightTests.Register(Run);
+            LobbyBudgetTests.Register(Run);
+            DesignCapacityTests.Register(Run);
             RegisterSizeReview();
             RegisterSizeProductionFix();
             PlanetCloudPatchesTests.Register(Run);
@@ -1108,6 +1117,25 @@ namespace TitanWorlds.ValidationTests
                 resultOverflow.Input.RequestedStarCount = 255;
                 Reject(resultOverflow, "starCount");
             }
+        }
+
+        private static void StarLimitsFollowCapacity()
+        {
+            Equal(25600, GalaxyValidator.MaximumAstroIdExclusive, "default astro bound");
+            Equal(255, GalaxyValidator.MaximumSupportedStars, "default stars");
+            Equal(255 * 99, GalaxyValidator.MaximumPlanets, "default planets");
+            StarCapacityTests.With(2048, () =>
+            {
+                Equal(204900, GalaxyValidator.MaximumAstroIdExclusive, "raised astro bound");
+                Equal(2048, GalaxyValidator.MaximumSupportedStars, "raised stars");
+                Equal(2048 * 99, GalaxyValidator.MaximumPlanets, "raised planets");
+                GalaxyValidator.Validate(MakeGalaxy(300, 300));
+                Reject(MakeGalaxy(2049, 2049), "input.requestedStarCount");
+                GalaxySnapshot beyond = MakeGalaxy(300, 300);
+                beyond.Stars[299].AstroId = 204900;
+                Reject(beyond, "stars[299].astro.id");
+            });
+            Reject(MakeGalaxy(300, 300), "input.requestedStarCount");
         }
 
         private static void UnsafeStarAstroAddressRejected()

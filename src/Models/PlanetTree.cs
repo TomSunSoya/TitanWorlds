@@ -266,6 +266,22 @@ namespace TitanWorlds.Models
                 .Add("bodies", nodes);
         }
 
+        /// <summary>The tree with every field of every body at its widest admitted value, to bound profile length.</summary>
+        internal static PlanetTree Widest()
+        {
+            string rotation = "";
+            foreach (string name in Enum.GetNames(typeof(BodyRotationChoice))) if (name.Length > rotation.Length) rotation = name;
+            var tree = new PlanetTree { _next = int.MaxValue, BirthKey = int.MaxValue - 1 };
+            for (int i = 0; i < PlanetaryLayout.MaximumBodies; i++)
+                tree.Nodes.Add(new DesignBody
+                {
+                    Key = int.MaxValue - 1 - i, Parent = int.MaxValue - 1, Steps = SizeChoices.MaximumHalfSteps, Roll = int.MaxValue,
+                    ThemeId = int.MaxValue, Rotation = (BodyRotationChoice)Enum.Parse(typeof(BodyRotationChoice), rotation),
+                    IncludeVeins = ValidVeinMask, ExcludeVeins = ValidVeinMask, Giant = true, Fixed = true, GroupLocked = true
+                });
+            return tree;
+        }
+
         internal static PlanetTree Read(JsonValue doc)
         {
             PlanetaryLayout.RequireFields(doc, "designer.planets", "next", "birth", "bodies");

@@ -37,6 +37,10 @@ You can choose one to four stars per system, including the birth primary. Rocky 
 
 ## Other features and compatibility
 
+**1.1.8** lets a separate capacity mod raise the star limit through `TitanWorlds.Api.StarCapacity`. Without one, the limits remain 80 systems and 255 native stars, including any extra suns. Vanilla-equivalent starts always keep the 80-system limit. Keep the required mods installed when loading a larger save. Nebula players should update both host and clients to 1.1.8.
+
+**1.1.7** fixes blueprint foundation placement on uneven terrain and preview errors near Dark Fog bases and ruins when using HarmonyX 2.6–2.11. The standard Thunderstore BepInEx 5.4.17 package is unaffected. Existing saves keep their format.
+
 **1.1.6** added the public `CentralSystems` API, opt-in wide multi-star systems (`WideSystems` / `ISunProvider`), and the optional `TitanWorlds.Nebula.dll` multiplayer sync bridge, building on 1.1.5's smelting, save-lock, orbital-period precision and **Compatibility** panel improvements.
 
 Version 1.1.5 preserves precise orbital periods and checks that the new metadata can be read before committing the save. Already damaged files require a matching backup. Keep any `.retained.` files after interrupted autosaves.
@@ -151,7 +155,7 @@ The [1.1.5 test report](docs/release/1.1.5-acceptance.md) covers installation, s
 
 ## Building & Testing from Source
 
-The latest commit must pass `Portable validation` and receive a clean `Codex review` before merging into `main`. Comment `@codex review` on the PR to request another review. Maintainers can enter the PR number in **Sync Codex review** in Actions to refresh an existing result.
+The latest commit must pass `Portable validation` and pass the [`Codex review` check](CONTRIBUTING.md) before merging into `main`. Comment `@codex review` on the PR to request another review. Maintainers can enter the PR number in **Sync Codex review** in Actions to refresh an existing result.
 
 The third check, `Maintainer approval`, requires TomSunSoya to approve the latest commit of every external PR. Only PRs opened by TomSunSoya are exempt from manual approval. Run **Sync maintainer approval** in Actions to refresh a stale status.
 

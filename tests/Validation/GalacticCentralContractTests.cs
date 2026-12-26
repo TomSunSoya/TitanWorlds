@@ -241,7 +241,7 @@ namespace TitanWorlds.ValidationTests
         // Planet values use the production layout and orbit solver with explicit fixture
         // themes/radii, because this suite has no Unity resource loader.
         internal static (GalaxyData Galaxy, P2Contract World) Generate(int seed, int count, int cap,
-            bool reverse = false, P2Contract restored = null, NewGameSettings settings = null)
+            bool reverse = false, P2Contract restored = null, NewGameSettings settings = null, GalaxyEdits edits = null)
         {
             var desc = new GameDesc { galaxySeed = seed, starCount = count, isPeaceMode = true, starNameLCID = 2052 };
             GalaxyData galaxy = NativeHosts(desc);
@@ -250,6 +250,7 @@ namespace TitanWorlds.ValidationTests
                 settings?.Layout ?? P2Profile.CreateNewGeneration(), settings?.Master ?? MasterDesign.CreateGalacticTemplate(cap));
             if (!restoring)
             {
+                if (edits != null) world.AttachEdits(edits);
                 world.Input = new GenerationInput
                 {
                     AlgorithmVersion = P2Contract.CustomGalaxyAlgorithm, Seed = seed, RequestedStarCount = count,
@@ -266,7 +267,9 @@ namespace TitanWorlds.ValidationTests
                     int i = reverse ? galaxy.starCount - k - 1 : k;
                     StarData host = galaxy.stars[i];
                     CentralMultiStarSystem group = CentralMultiStarRuntime.Prepare(galaxy, host, desc, world, restoring);
-                    if (!restoring) world.Stars[i] = SettlePlanetFixture(world.LayoutFor(i), host, group?.Contract);
+                    if (!restoring) world.Stars[i] = edits == null ? SettlePlanetFixture(world.LayoutFor(i), host, group?.Contract) :
+                        SettlePlanetFixture(world.LayoutFor(i), host, group?.Contract, ContractFactory.CreateForWorld(world, i, host.seed),
+                            world.UsesDesignerDysonLimitsFor(host.id));
                     CentralMultiStarRuntime.Finish(galaxy, group, world.Stars[i], world, restoring);
                 }
                 if (!restoring) world.BirthPlanetId = ContractFactory.BirthPlanetId(world.Stars[0]);

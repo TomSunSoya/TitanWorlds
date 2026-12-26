@@ -351,6 +351,9 @@ namespace TitanWorlds.Models
             c.Input = InputFromJson(doc.Get("input"));
             if (designer)
             {
+                // Capacity first: a raised-capacity design must not fail as a designer error.
+                if (NewGameSettings.TooManySystemsReason(c.Input.RequestedStarCount) is string capacity)
+                    throw Invalid("input.starCount", capacity);
                 c.Edits = GalaxyEdits.Read(doc.Get("designer"));
                 c.Edits.Validate(c.Input.Seed, c.Input.RequestedStarCount, c.Master, c.Profile);
             }
