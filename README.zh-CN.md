@@ -4,15 +4,50 @@
 
 在《戴森球计划》的新游戏星图中设计星系，自选 1×–5× 出生行星。开局前用「条件刷种」寻找世界，进入游戏后按 `Ctrl+F` 检索行星。
 
+## 1.2.0 · 开局前设计星系
+
+想在双星下看日出，或让出生星拥有四颗相邻的卫星？进入 **新游戏星图 → Titan Worlds → 大师 → 打开星图设计器**。在简单或专家模式下，也可以点 **星系设计器**，确认切换到大师模式。
+
+### 从官方模板开始
+
+点 **官方模板**，预览 **双日凌空** 的 G 型与 K 型双星，或选择 **巨人摇篮**，从一颗 3 倍巨行星最内侧的卫星 **#103** 开局。两套模板都包含 20 个星系。点 **取消** 可返回原草稿。**确认替换整份草稿** 会更换种子和规则，清除逐系设计与撤销历史。想保留原设计，请先保存。
+
+![巨人摇篮模板预览，第二轨巨行星和五颗卫星的局部图](docs/images/v1.2.0/template-zh.png)
+
+### 给行星加一颗有钛矿的卫星
+
+1. 切到 **银河**，点选星点或按编号查找星系。金环标记出生系，菱形标记已编辑的星系。
+2. 进入 **星系**，在左侧天体树选中主行星。若使用继承布局，先点 **编辑当前行星布局**。点 **+ 添加卫星**，再调整尺寸、更换母体、锁定行星组或重抽未锁定的尺寸。
+3. 选中新卫星，展开 **编辑矿脉种类**，把钛矿切到必出（`+`）。包括原油在内，每种资源都可以设为默认、必出或禁用（`×`）。具体矿点位置由游戏决定。
+4. 用 **卫星局部** 或 **AU 比例** 核对母体和距离。点 **预览差异** 比较相邻两次有效结果。不满意可以撤销，也可以恢复单系默认设置。等最新预览就绪再开始游戏。
+
+![四星系统中选中第三颗主行星，左侧天体树、中间星图与右侧属性同步显示](docs/images/v1.2.0/workspace-zh.png)
+
+### 在同一银河内复制设计
+
+选中外围星系，在属性栏点 **复制继承布局** 或 **复制本系设计**。切换 **复制前** 和 **复制后** 对比星图，核对目标编号后确认。目标保留自己的原生种子，自动主题、地形和矿点可能不同。点一次 **撤销** 即可恢复。
+
+出生系、宽距布局和已编辑的目标不支持复制。[查看各类设计的复制范围](docs/architecture/galaxy-designer-templates.zh-CN.md)。
+
+每个星系可设 1–4 颗恒星，出生主星也能单独指定。岩质行星和卫星支持潮汐锁定与轨道共振。出生星不能选海洋世界，禁用额外铁矿和铜矿也会保留开局矿簇。进入游戏后，可在星图中单独追踪多星系的某颗恒星。
+
+**升级前请成套备份**同一次保存的 `.dsv`、`.dsv.twmeta` 及可能存在的 `.moddsv`。设计器用于新建的大师模式自然布局世界。旧档沿用原有生成规则，旧版插件无法读取用新设计器修改过的世界。手工设计要求 DSP 0.10.x 构建通过身份核验，多星和自定义出生主星还需通过中心多星物理兼容性检查。
+
+1.2.0 同时新增 `TitanWorlds.Api.StarCapacity` 接口，供独立扩容模组提高恒星上限。未安装扩容模组时，仍最多生成 80 个星系，原生恒星对象总数上限为 255（含追加的恒星），「原版等价」开局始终最多 80 个星系。读取扩容存档时请保留所需的扩容与恒星提供模组。Nebula 桥接插件升级到同步协议 v5，联机时请将主机和所有客户端同步更新到 **1.2.0**。
+
+[设计器说明](docs/architecture/system-designer.zh-CN.md) · [预览性能](docs/release/1.2.0-preview-performance.md) · [存档复验](docs/release/1.2.0-recheck.md) · [早期构建验收](docs/release/1.2.0-acceptance.md)
+
+## 其他功能与兼容性
+
 **1.1.7** 修复了使用 HarmonyX 2.6–2.11 时，在起伏地形上粘贴蓝图可能铺错地基、黑雾基地和废墟附近建造预览可能出错的问题。Thunderstore 标准依赖 BepInEx 5.4.17 不受影响。存档格式保持不变。
 
 **1.1.6** 新增公开 `CentralSystems` API、可选的宽距多星系统（`WideSystems` / `ISunProvider`）以及随包附带的可选 `TitanWorlds.Nebula.dll` 联机同步桥接插件；保留 1.1.5 的单原料冶炼优化、保存扫描等待优化、轨道周期精度保护与「兼容性」面板。
 
-升级时先成套备份 `.dsv`、`.dsv.twmeta` 和可能存在的 `.moddsv`。1.1.5 修复了少数轨道周期保存精度不足导致的拒读，并在提交前检查副档能否读回。已损坏的文件仍需从同一次备份恢复。若自动存档轮换中断，请保留带 `.retained.` 的文件。
+1.1.5 修复了少数轨道周期保存精度不足导致的拒读，并在提交前检查副档能否读回。已损坏的文件仍需从同一次备份恢复。若自动存档轮换中断，请保留带 `.retained.` 的文件。
 
 [贡献指南](CONTRIBUTING.zh-CN.md) · [更新日志](CHANGELOG.zh-CN.md)
 
-感谢 [sp00ktober](https://github.com/sp00ktober) 为项目文档补充英文（[#8](https://github.com/TomSunSoya/TitanWorlds/pull/8)）以及贡献多星 API、宽距多星、Nebula 同步桥接与浮点往返回归用例（[#9](https://github.com/TomSunSoya/TitanWorlds/pull/9)、[#10](https://github.com/TomSunSoya/TitanWorlds/pull/10)、[#11](https://github.com/TomSunSoya/TitanWorlds/pull/11)、[#13](https://github.com/TomSunSoya/TitanWorlds/pull/13)）。
+感谢 [sp00ktober](https://github.com/sp00ktober) 为项目文档补充英文（[#8](https://github.com/TomSunSoya/TitanWorlds/pull/8)）以及贡献多星 API、宽距多星、Nebula 同步桥接、浮点往返回归用例、恒星容量 API、HarmonyX 跳转修复与设计器容量整合（[#9](https://github.com/TomSunSoya/TitanWorlds/pull/9)、[#10](https://github.com/TomSunSoya/TitanWorlds/pull/10)、[#11](https://github.com/TomSunSoya/TitanWorlds/pull/11)、[#13](https://github.com/TomSunSoya/TitanWorlds/pull/13)、[#17](https://github.com/TomSunSoya/TitanWorlds/pull/17)、[#22](https://github.com/TomSunSoya/TitanWorlds/pull/22)、[#27](https://github.com/TomSunSoya/TitanWorlds/pull/27)）。
 
 ## 实机预览
 
@@ -90,7 +125,7 @@ Simple · 大型世界 · 20 个星系 · 出生尺寸 5× · 天体物理规则
 
 ### 版本支持策略
 
-[1.1.5 验收记录](docs/release/1.1.5-acceptance.md)列出了本版安装、存读和兼容性检查的范围。原版环境伤害开关、中心多星伤害判定以及旧世界生成规则保持不变。
+[1.1.5 验收记录](docs/release/1.1.5-acceptance.md)列出了该版本安装、存读和兼容性检查的范围。原版环境伤害开关、中心多星伤害判定以及旧世界生成规则保持不变。
 
 - **本次验证**使用 Windows DSP **0.10.35.29659**（Steam build **27202173**）。保留 29151 的识别和回退，详见[历史验证](docs/release/1.1.3-acceptance.md)，本轮未复测旧构建。
 - **同系列检测**会核对 DSP `0.10.*` 和 Unity `2022.*` 的方法和字段布局。各项优化独立启用或回退。若无法核实中心多星物理行为，插件会阻止创建或加载依赖该行为的世界。升级前请备份存档。

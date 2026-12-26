@@ -62,6 +62,7 @@ namespace TitanWorlds.Models
     public sealed class StarSnapshot
     {
         public int Id, Index, Seed;
+        internal string DisplayName;
         public bool GalaxyBackReferenceValid;
         public string Type, SpectralType;
         public double X, Y, Z;

@@ -12,6 +12,7 @@ namespace TitanWorlds.Preview
         private MasterDesign _master;
 
         public int StarCount { get; private set; }
+        internal int? Seed { get; private set; }
         public bool VirtualAnchor { get; private set; }
         public bool Expanded { get; private set; }
         public bool UsesAstrophysicalRules { get; private set; }
@@ -38,7 +39,7 @@ namespace TitanWorlds.Preview
             if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
             var preview = new GalaxyPreview
             {
-                StarCount = snapshot.StarCount, _master = snapshot.Master?.Clone(),
+                StarCount = snapshot.StarCount, Seed = snapshot.Input?.Seed, _master = snapshot.Master?.Clone(),
                 MasterStartBlockReason = snapshot.MasterStartBlockReason,
                 Central = snapshot.Central,
                 Galactic = snapshot.Galactic,
@@ -153,6 +154,12 @@ namespace TitanWorlds.Preview
             StarContract astrophysical, StarmapStarFeatureFlags features, int memberCount)
         {
             StarId = star.Id;
+            NativeSeed = star.Seed;
+            Mass = star.Mass;
+            Temperature = star.Temperature;
+            StellarRadius = star.Radius;
+            Name = star.DisplayName ?? "";
+            X = star.X; Y = star.Y; Z = star.Z;
             StarType = star.Type ?? string.Empty;
             Spectrum = star.SpectralType ?? string.Empty;
             Luminosity = star.Luminosity;
@@ -178,6 +185,14 @@ namespace TitanWorlds.Preview
             }
         }
 
+        internal int NativeSeed { get; }
+        internal double Mass { get; }
+        internal double Temperature { get; }
+        internal double StellarRadius { get; }
+        internal string Name { get; }
+        internal double X { get; }
+        internal double Y { get; }
+        internal double Z { get; }
         public int StarId { get; }
         public string StarType { get; }
         public string Spectrum { get; }
@@ -198,6 +213,9 @@ namespace TitanWorlds.Preview
         internal OrbitPreview(PlanetSnapshot body, int birthPlanetId, BodyContract frozen)
         {
             Id = body.Id;
+            Seed = body.Seed;
+            InfoSeed = body.InfoSeed;
+            Period = body.OrbitalPeriod;
             OrbitIndex = body.OrbitIndex;
             ParentId = body.ParentPlanetId;
             PlanetType = body.Type ?? string.Empty;
@@ -223,6 +241,9 @@ namespace TitanWorlds.Preview
 
         public int Id { get; }
         public int OrbitIndex { get; }
+        internal int Seed { get; }
+        internal int InfoSeed { get; }
+        internal double Period { get; }
         public int ParentId { get; }
         public bool IsGas { get; }
         public bool IsMoon { get; }

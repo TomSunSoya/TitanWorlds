@@ -162,15 +162,6 @@ namespace TitanWorlds.GameIntegration
             }
         }
 
-        internal static bool IsCentralWorld
-        {
-            get
-            {
-                Snapshot snapshot = Published;
-                return snapshot != null && snapshot.Contract != null && snapshot.Contract.NeedsCentralMultiStar;
-            }
-        }
-
         internal static int StateQueryCount => OptionalPatchGroups.StateQueryCount;
 
         internal static void MarkTriggered(FeatureId feature, string detail = null)

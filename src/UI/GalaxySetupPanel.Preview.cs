@@ -13,10 +13,28 @@ namespace TitanWorlds.UI
     {
         private readonly PreviewNavigationState _nav = new PreviewNavigationState();
         private bool _showSizeBreakdown;
+        private bool _revealOnReturn;
 
         private void RebuildPreview(bool resetScroll = false, bool focusSystemList = false)
         {
             if (!IsOpen || _rightScroll == null) return;
+            if (InDesigner)
+            {
+                if (_desk != null)
+                {
+                    if (CurrentDesignerPreview != null) RenderDesignerWorkspace(completed: true);
+                    else
+                    {
+                        // Retry and a rejected start can invalidate a published
+                        // result without an edit or a subsequent tab rebuild.
+                        if (_system?.Result != null && _system.Host == _designHost && ReferenceEquals(_previewedEdits, _draft.Edits))
+                            RenderDesignerWorkspace();
+                        ShowUnavailableChart();
+                        _desk.Detail.gameObject.SetActive(false);
+                    }
+                }
+                return;
+            }
             string inputError = ActiveInputError();
             PreviewStatus status = _previews.Status;
             GalaxyPreview preview = _previews.Result;
@@ -24,6 +42,7 @@ namespace TitanWorlds.UI
             if (!visible) return;
 
             RectTransform content = _rightScroll.content;
+            if (content == null) return;
             ClearChildren(_rightHighlights);
             ClearChildren(_rightBar);
             _rightHighlights.gameObject.SetActive(false);
@@ -45,6 +64,7 @@ namespace TitanWorlds.UI
             }
             _previewContentState.alpha = 1f;
             _previewContentState.interactable = true;
+            _systemRows = null;
             ClearChildren(content);
 
             if (inputError != null)
@@ -89,7 +109,11 @@ namespace TitanWorlds.UI
             if (_nav.SubView == PreviewSubView.Overview)
             {
                 RectTransform list = RenderGalaxyOverview(content, preview);
-                if (focusSystemList) SetupControls.ScrollToChild(_rightScroll, list);
+                if (focusSystemList)
+                {
+                    SetupControls.ScrollToChild(_rightScroll, list);
+                    RefreshSystemRows();
+                }
             }
             else
             {
@@ -102,7 +126,11 @@ namespace TitanWorlds.UI
             }
         }
 
-        private void ResetPreviewScroll() => _rightScroll.content.anchoredPosition = Vector2.zero;
+        private void ResetPreviewScroll()
+        {
+            if (_rightScroll != null && _rightScroll.content != null)
+                _rightScroll.content.anchoredPosition = Vector2.zero;
+        }
 
         private void RenderPreviewMessage(Transform content, string title, string message, bool warning = false, string retry = null)
         {
@@ -206,10 +234,10 @@ namespace TitanWorlds.UI
                 }, 112, 30);
         }
 
-        private string PreviewLocation(int starId, int bodyId)
+        private string PreviewLocation(int starId, int bodyId, GalaxyPreview source = null)
         {
             string location = L($"System {starId}", $"星系 {starId}");
-            foreach (SystemPreview system in _previews.Result.Systems)
+            foreach (SystemPreview system in (source ?? _previews.Result).Systems)
             {
                 if (system.StarId != starId) continue;
                 foreach (OrbitPreview body in system.Bodies)
@@ -244,9 +272,9 @@ namespace TitanWorlds.UI
             return label == "—" ? L("Size unknown", "尺寸未知") : label;
         }
 
-        private void HighlightLine(Transform card, string text, string jump, int starId, int? bodyId = null, float jumpWidth = 154)
+        private RectTransform HighlightLine(Transform card, string text, string jump, int starId, int? bodyId = null, float jumpWidth = 154)
         {
-            if (jump == null) { PreviewCopy(card, text); return; }
+            if (jump == null) { PreviewCopy(card, text); return null; }
             // Let the row use the label's measured wrapped height. Keep the target action at its edge.
             RectTransform row = SetupControls.Row(card);
             LayoutElement height = row.GetComponent<LayoutElement>();
@@ -257,12 +285,15 @@ namespace TitanWorlds.UI
             label.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
             _controls.StyledButton(row, jump, () => JumpToHighlight(starId, bodyId), jumpWidth,
                 28, active: true);
+            return row;
         }
 
         private bool JumpToHighlight(int starId, int? bodyId)
         {
             if (!_nav.JumpTo(_previews.Result?.Systems, starId, bodyId)) return false;
-            RebuildPreview(resetScroll: true);
+            // A hunt can finish while the profiles tab hides the preview pane.
+            if (_showProfiles) _revealOnReturn = true;
+            else RebuildPreview(resetScroll: true);
             return true;
         }
 
@@ -317,31 +348,87 @@ namespace TitanWorlds.UI
             if (_draft.Mode != GenerationMode.Simple || _showSizeBreakdown) RenderCategorySizes(summary, preview);
 
             list = _controls.Card(content, "System list", L("Systems", "星系列表"), paddingV: 6, spacing: 5);
-            int shown = 0;
-            for (int index = 0; index < preview.Systems.Count; index++)
+            var entries = new PreviewList(preview, _nav.Filter);
+            if (entries.Count == 0) PreviewCopy(list, L("No systems match this filter.", "没有符合当前筛选的星系。"));
+            else if (entries.Count <= 10)
             {
-                SystemPreview system = preview.Systems[index];
-                if (IsMaximumFilter(_nav.Filter))
-                {
-                    bool birth = _nav.Filter == SystemListFilter.BirthLargestRocky;
-                    if (birth && system.StarId != preview.Highlights.BirthStarId) continue;
-                    RockyHighlight maximum = birth ? preview.Highlights.BirthLargestRocky : preview.Highlights.GalaxyLargestRocky;
-                    foreach (OrbitPreview body in system.Bodies)
-                        if (maximum != null && maximum.SizeKnown && body.SizeCategory == PlanetSizeCategory.Rocky &&
-                            Math.Round(maximum.Radius, 3) == Math.Round(body.Radius, 3))
-                        {
-                            HighlightLine(list, PreviewLocation(system.StarId, body.Id) + " · " +
-                                BodySizeLabel(body.SizeCategory, body.IsMoon), L("Locate", "定位查看"), system.StarId, body.Id, 82);
-                            shown++;
-                        }
-                    continue;
-                }
-                if (!PreviewNavigationState.MatchesFilter(preview, system, _nav.Filter)) continue;
-                RenderSystemListRow(list, preview, system, index);
-                shown++;
+                for (int i = 0; i < entries.Count; i++) RenderEntry(list, i);
             }
-            if (shown == 0) PreviewCopy(list, L("No systems match this filter.", "没有符合当前筛选的星系。"));
+            else
+            {
+                _systemRows = new SystemRows(list, entries, RenderEntry);
+                RefreshSystemRows();
+            }
             return list;
+
+            RectTransform RenderEntry(Transform parent, int row)
+            {
+                var (index, bodyIndex) = entries[row];
+                SystemPreview system = preview.Systems[index];
+                if (bodyIndex < 0) return RenderSystemListRow(parent, preview, system, index);
+                OrbitPreview body = system.Bodies[bodyIndex];
+                return HighlightLine(parent, PreviewLocation(system.StarId, body.Id, preview) + " · " +
+                    BodySizeLabel(body.SizeCategory, body.IsMoon), L("Locate", "定位查看"), system.StarId, body.Id, 82);
+            }
+        }
+
+        private SystemRows _systemRows;
+
+        private void RefreshSystemRows()
+        {
+            if (_systemRows != null && _rightScroll != null && _rightScroll.gameObject.activeInHierarchy &&
+                !CanvasUpdateRegistry.IsRebuildingLayout() && !CanvasUpdateRegistry.IsRebuildingGraphics())
+                _systemRows.Refresh(_rightScroll.viewport);
+        }
+
+        // One fixed-height element keeps the scrollbar and all row offsets stable.
+        // Only rows entering or leaving the viewport and padding are changed.
+        private sealed class SystemRows
+        {
+            private readonly RectTransform _host;
+            private readonly PreviewList _entries;
+            private readonly Func<Transform, int, RectTransform> _render;
+            private readonly RectTransform[] _rows;
+            private int _first, _end;
+
+            internal SystemRows(Transform parent, PreviewList entries, Func<Transform, int, RectTransform> render)
+            {
+                _host = SetupControls.Node(parent, "System rows");
+                _host.pivot = new Vector2(0.5f, 1);
+                SetupControls.Size(_host, entries.Height);
+                _entries = entries;
+                _render = render;
+                _rows = new RectTransform[entries.Count];
+            }
+
+            internal void Refresh(RectTransform viewport)
+            {
+                if (viewport == null || _host == null) return;
+                var top = viewport.TransformPoint(new Vector3(0, viewport.rect.yMax));
+                var (first, end) = _entries.Visible(_host.rect.yMax - _host.InverseTransformPoint(top).y,
+                    viewport.rect.height);
+                if (first == _first && end == _end) return;
+                for (int i = _first; i < _end; i++)
+                {
+                    if (i >= first && i < end) continue;
+                    ClearSelection(_rows[i]);
+                    Destroy(_rows[i]);
+                    _rows[i] = null;
+                }
+                for (int i = first; i < end; i++)
+                {
+                    if (_rows[i] != null) continue;
+                    RectTransform row = _rows[i] = _render(_host, i);
+                    row.anchorMin = new Vector2(0, 1);
+                    row.anchorMax = Vector2.one;
+                    row.pivot = new Vector2(0.5f, 1);
+                    row.sizeDelta = new Vector2(0, _entries.RowHeight);
+                    row.anchoredPosition = new Vector2(0, -i * _entries.Stride);
+                    row.SetSiblingIndex(i - first);
+                }
+                _first = first;
+                _end = end;
+            }
         }
 
         private void RenderOverviewFilters(Transform content, GalaxyPreview preview)
@@ -375,7 +462,7 @@ namespace TitanWorlds.UI
                 RebuildPreview(resetScroll: true, focusSystemList: true);
             }, height: 28, active: _nav.Filter == filter);
 
-        private void RenderSystemListRow(Transform parent, GalaxyPreview preview, SystemPreview system, int index)
+        private RectTransform RenderSystemListRow(Transform parent, GalaxyPreview preview, SystemPreview system, int index)
         {
             RectTransform row = SetupControls.Row(parent);
             SetupControls.Size(row, 32);
@@ -384,13 +471,14 @@ namespace TitanWorlds.UI
             string title = "#" + system.StarId + "  ·  " + SystemSpectrum(preview, system) + "  ›";
             _controls.StyledButton(row, title, () => SelectPreviewSystem(index, preview.Systems.Count),
                 height: 31, active: index == _nav.SystemIndex || target, accentOverride: target ? DspTheme.Amber : (Color?)null);
-            if (_previews.Result?.Highlights?.BirthSummary?.StarId == system.StarId) BirthBadge(row);
+            if (preview.Highlights?.BirthSummary?.StarId == system.StarId) BirthBadge(row);
             if (target) TargetBadge(row);
             TableText(row, L($"Rocky {system.RockyPrimaries} · Giants {system.Giants} · Moons {system.Moons}",
                 $"岩质主行星 {system.RockyPrimaries} · 巨星 {system.Giants} · 卫星 {system.Moons}"), 196, 32, DspTheme.Muted);
             OrbitPreview largest = LargestRockyInSystem(system);
             SizeBadge(row, largest?.SizeMultiplier, largest?.Radius ?? 0, 94,
                 largest == null ? L("No rocky", "无岩质") : null, L("Rocky ", "岩质 "));
+            return row;
         }
 
         private string SystemSpectrum(GalaxyPreview preview, SystemPreview system)

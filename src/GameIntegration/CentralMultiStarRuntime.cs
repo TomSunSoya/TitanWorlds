@@ -192,8 +192,8 @@ namespace TitanWorlds.GameIntegration
                 double reachAu = ExpandedSystemGenerator.EnvelopeAu(
                     row.Central?.StellarEdgeAu ?? host.physicsRadius / SizeOrbitPlanner.UnitsPerAu, world.Stars[i].Bodies);
                 occupied[i] = reachAu;
-                if (row.Count > 1)
-                    P2Contract.Require(ExpandedSystemGenerator.FitsEnvelope(reachAu), row.Path, FormattableString.Invariant(
+                if (row.Count > 1 && !ExpandedSystemGenerator.FitsEnvelope(reachAu))
+                    P2Contract.Require(false, row.Path, FormattableString.Invariant(
                         $"The stellar and planetary envelope needs {reachAu + gapAu:F3} AU; native local flight supports {CombatHiveOrbitPlanner.NativeLocalReachAu:F3} AU. Reduce the orbital separation or planet sizes."));
             }
             for (int i = 0; i < occupied.Length; i++)
@@ -203,8 +203,9 @@ namespace TitanWorlds.GameIntegration
                     double available = (galaxy.stars[i].uPosition - galaxy.stars[j].uPosition).magnitude /
                         SizeOrbitPlanner.UnitsPerAu;
                     double needed = occupied[i] + occupied[j] + gapAu;
-                    P2Contract.Require(available > needed, world.Galactic.Systems[i].Path, FormattableString.Invariant(
-                        $"Host {i + 1} and host {j + 1} need {needed:F3} AU including their planets; only {available:F3} AU is available. Reduce the system envelope by at least {needed - available:F3} AU."));
+                    if (!(available > needed))
+                        P2Contract.Require(false, world.Galactic.Systems[i].Path, FormattableString.Invariant(
+                            $"Host {i + 1} and host {j + 1} need {needed:F3} AU including their planets; only {available:F3} AU is available. Reduce the system envelope by at least {needed - available:F3} AU."));
                 }
         }
 
@@ -241,7 +242,8 @@ namespace TitanWorlds.GameIntegration
             P2Contract world, bool restoring)
         {
             if (!restoring && world.Galactic == null) world.Galactic = GalacticCentralContract.Create(galaxy, world, P2Runtime.CensusBudget);
-            GalacticSystemContract draw = GalacticSystemContract.Sample(host, world, world.Galactic.PlannedCount(host.id));
+            CentralStarMember? source = CentralStarFactory.ApplyPrimary(galaxy, host, desc, world.Edits?.For(host.id));
+            GalacticSystemContract draw = GalacticSystemContract.Sample(host, world, world.Galactic.PlannedCount(host.id), source);
             if (restoring)
             {
                 GalacticSystemContract storedDraw = world.Galactic.ForHost(host.id);
@@ -276,7 +278,7 @@ namespace TitanWorlds.GameIntegration
                         stars[i] = CentralStarFactory.GenerateCompanion(galaxy, host, desc, design.Stars[i], draw.StellarSeed(i));
                     var contract = new CentralMultiStarContract(design, draw.PhaseSeed,
                         Array.ConvertAll(stars, star => new CentralStarMember(star)), draw.AutoFit(world), draw.Path,
-                        externalHost: !draw.IsBirth);
+                        externalHost: !draw.IsBirth, designedPrimary: draw.CustomPrimary);
                     // The new coeval distribution can draw stars whose luminosity
                     // would overflow a native Dyson frame at its minimum usable
                     // radius. Retry only automatic pairings; keep the member count.
@@ -285,9 +287,17 @@ namespace TitanWorlds.GameIntegration
                 }
                 catch (TitanWorldsGenerationException error) { failure = error; }
             }
-            string count = draw.IsBirth ? "selected" : "drew";
-            throw new TitanWorldsGenerationException(failure.Stage, failure.DataPath,
-                $"Host {host.id} ({host.displayName}) {count} {draw.Count} stars. {failure.Reason}", failure);
+            throw HostFailure(host, draw, failure);
+        }
+
+        /// <summary>The failure with the host, its count and why that count was given.</summary>
+        internal static TitanWorldsGenerationException HostFailure(StarData host, GalacticSystemContract draw,
+            TitanWorldsGenerationException failure)
+        {
+            string count = draw.IsBirth || draw.Edit != null ? "selected " + draw.Count :
+                draw.Count < draw.Drawn ? "kept " + draw.Count + " of its " + draw.Drawn + " drawn" : "drew " + draw.Count;
+            return new TitanWorldsGenerationException(failure.Stage, failure.DataPath,
+                $"Host {host.id} ({host.displayName}) {count} stars. {failure.Reason}", failure);
         }
 
         private static void ApplyHostGeometry(StarData host, CentralMultiStarContract contract)
@@ -301,7 +311,11 @@ namespace TitanWorlds.GameIntegration
             P2Contract world, bool restoring)
         {
             if (system == null) return;
-            system.Contract.SetPlanetLimits(planets);
+            try { system.Contract.SetPlanetLimits(planets, world.UsesDesignerDysonLimitsFor(system.Host.id)); }
+            catch (TitanWorldsGenerationException failure) when (system.Draw != null)
+            {
+                throw HostFailure(system.Host, system.Draw, failure);
+            }
             if (restoring)
             {
                 CentralMultiStarContract saved = system.Draw == null ? world.Central :

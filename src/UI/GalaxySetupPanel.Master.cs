@@ -39,6 +39,11 @@ namespace TitanWorlds.UI
         // Wide spacing is opt-in: only a previous central wide design carries it over.
         internal static bool KeepsWideSpacing(MasterDesign previous) => previous?.IsCentral == true && previous.UsesWideSystems;
 
+        internal static bool ShowsWideSpacingCardSeparately(NewGameSettings draft, bool hasSunProvider) =>
+            draft?.Mode == GenerationMode.Master && draft.Master?.UsesGalaxyMultiplicity == true &&
+            draft.Master.IsCentral && draft.Edits?.Stellar(1) != null &&
+            (hasSunProvider || draft.Master.UsesWideSystems);
+
         // The shared luminosity line applies only to a central system that did not resolve as wide.
         internal static bool ShowsSharedLuminosity(CentralMultiStarContract central) => central != null && !central.IsWide;
 
@@ -174,8 +179,16 @@ namespace TitanWorlds.UI
         private void RenderMasterSettings(Transform content)
         {
             MasterDesign design = _draft.Master;
+            if (CanDesign)
+            {
+                _controls.StyledButton(content, L("Open galaxy designer", "打开星图设计器") +
+                    L($"   ·   {_draft.Edits?.Hosts.Count ?? 0} edited", $"   ·   已编辑 {_draft.Edits?.Hosts.Count ?? 0} 系"),
+                    EnterDesigner, height: 40, primary: true);
+                _controls.StyledButton(content, L("Preview official system templates…", "预览官方星系模板…"),
+                    BrowseTemplates, accentOverride: DesignerInk.Amber);
+            }
             RectTransform templateCard = _controls.Card(content, "Starting system template card",
-                L("Starting system template", "出生星系模板"));
+                _draft.Edits == null ? L("Starting system template", "出生星系模板") : L("Default template", "默认规则模板"));
             RectTransform templates = null;
             string[] labels = { L("Single star", "单星"), L("Central binary", "中心双星"),
                 L("Central triple", "中心三星"), L("Central quadruple (2+2)", "中心四星（2+2）") };
@@ -198,7 +211,9 @@ namespace TitanWorlds.UI
             if (design.UsesGalaxyMultiplicity)
             {
                 int maximum = design.Stars.Length;
-                Paragraph(templateCard, maximum == 1 ? L("Every system has one star.", "全银河均为单星系。") :
+                Paragraph(templateCard, _draft.Edits != null ?
+                    L($"Default cap {maximum}. Stellar overrides take priority.", $"默认上限 {maximum} 星，单独指定的恒星数量优先生效。") :
+                    maximum == 1 ? L("Every system has one star.", "全银河均为单星系。") :
                     _zh
                         ? $"出生系有 {maximum} 颗恒星，其他星系有 1–{maximum} 颗。"
                         : $"{maximum} stars in the starting system, 1–{maximum} in other systems.");
@@ -212,7 +227,15 @@ namespace TitanWorlds.UI
             }
 
             RectTransform seeds = _controls.Card(content, "Master seed and scale card", L("Seed & scale", "种子与星系数量"));
-            RenderSeedAndStarFields(seeds, L("Number of systems", "星系数量"));
+            if (_draft.Edits == null) RenderSeedAndStarFields(seeds, L("Number of systems", "星系数量"));
+            else
+            {
+                Paragraph(seeds, L($"Seed {_draft.Seed} · {_draft.StarCount} systems. Clear edits to change galaxy or hunt seeds.",
+                    $"种子 {_draft.Seed} · {_draft.StarCount} 系。清除逐系设计后可更改银河或刷种。"));
+                _controls.StyledButton(seeds, L("Clear all designs", "清除全部逐系设计"), ConfirmClearDesigns);
+                RenderAstrophysicalRules(seeds);
+                RenderBirthSize(seeds);
+            }
             RectTransform details = _controls.Card(content, "Master advanced card");
             _controls.StyledButton(details, _showMasterDetails ? L("▾ Detailed settings", "▾ 详细设置") : L("▸ Detailed settings", "▸ 详细设置"), () =>
             {
@@ -230,12 +253,26 @@ namespace TitanWorlds.UI
                 L("Outside layout", "其余恒星布局") + "  " + _draft.Layout.BodiesPerSystem +
                 L(" bodies per system", " 天体／星系"));
 
-            if (design.IsCentral || design.Stars.Length == 1) RenderCentralMembers(content, design);
-            if (design.IsCentral) RenderMasterOrbits(content, design);
+            if (_draft.Edits?.Stellar(1) == null)
+            {
+                if (design.IsCentral || design.Stars.Length == 1) RenderCentralMembers(content, design);
+                if (design.IsCentral) RenderMasterOrbits(content, design);
+            }
+            else
+            {
+                Paragraph(content, L("Edit the starting stars in the galaxy designer.", "出生系恒星已由星图设计器接管。"));
+                if (ShowsWideSpacingCardSeparately(_draft, WideSystems.HasSunProvider))
+                {
+                    RectTransform spacing = _controls.Card(content, "Multi-star spacing card", L("Multi-star spacing", "多星间距模式"));
+                    RenderWideSpacingChoice(spacing, design);
+                }
+            }
 
             RectTransform birth = _controls.Card(content, "Starting system planets card", L("Starting system's planets", "出生星系行星"),
                 paddingH: 7);
-            if (planetary) RenderPlanetaryLayout(birth, design.Stars[0].Layout.PlanetaryLayout, birth: true);
+            if (_draft.Edits?.For(1)?.Planets != null)
+                Paragraph(birth, L("Edit these planets in the galaxy designer.", "出生系行星已由星图设计器接管。"));
+            else if (planetary) RenderPlanetaryLayout(birth, design.Stars[0].Layout.PlanetaryLayout, birth: true);
             else RenderMasterLayout(birth, "star.1.", design.Stars[0].Layout, ShowsOutsideLayout);
             if (ShowsOutsideLayout)
             {
@@ -275,6 +312,7 @@ namespace TitanWorlds.UI
             _draft.Master = replacement;
             _legacyDesignDetails = null;
             _selectedProfile = null;
+            _selectedRevision = null;
             _profileName = "";
             SchedulePreview();
             RenderTab();
@@ -323,6 +361,7 @@ namespace TitanWorlds.UI
             _draft.Master.UsesGalaxyMultiplicity = true;
             _draft.Master.AutoFitCentralOrbits = _draft.Master.IsCentral;
             _selectedProfile = null;
+            _selectedRevision = null;
             _profileName = "";
             SchedulePreview();
             RenderTab();
@@ -330,21 +369,24 @@ namespace TitanWorlds.UI
                 "草稿已转换。使用另存为即可创建独立配置。"));
         }
 
+        private void RenderWideSpacingChoice(Transform content, MasterDesign design)
+        {
+            var wide = SetupControls.Row(content);
+            MasterChoice(wide, L("Wide multi-star systems", "宽距多星系统"), design.UsesWideSystems,
+                () => design.UsesWideSystems = true);
+            MasterChoice(wide, L("Compact multi-star systems", "紧凑多星系统"), !design.UsesWideSystems,
+                () => design.UsesWideSystems = false);
+            Paragraph(content, design.UsesWideSystems
+                ? L("Each star gets its own room for a Dyson sphere and Dark Fog hives; spacing is the smallest the rooms allow. A system that does not fit is refused; change the seed or the layout.",
+                    "每颗恒星保留自己的空间，用于戴森球和黑雾巢穴；间距取空间所允许的最小值。放不下的星系将被拒绝；请更换种子或调整布局。")
+                : L("Stars of a system sit close together and share one Dyson sphere.", "同一星系的恒星彼此靠近，共用一个戴森球。"));
+        }
+
         private void RenderMasterOrbits(Transform content, MasterDesign design)
         {
             content = _controls.Card(content, "Stellar hierarchy editor card", L("Stellar hierarchy orbits", "恒星层级轨道"));
             if (design.UsesGalaxyMultiplicity && (WideSystems.HasSunProvider || design.UsesWideSystems))
-            {
-                var wide = SetupControls.Row(content);
-                MasterChoice(wide, L("Wide multi-star systems", "宽距多星系统"), design.UsesWideSystems,
-                    () => design.UsesWideSystems = true);
-                MasterChoice(wide, L("Compact multi-star systems", "紧凑多星系统"), !design.UsesWideSystems,
-                    () => design.UsesWideSystems = false);
-                Paragraph(content, design.UsesWideSystems
-                    ? L("Each star gets its own room for a Dyson sphere and Dark Fog hives; spacing is the smallest the rooms allow. A system that does not fit is refused; change the seed or the layout.",
-                        "每颗恒星保留自己的空间，用于戴森球和黑雾巢穴；间距取空间所允许的最小值。放不下的星系将被拒绝；请更换种子或调整布局。")
-                    : L("Stars of a system sit close together and share one Dyson sphere.", "同一星系的恒星彼此靠近，共用一个戴森球。"));
-            }
+                RenderWideSpacingChoice(content, design);
             if (design.UsesGalaxyMultiplicity)
             {
                 var fitting = SetupControls.Row(content);

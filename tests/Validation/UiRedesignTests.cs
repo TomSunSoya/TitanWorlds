@@ -59,6 +59,12 @@ namespace TitanWorlds.ValidationTests
             run("ui shared luminosity line shows only for a central system that is not wide", SharedLuminosityLine);
             run("ui rare-reserve filtering requires a guaranteed evolution vein goal",
                 P5DysonUiTests.WithReferences(RareReserveSystemFilter));
+            run("ui wide spacing card remains visible when starting stars are edited in the designer",
+                WideSpacingCardWithDesigner);
+            run("ui custom birth primary notices disclose native black hole magnets and flyby protection",
+                BirthPrimaryNotices);
+            run("ui designer body override helpers format rotations, veins, badges and cycle tri-state",
+                P5DysonUiTests.WithReferences(DesignerBodyOverrideHelpers));
         }
 
         private static void StableWeights()
@@ -271,6 +277,70 @@ namespace TitanWorlds.ValidationTests
             True(!compact.IsWide && GalaxySetupPanel.ShowsSharedLuminosity(compact), "compact central shows the line");
             True(wide.IsWide && !GalaxySetupPanel.ShowsSharedLuminosity(wide), "wide central hides the line");
             True(!GalaxySetupPanel.ShowsSharedLuminosity(null), "no contract shows no line");
+        }
+
+        private static void WideSpacingCardWithDesigner()
+        {
+            NewGameSettings draft = NewGameSettings.CreateNaturalGeneration();
+            draft.Mode = GenerationMode.Master;
+            draft.Master = MasterDesign.CreateGalacticTemplate(2);
+            True(!GalaxySetupPanel.ShowsWideSpacingCardSeparately(draft, true), "unedited birth keeps normal card");
+            draft.Edits = new GalaxyEdits(draft.Seed, draft.StarCount);
+            draft.Edits.Hosts.Add(1, new HostEdit { HostId = 1, Members = new[] { StarChoice.F, StarChoice.M }, Rolls = new int[2] });
+            True(GalaxySetupPanel.ShowsWideSpacingCardSeparately(draft, true), "provider shows separate card");
+            True(!GalaxySetupPanel.ShowsWideSpacingCardSeparately(draft, false), "hidden when compact without provider");
+            draft.Master.UsesWideSystems = true;
+            True(GalaxySetupPanel.ShowsWideSpacingCardSeparately(draft, false), "shown when wide already active");
+            draft.Master = MasterDesign.CreateGalacticTemplate(1);
+            True(!GalaxySetupPanel.ShowsWideSpacingCardSeparately(draft, true), "single-star template has no wide card");
+        }
+
+        private static void BirthPrimaryNotices()
+        {
+            True(GalaxySetupPanel.CustomBirthPrimaryNotice(StarChoice.Auto, false) == null, "auto EN");
+            True(GalaxySetupPanel.CustomBirthPrimaryNotice(StarChoice.Auto, true) == null, "auto ZH");
+            string bhEn = GalaxySetupPanel.CustomBirthPrimaryNotice(StarChoice.BlackHole, false);
+            string bhZh = GalaxySetupPanel.CustomBirthPrimaryNotice(StarChoice.BlackHole, true);
+            True(bhEn.Contains("unipolar magnet") && bhEn.Contains("flyby"), "black hole EN: " + bhEn);
+            True(bhZh.Contains("单极磁石") && bhZh.Contains("飞越"), "black hole ZH: " + bhZh);
+            string rgEn = GalaxySetupPanel.CustomBirthPrimaryNotice(StarChoice.RedGiant, false);
+            string rgZh = GalaxySetupPanel.CustomBirthPrimaryNotice(StarChoice.RedGiant, true);
+            True(rgEn.Contains("flyby") && !rgEn.Contains("verification"), "red giant EN: " + rgEn);
+            True(rgZh.Contains("飞越") && !rgZh.Contains("仍待实机验证"), "red giant ZH: " + rgZh);
+        }
+
+        private static void DesignerBodyOverrideHelpers()
+        {
+            foreach (BodyRotationChoice choice in Enum.GetValues(typeof(BodyRotationChoice)))
+            {
+                True(!string.IsNullOrEmpty(GalaxySetupPanel.RotationLabel(choice, false)), "rotation EN " + choice);
+                True(!string.IsNullOrEmpty(GalaxySetupPanel.RotationLabel(choice, true)), "rotation ZH " + choice);
+            }
+            for (int t = 1; t < (int)EVeinType.Max; t++)
+            {
+                var vein = (EVeinType)t;
+                True(!string.IsNullOrEmpty(GalaxySetupPanel.VeinLabel(vein, false)), "vein EN " + vein);
+                True(!string.IsNullOrEmpty(GalaxySetupPanel.VeinLabel(vein, true)), "vein ZH " + vein);
+            }
+            var body = new DesignBody();
+            Equal("", GalaxySetupPanel.BodyOverrideBadge(body, false), "empty badge");
+            GalaxySetupPanel.CycleVeinState(body, EVeinType.Oil);
+            True(body.IncludeVeins == (1u << (int)EVeinType.Oil) && body.ExcludeVeins == 0, "cycle default -> include");
+            GalaxySetupPanel.CycleVeinState(body, EVeinType.Oil);
+            True(body.IncludeVeins == 0 && body.ExcludeVeins == (1u << (int)EVeinType.Oil), "cycle include -> exclude");
+            GalaxySetupPanel.CycleVeinState(body, EVeinType.Oil);
+            True(body.IncludeVeins == 0 && body.ExcludeVeins == 0, "cycle exclude -> default");
+
+            body.ThemeId = 9;
+            body.Rotation = BodyRotationChoice.TidalLocked;
+            body.IncludeVeins = 1u << (int)EVeinType.Mag;
+            body.ExcludeVeins = (1u << (int)EVeinType.Coal) | (1u << (int)EVeinType.Stone);
+            string badgeEn = GalaxySetupPanel.BodyOverrideBadge(body, false);
+            string badgeZh = GalaxySetupPanel.BodyOverrideBadge(body, true);
+            True(badgeEn.Contains("T9") && badgeEn.Contains("1:1 Tidal lock") && badgeEn.Contains("+1/−2"), "badge EN: " + badgeEn);
+            True(badgeZh.Contains("T9") && badgeZh.Contains("1:1 潮汐锁定") && badgeZh.Contains("+1/−2"), "badge ZH: " + badgeZh);
+            Equal("1:1潮汐", GalaxySetupPanel.SingularitySummary(StarmapSingularityFlags.TidalLocked1To1 | StarmapSingularityFlags.MultipleSatellites, true), "singularity summary ZH");
+            Equal("Retrograde", GalaxySetupPanel.SingularitySummary(StarmapSingularityFlags.ClockwiseRotate, false), "singularity summary EN");
         }
 
         private static void MultiStarSystemFilter()

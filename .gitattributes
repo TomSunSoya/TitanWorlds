@@ -1,5 +1,7 @@
 /manifest.json text eol=lf
 /packaging/README.md text eol=lf
+# These profiles are embedded verbatim in the plugin.
+/src/Configuration/Templates/*.json text eol=lf
 /icon.png binary
 /assets/blueprints/5x-equatorial/*.txt binary
 # These reviewed files are compared byte-for-byte with their evidence bindings.

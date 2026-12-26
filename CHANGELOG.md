@@ -2,6 +2,21 @@
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
+## 1.2.0
+
+- **Try two official templates.** Preview Twin Suns or Giant’s Cradle without changing your draft. Confirming replaces the whole draft and clears undo history. Your saved profiles stay intact.
+- **Copy a system within a galaxy.** Compare an unedited destination before and after copying. The target keeps its native identity and generates its own orbits and terrain. Undo the copy in one step. Home and wide layouts are excluded.
+- **Read crowded maps.** The designer shows the body tree, orbit chart and inspector together. Selected labels look for open space and route their connector between nearby moons. A failed preview explains how to recover without starting the wrong world.
+- **Design individual systems before launch.** Open the galaxy designer in Master, rotate the map or select a system by number, and choose one to four stars. Set the primary and companions separately, including the starting star.
+- **Edit planets and moons.** Resize, add, remove and reorder bodies, change a moon’s parent, lock sizes or reroll a group. Undo, redo, reset a system and compare the latest preview with the previous one.
+- **Choose what a world contains.** Set an eligible theme and rotation per body. On rocky bodies, choose tidal locking or resonance and set each vein type to default, include or exclude, including crude oil. Starter iron and copper stay available. After switching a planet between rocky and giant, the automatic theme label now waits for the new preview and updates in place.
+- **Follow individual stars.** The starmap labels members A–D. Double-click a member in the detail card or use its magnifier to keep the camera on that moving star. Clouds on enlarged rocky planets now scale with the planet.
+- **Preview dense galaxies.** The designer checks large snapshots in the background, renders nearby list rows and ignores outdated results after edits or closing the panel. Global rules and profiles remain available after edits.
+- **Protect new and existing worlds.** Edited systems reserve room for Dyson layers and sails around the innermost planet and its moons. Fixed orbital period rounding and interrupted autosave rotation. The plugin verifies the save pair and written bytes before committing a save. Existing saves retain their original rules.
+- **Rendering and profiles.** Guard a late rendering callback during loading on build 29659. Handle negative cloud style indices and release GPU buffers on renderer reuse or failed initialization. Detect external profile edits before overwriting a file or confirming a preview.
+- **Star capacity and Nebula sync.** Added `TitanWorlds.Api.StarCapacity` for mods that expand the game's star tables. Thanks to [sp00ktober](https://github.com/sp00ktober) for [#17](https://github.com/TomSunSoya/TitanWorlds/pull/17) and [#27](https://github.com/TomSunSoya/TitanWorlds/pull/27). Titan Worlds alone still allows up to 80 systems and 255 native stars, and Vanilla-equivalent starts remain capped at 80 systems even with a capacity mod. When extra stars exceed capacity, the birth system and hosts with stellar designs keep their counts while automatic hosts share the available space; only worlds needing adjustment record the distribution rule, and existing saves keep their original counts. Loading a save or joining a host checks capacity and sun mappings before calling the sun provider or reading design data, so keep required capacity and sun provider mods installed. Designer profile size limits scale with host count using a strict per-host upper bound. The Nebula bridge now uses sync protocol v5, applies the host's star budget in lobby previews and rejects invalid settings; update the host and all clients to 1.2.0 together.
+- **Compatibility.** Back up the main save and its companion files together. Older plugins cannot load newly designed worlds. Live Nebula and MultiSun sessions and a formal performance comparison with 1.1.6 remain unverified.
+
 ## 1.1.7 (2026-12-25)
 
 - Fixed a HarmonyX 2.6–2.11 issue that could make blueprint pastes apply the wrong foundation changes on uneven ground or show incorrect build previews near Dark Fog bases and ruins. Thanks to [sp00ktober](https://github.com/sp00ktober) for [#22](https://github.com/TomSunSoya/TitanWorlds/pull/22).

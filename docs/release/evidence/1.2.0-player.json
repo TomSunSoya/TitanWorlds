@@ -1,0 +1,1628 @@
+{
+  "version": "1.2.0",
+  "dll": "ffab3eec1847b1a10a9a32a2047f195d5fe220e796aa99cc6a0f865aadd2e836",
+  "zip": "39c5dd9ec972be6a9fde8ab2972e79ea72c6106f3860208bcf49a1a80866fba0",
+  "zipBytes": 519875,
+  "batches": [
+    {
+      "build": "29659",
+      "name": "r2",
+      "tailSeconds": 121.0138416,
+      "steamFiles": 606,
+      "documentFiles": 676,
+      "runs": [
+        {
+          "run": "r2-main",
+          "version": "0.10.35.29659",
+          "unity": "2022.3.62f3c1",
+          "loader": "5.4.17.0",
+          "game": "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c",
+          "probe": "00115729a7a2c507a3ee9cb2c00d225a8c45d44e0b24d7aa17b5382fa52c2d5e",
+          "guard": "038b245788c943bd092ab503b8bae07334084ad7822e723defc770a01923ac2f",
+          "start": "2026-12-19T13:05:55.6648124Z",
+          "end": "2026-12-19T13:09:02.6029254Z",
+          "playerLog": "59905999f82f2376327616fda72f474bdb3df89c9b448e6baee1504e985b781a",
+          "loaderLog": "dd3afd3522923d9c85b0b8077910521f29455d4a784155b802616aa505574b3e",
+          "report": "af6dd82d35e183af27e39e8da87d51a4d1c97e4068b83baeb9beb84d5fa58d33",
+          "checks": 128,
+          "raycasts": 32,
+          "captures": 12,
+          "warnings": [
+            "position-after-fast-travel",
+            "position-after-fast-travel",
+            "position-after-fast-travel",
+            "missing-final-log-line:BepInEx-LogOutput.log"
+          ],
+          "teardown": {
+            "Player.log": {
+              "finalMarker": true,
+              "installs": 7,
+              "removals": 7,
+              "missing": []
+            },
+            "BepInEx-LogOutput.log": {
+              "finalMarker": false,
+              "installs": 7,
+              "removals": 7,
+              "missing": []
+            }
+          },
+          "contract": {
+            "hash": "04036e43ab4b78f5d65c9c846b60e568412d192f88ccbd5316266349a85aee5a",
+            "preview": "c4afeeb13aa14e60c181e56104c1d6a90c96bc3b41428b4298592acf613f9f2b",
+            "hosts": 20,
+            "bodies": 162,
+            "edits": [
+              1,
+              5,
+              17
+            ],
+            "combat": true
+          },
+          "observations": {
+            "independent damage flags": [
+              true
+            ],
+            "birth host and moon": [
+              {
+                "id": 1,
+                "type": "MainSeqStar",
+                "spectr": "F",
+                "mass": 1.475375,
+                "luminosity": 1.3129,
+                "habitableRadius": 2.024384,
+                "acdiskRadius": 0,
+                "realRadius": 1000,
+                "theme": 1
+              }
+            ],
+            "all planet contracts and hives": [
+              {
+                "bodies": 162,
+                "hives": 11,
+                "orbits": 160
+              }
+            ],
+            "birth iron and copper": [
+              {
+                "Iron": 1193,
+                "Copper": 909,
+                "Stone": 2593,
+                "Coal": 3167,
+                "Oil": 20
+              }
+            ],
+            "no native abnormalities new world before fixtures": [
+              {
+                "ticks": 360,
+                "ids": ""
+              }
+            ],
+            "native building and consumption": [
+              1
+            ],
+            "photovoltaic panel on connected load 103": [
+              {
+                "id": 103,
+                "panel": 2,
+                "capacityCurrentTick": 7679,
+                "generateCurrentTick": 7679,
+                "luminosity": 1.28,
+                "networkId": 2,
+                "requiredEnergy": 200000,
+                "energy": 901530
+              }
+            ],
+            "sealed main and companion TW120-r2-main-early": [
+              {
+                "hash": "96a765223047976672dcac57098818c9b211ec6ac1e76645c9ba5f28964c77ad",
+                "error": null,
+                "bytes": 4207258,
+                "envelope": 2,
+                "side": "5ed792b797d2a56339f90578219963bf211bef1571dc890e61bf4ffb593ca29a"
+              }
+            ],
+            "travel.arrival.1701": [
+              {
+                "seconds": 3.9970325,
+                "id": 1701,
+                "type": "Desert",
+                "realRadius": 200,
+                "theme": 11
+              }
+            ],
+            "photovoltaic panel on connected load 1701": [
+              {
+                "id": 1701,
+                "panel": 1,
+                "capacityCurrentTick": 6899,
+                "generateCurrentTick": 6899,
+                "luminosity": 1.15,
+                "networkId": 1,
+                "requiredEnergy": 200000,
+                "energy": 849312
+              }
+            ],
+            "dyson slot boundaries and combined light": [
+              {
+                "edge": 9417.48895146076,
+                "light": 2.98800006508827,
+                "minOrbitRadius": 9818,
+                "maxOrbitRadius": 25246,
+                "orbitRadius": 15000,
+                "energyGenPerSail": 1792
+              }
+            ],
+            "dyson editor active companions": [
+              3
+            ],
+            "vessel dispatched, conservation and dock": [
+              {
+                "source": 1,
+                "sink": 2,
+                "cap": 200,
+                "left": 0,
+                "right": 200,
+                "peak": 1,
+                "ticks": 6431
+              }
+            ],
+            "travel.arrival.502": [
+              {
+                "seconds": 3.9917892,
+                "id": 502,
+                "type": "Vocano",
+                "realRadius": 300,
+                "theme": 13
+              }
+            ],
+            "travel.arrival.103": [
+              {
+                "seconds": 5.7574199,
+                "id": 103,
+                "type": "Ocean",
+                "realRadius": 1000,
+                "theme": 1
+              }
+            ],
+            "sealed main and companion TW120-r2-main": [
+              {
+                "hash": "02f9dffb8cda32b290406622dca8e80651bded3727b33d861c8c2eab8f72f06f",
+                "error": null,
+                "bytes": 6996181,
+                "envelope": 2,
+                "side": "e279d8b86b1f2bf48c199d2a74c0e616915f406cce6115aaf1715f3a1ba283ce"
+              }
+            ]
+          }
+        },
+        {
+          "run": "r2-cold-legacy",
+          "version": "0.10.35.29659",
+          "unity": "2022.3.62f3c1",
+          "loader": "5.4.17.0",
+          "game": "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c",
+          "probe": "00115729a7a2c507a3ee9cb2c00d225a8c45d44e0b24d7aa17b5382fa52c2d5e",
+          "guard": "038b245788c943bd092ab503b8bae07334084ad7822e723defc770a01923ac2f",
+          "start": "2026-12-19T13:09:08.9211274Z",
+          "end": "2026-12-19T13:10:16.7918518Z",
+          "playerLog": "77dd2bfc390e9ead36c84bd2fbe9576db8f652474cb0f312b75485c4a5d07999",
+          "loaderLog": "514fddf9f31c36051bb74848106cda3e675d705c0e64194206dc661e810501bc",
+          "report": "cbdc613319548977252f99d0d2a3cddc73ac10a371a5a8a1ad803da09534fe3a",
+          "checks": 47,
+          "raycasts": 0,
+          "captures": 4,
+          "warnings": [
+            "position-after-fast-travel",
+            "position-after-fast-travel",
+            "missing-final-log-line:BepInEx-LogOutput.log"
+          ],
+          "teardown": {
+            "Player.log": {
+              "finalMarker": true,
+              "installs": 7,
+              "removals": 7,
+              "missing": []
+            },
+            "BepInEx-LogOutput.log": {
+              "finalMarker": false,
+              "installs": 7,
+              "removals": 7,
+              "missing": []
+            }
+          },
+          "contract": {
+            "hash": "04036e43ab4b78f5d65c9c846b60e568412d192f88ccbd5316266349a85aee5a",
+            "preview": "c4afeeb13aa14e60c181e56104c1d6a90c96bc3b41428b4298592acf613f9f2b",
+            "hosts": 20,
+            "bodies": 162,
+            "edits": [
+              1,
+              5,
+              17
+            ],
+            "combat": true
+          },
+          "observations": {
+            "birth host and moon": [
+              {
+                "id": 1,
+                "type": "MainSeqStar",
+                "spectr": "F",
+                "mass": 1.475375,
+                "luminosity": 1.3129,
+                "habitableRadius": 2.024384,
+                "acdiskRadius": 0,
+                "realRadius": 1000,
+                "theme": 1
+              },
+              {
+                "id": 1,
+                "type": "MainSeqStar",
+                "spectr": "F",
+                "mass": 1.475375,
+                "luminosity": 1.3129,
+                "habitableRadius": 2.024384,
+                "acdiskRadius": 0,
+                "realRadius": 1000,
+                "theme": 1
+              }
+            ],
+            "all planet contracts and hives": [
+              {
+                "bodies": 162,
+                "hives": 11,
+                "orbits": 160
+              },
+              {
+                "bodies": 162,
+                "hives": 11,
+                "orbits": 160
+              }
+            ],
+            "birth iron and copper": [
+              {
+                "Iron": 1193,
+                "Copper": 909,
+                "Stone": 2593,
+                "Coal": 3167,
+                "Oil": 20
+              }
+            ],
+            "preserved home entity": [
+              1
+            ],
+            "cold freight ledger": [
+              true
+            ],
+            "dyson slot boundaries and combined light": [
+              {
+                "edge": 9417.48895146076,
+                "light": 2.98800006508827,
+                "minOrbitRadius": 9818,
+                "maxOrbitRadius": 25246,
+                "orbitRadius": 15000,
+                "energyGenPerSail": 1792
+              }
+            ],
+            "travel.arrival.1701": [
+              {
+                "seconds": 3.8503967,
+                "id": 1701,
+                "type": "Desert",
+                "realRadius": 200,
+                "theme": 11
+              }
+            ],
+            "travel.arrival.103": [
+              {
+                "seconds": 4.9041702,
+                "id": 103,
+                "type": "Ocean",
+                "realRadius": 1000,
+                "theme": 1
+              }
+            ],
+            "sealed main and companion TW120-r2-main-resaved": [
+              {
+                "hash": "cfb9bb65dc714fb2165f40de42315e4b7d38943c10ad1fe2161b2f9919ed6368",
+                "error": null,
+                "bytes": 7048952,
+                "envelope": 2,
+                "side": "ea4d47883ed7a6f9255e787f173a05cdd08a0befa3569268f77818302d10f470"
+              }
+            ],
+            "no native abnormalities same world before any fast travel": [
+              {
+                "ticks": 360,
+                "ids": ""
+              }
+            ],
+            "v9 system replayed": [
+              "f6f6d697e1379fd6b8b03ae2677a0d2e8f52f195b93cea9e43a3b99a1ce608a3"
+            ],
+            "sealed main and companion tw120-r2-v9-resaved": [
+              {
+                "hash": "47299a0f4bbe5047ee88cad2880ab6e084793f9fee5555b510dc63bdd36dd656",
+                "error": null,
+                "bytes": 4580714,
+                "envelope": 1,
+                "side": "098cda9a6f061435428441b29d9caa1bf8d682462de2ea3af17b78284b0125d7"
+              }
+            ]
+          }
+        },
+        {
+          "run": "r2-red-peace-guide",
+          "version": "0.10.35.29659",
+          "unity": "2022.3.62f3c1",
+          "loader": "5.4.17.0",
+          "game": "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c",
+          "probe": "00115729a7a2c507a3ee9cb2c00d225a8c45d44e0b24d7aa17b5382fa52c2d5e",
+          "guard": "038b245788c943bd092ab503b8bae07334084ad7822e723defc770a01923ac2f",
+          "start": "2026-12-19T13:10:23.3587842Z",
+          "end": "2026-12-19T13:15:20.6606408Z",
+          "playerLog": "37e42c62a720611964a4fb5e801ec7b7912c4e0ebef17ec012c2cbdb02417797",
+          "loaderLog": "6eadbf8c8dfd993b456db0a7a89f5fea25318fcea83902625ff5ce19d286d98e",
+          "report": "8a1f04051d7718d28158b9863a365635d124cf95efbbb20f3c03d9d8863e5a17",
+          "checks": 46,
+          "raycasts": 5,
+          "captures": 3,
+          "warnings": [
+            "missing-final-log-line:BepInEx-LogOutput.log"
+          ],
+          "teardown": {
+            "Player.log": {
+              "finalMarker": true,
+              "installs": 7,
+              "removals": 7,
+              "missing": []
+            },
+            "BepInEx-LogOutput.log": {
+              "finalMarker": false,
+              "installs": 7,
+              "removals": 7,
+              "missing": []
+            }
+          },
+          "contract": {
+            "hash": "9cb9f4cf692d59f7b789686ed24bce3f0b5761b68d32b307987a1d5db949a583",
+            "preview": "c3f2dc8ce57d04736a0eca5b4af9784177714ad00f1de9079ece2ad284bbc9e5",
+            "hosts": 20,
+            "bodies": 160,
+            "edits": [
+              1
+            ],
+            "combat": false
+          },
+          "observations": {
+            "independent damage flags": [
+              true
+            ],
+            "guide completed without skip": [
+              {
+                "samples": 36166,
+                "seen": [
+                  "Curve",
+                  "Drive",
+                  "ArriveA",
+                  "ArriveB",
+                  "Land"
+                ],
+                "minSurface": 406.247956127148,
+                "seconds": 232.4743123
+              }
+            ],
+            "birth host and moon": [
+              {
+                "id": 1,
+                "type": "GiantStar",
+                "spectr": "K",
+                "mass": 0.9013458,
+                "luminosity": 1.39351,
+                "habitableRadius": 8.699751,
+                "acdiskRadius": 0,
+                "realRadius": 200,
+                "theme": 1
+              }
+            ],
+            "all planet contracts and hives": [
+              {
+                "bodies": 160,
+                "hives": 0,
+                "orbits": 0
+              }
+            ],
+            "birth iron and copper": [
+              {
+                "Iron": 94,
+                "Copper": 55,
+                "Stone": 187,
+                "Coal": 223,
+                "Oil": 20
+              }
+            ],
+            "no native abnormalities new world before fixtures": [
+              {
+                "ticks": 360,
+                "ids": ""
+              }
+            ],
+            "native building and consumption": [
+              1
+            ],
+            "photovoltaic panel on connected load 103": [
+              {
+                "id": 103,
+                "panel": 2,
+                "capacityCurrentTick": 9899,
+                "generateCurrentTick": 9899,
+                "luminosity": 1.65,
+                "networkId": 2,
+                "requiredEnergy": 200000,
+                "energy": 1272557
+              }
+            ],
+            "sealed main and companion TW120-r2-red-early": [
+              {
+                "hash": "550b13df253a7dc28acf18d4efba7d760bf472c3c40f5317fd4287203c6f5ffe",
+                "error": null,
+                "bytes": 2770761,
+                "envelope": 1,
+                "side": "4b689e58f0fb7989f4e3943186d9cc6936dbcdcd50f068bc9338ff5f3e598eda"
+              }
+            ],
+            "no native abnormalities ordinary play after build": [
+              {
+                "ticks": 360,
+                "ids": ""
+              }
+            ],
+            "sealed main and companion TW120-r2-red": [
+              {
+                "hash": "c90238f1b10b62c4becff746b98f5efdced38b252622d980dcdedd9eb9d05bed",
+                "error": null,
+                "bytes": 2776240,
+                "envelope": 1,
+                "side": "17d9b5ed495ac96d16efb6a7073fcef6f2632c26e50d04faf25b7ce4bf89b939"
+              }
+            ]
+          }
+        },
+        {
+          "run": "r2-black-guide",
+          "version": "0.10.35.29659",
+          "unity": "2022.3.62f3c1",
+          "loader": "5.4.17.0",
+          "game": "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c",
+          "probe": "00115729a7a2c507a3ee9cb2c00d225a8c45d44e0b24d7aa17b5382fa52c2d5e",
+          "guard": "038b245788c943bd092ab503b8bae07334084ad7822e723defc770a01923ac2f",
+          "start": "2026-12-19T13:15:30.4386491Z",
+          "end": "2026-12-19T13:19:00.3362968Z",
+          "playerLog": "dbe8d23656c47253fb63f0f668990ce45f76289659058329225301fdd3b6f68a",
+          "loaderLog": "8887fc21b47c4ee27caeb40747c00f265c5ee9417f81d25803a9b77a9315a9d3",
+          "report": "0069f39ddb485468ac25f0b7cf8bf75027da8aa264fd2eab328672afcdcbb79e",
+          "checks": 46,
+          "raycasts": 5,
+          "captures": 3,
+          "warnings": [],
+          "teardown": {
+            "Player.log": {
+              "finalMarker": true,
+              "installs": 7,
+              "removals": 7,
+              "missing": []
+            },
+            "BepInEx-LogOutput.log": {
+              "finalMarker": true,
+              "installs": 7,
+              "removals": 7,
+              "missing": []
+            }
+          },
+          "contract": {
+            "hash": "e11fe4edd16c582b0d8e7018c48df4a0f8f70c6ba08a1d911090356c7921e241",
+            "preview": "3f8892584585a10bf9595e646bbd49cb461f0eebafcc09727e1261073f3f776a",
+            "hosts": 20,
+            "bodies": 160,
+            "edits": [
+              1
+            ],
+            "combat": true
+          },
+          "observations": {
+            "independent damage flags": [
+              true
+            ],
+            "guide completed without skip": [
+              {
+                "samples": 21630,
+                "seen": [
+                  "Curve",
+                  "Drive",
+                  "ArriveA",
+                  "DFCloseup",
+                  "ArriveB",
+                  "Land"
+                ],
+                "minSurface": 9118.56511826231,
+                "seconds": 136.4599696
+              }
+            ],
+            "birth host and moon": [
+              {
+                "id": 1,
+                "type": "BlackHole",
+                "spectr": "X",
+                "mass": 43.97706,
+                "luminosity": 0.005077112,
+                "habitableRadius": 0,
+                "acdiskRadius": 15.45086,
+                "realRadius": 200,
+                "theme": 1
+              }
+            ],
+            "all planet contracts and hives": [
+              {
+                "bodies": 160,
+                "hives": 11,
+                "orbits": 160
+              }
+            ],
+            "birth iron and copper": [
+              {
+                "Iron": 94,
+                "Copper": 55,
+                "Stone": 164,
+                "Coal": 238,
+                "Oil": 22,
+                "Mag": 6
+              }
+            ],
+            "no native abnormalities new world before fixtures": [
+              {
+                "ticks": 360,
+                "ids": ""
+              }
+            ],
+            "native building and consumption": [
+              1
+            ],
+            "photovoltaic panel on connected load 103": [
+              {
+                "id": 103,
+                "panel": 2,
+                "capacityCurrentTick": 6480,
+                "generateCurrentTick": 6480,
+                "luminosity": 1.08,
+                "networkId": 2,
+                "requiredEnergy": 200000,
+                "energy": 988120
+              }
+            ],
+            "sealed main and companion TW120-r2-black-early": [
+              {
+                "hash": "7527c9cbe5d7ba221a804751abbe48aa85d6d65f949b34cac64b513dd7230f4a",
+                "error": null,
+                "bytes": 3709637,
+                "envelope": 1,
+                "side": "a96f9cd0135c95e8a0541f5ac100375b97e6edbd93bfd002be61747a56f68f91"
+              }
+            ],
+            "no native abnormalities ordinary play after build": [
+              {
+                "ticks": 360,
+                "ids": ""
+              }
+            ],
+            "sealed main and companion TW120-r2-black": [
+              {
+                "hash": "e73d48dc33b9969ca864a6fdad3459435a43688d1bab761a70dfff16d415d74e",
+                "error": null,
+                "bytes": 3712955,
+                "envelope": 1,
+                "side": "5f088b712c881d8534be7a2b6268463fd0620967eee8eb46d555c261bc2765dd"
+              }
+            ]
+          }
+        },
+        {
+          "run": "r2-cold-red-both",
+          "excluded": true,
+          "reason": "probe erroneously inferred combat from combined cold run name; red-giant input is peaceful",
+          "report": "b02f10a2680955d96a27b45d8d645a823a305b2ea1f7995201b567084eff6591",
+          "probe": "00115729a7a2c507a3ee9cb2c00d225a8c45d44e0b24d7aa17b5382fa52c2d5e",
+          "playerLog": "53aeb8ea99e2f81843b836161d9d0ba353babba69ab48dc85432f46a3d080abb",
+          "start": "2026-12-19T13:19:07.1968424Z",
+          "end": "2026-12-19T13:19:52.5464064Z"
+        },
+        {
+          "run": "fix-cold-red-both",
+          "version": "0.10.35.29659",
+          "unity": "2022.3.62f3c1",
+          "loader": "5.4.17.0",
+          "game": "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c",
+          "probe": "d4298d6c587b13441b72372092287862ac626ddea995aa17ecfa46b363fa8cf3",
+          "guard": "038b245788c943bd092ab503b8bae07334084ad7822e723defc770a01923ac2f",
+          "start": "2026-12-19T13:22:13.1272499Z",
+          "end": "2026-12-19T13:23:11.7708487Z",
+          "playerLog": "3fe9a023ff8af4607452d37054df63f9537a782d9f6d5db890708cd6f91357a8",
+          "loaderLog": "351e31de4618cb23802eab09b6d532eee3cbfa6606b5c4332b7b2cbcf5e9bb7b",
+          "report": "3c302c0dfe0075603e67c120c14f8c69698f06a1b42eb4d1309fd04637db8976",
+          "checks": 37,
+          "raycasts": 0,
+          "captures": 2,
+          "warnings": [
+            "missing-final-log-line:BepInEx-LogOutput.log"
+          ],
+          "teardown": {
+            "Player.log": {
+              "finalMarker": true,
+              "installs": 7,
+              "removals": 7,
+              "missing": []
+            },
+            "BepInEx-LogOutput.log": {
+              "finalMarker": false,
+              "installs": 7,
+              "removals": 7,
+              "missing": []
+            }
+          },
+          "contract": {
+            "hash": "9cb9f4cf692d59f7b789686ed24bce3f0b5761b68d32b307987a1d5db949a583",
+            "preview": "c3f2dc8ce57d04736a0eca5b4af9784177714ad00f1de9079ece2ad284bbc9e5",
+            "hosts": 20,
+            "bodies": 160,
+            "edits": [
+              1
+            ],
+            "combat": false
+          },
+          "observations": {
+            "birth host and moon": [
+              {
+                "id": 1,
+                "type": "GiantStar",
+                "spectr": "K",
+                "mass": 0.9013458,
+                "luminosity": 1.39351,
+                "habitableRadius": 8.699751,
+                "acdiskRadius": 0,
+                "realRadius": 200,
+                "theme": 1
+              },
+              {
+                "id": 1,
+                "type": "BlackHole",
+                "spectr": "X",
+                "mass": 43.97706,
+                "luminosity": 0.005077112,
+                "habitableRadius": 0,
+                "acdiskRadius": 15.45086,
+                "realRadius": 200,
+                "theme": 1
+              }
+            ],
+            "all planet contracts and hives": [
+              {
+                "bodies": 160,
+                "hives": 0,
+                "orbits": 0
+              },
+              {
+                "bodies": 160,
+                "hives": 11,
+                "orbits": 160
+              }
+            ],
+            "birth iron and copper": [
+              {
+                "Iron": 94,
+                "Copper": 55,
+                "Stone": 187,
+                "Coal": 223,
+                "Oil": 20
+              }
+            ],
+            "preserved home entity": [
+              1
+            ],
+            "sealed main and companion TW120-r2-red-resaved": [
+              {
+                "hash": "950bfcce9b2c05da8c8586c904fdbf567b7a7449c28653384855ed161dc66ae2",
+                "error": null,
+                "bytes": 2778197,
+                "envelope": 1,
+                "side": "20d295cd127486189fdb82edd0bd92ec6e3c1ad254b8d3048a4d84c261f2839b"
+              }
+            ],
+            "no native abnormalities red cold check": [
+              {
+                "ticks": 360,
+                "ids": ""
+              }
+            ],
+            "sealed main and companion TW120-r2-black-resaved": [
+              {
+                "hash": "c282c6a013b3b86e344a79297697bc5bb3cff6e29db391e8e3248e6bd47e8086",
+                "error": null,
+                "bytes": 3710129,
+                "envelope": 1,
+                "side": "490c0c57b6941f300f3913eb9359af8a58ee63410f59227f2e901c61eae6884a"
+              }
+            ],
+            "no native abnormalities cold no fast travel": [
+              {
+                "ticks": 360,
+                "ids": ""
+              }
+            ]
+          },
+          "secondContract": {
+            "hash": "e11fe4edd16c582b0d8e7018c48df4a0f8f70c6ba08a1d911090356c7921e241",
+            "preview": "3f8892584585a10bf9595e646bbd49cb461f0eebafcc09727e1261073f3f776a",
+            "hosts": 20,
+            "bodies": 160,
+            "edits": [
+              1
+            ],
+            "combat": true
+          },
+          "separateTailSeconds": 121.0509754
+        }
+      ],
+      "matchedColdContracts": [
+        "main",
+        "red",
+        "black"
+      ],
+      "totalChecks": 304
+    },
+    {
+      "build": "29151",
+      "name": "r2",
+      "tailSeconds": 121.0145195,
+      "steamFiles": 606,
+      "documentFiles": 676,
+      "runs": [
+        {
+          "run": "r2-main-en-us",
+          "version": "0.10.35.29151",
+          "unity": "2022.3.62f3c1",
+          "loader": "5.4.17.0",
+          "game": "ef314425dade51f529f184f07be136cd3c2660a6a81515603c7226fbe7ab1d8c",
+          "probe": "c220c86622a37fed565f9447b149e16eb191da0404fdf0aa202780db51c1f2ee",
+          "guard": "ae6fd66a706b62d72897db23b3473a5d6737e1e78105903472b1de88e3ca07ae",
+          "start": "2026-12-19T13:25:57.2605346Z",
+          "end": "2026-12-19T13:29:02.7987230Z",
+          "playerLog": "3c7ff916bbbfc503303836f923f3d61cccfe991f02b95c679169937148723c56",
+          "loaderLog": "24a7c1b33b4371707a61fcdb189413d0c671081505d030b42d0b0a0e48d14bd3",
+          "report": "f1a9f746840b6fdb114862d2d736fdc7a565fa1a17f01a1a5b2cc4c233509f18",
+          "checks": 127,
+          "raycasts": 32,
+          "captures": 12,
+          "warnings": [
+            "position-after-fast-travel",
+            "position-after-fast-travel",
+            "position-after-fast-travel"
+          ],
+          "teardown": {
+            "Player.log": {
+              "finalMarker": true,
+              "installs": 7,
+              "removals": 7,
+              "missing": []
+            },
+            "BepInEx-LogOutput.log": {
+              "finalMarker": true,
+              "installs": 7,
+              "removals": 7,
+              "missing": []
+            }
+          },
+          "contract": {
+            "hash": "35e9a40ad39bb848a9e11893f970064883b734910aa8ba6347f9890cebfa1ee4",
+            "preview": "f95b60ad79b94d8a8c3bdf18f2d7a1cf802e41f47bda88fde969963bb55072e5",
+            "hosts": 20,
+            "bodies": 162,
+            "edits": [
+              1,
+              5,
+              17
+            ],
+            "combat": true
+          },
+          "observations": {
+            "birth host and moon": [
+              {
+                "id": 1,
+                "type": "MainSeqStar",
+                "spectr": "F",
+                "mass": 1.475375,
+                "luminosity": 1.3129,
+                "habitableRadius": 2.024384,
+                "acdiskRadius": 0,
+                "realRadius": 1000,
+                "theme": 1
+              }
+            ],
+            "all planet contracts and hives": [
+              {
+                "bodies": 162,
+                "hives": 11,
+                "orbits": 160
+              }
+            ],
+            "birth iron and copper": [
+              {
+                "Iron": 1193,
+                "Copper": 909,
+                "Stone": 2593,
+                "Coal": 3167,
+                "Oil": 20
+              }
+            ],
+            "no native abnormalities new world before fixtures": [
+              {
+                "ticks": 360,
+                "ids": ""
+              }
+            ],
+            "native building and consumption": [
+              1
+            ],
+            "photovoltaic panel on connected load 103": [
+              {
+                "id": 103,
+                "panel": 2,
+                "capacityCurrentTick": 7679,
+                "generateCurrentTick": 7679,
+                "luminosity": 1.28,
+                "networkId": 2,
+                "requiredEnergy": 200000,
+                "energy": 914886
+              }
+            ],
+            "sealed main and companion TW120-r2-main-early": [
+              {
+                "hash": "2c0fb439b57704e41cd027c9c4dcd62477484808b7d402e75b8db42e55cfb803",
+                "error": null,
+                "bytes": 4207057,
+                "envelope": 2,
+                "side": "4fafe0866e2c80f13ebbacdc1eaf48c0e34be56eb2669e41a7c5bc23e0dca4f4"
+              }
+            ],
+            "travel.arrival.1701": [
+              {
+                "seconds": 3.9084138,
+                "id": 1701,
+                "type": "Desert",
+                "realRadius": 200,
+                "theme": 11
+              }
+            ],
+            "photovoltaic panel on connected load 1701": [
+              {
+                "id": 1701,
+                "panel": 1,
+                "capacityCurrentTick": 6899,
+                "generateCurrentTick": 6899,
+                "luminosity": 1.15,
+                "networkId": 1,
+                "requiredEnergy": 200000,
+                "energy": 813924
+              }
+            ],
+            "dyson slot boundaries and combined light": [
+              {
+                "edge": 9417.48895146076,
+                "light": 2.98800006508827,
+                "minOrbitRadius": 9818,
+                "maxOrbitRadius": 25246,
+                "orbitRadius": 15000,
+                "energyGenPerSail": 1792
+              }
+            ],
+            "dyson editor active companions": [
+              3
+            ],
+            "vessel dispatched, conservation and dock": [
+              {
+                "source": 1,
+                "sink": 2,
+                "cap": 200,
+                "left": 0,
+                "right": 200,
+                "peak": 1,
+                "ticks": 6426
+              }
+            ],
+            "travel.arrival.502": [
+              {
+                "seconds": 3.83436549999999,
+                "id": 502,
+                "type": "Vocano",
+                "realRadius": 300,
+                "theme": 13
+              }
+            ],
+            "travel.arrival.103": [
+              {
+                "seconds": 4.84847060000001,
+                "id": 103,
+                "type": "Ocean",
+                "realRadius": 1000,
+                "theme": 1
+              }
+            ],
+            "sealed main and companion TW120-r2-main": [
+              {
+                "hash": "304b2b71c7c4fb42af047b5c5199be1643dd6804f6822b3974ca1173f329a43f",
+                "error": null,
+                "bytes": 6996031,
+                "envelope": 2,
+                "side": "78c7fcc9554d923bf007402070debef6f19387cec9dea20a6a88d1caeecc2686"
+              }
+            ]
+          }
+        },
+        {
+          "run": "r2-cold-legacy",
+          "version": "0.10.35.29151",
+          "unity": "2022.3.62f3c1",
+          "loader": "5.4.17.0",
+          "game": "ef314425dade51f529f184f07be136cd3c2660a6a81515603c7226fbe7ab1d8c",
+          "probe": "c220c86622a37fed565f9447b149e16eb191da0404fdf0aa202780db51c1f2ee",
+          "guard": "ae6fd66a706b62d72897db23b3473a5d6737e1e78105903472b1de88e3ca07ae",
+          "start": "2026-12-19T13:29:17.4187946Z",
+          "end": "2026-12-19T13:30:27.2515395Z",
+          "playerLog": "f8255f387ed7f6ab674e758a3cf4783e24fadfe93a4208bada48d4b12b4b9dc9",
+          "loaderLog": "2341c355bb296033b77eeb0d224247d8df00b59f2c50e9c32e5d5f8c8d453f7e",
+          "report": "7fc1d01ccceeafe5b3334ccaf3a59ba64464500015455c32e849c290206cdbe2",
+          "checks": 47,
+          "raycasts": 0,
+          "captures": 4,
+          "warnings": [
+            "position-after-fast-travel",
+            "position-after-fast-travel"
+          ],
+          "teardown": {
+            "Player.log": {
+              "finalMarker": true,
+              "installs": 7,
+              "removals": 7,
+              "missing": []
+            },
+            "BepInEx-LogOutput.log": {
+              "finalMarker": true,
+              "installs": 7,
+              "removals": 7,
+              "missing": []
+            }
+          },
+          "contract": {
+            "hash": "35e9a40ad39bb848a9e11893f970064883b734910aa8ba6347f9890cebfa1ee4",
+            "preview": "f95b60ad79b94d8a8c3bdf18f2d7a1cf802e41f47bda88fde969963bb55072e5",
+            "hosts": 20,
+            "bodies": 162,
+            "edits": [
+              1,
+              5,
+              17
+            ],
+            "combat": true
+          },
+          "observations": {
+            "birth host and moon": [
+              {
+                "id": 1,
+                "type": "MainSeqStar",
+                "spectr": "F",
+                "mass": 1.475375,
+                "luminosity": 1.3129,
+                "habitableRadius": 2.024384,
+                "acdiskRadius": 0,
+                "realRadius": 1000,
+                "theme": 1
+              },
+              {
+                "id": 1,
+                "type": "MainSeqStar",
+                "spectr": "F",
+                "mass": 1.475375,
+                "luminosity": 1.3129,
+                "habitableRadius": 2.024384,
+                "acdiskRadius": 0,
+                "realRadius": 1000,
+                "theme": 1
+              }
+            ],
+            "all planet contracts and hives": [
+              {
+                "bodies": 162,
+                "hives": 11,
+                "orbits": 160
+              },
+              {
+                "bodies": 162,
+                "hives": 11,
+                "orbits": 160
+              }
+            ],
+            "birth iron and copper": [
+              {
+                "Iron": 1193,
+                "Copper": 909,
+                "Stone": 2593,
+                "Coal": 3167,
+                "Oil": 20
+              }
+            ],
+            "preserved home entity": [
+              1
+            ],
+            "cold freight ledger": [
+              true
+            ],
+            "dyson slot boundaries and combined light": [
+              {
+                "edge": 9417.48895146076,
+                "light": 2.98800006508827,
+                "minOrbitRadius": 9818,
+                "maxOrbitRadius": 25246,
+                "orbitRadius": 15000,
+                "energyGenPerSail": 1792
+              }
+            ],
+            "travel.arrival.1701": [
+              {
+                "seconds": 3.8805648,
+                "id": 1701,
+                "type": "Desert",
+                "realRadius": 200,
+                "theme": 11
+              }
+            ],
+            "travel.arrival.103": [
+              {
+                "seconds": 4.8938362,
+                "id": 103,
+                "type": "Ocean",
+                "realRadius": 1000,
+                "theme": 1
+              }
+            ],
+            "sealed main and companion TW120-r2-main-resaved": [
+              {
+                "hash": "109f0336fcdf823fb69a2c2b801df35a860d65e8757f2689c50872a42cb1c270",
+                "error": null,
+                "bytes": 7050150,
+                "envelope": 2,
+                "side": "98541e009991c28949ce1adae9915ab5a73ffb1e0f70ddc451db52e8e612a8f2"
+              }
+            ],
+            "no native abnormalities same world before any fast travel": [
+              {
+                "ticks": 360,
+                "ids": ""
+              }
+            ],
+            "v9 system replayed": [
+              "ed080189245f7b361ba9151a9b9b44d10a8b5289e2722d0440f30b0940c207b3"
+            ],
+            "sealed main and companion tw120-r2-v9-resaved": [
+              {
+                "hash": "4aa768888d786ea733e65b4b414b8244df8cfbc968e7f3e25838cc8f61a3bbbd",
+                "error": null,
+                "bytes": 28050901,
+                "envelope": 2,
+                "side": "8f8cebe2d65bf9e684c898190976e36508be0b467fb0ac742fd0d89eb86b030e"
+              }
+            ]
+          }
+        },
+        {
+          "run": "r2-red-peace-guide-en-us",
+          "version": "0.10.35.29151",
+          "unity": "2022.3.62f3c1",
+          "loader": "5.4.17.0",
+          "game": "ef314425dade51f529f184f07be136cd3c2660a6a81515603c7226fbe7ab1d8c",
+          "probe": "c220c86622a37fed565f9447b149e16eb191da0404fdf0aa202780db51c1f2ee",
+          "guard": "ae6fd66a706b62d72897db23b3473a5d6737e1e78105903472b1de88e3ca07ae",
+          "start": "2026-12-19T13:30:33.4362124Z",
+          "end": "2026-12-19T13:35:24.9518330Z",
+          "playerLog": "dbf37de442fb6f64ed61c7b84ed22bb15e2413ac9337f463ab6e5810c159c27a",
+          "loaderLog": "7c52f43c3f14695a9dff5104362360d08d43ab0eca39811921c3244ed7b1db61",
+          "report": "48386e80b1353e5b1de5f1d1e0181fcd653d7d76df644ef9adceabd2eb5fbb5a",
+          "checks": 45,
+          "raycasts": 5,
+          "captures": 3,
+          "warnings": [
+            "missing-final-log-line:BepInEx-LogOutput.log"
+          ],
+          "teardown": {
+            "Player.log": {
+              "finalMarker": true,
+              "installs": 7,
+              "removals": 7,
+              "missing": []
+            },
+            "BepInEx-LogOutput.log": {
+              "finalMarker": false,
+              "installs": 7,
+              "removals": 7,
+              "missing": []
+            }
+          },
+          "contract": {
+            "hash": "807bcd6f4282c11420bd17ea7e0614440c48b0189c3f4081e22a9c8c333ce744",
+            "preview": "72630975b76d974b4ba4e9a2079c3131021523c0562c8050b06288f0891f8e68",
+            "hosts": 20,
+            "bodies": 160,
+            "edits": [
+              1
+            ],
+            "combat": false
+          },
+          "observations": {
+            "guide completed without skip": [
+              {
+                "samples": 36864,
+                "seen": [
+                  "Curve",
+                  "Drive",
+                  "ArriveA",
+                  "ArriveB",
+                  "Land"
+                ],
+                "minSurface": 406.247956127148,
+                "seconds": 232.3424239
+              }
+            ],
+            "birth host and moon": [
+              {
+                "id": 1,
+                "type": "GiantStar",
+                "spectr": "K",
+                "mass": 0.9013458,
+                "luminosity": 1.39351,
+                "habitableRadius": 8.699751,
+                "acdiskRadius": 0,
+                "realRadius": 200,
+                "theme": 1
+              }
+            ],
+            "all planet contracts and hives": [
+              {
+                "bodies": 160,
+                "hives": 0,
+                "orbits": 0
+              }
+            ],
+            "birth iron and copper": [
+              {
+                "Iron": 94,
+                "Copper": 55,
+                "Stone": 187,
+                "Coal": 223,
+                "Oil": 20
+              }
+            ],
+            "no native abnormalities new world before fixtures": [
+              {
+                "ticks": 360,
+                "ids": ""
+              }
+            ],
+            "native building and consumption": [
+              1
+            ],
+            "photovoltaic panel on connected load 103": [
+              {
+                "id": 103,
+                "panel": 2,
+                "capacityCurrentTick": 9899,
+                "generateCurrentTick": 9899,
+                "luminosity": 1.65,
+                "networkId": 2,
+                "requiredEnergy": 200000,
+                "energy": 1254759
+              }
+            ],
+            "sealed main and companion TW120-r2-red-early": [
+              {
+                "hash": "bb8a126ada4016e7965062e763ddba57fd5dd48dc23d384ddcde9fec1ad5db46",
+                "error": null,
+                "bytes": 2769837,
+                "envelope": 1,
+                "side": "d68a9911348a7119dbf851fa062c521e9cf25202750bbed276a6cb004da836e1"
+              }
+            ],
+            "no native abnormalities ordinary play after build": [
+              {
+                "ticks": 360,
+                "ids": ""
+              }
+            ],
+            "sealed main and companion TW120-r2-red": [
+              {
+                "hash": "da5bd8ed892de2104557590807150f24e5fabff9a0ed595abfed039951c8c2b8",
+                "error": null,
+                "bytes": 2775816,
+                "envelope": 1,
+                "side": "5fa526516b12592ec49b4948b8cee4dc90f7b9c171285e2ec257ef530c92b53a"
+              }
+            ]
+          }
+        },
+        {
+          "run": "r2-black-guide-en-us",
+          "version": "0.10.35.29151",
+          "unity": "2022.3.62f3c1",
+          "loader": "5.4.17.0",
+          "game": "ef314425dade51f529f184f07be136cd3c2660a6a81515603c7226fbe7ab1d8c",
+          "probe": "c220c86622a37fed565f9447b149e16eb191da0404fdf0aa202780db51c1f2ee",
+          "guard": "ae6fd66a706b62d72897db23b3473a5d6737e1e78105903472b1de88e3ca07ae",
+          "start": "2026-12-19T13:35:31.1510286Z",
+          "end": "2026-12-19T13:38:47.4544471Z",
+          "playerLog": "d10e3f5c65cf914f91bfb10fed6c475c1ec0acf64dc8544f8b96f1402e62ee70",
+          "loaderLog": "13e56ca1089416bf9b5bb545985a86533ee98fcfe34103990c2f4e0f01646082",
+          "report": "5b6aaf2a9403179418179115971ed651d7c7e8712f28d7591077c690268957fd",
+          "checks": 45,
+          "raycasts": 5,
+          "captures": 3,
+          "warnings": [],
+          "teardown": {
+            "Player.log": {
+              "finalMarker": true,
+              "installs": 7,
+              "removals": 7,
+              "missing": []
+            },
+            "BepInEx-LogOutput.log": {
+              "finalMarker": true,
+              "installs": 7,
+              "removals": 7,
+              "missing": []
+            }
+          },
+          "contract": {
+            "hash": "49ff457c47a6e27bb45fb887bd28dde2eba91b692c8a7b602c0b355d0940c78c",
+            "preview": "203b5cef1d349eeec39ed506b417d24ae592f9a9904b3ce7c101c763c155c3d0",
+            "hosts": 20,
+            "bodies": 160,
+            "edits": [
+              1
+            ],
+            "combat": true
+          },
+          "observations": {
+            "guide completed without skip": [
+              {
+                "samples": 21748,
+                "seen": [
+                  "Curve",
+                  "Drive",
+                  "ArriveA",
+                  "DFCloseup",
+                  "ArriveB",
+                  "Land"
+                ],
+                "minSurface": 9118.56511826231,
+                "seconds": 136.5364186
+              }
+            ],
+            "birth host and moon": [
+              {
+                "id": 1,
+                "type": "BlackHole",
+                "spectr": "X",
+                "mass": 43.97706,
+                "luminosity": 0.005077112,
+                "habitableRadius": 0,
+                "acdiskRadius": 15.45086,
+                "realRadius": 200,
+                "theme": 1
+              }
+            ],
+            "all planet contracts and hives": [
+              {
+                "bodies": 160,
+                "hives": 11,
+                "orbits": 160
+              }
+            ],
+            "birth iron and copper": [
+              {
+                "Iron": 94,
+                "Copper": 55,
+                "Stone": 164,
+                "Coal": 238,
+                "Oil": 22,
+                "Mag": 6
+              }
+            ],
+            "no native abnormalities new world before fixtures": [
+              {
+                "ticks": 360,
+                "ids": ""
+              }
+            ],
+            "native building and consumption": [
+              1
+            ],
+            "photovoltaic panel on connected load 103": [
+              {
+                "id": 103,
+                "panel": 2,
+                "capacityCurrentTick": 6480,
+                "generateCurrentTick": 6480,
+                "luminosity": 1.08,
+                "networkId": 2,
+                "requiredEnergy": 200000,
+                "energy": 988120
+              }
+            ],
+            "sealed main and companion TW120-r2-black-early": [
+              {
+                "hash": "8eac86b4fe2f1411b24d1965c6a22877f14dbfd717c09f65368162d8d3115a71",
+                "error": null,
+                "bytes": 3709616,
+                "envelope": 1,
+                "side": "6f061ec901c3e87d402c44b83663494704df73e939f3d647d39a49896bbea1d2"
+              }
+            ],
+            "no native abnormalities ordinary play after build": [
+              {
+                "ticks": 360,
+                "ids": ""
+              }
+            ],
+            "sealed main and companion TW120-r2-black": [
+              {
+                "hash": "de3ffe37e5b3fe546957dd96ed3def63a2abe2120690dff2631829470a2b8e05",
+                "error": null,
+                "bytes": 3713315,
+                "envelope": 1,
+                "side": "050331e1ac0566de8fa7e0b4bef806ac52c8c1f70da82754d6dadb4312045c17"
+              }
+            ]
+          }
+        },
+        {
+          "run": "r2-cold-red-both",
+          "version": "0.10.35.29151",
+          "unity": "2022.3.62f3c1",
+          "loader": "5.4.17.0",
+          "game": "ef314425dade51f529f184f07be136cd3c2660a6a81515603c7226fbe7ab1d8c",
+          "probe": "c220c86622a37fed565f9447b149e16eb191da0404fdf0aa202780db51c1f2ee",
+          "guard": "ae6fd66a706b62d72897db23b3473a5d6737e1e78105903472b1de88e3ca07ae",
+          "start": "2026-12-19T13:38:53.6901534Z",
+          "end": "2026-12-19T13:39:52.1951844Z",
+          "playerLog": "5046caffe6f9c2bbd9a98a87e273f9f1b1590d3c2f684b76da0e765f0ba05deb",
+          "loaderLog": "2339b7e09749f23c3ce1c3c4a24c3bf0aad8004bc5eed451dbb8c4afefc9ba43",
+          "report": "06dcc99d975ff7ec8eff29ddf738f10809dc0594c7270a0dbb7b0e774ffae7d1",
+          "checks": 37,
+          "raycasts": 0,
+          "captures": 2,
+          "warnings": [],
+          "teardown": {
+            "Player.log": {
+              "finalMarker": true,
+              "installs": 7,
+              "removals": 7,
+              "missing": []
+            },
+            "BepInEx-LogOutput.log": {
+              "finalMarker": true,
+              "installs": 7,
+              "removals": 7,
+              "missing": []
+            }
+          },
+          "contract": {
+            "hash": "807bcd6f4282c11420bd17ea7e0614440c48b0189c3f4081e22a9c8c333ce744",
+            "preview": "72630975b76d974b4ba4e9a2079c3131021523c0562c8050b06288f0891f8e68",
+            "hosts": 20,
+            "bodies": 160,
+            "edits": [
+              1
+            ],
+            "combat": false
+          },
+          "observations": {
+            "birth host and moon": [
+              {
+                "id": 1,
+                "type": "GiantStar",
+                "spectr": "K",
+                "mass": 0.9013458,
+                "luminosity": 1.39351,
+                "habitableRadius": 8.699751,
+                "acdiskRadius": 0,
+                "realRadius": 200,
+                "theme": 1
+              },
+              {
+                "id": 1,
+                "type": "BlackHole",
+                "spectr": "X",
+                "mass": 43.97706,
+                "luminosity": 0.005077112,
+                "habitableRadius": 0,
+                "acdiskRadius": 15.45086,
+                "realRadius": 200,
+                "theme": 1
+              }
+            ],
+            "all planet contracts and hives": [
+              {
+                "bodies": 160,
+                "hives": 0,
+                "orbits": 0
+              },
+              {
+                "bodies": 160,
+                "hives": 11,
+                "orbits": 160
+              }
+            ],
+            "birth iron and copper": [
+              {
+                "Iron": 94,
+                "Copper": 55,
+                "Stone": 187,
+                "Coal": 223,
+                "Oil": 20
+              }
+            ],
+            "preserved home entity": [
+              1
+            ],
+            "sealed main and companion TW120-r2-red-resaved": [
+              {
+                "hash": "a147c50d4e62df924ceffce3985795d1e959107d564e041b65c1d2feda5e3b63",
+                "error": null,
+                "bytes": 2777620,
+                "envelope": 1,
+                "side": "be413fa147d44992d1c65eac00f33aa505b4e5414a4dac4a69f338417d4824f3"
+              }
+            ],
+            "no native abnormalities red cold check": [
+              {
+                "ticks": 360,
+                "ids": ""
+              }
+            ],
+            "sealed main and companion TW120-r2-black-resaved": [
+              {
+                "hash": "a97b16839a55a12de393cceabcb114caae6cf853982b9e0d822ef8778b6e6c90",
+                "error": null,
+                "bytes": 3709818,
+                "envelope": 1,
+                "side": "55edabbd54105798d274e90854e06f928814f184cf661e80a3abf05e8fc36560"
+              }
+            ],
+            "no native abnormalities cold no fast travel": [
+              {
+                "ticks": 360,
+                "ids": ""
+              }
+            ]
+          },
+          "secondContract": {
+            "hash": "49ff457c47a6e27bb45fb887bd28dde2eba91b692c8a7b602c0b355d0940c78c",
+            "preview": "203b5cef1d349eeec39ed506b417d24ae592f9a9904b3ce7c101c763c155c3d0",
+            "hosts": 20,
+            "bodies": 160,
+            "edits": [
+              1
+            ],
+            "combat": true
+          }
+        }
+      ],
+      "matchedColdContracts": [
+        "main",
+        "red",
+        "black"
+      ],
+      "totalChecks": 301
+    }
+  ],
+  "capacityControl": {
+    "run": "capacity-a",
+    "version": "0.10.35.29659",
+    "unity": "2022.3.62f3c1",
+    "loader": "5.4.17.0",
+    "game": "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c",
+    "probe": "b09a6d118fc9d34f0b601153d3efe541d401e9caf9cdbef9acfe81800746a9ba",
+    "guard": "038b245788c943bd092ab503b8bae07334084ad7822e723defc770a01923ac2f",
+    "start": "2026-12-19T13:42:13.0977117Z",
+    "end": "2026-12-19T13:43:00.2681576Z",
+    "playerLog": "8f09bd908402be3be7e70458d1e8b572f6371c1c9a159f6d6877890674552af4",
+    "loaderLog": "05dec7561b2a887dc9f0ae5d1e7a64ec8294cffff53c243db3ebd3de71c224a4",
+    "report": "3f6093baff131144ac0f6dc51145520b5c833f3e607aacc823dafd116c8ff3ac",
+    "checks": 49,
+    "raycasts": 13,
+    "captures": 3,
+    "warnings": [],
+    "teardown": {
+      "Player.log": {
+        "finalMarker": true,
+        "installs": 7,
+        "removals": 7,
+        "missing": []
+      },
+      "BepInEx-LogOutput.log": {
+        "finalMarker": true,
+        "installs": 7,
+        "removals": 7,
+        "missing": []
+      }
+    },
+    "contract": null,
+    "observations": {
+      "dense verified preview 20": [
+        {
+          "StarCount": 20,
+          "TotalBodies": 640,
+          "elapsed": 0.329835500000002,
+          "max": 0.0793812000000003,
+          "managed": 1348235264
+        }
+      ],
+      "dense verified preview 64": [
+        {
+          "StarCount": 64,
+          "TotalBodies": 2048,
+          "elapsed": 0.384956899999999,
+          "max": 0.135769599999996,
+          "managed": 1372712960
+        }
+      ],
+      "dense verified preview 80": [
+        {
+          "StarCount": 80,
+          "TotalBodies": 2560,
+          "elapsed": 0.419953999999997,
+          "max": 0.169996500000003,
+          "managed": 1391865856
+        }
+      ],
+      "host 80 override": [
+        true
+      ],
+      "full planetary tree": [
+        true
+      ],
+      "32 body limit in GUI": [
+        true
+      ],
+      "map retained preview": [
+        true
+      ],
+      "ordinary preview has no edits": [
+        true
+      ],
+      "ordinary host identity": [
+        true
+      ],
+      "ordinary save without sidecar": [
+        true
+      ],
+      "ordinary reload without edits": [
+        true
+      ]
+    },
+    "separateTailSeconds": 121.051653,
+    "design": "f44fe912f9896ac9a81c76c7d4daa4a94e302d255911d0d2a57fce7bc75786a2",
+    "ordinarySave": "d104b941f35f86fa73907fa237f502cf912281332df9393c346c4cbe6a91691a"
+  },
+  "sameStarsAndPlanetsAcrossBuilds": [
+    "r2-main",
+    "r2-red-peace-guide",
+    "r2-black-guide"
+  ]
+}

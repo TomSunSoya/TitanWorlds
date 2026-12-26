@@ -4,15 +4,50 @@
 
 Design a galaxy in Dyson Sphere Program. Choose a 1×–5× birth world, search seeds before landing and press `Ctrl+F` to find planets in game.
 
+## 1.2.0 · Design a star system before you land
+
+Try a binary sunrise or build a family of moons around a giant. Open **New game → Titan Worlds → Master → Open galaxy designer**. You can also enter from **Designer** in Simple or Expert mode and confirm the switch to Master.
+
+### Start with a template
+
+Select **Templates** and preview **Twin Suns** for a G and K binary, or **Giant’s Cradle** to start on **#103**, the innermost of five moons orbiting a 3× giant. Both templates use 20 systems. **Cancel** returns to your draft. **Replace entire draft** changes the seed and rules, discards system edits and clears undo history. Save your draft first if you want to keep it.
+
+![Twin Suns preview with both stars and the birth moon highlighted](docs/images/v1.2.0/template-en.png)
+
+### Give a planet a moon with titanium
+
+1. In **Galaxy**, select a system on the map or find it by number. The gold ring marks home. A diamond marks an edited system.
+2. In **System**, choose a planet in the tree. If the layout is inherited, select **Edit these planets** first. Use **+ Moon** to add a satellite. You can also resize it, move it to another parent, lock a group or reroll unlocked sizes.
+3. Open **Edit vein types** on the moon and cycle titanium to include (`+`). Each ore type, including crude oil, can be left at its default, required or excluded (`×`). The game determines the deposit locations.
+4. Check the orbit and parent in **Moons** or **AU scale**. **Changes** compares adjacent successful previews. Undo a change or reset a system if needed. Wait for the current preview before starting.
+
+![A four-star system with planet III selected in the tree, diagram and inspector](docs/images/v1.2.0/workspace-en.png)
+
+### Copy a design inside the same galaxy
+
+Choose an outer system and open **Copy inherited layout** or **Copy system design** in its inspector. Compare **Before** and **After** and confirm the destination number. The destination keeps its own seed. A copied layout can have different terrain, automatic themes or deposits. One **Undo** reverses the copy.
+
+Home, wide layouts and destinations with existing edits are excluded. [See exactly what gets copied](docs/architecture/galaxy-designer-templates.md).
+
+You can choose one to four stars per system, including the birth primary. Rocky planets and moons support tidal locking and orbital resonance. The birth world retains its starter iron and copper even if you exclude extra deposits. Waterworld is unavailable there. Once in game, the starmap can follow an individual star in a multi-star system.
+
+**Before upgrading**, back up the matching `.dsv`, `.dsv.twmeta` and any `.moddsv` together. The designer is for new Master games with the current natural layout. Existing saves keep their generation rules. Older plugins cannot load worlds created with designer edits. The plugin checks the DSP 0.10.x build before enabling custom designs. Multiple stars and a custom starting primary also require verified central star physics.
+
+1.2.0 also adds `TitanWorlds.Api.StarCapacity` so a separate capacity mod can raise the star limit. Without one, the limits remain 80 systems and 255 native stars, including any extra suns, and Vanilla-equivalent starts always stay capped at 80 systems. Keep the required capacity and sun provider mods installed when loading a larger save. The Nebula bridge now uses sync protocol v5; update both host and clients to **1.2.0** together.
+
+[Designer details](docs/architecture/system-designer.md) · [Preview benchmarks](docs/release/1.2.0-preview-performance.md) · [Save tests](docs/release/1.2.0-recheck.md) · [Earlier build tests](docs/release/1.2.0-acceptance.md)
+
+## Other features and compatibility
+
 **1.1.7** fixes blueprint foundation placement on uneven terrain and preview errors near Dark Fog bases and ruins when using HarmonyX 2.6–2.11. The standard Thunderstore BepInEx 5.4.17 package is unaffected. Existing saves keep their format.
 
-**1.1.6** adds the public `CentralSystems` API, opt-in wide multi-star systems (`WideSystems` / `ISunProvider`), and the optional `TitanWorlds.Nebula.dll` multiplayer sync bridge, building on 1.1.5's smelting, save-lock, orbital-period precision and **Compatibility** panel improvements.
+**1.1.6** added the public `CentralSystems` API, opt-in wide multi-star systems (`WideSystems` / `ISunProvider`), and the optional `TitanWorlds.Nebula.dll` multiplayer sync bridge, building on 1.1.5's smelting, save-lock, orbital-period precision and **Compatibility** panel improvements.
 
-Back up the matching `.dsv`, `.dsv.twmeta` and any `.moddsv` before upgrading. Version 1.1.5 preserves precise orbital periods and checks that the new metadata can be read before committing the save. Already damaged files require a matching backup. Keep any `.retained.` files after interrupted autosaves.
+Version 1.1.5 preserves precise orbital periods and checks that the new metadata can be read before committing the save. Already damaged files require a matching backup. Keep any `.retained.` files after interrupted autosaves.
 
 [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
-Thanks to [sp00ktober](https://github.com/sp00ktober) for the English documentation ([#8](https://github.com/TomSunSoya/TitanWorlds/pull/8)) and contributing the multi-star API, wide systems, Nebula sync bridge, and rounding regression test ([#9](https://github.com/TomSunSoya/TitanWorlds/pull/9), [#10](https://github.com/TomSunSoya/TitanWorlds/pull/10), [#11](https://github.com/TomSunSoya/TitanWorlds/pull/11), [#13](https://github.com/TomSunSoya/TitanWorlds/pull/13)).
+Thanks to [sp00ktober](https://github.com/sp00ktober) for the English documentation ([#8](https://github.com/TomSunSoya/TitanWorlds/pull/8)) and contributing the multi-star API, wide systems, Nebula sync bridge, rounding regression test, star capacity API, HarmonyX control-flow fix, and designer capacity integration ([#9](https://github.com/TomSunSoya/TitanWorlds/pull/9), [#10](https://github.com/TomSunSoya/TitanWorlds/pull/10), [#11](https://github.com/TomSunSoya/TitanWorlds/pull/11), [#13](https://github.com/TomSunSoya/TitanWorlds/pull/13), [#17](https://github.com/TomSunSoya/TitanWorlds/pull/17), [#22](https://github.com/TomSunSoya/TitanWorlds/pull/22), [#27](https://github.com/TomSunSoya/TitanWorlds/pull/27)).
 
 ## Screenshots
 
@@ -90,7 +125,7 @@ Install **TitanWorlds** and **xiaoye97-BepInEx 5.4.17** in r2modman, select **St
 
 The [1.1.5 test report](docs/release/1.1.5-acceptance.md) covers installation, saves and compatibility checks. Environmental damage settings, moving-star damage and generation rules for existing worlds are unchanged.
 
-- **Tested for this release** on Windows DSP **0.10.35.29659** (Steam build **27202173**). Recognition and fallback for 29151 remain in place. See the [earlier results](docs/release/1.1.3-acceptance.md) for that build.
+- **Plugin tested** on Windows DSP **0.10.35.29659** (Steam build **27202173**). Recognition and fallback for 29151 remain in place. See the [earlier results](docs/release/1.1.3-acceptance.md) for that build.
 - **Compatibility checks** compare methods and field layouts on DSP `0.10.*` with Unity `2022.*`. Each optimization can fall back independently. If the plugin cannot verify central multi-star physics, it blocks creation or loading of worlds that depend on it. Back up your saves before upgrading.
 
 - **Major updates**: when DSP moves to a different major version (such as `0.11.*` / `1.0.*`), the Unity major version changes, or a key Harmony patch fails to install, the plugin disables itself safely to protect saves.

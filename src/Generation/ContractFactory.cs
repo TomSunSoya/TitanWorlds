@@ -20,7 +20,51 @@ namespace TitanWorlds.Generation
 
         public static StarContract CreateStar(int starIndex, int starSeed, P2Profile profile, int galaxySeed)
         {
-            BodySpec[] plan = LayoutPlanner.PlanStar(starIndex, starSeed, profile, galaxySeed);
+            return FromPlan(starIndex, starSeed, profile, galaxySeed,
+                LayoutPlanner.PlanStar(starIndex, starSeed, profile, galaxySeed));
+        }
+
+        internal static StarContract CreateForWorld(P2Contract world, int starIndex, int starSeed)
+        {
+            P2Profile profile = world.LayoutFor(starIndex);
+            if (world.Edits?.For(starIndex + 1)?.Planets is PlanetTree tree)
+                return FromPlan(starIndex, starSeed, profile, world.Input.Seed, tree.Compile(starIndex == 0));
+            return CreateStar(starIndex, starSeed, profile, world.Input.Seed);
+        }
+
+        // Shape validation alone permits many layouts. A manual design must also match each selected slot.
+        internal static void VerifyDesign(P2Contract world, StarContract star)
+        {
+            BodyContract[] plan = CreateForWorld(world, star.Index, star.Seed).Bodies;
+            string path = "designer.host[" + (star.Index + 1) + "]";
+            P2Contract.Require(star.Bodies != null && star.Bodies.Length == plan.Length, path,
+                "The body count differs from the edited system.");
+            for (int i = 0; i < plan.Length; i++)
+            {
+                BodyContract a = plan[i], b = star.Bodies[i];
+                P2Contract.Require(b != null && a.Index == b.Index && a.IsMoon == b.IsMoon && a.Birth == b.Birth &&
+                    a.Gas == b.Gas && a.PrimaryOrdinal == b.PrimaryOrdinal && a.ParentIndex == b.ParentIndex &&
+                    a.ParentOrdinal == b.ParentOrdinal && a.MoonSlot == b.MoonSlot && a.OrbitIndex == b.OrbitIndex &&
+                    a.Radius == b.Radius && a.GasScale == b.GasScale && a.InfoSeed == b.InfoSeed && a.GenSeed == b.GenSeed,
+                    path + ".bodies[" + i + "]", "The frozen body differs from its design.");
+                if (a.ThemeOverride > 0 && b.ThemeId != 0)
+                    P2Contract.Require(b.ThemeId == a.ThemeOverride, path + ".bodies[" + i + "].themeId",
+                        "The frozen theme differs from the designed theme.");
+                b.ThemeOverride = a.ThemeOverride;
+                b.Rotation = a.Rotation;
+                b.IncludeVeins = a.IncludeVeins;
+                b.ExcludeVeins = a.ExcludeVeins;
+            }
+        }
+
+        internal static void HydrateDesignOverrides(P2Contract world, StarContract star)
+        {
+            if (world?.Edits?.For(star.Index + 1)?.Planets == null || star?.Bodies == null) return;
+            VerifyDesign(world, star);
+        }
+
+        private static StarContract FromPlan(int starIndex, int starSeed, P2Profile profile, int galaxySeed, BodySpec[] plan)
+        {
             bool natural = profile.PlanetaryLayout != null;
             int bodySeed = natural ? MixSeed(MixSeed(galaxySeed, starIndex, 913), starSeed, 914) : starSeed;
             var bodies = new BodyContract[plan.Length];
@@ -41,7 +85,11 @@ namespace TitanWorlds.Generation
                     Radius = spec.Gas ? 80 : natural ? (int)SizeChoices.EffectiveRadius(PlanetSizeCategory.Rocky, spec.SizeSteps) : spec.TerrestrialRadius,
                     GasScale = natural && spec.Gas ? spec.SizeSteps * 5 : spec.GasScale,
                     InfoSeed = MixSeed(bodySeed, i, InfoSeedStream),
-                    GenSeed = MixSeed(bodySeed, i, GenSeedStream)
+                    GenSeed = MixSeed(bodySeed, i, GenSeedStream),
+                    ThemeOverride = spec.ThemeOverride,
+                    Rotation = spec.Rotation,
+                    IncludeVeins = spec.IncludeVeins,
+                    ExcludeVeins = spec.ExcludeVeins
                 };
                 if (profile.UsesSizeMultipliers && !body.Gas)
                     ResolveSize(body, profile, PlanetSizeCategory.Rocky);

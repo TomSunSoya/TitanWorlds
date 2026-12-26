@@ -298,6 +298,7 @@ namespace TitanWorlds.UI
             _expandedPlanetaryWeights.Clear();
             _legacyDesignDetails = null;
             _selectedProfile = null;
+            _selectedRevision = null;
             _profileName = "";
             _nav.Reset();
             if (changed || previousInputError != ActiveInputError()) SchedulePreview();

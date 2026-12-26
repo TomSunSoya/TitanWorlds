@@ -251,9 +251,9 @@ namespace TitanWorlds.ValidationTests
             }
         }
 
-        private static GalaxySnapshot BirthSizeSnapshot(P2Contract world)
+        internal static GalaxySnapshot BirthSizeSnapshot(P2Contract world)
         {
-            var galaxy = MakeGalaxy(20, world.Stars.Length);
+            var galaxy = MakeGalaxy(world.Input.RequestedStarCount, world.Stars.Length);
             galaxy.Input.AlgorithmVersion = world.Input.AlgorithmVersion;
             galaxy.Input.EffectiveThemeIds = galaxy.Input.RequestedThemeIds = world.EffectiveThemeIds;
             galaxy.BirthPlanetId = world.BirthPlanetId;

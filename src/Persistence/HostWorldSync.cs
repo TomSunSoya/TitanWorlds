@@ -131,7 +131,8 @@ namespace TitanWorlds.Persistence
             var settings = new NewGameSettings
             {
                 Mode = frozen.Mode, Expanded = frozen.Expanded, AstrophysicalRules = frozen.UsesAstrophysicalRules,
-                Seed = frozen.Seed, StarCount = frozen.StarCount, Layout = frozen.CopyLayout(), Master = frozen.CopyMaster()
+                Seed = frozen.Seed, StarCount = frozen.StarCount, Layout = frozen.CopyLayout(), Master = frozen.CopyMaster(),
+                Edits = frozen.CopyEdits()
             };
             return new HostWorld
             {
@@ -269,11 +270,8 @@ namespace TitanWorlds.Persistence
 
         private static HostWorld ParseSettings(string json, string fingerprint, int budget, GenerationInput hostInput)
         {
-            // Before the profile's own range check, so a client below the host's capacity gets the capacity wording.
-            JsonValue count = JsonValue.Parse(json).Get("starCount");
-            if (count.Type == JsonValue.Kind.Number && NewGameSettings.TooManySystemsReason(count.AsInt()) is string tooMany)
-                return Unsupported(tooMany);
-            NewGameSettings settings = UserProfileJson.Parse(json);
+            NewGameSettings settings = UserProfileJson.ParseLobby(json, out string capacityError);
+            if (capacityError != null) return Unsupported(capacityError);
             if (BudgetReason(budget, settings.StarCount) is string badBudget) return Unsupported(badBudget);
             FrozenNewGameSettings frozen = settings.Freeze();
             frozen.CentralPreviewFingerprint = fingerprint.Length == 0 ? null : fingerprint;
@@ -413,6 +411,11 @@ namespace TitanWorlds.Persistence
             if (world.Kind == Kind.Contract)
             {
                 try { P2Runtime.RequireAdoptable(world.Contract); }
+                catch (TitanWorldsGenerationException e) { world = Unsupported(e.Reason).WithFinal(world.Final); }
+            }
+            else if (world.Kind == Kind.Settings && world.Frozen != null)
+            {
+                try { P2Runtime.RequireAdoptableSettings(world.Frozen); }
                 catch (TitanWorldsGenerationException e) { world = Unsupported(e.Reason).WithFinal(world.Final); }
             }
             Current = world;
