@@ -1,0 +1,265 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using BepInEx.Bootstrap;
+using HarmonyLib;
+using TitanWorlds.Compatibility;
+using TitanWorlds.GameIntegration;
+using TitanWorlds.Models;
+using TitanWorlds.Persistence;
+using TitanWorlds.Plugin;
+using static TitanWorlds.Migration.MigrationPlan;
+
+namespace TitanWorlds.Migration
+{
+    // Analysis is opt-in and tied to one native import. A later tick, a changed
+    // source file or a new load cannot contribute objects to this analysis.
+    internal static partial class MigrationSession
+    {
+        private static Harmony observer;
+        private static P2Runtime.LoadScope owner;
+        private static GalaxyData imported;
+        private static long start, end;
+        private static bool rejected;
+        private static string verifiedHash;
+        private static SourcePair source;
+        private static GameDesc descriptor;
+        private static IEnumerator<int> writing;
+
+        internal static bool Armed => observer != null;
+        internal static bool Observing(string path) => owner != null && owner.Path == path && !rejected && !Blocked;
+        internal static int Recovered => Jobs.Recovered;
+        private static string reviewed;
+        internal static bool Blocked { get; private set; }
+        internal static bool Busy => writing != null;
+        internal static MigrationPlan Plan { get; private set; }
+        internal static Preview.SystemPreview[] Systems { get; private set; }
+        internal static P2Contract PreviewWorld { get; private set; }
+        internal static long SavedTick { get; private set; }
+        internal static string Notice { get; private set; }
+        internal static int Done { get; private set; }
+        internal static int Total { get; private set; }
+        internal static string Candidate { get; private set; }
+        internal static string Verified { get; private set; }
+        internal static string Slot => source == null ? null : Path.GetFileNameWithoutExtension(source.Path);
+
+        private static MethodInfo ScanMethod => MigrationCompatibility.ScanMethod;
+
+        internal static void CheckEnvironment()
+        {
+            BuildIdentity build = TitanWorldsPlugin.Identity;
+            Require(TitanWorldsPlugin.IsActive && !Blocked && build?.StaticVerified == true && build.ExactBuildMatched &&
+                build.GameVersionVerified && build.GameBuild == GameBuildIdentity.ExpectedGameBuild &&
+                string.Equals(build.AssemblySha256, GameBuildIdentity.ExpectedAssemblySha256, StringComparison.OrdinalIgnoreCase) &&
+                !OptionalPatchGroups.ResidualPatchesBlockWorlds && !HostWorldSync.IsClient,
+                "Galaxy upgrade requires verified standalone DSP 29659.");
+            Require(Chainloader.PluginInfos.Keys.All(id => id == TitanWorldsPlugin.Guid),
+                "Use a standalone profile without other plugins or mod companions.");
+            MigrationCompatibility.Verify(Armed);
+            Require(!Armed || IsInstalled(), "Conflicting galaxy scan reader.");
+        }
+
+        internal static void Bind(string path, string digest)
+        {
+            if (owner != null && owner.Path == path) verifiedHash = digest;
+        }
+
+        // Neither callback changes the stream nor the native deserializer.
+        private static void Before(GalaxyData __instance, BinaryReader __0)
+        {
+            if (owner == null) return;
+            try
+            {
+                if (start != -1 || !(__0.BaseStream is FileStream stream) ||
+                    !string.Equals(Path.GetFullPath(owner.Path), stream.Name, StringComparison.OrdinalIgnoreCase))
+                { rejected = true; return; }
+                imported = __instance;
+                start = stream.Position;
+            }
+            catch { rejected = true; }
+        }
+
+        private static void After(GalaxyData __instance, BinaryReader __0)
+        {
+            if (owner == null) return;
+            try
+            {
+                if (__instance != imported || end != -1) rejected = true;
+                end = __0.BaseStream.Position;
+            }
+            catch { rejected = true; }
+        }
+
+        internal static void End(P2Runtime.LoadScope scope, bool success)
+        {
+            if (owner == null || owner != scope) return;
+            try
+            {
+                CheckEnvironment();
+                GameData data = GameMain.data;
+                Require(success && !rejected && data?.galaxy != null && imported == data.galaxy &&
+                    verifiedHash == expectedMain && start > 0 && end > start, "No supported save was captured.");
+                string path = Path.GetFullPath(scope.Path);
+                Require(path == reader.Path && !GameMain.isRunning && GameMain.gameTick == SavedTick,
+                    "The read session advanced or selected another save.");
+                var world = P2Runtime.ContractFor(data.galaxy);
+                Require(world != null && world.Master != null && !world.UsesWideSystems, "Unsupported source world.");
+                var index = SavedGalaxyAnalyzer.Capture(data, world);
+                var pair = new SourcePair(path, verifiedHash, start, end, world, scope.LegacyBuildPlane == world,
+                    SavedProgress.Digest(data));
+                Require(pair.SideHash == expectedMeta, "The source sidecar changed.");
+                if (MigrationFiles.Pending(path))
+                {
+                    Verified = MigrationFiles.VerifyCold(pair);
+                    source = pair;
+                    return;
+                }
+                using (var input = File.OpenRead(path))
+                    SavedTick = SourcePair.CheckHeader(input, world.Input.IsPeaceMode);
+                Systems = Array.ConvertAll(data.galaxy.stars, star => new Preview.SystemPreview(new StarSnapshot
+                {
+                    Id = star.id, Seed = star.seed, DisplayName = star.displayName, Luminosity = star.luminosity,
+                    X = star.position.x, Y = star.position.y, Z = star.position.z
+                }, null, new List<Preview.OrbitPreview>(), null, 0, world.Galactic.ForHost(star.id).Count));
+                descriptor = MigrationGeneration.Copy(data.gameDesc);
+                Plan = new MigrationPlan(pair.World, index);
+                source = pair;
+            }
+            catch (Exception e) { rejected = true; Error(e); }
+            finally
+            {
+                if (rejected) reader.Reject();
+                owner = null;
+                imported = null;
+            }
+        }
+
+        internal static void ClearNotice() => Notice = null;
+        internal static void Error(Exception error)
+        {
+            Notice = error is InvalidDataException ? error.Message : error.GetType().Name;
+            TitanWorldsPlugin.SafeLogWarning("TW_UPGRADE_REJECTED " + error.GetType().Name);
+        }
+
+        internal static void ForgetPreview()
+        {
+            PreviewWorld = null;
+            reviewed = null;
+        }
+
+        private static void RequireTitle()
+        {
+            Require((UIRoot.instance?.uiMainMenu?.active == true || UIRoot.instance?.loadGameWindow?.active == true) &&
+                (!GameMain.isRunning || DSPGame.IsMenuDemo), "Return to the main menu to upgrade a copy.");
+        }
+
+        internal static void PreviewChanges()
+        {
+            RequireTitle();
+            Require(Plan != null && !Busy && !Armed && Candidate == null && Verified == null, "Upgrade unavailable.");
+            CheckEnvironment();
+            Notice = null;
+            source.RequireOriginal();
+            ForgetPreview();
+            Require(drained, "The original load did not return to the menu.");
+            string intent = Plan.Intent();
+            var replay = MigrationGeneration.BuildAndReplay(descriptor, Plan, out var result);
+            replay.Free();
+            Require(intent == Plan.Intent(), "The selection changed.");
+            reviewed = intent;
+            PreviewWorld = result;
+        }
+
+        internal static void Start()
+        {
+            RequireTitle();
+            Require(Plan != null && !Busy && !Armed && Candidate == null && Verified == null, "Upgrade unavailable.");
+            CheckEnvironment();
+            Notice = null;
+            Require(drained && PreviewWorld != null && reviewed == Plan.Intent(), "Review the latest plan first.");
+            Done = Total = 0;
+            writing = Run().GetEnumerator();
+        }
+
+        private static IEnumerable<int> Run()
+        {
+            ScanSection scans = source.Read();
+            scans.RemoveChanged(new HashSet<int>(Plan.Changes.Keys));
+            yield return 0;
+            Require(reviewed == Plan.Intent(), "Review the latest plan first.");
+            P2Contract target = MigrationPlan.Clone(PreviewWorld);
+            GalaxyData replay = MigrationGeneration.Generate(descriptor, target, Array.Empty<int>());
+            try
+            {
+                P2ContractJson.ComputeStoredDigests(target, out string input, out string hash);
+                Require(PreviewWorld != null && input == target.InputFingerprint && hash == target.ContractSha256 &&
+                    PreviewWorld.InputFingerprint == target.InputFingerprint &&
+                    PreviewWorld.ContractSha256 == target.ContractSha256, "Preview changed. Review again.");
+                Total = Plan.Changes.Keys.Sum(id => target.Stars[id - 1].Bodies.Length);
+                foreach (int id in Plan.Changes.Keys)
+                {
+                    foreach (PlanetData p in replay.stars[id - 1].planets)
+                    {
+                        scans.Scans.Add(p.id, ScanRebuilder.Rebuild(p, target.Stars[id - 1].Bodies[p.index]));
+                        yield return ++Done;
+                    }
+                }
+                byte[] payload = scans.Encode(ScanSection.Ids(target).ToArray());
+                ScanRebuilder.VerifyImport(replay, Plan, target, scans, payload);
+                yield return Done;
+                CheckEnvironment();
+                Plan.Verify(target);
+                Require(reviewed == Plan.Intent(), "The plan changed while rebuilding scans.");
+                Candidate = MigrationFiles.Create(source, target, payload, Vault);
+            }
+            finally { replay.Free(); }
+        }
+
+        internal static void Step()
+        {
+            if (!Busy) return;
+            try
+            {
+                RequireTitle();
+                if (writing.MoveNext()) return;
+            }
+            catch (Exception e) { Error(e); }
+            Cancel();
+        }
+
+        internal static void Cancel()
+        {
+            var active = writing;
+            writing = null;
+            try { active?.Dispose(); }
+            catch (Exception e) { Error(e); }
+        }
+
+        internal static void Publish()
+        {
+            RequireTitle();
+            CheckEnvironment();
+            Require(drained && Verified != null && !Busy, "Cold verification required.");
+            Candidate = MigrationFiles.PublishVerified(source, GameConfig.gameSaveFolder);
+            Verified = null;
+            source = null;
+            Notice = null;
+        }
+
+        internal static void Reset()
+        {
+            Cancel();
+            Disarm();
+            drained = reopen = false;
+            reviewed = null;
+            Plan = null;
+            PreviewWorld = null;
+            Systems = null;
+            Candidate = Verified = Notice = null;
+            source = null;
+            descriptor = null;
+        }
+    }
+}

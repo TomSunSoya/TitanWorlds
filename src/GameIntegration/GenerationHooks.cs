@@ -209,6 +209,7 @@ namespace TitanWorlds.GameIntegration
         private static void Cleanup(Harmony harmony)
         {
             // Optional groups were installed after the core and are removed first.
+            TryCleanup(nameof(Migration.MigrationSession), Migration.MigrationSession.Reset);
             TryCleanup(nameof(OptionalPatchGroups), () =>
             {
                 if (!OptionalPatchGroups.UninstallAll())
@@ -429,6 +430,12 @@ namespace TitanWorlds.GameIntegration
             {
                 if (work != null) work.ValidationTicks += System.Diagnostics.Stopwatch.GetTimestamp() - validationStart;
             }
+            if (__state.Context == Migration.MigrationGeneration.Context)
+            {
+                Migration.MigrationGeneration.Finish(contract);
+                __state.Completed = true;
+                return;
+            }
             if (__state.PanelPreview != null)
             {
                 if (!fastProbe && __state.PanelPreview.DeferredContract == null &&
@@ -483,7 +490,8 @@ namespace TitanWorlds.GameIntegration
                 {
                     Exception failure = __exception ?? new TitanWorldsGenerationException(
                         "Internal", "generation", "generation returned without completing P1 diagnostics.");
-                    if (__state.PanelPreview == null) TitanWorldsPlugin.NoteFailure(__state, failure);
+                    if (__state.PanelPreview == null && __state.Context != Migration.MigrationGeneration.Context)
+                        TitanWorldsPlugin.NoteFailure(__state, failure);
                 }
             }
             catch (Exception diagnosticsError)
@@ -508,7 +516,8 @@ namespace TitanWorlds.GameIntegration
                         }
                         if (failed || !GenerationContext.PublishesActiveWorld(__state.Context))
                             CentralMultiStarRuntime.Unregister(__result ?? CentralMultiStarRuntime.GenerationGalaxy);
-                        if (failed && __state.PanelPreview != null && __result != null)
+                        if (failed && (__state.PanelPreview != null || __state.Context == Migration.MigrationGeneration.Context) &&
+                            __result != null)
                             __result.Free();
                     }
                     catch (Exception e)
@@ -607,8 +616,8 @@ namespace TitanWorlds.GameIntegration
         {
             StarContract contract = P2Runtime.StarContractFor(star.index, star.seed);
             if (contract == null) return true;
-            bool restoring = P2Runtime.LoadedContract != null;
             P2Contract world = P2Runtime.LoadedContract ?? P2Runtime.BuildingContract;
+            bool restoring = P2Runtime.LoadedContract != null && !Migration.MigrationGeneration.Redraw(world, star.id);
             CentralMultiStarRuntime.GenerationGalaxy = galaxy;
             CentralMultiStarSystem central = CentralMultiStarRuntime.Prepare(galaxy, star, gameDesc, world, restoring);
             float mass = star.mass;

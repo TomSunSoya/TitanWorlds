@@ -2,6 +2,12 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
+**1.3.0 development · Galaxy upgrade, iteration 1** · [Workflow](docs/architecture/galaxy-upgrade.md) · [Study](docs/architecture/galaxy-upgrade-walkthrough.html) · [Offline record](docs/release/1.3.0-upgrade-iteration-1.md)
+
+Select a manual save in Load Game, then choose **Upgrade a copy**. Verification tasks stay outside the normal save folder. After restarting, use **Galaxy upgrade** in the main menu to resume. Older plugins cannot read v11. **No Player acceptance yet. Keep personal saves out of this build.**
+
+[Product tasks](docs/architecture/galaxy-upgrade-requirements.md) · [Initial architecture review](docs/architecture/galaxy-upgrade-review.md)
+
 Design a galaxy in Dyson Sphere Program. Choose a 1×–5× birth world, search seeds before landing and press `Ctrl+F` to find planets in game.
 
 ## 1.2.0 · Design a star system before you land

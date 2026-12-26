@@ -2,6 +2,13 @@
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
+## 1.3.0 (unreleased)
+
+- Added [Galaxy upgrade](docs/architecture/galaxy-upgrade.md) for a separate copy of a supported solo Master save. Analyze the saved tick, review proposed edits, regenerate selected scans and verify the copy on a fresh load.
+- Preserve visited and built systems, protect incoming Dark Fog links and retain all eight orbits of eligible occupied hosts. Ordinary saves keep their formats. Player acceptance is pending.
+
+- Iteration 1 isolates candidates outside ordinary saves and preserves automatic themes during mineral changes. Added tree and orbit selection, a 30-step history, per-system differences and independent recovery. [Offline results](docs/release/1.3.0-upgrade-iteration-1.md) exclude Player acceptance.
+
 ## 1.2.0
 
 - **Configuration loading.** Local imports and Nebula clients reject profiles with too many top-level fields early. Duplicate checks preserve field order and the existing size allowance for large designs.

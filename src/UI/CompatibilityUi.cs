@@ -20,6 +20,8 @@ namespace TitanWorlds.UI
         private static RectTransform _launcherRoot;
         private static SetupControls _launcherControls;
         private static Text _launcherCaption;
+        private static RectTransform _upgradeEntry;
+        private static Text _upgradeCaption;
         private static RectTransform _overlay;
         private static SetupControls _modalControls;
         private static Text _copyStatus;
@@ -70,6 +72,7 @@ namespace TitanWorlds.UI
         private static void MainMenuHidden()
         {
             _mainMenuVisible = false;
+            GalaxyUpgradePanel.Close();
             Close();
             RefreshLauncher();
         }
@@ -84,6 +87,7 @@ namespace TitanWorlds.UI
         private static void EscMenuHidden()
         {
             _escMenuVisible = false;
+            GalaxyUpgradePanel.Close();
             Close();
             RefreshLauncher();
         }
@@ -122,6 +126,18 @@ namespace TitanWorlds.UI
                     canvas.overrideSorting = true;
                     canvas.sortingOrder = 29900;
                     _launcherRoot.gameObject.AddComponent<GraphicRaycaster>();
+                    _upgradeEntry = SetupControls.Node(UIRoot.instance.overlayCanvas.transform, "Titan Worlds · Upgrade copy");
+                    _upgradeEntry.anchorMin = _upgradeEntry.anchorMax = _upgradeEntry.pivot = Vector2.one;
+                    _upgradeEntry.anchoredPosition = new Vector2(-178, -24);
+                    _upgradeEntry.sizeDelta = new Vector2(205, 38);
+                    var enter = _launcherControls.StyledButton(_upgradeEntry, L("Galaxy upgrade", "银河升级"),
+                        () => GalaxyUpgradePanel.Open(true), 205, 36, true);
+                    _upgradeCaption = enter.GetComponentInChildren<Text>(true);
+                    SetupControls.Fill((RectTransform)enter.transform);
+                    var overlay = _upgradeEntry.gameObject.AddComponent<Canvas>();
+                    overlay.overrideSorting = true;
+                    overlay.sortingOrder = 29901;
+                    _upgradeEntry.gameObject.AddComponent<GraphicRaycaster>();
                 }
                 RefreshLauncher();
             }
@@ -133,6 +149,8 @@ namespace TitanWorlds.UI
 
         internal static void Tick()
         {
+            if (Migration.MigrationSession.FinishReturn(_mainMenuVisible)) GalaxyUpgradePanel.Open(true);
+            GalaxyUpgradePanel.Tick(_mainMenuVisible, _escMenuVisible);
             if ((_mainMenuVisible || _escMenuVisible) && _launcherRoot == null) ShowLauncher();
             RefreshLauncher();
         }
@@ -162,6 +180,21 @@ namespace TitanWorlds.UI
                 if (_launcherCaption.text != caption) _launcherCaption.text = caption;
             }
             if (_launcherRoot.gameObject.activeSelf != show) _launcherRoot.gameObject.SetActive(show);
+            if (_upgradeEntry != null)
+            {
+                bool loading = GalaxyUpgradePanel.AtSaveList;
+                bool available = (loading || show && _mainMenuVisible && mainMenuReady) && !splash &&
+                    !_escMenuVisible && !Migration.MigrationSession.Reading && !GalaxyUpgradePanel.IsOpen &&
+                    !IsOpen && (!GameMain.isRunning || DSPGame.IsMenuDemo);
+                if (available && _upgradeCaption != null)
+                {
+                    string caption = loading ? L("Upgrade a copy", "升级副本") :
+                        Migration.MigrationSession.Verified != null ? L("Finish upgrade", "完成升级") :
+                        L("Galaxy upgrade", "银河升级");
+                    if (_upgradeCaption.text != caption) _upgradeCaption.text = caption;
+                }
+                if (_upgradeEntry.gameObject.activeSelf != available) _upgradeEntry.gameObject.SetActive(available);
+            }
         }
 
         internal static void Open()
@@ -203,6 +236,12 @@ namespace TitanWorlds.UI
                     "TITAN WORLDS " + report.PluginVersion + " · " +
                     L("Compatibility", "兼容性"), 20);
                 title.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+                if (_mainMenuVisible || _escMenuVisible)
+                    _modalControls.StyledButton(header, _escMenuVisible ? L("System report", "星系报告") : L("Galaxy upgrade", "银河升级"), () =>
+                    {
+                        Close();
+                        GalaxyUpgradePanel.Open(_mainMenuVisible && !_escMenuVisible);
+                    }, 170);
                 _modalControls.StyledButton(header, L("Close", "关闭"), Close, 86);
 
                 RectTransform summary = _modalControls.Card(window, "Compatibility summary",
@@ -321,12 +360,16 @@ namespace TitanWorlds.UI
 
         internal static void DisposeAll()
         {
+            GalaxyUpgradePanel.Close();
             Close();
             if (_launcherRoot != null)
             {
                 UnityEngine.Object.Destroy(_launcherRoot.gameObject);
                 _launcherRoot = null;
             }
+            if (_upgradeEntry != null) UnityEngine.Object.Destroy(_upgradeEntry.gameObject);
+            _upgradeEntry = null;
+            _upgradeCaption = null;
             _launcherControls?.Dispose();
             _launcherControls = null;
             _launcherCaption = null;

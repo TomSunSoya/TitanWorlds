@@ -177,6 +177,7 @@ namespace TitanWorlds.Models
 
         private static int SchemaVersionOf(P2Contract c)
         {
+            if (c.Upgrades != null) return SystemUpgrades.Schema;
             if (c.Edits != null) return P2Contract.DesignerSchemaVersion;
             if (c.UsesNaturalLayout)
                 return c.Master == null ? P2Contract.NaturalLayoutSchemaVersion : P2Contract.NaturalMasterLayoutSchemaVersion;
@@ -238,6 +239,7 @@ namespace TitanWorlds.Models
             // Omit the field for old saves so both canonical hashes stay unchanged.
             if (contract.UsesUndampedVeinScreening) doc.Add("veinScreening", JsonValue.String(VeinScreeningVersion));
             if (contract.Edits != null) doc.Add("designer", contract.Edits.ToJson());
+            if (contract.Upgrades != null) doc.Add("upgrades", contract.Upgrades.ToJson());
             if (contract.UsesDesignerDysonLimits) doc.Add("dysonClearance", JsonValue.String(DesignerDysonVersion));
             if (contract.NaturalBirthProfile != null)
                 doc.Add("birthLayout", contract.NaturalBirthProfile.ToJson());
@@ -260,7 +262,9 @@ namespace TitanWorlds.Models
             int schemaVersion = doc.Get("schemaVersion").AsInt();
             if (isMaster && schemaVersion == 4)
                 throw Invalid("schemaVersion", "The unpublished shared Dyson design has been retired.");
-            bool designer = isMaster && schemaVersion == P2Contract.DesignerSchemaVersion;
+            bool upgraded = isMaster && schemaVersion == SystemUpgrades.Schema;
+            if (doc.Has("upgrades") != upgraded) throw Invalid("upgrades", "The upgrade and contract revision must match.");
+            bool designer = upgraded || isMaster && schemaVersion == P2Contract.DesignerSchemaVersion;
             if (doc.Has("designer") != designer) throw Invalid("designer", "The design and Master revision must match.");
             bool natural = designer || schemaVersion == (isMaster ? P2Contract.NaturalMasterLayoutSchemaVersion : P2Contract.NaturalLayoutSchemaVersion);
             bool astrophysicalSchema = schemaVersion == (isMaster ? P2Contract.AstrophysicalMasterSchemaVersion : P2Contract.AstrophysicalSchemaVersion);
@@ -319,7 +323,7 @@ namespace TitanWorlds.Models
             if (isMaster)
             {
                 foreach (var field in doc.Members)
-                    if (!MasterFields.Contains(field.Key) && !(designer && field.Key == "designer") && !(central && field.Key == "central") &&
+                    if (!MasterFields.Contains(field.Key) && !(upgraded && field.Key == "upgrades") && !(designer && field.Key == "designer") && !(central && field.Key == "central") &&
                         !(galactic && field.Key == "galactic") && !(combat && field.Key == "hiveLayout") &&
                         !((central || galactic) && field.Key == "wideLayout") &&
                         !(c.UsesDesignerDysonLimits && field.Key == "dysonClearance") &&
@@ -392,13 +396,14 @@ namespace TitanWorlds.Models
                 stars[i] = star;
             }
             c.Stars = stars;
+            if (upgraded) c.Upgrades = SystemUpgrades.Read(doc.Get("upgrades"));
             if (central) c.Central = CentralMultiStarContract.FromJson(doc.Get("central"), c.Master, c.Input.Seed);
             if (galactic) c.Galactic = GalacticCentralContract.FromJson(doc.Get("galactic"), c);
             if (c.UsesSizeMultipliers || combat) c.ValidateStructure();
             return c;
         }
 
-        private static JsonValue StarJson(StarContract star, P2Contract world)
+        internal static JsonValue StarJson(StarContract star, P2Contract world)
         {
             var json = JsonValue.Object(null).Add("index", JsonValue.Number(star.Index)).Add("seed", JsonValue.Number(star.Seed));
             var bodies = new List<JsonValue>(star.Bodies.Length);
@@ -444,7 +449,7 @@ namespace TitanWorlds.Models
             return result;
         }
 
-        private static JsonValue InputJson(GenerationInput input)
+        internal static JsonValue InputJson(GenerationInput input)
         {
             var o = JsonValue.Object(null);
             o.Add("algorithmVersion", JsonValue.Number(input.AlgorithmVersion));

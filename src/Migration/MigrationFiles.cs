@@ -1,0 +1,229 @@
+using System;
+using System.IO;
+using System.Text;
+using TitanWorlds.Diagnostics;
+using TitanWorlds.Models;
+using TitanWorlds.Persistence;
+using TitanWorlds.Plugin;
+using static TitanWorlds.Migration.MigrationPlan;
+
+namespace TitanWorlds.Migration
+{
+    internal sealed class SourcePair
+    {
+        internal readonly string Path, MainHash, SideHash, ProgressHash;
+        internal readonly long Start, End;
+        internal readonly bool Scaled;
+        internal readonly P2Contract World;
+
+        internal SourcePair(string path, string mainHash, long start, long end, P2Contract loaded, bool legacy, string progressHash)
+        {
+            Path = path;
+            MainHash = mainHash;
+            ProgressHash = progressHash;
+            Require(progressHash?.Length == 64, "Missing loaded progress digest.");
+            Start = start;
+            End = end;
+            Scaled = !legacy;
+            World = Clone(loaded);
+            Require(start > 53 && end > start && end - start <= ScanSection.MaximumBytes, "Invalid scanner boundary.");
+            using var metadata = File.OpenRead(SaveMetadataStore.SidecarPath(path));
+            SideHash = Digest(metadata);
+            var pair = MigrationFiles.LoadPair(path, mainHash);
+            Require(pair.Error == null && pair.Contract != null && pair.LegacyBuildPlane == legacy &&
+                pair.Contract.ContractSha256 == World.ContractSha256 && pair.Contract.InputFingerprint == World.InputFingerprint &&
+                P2ContractJson.FromRoundTrip(pair.Contract).ToStorageJson() == P2ContractJson.FromRoundTrip(World).ToStorageJson(),
+                "The running world differs from the saved contract.");
+            CheckCompanion();
+        }
+
+        internal void CheckCompanion() =>
+            Require(!File.Exists(System.IO.Path.ChangeExtension(Path, ".moddsv")), "Unverified mod companion.");
+
+        internal static string Digest(Stream stream)
+        {
+            stream.Position = 0;
+            return SnapshotJson.ToHex(SaveFileHash.Compute(stream));
+        }
+
+        internal static long CheckHeader(Stream stream, bool peace)
+        {
+            stream.Position = 0;
+            using var reader = new BinaryReader(stream, Encoding.UTF8, true);
+            Require(Encoding.ASCII.GetString(reader.ReadBytes(6)) == "VFSAVE" && reader.ReadInt64() == stream.Length &&
+                reader.ReadInt32() == 8 && reader.ReadByte() <= 1 && reader.ReadByte() == (peace ? 1 : 0) &&
+                reader.ReadByte() <= 1 && reader.ReadInt32() == 0 && reader.ReadInt32() == 10 &&
+                reader.ReadInt32() == 35 && reader.ReadInt32() == 29659,
+                "Save a new manual copy with the supported DSP build before upgrading.");
+            return reader.ReadInt64();
+        }
+
+        internal void RequireOriginal()
+        {
+            CheckCompanion();
+            Require(SaveMetadataStore.HashFile(Path) == MainHash &&
+                SaveMetadataStore.HashFile(SaveMetadataStore.SidecarPath(Path)) == SideHash,
+                "Source changed after analysis. Load the original again.");
+        }
+
+        internal ScanSection Read()
+        {
+            CheckCompanion();
+            using var input = File.OpenRead(Path);
+            using var meta = File.OpenRead(SaveMetadataStore.SidecarPath(Path));
+            Require(Digest(meta) == SideHash, "Source sidecar changed. Analyze again.");
+            CheckHeader(input, World.Input.IsPeaceMode);
+            Require(End < input.Length && Digest(input) == MainHash, "Source slot changed. Analyze again.");
+            input.Position = Start;
+            using var reader = new BinaryReader(input);
+            byte[] bytes = reader.ReadBytes(checked((int)(End - Start)));
+            Require(input.Position == End, "Incomplete scan range.");
+            return ScanSection.Parse(bytes, ScanSection.Ids(World));
+        }
+    }
+
+    internal static partial class MigrationFiles
+    {
+        internal const string CheckPrefix = "TW-Check-";
+        internal const string FinalPrefix = "TW-Upgraded-";
+        internal const string Receipt = ".twcheck";
+        // A domain reload must not be mistaken for an independent process.
+        private static readonly string SessionId = ProcessStamp();
+
+        private static string ProcessStamp()
+        {
+            using var process = System.Diagnostics.Process.GetCurrentProcess();
+            string identity = process.Id + "/" + process.StartTime.ToUniversalTime().Ticks;
+            return SnapshotJson.ToHex(SaveFileHash.Compute(Encoding.UTF8.GetBytes(identity))).Substring(0, 32);
+        }
+
+        private static void Transfer(Stream source, Stream destination, long length, bool verify)
+        {
+            var a = new byte[81920];
+            var b = verify ? new byte[a.Length] : null;
+            while (length > 0)
+            {
+                int size = (int)Math.Min(length, a.Length);
+                Read(source, a, size);
+                if (verify)
+                {
+                    Read(destination, b, size);
+                    Require(a.AsSpan(0, size).SequenceEqual(b.AsSpan(0, size)), "Protected save bytes changed.");
+                }
+                else destination.Write(a, 0, size);
+                length -= size;
+            }
+        }
+
+        private static void Read(Stream input, byte[] bytes, int count)
+        {
+            int offset = 0;
+            while (offset < count)
+            {
+                int n = input.Read(bytes, offset, count - offset);
+                if (n == 0) throw new EndOfStreamException();
+                offset += n;
+            }
+        }
+
+        // Copy the original file, changing only the native total length and the
+        // observed runtime block. Never reserialize/catch up combat or production.
+        internal static void Splice(Stream source, Stream output, long start, long end, byte[] scan, bool verify)
+        {
+            Require(start > 53 && end > start && end < source.Length, "Unusable runtime interval.");
+            long total = checked(source.Length - (end - start) + scan.Length);
+            source.Position = output.Position = 0;
+            Transfer(source, output, 6, verify);
+            using (var size = new MemoryStream(BitConverter.GetBytes(total)))
+                Transfer(size, output, 8, verify);
+            source.Position = 14;
+            Transfer(source, output, start - 14, verify);
+            using (var replacement = new MemoryStream(scan, false))
+                Transfer(replacement, output, scan.Length, verify);
+            source.Position = end;
+            Transfer(source, output, source.Length - end, verify);
+            Require(output.Position == total && output.Length == total, "Unexpected result size.");
+        }
+
+        internal static string Create(SourcePair source, P2Contract target, byte[] scans, string folder)
+        {
+            RequireSeparate(folder, Path.GetDirectoryName(source.Path));
+            Directory.CreateDirectory(folder);
+            CheckDirectory(folder);
+            Require(target.Upgrades != null, "No upgrade was requested.");
+            ScanSection.Parse(scans, ScanSection.Ids(target));
+            string name = CheckPrefix + Guid.NewGuid().ToString("N");
+            string candidate = Path.Combine(folder, name + Extension);
+            string stage = candidate + ".twbuilding";
+            string meta = SaveMetadataStore.SidecarPath(stage);
+            using var input = File.OpenRead(source.Path);
+            using var side = File.OpenRead(SaveMetadataStore.SidecarPath(source.Path));
+            source.CheckCompanion();
+            Require(SourcePair.Digest(input) == source.MainHash && SourcePair.Digest(side) == source.SideHash,
+                "Source changed after analysis. Load the original again.");
+            long tick = SourcePair.CheckHeader(input, source.World.Input.IsPeaceMode);
+            Require(!File.Exists(stage) && !File.Exists(meta) && !File.Exists(candidate) &&
+                !File.Exists(SaveMetadataStore.SidecarPath(candidate)) && !File.Exists(candidate + Receipt) &&
+                !File.Exists(Path.ChangeExtension(candidate, ".moddsv")), "Destination exists.");
+            var tx = SaveTransaction.Begin(stage, true);
+            Require(tx.Prepared && !tx.HadMain && !tx.HadSidecar, "Cannot prepare a new slot.");
+            tx.HasScaledFactory = source.Scaled;
+            bool created = false, receipt = false, moved = false, published = false;
+            try
+            {
+                using (var output = new FileStream(stage, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
+                {
+                    created = true;
+                    Splice(input, output, source.Start, source.End, scans, false);
+                    output.Flush(true);
+                }
+                using (var check = File.OpenRead(stage))
+                {
+                    Require(SourcePair.CheckHeader(check, target.Input.IsPeaceMode) == tick, "Saved tick changed.");
+                    Splice(input, check, source.Start, source.End, scans, true);
+                }
+                Require(tx.Commit(target, TitanWorldsPlugin.PluginVersion, out _), "Sidecar transaction failed.");
+                string digest = SaveMetadataStore.HashFile(stage);
+                var loaded = SaveMetadataStore.Load(stage, digest);
+                Require(loaded.Error == null && loaded.Contract?.ContractSha256 == target.ContractSha256 &&
+                    loaded.LegacyBuildPlane != source.Scaled, "Cannot reopen the new pair.");
+                string publicHash = SaveMetadataStore.HashFile(meta);
+                SealMetadata(meta);
+                source.CheckCompanion();
+                using (var marker = new FileStream(candidate + Receipt, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    receipt = true;
+                    using var writer = new BinaryWriter(marker);
+                    writer.Write(name.Substring(CheckPrefix.Length));
+                    writer.Write(SessionId);
+                    writer.Write(digest);
+                    writer.Write(SaveMetadataStore.HashFile(meta));
+                    writer.Write(target.ContractSha256);
+                    writer.Write(source.ProgressHash);
+                    writer.Write(publicHash);
+                    writer.Write(source.Start);
+                    writer.Write(source.Start + scans.Length);
+                    writer.Flush();
+                    marker.Flush(true);
+                }
+                // Both files remain outside the game save tree until an independent
+                // import and a separate player confirmation.
+                File.Move(meta, SaveMetadataStore.SidecarPath(candidate));
+                moved = true;
+                File.Move(stage, candidate);
+                published = true;
+                return name;
+            }
+            finally
+            {
+                if (!published && created)
+                {
+                    if (receipt) File.Delete(candidate + Receipt);
+                    File.Delete(moved ? SaveMetadataStore.SidecarPath(candidate) : meta);
+                    File.Delete(stage);
+                }
+            }
+        }
+
+    }
+}

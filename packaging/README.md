@@ -2,6 +2,8 @@
 
 **English** · [简体中文](https://github.com/TomSunSoya/TitanWorlds/blob/main/packaging/README.zh-CN.md)
 
+**1.3.0 development build** · Experimental solo Galaxy upgrade for DSP 29659. Use disposable copies only. Keep the original save pair. Older plugins cannot read upgraded v11 copies. No Player acceptance yet.
+
 Design your galaxy, choose a 1×–5× birth world, and hunt for a seed before landing. After landing, find planets and set waypoints from the starmap. Master supports central binaries, triples and quadruples. Dark Fog follows the new-game difficulty settings.
 
 ## 1.2.0 · Design a star system before you land

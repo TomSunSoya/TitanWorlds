@@ -52,7 +52,8 @@ namespace TitanWorlds.GameIntegration
                 int orbitAround = body.IsMoon ? body.ParentOrdinal : 0;
                 int number = body.IsMoon ? body.MoonSlot : body.PrimaryOrdinal;
                 PlanetData planet = world.UsesAstrophysicalRules || world.UsesNaturalLayout
-                    ? AstrophysicalThemePatches.CreatePlanet(galaxy, star, gameDesc, themeIds, body, restoring, evolution,
+                    ? AstrophysicalThemePatches.CreatePlanet(galaxy, star, gameDesc, themeIds, body,
+                        restoring || (body.ThemeId > 0 && Migration.MigrationGeneration.Redraw(world, star.id)), evolution,
                         world.UsesNaturalLayout, world.UsesAstrophysicalRules)
                     : PlanetGen.CreatePlanet(galaxy, star, gameDesc, themeIds,
                         i, orbitAround, body.OrbitIndex, number, body.Gas, body.InfoSeed, body.GenSeed);
@@ -72,7 +73,7 @@ namespace TitanWorlds.GameIntegration
                     if (!restoring) body.Surface = AstrophysicalThemeRules.FreezeSurface(body, planet.windStrength);
                     planet.windStrength = body.Surface.WindStrength;
                     if (!snapshotOnly)
-                        ScaledTerrainReliefPatches.Register(planet, body.Surface, screenVeins: world.UsesUndampedVeinScreening);
+                        ScaledTerrainReliefPatches.Register(planet, body.Surface, screenVeins: world.ScreenVeinsFor(star.id));
                 }
                 if (world.UsesRefinedSurface && body.SizeCategory == PlanetSizeCategory.Rocky &&
                     (!body.IsMoon || layout.PlanetaryLayout?.RandomizeAllSizes == true) &&
