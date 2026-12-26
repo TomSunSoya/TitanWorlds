@@ -39,7 +39,7 @@ namespace TitanWorlds.UI
 
         public void OnPointerClick(PointerEventData e)
         {
-            if (_map == null || e.button != PointerEventData.InputButton.Left || e.dragging ||
+            if (_map == null || _view == null || _pick == null || e.button != PointerEventData.InputButton.Left || e.dragging ||
                 !RectTransformUtility.ScreenPointToLocalPointInRectangle(rectTransform, e.position, e.pressEventCamera, out var point)) return;
             Vector2 v = (point - rectTransform.rect.center) / Scale;
             int id = _map.Pick(v.x, v.y, 12.0 / Scale, _view.Yaw, _view.Tilt, _selected);
@@ -59,7 +59,7 @@ namespace TitanWorlds.UI
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();
-            if (_map == null) return;
+            if (_map == null || _view == null) return;
             Vector2 center = rectTransform.rect.center;
             float scale = Scale;
             var grid = new Color(0.2f, 0.57f, 0.75f, 0.22f);

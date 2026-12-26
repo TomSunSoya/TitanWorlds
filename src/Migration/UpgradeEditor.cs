@@ -137,6 +137,49 @@ namespace TitanWorlds.Migration
             Record(old);
         }
 
+        internal static IEnumerable<StarChoice> EligibleStarChoices(int member)
+        {
+            foreach (StarChoice choice in Enum.GetValues(typeof(StarChoice)))
+                if (member != 0 || choice <= StarChoice.BlackHole) yield return choice;
+        }
+
+        internal static void SetMember(HostEdit edit, int member, StarChoice choice)
+        {
+            Require(edit != null && member >= 0 && member < edit.Members.Length, "Invalid star slot.");
+            Require(member != 0 || choice <= StarChoice.BlackHole, "Select a concrete primary star type.");
+            if (edit.Members[member] != choice || choice == StarChoice.Auto)
+            {
+                edit.Members[member] = choice;
+                edit.Rolls[member] = 0;
+            }
+        }
+
+        internal static void StepBounds(PlanetTree tree, DesignBody body, out int minSteps, out int maxSteps)
+        {
+            minSteps = body.Parent == 0 && !body.Giant
+                ? Math.Max(2, tree.Children(body.Key).Select(c => c.Steps).DefaultIfEmpty(2).Max())
+                : 2;
+            DesignBody parent = body.Parent == 0 ? null : tree.Find(body.Parent);
+            maxSteps = parent != null && !parent.Giant ? parent.Steps : SizeChoices.MaximumHalfSteps;
+        }
+
+        internal static bool CanToggleRole(PlanetTree tree, DesignBody body) =>
+            body != null && body.Parent == 0 && !tree.Protected(body) &&
+            (!body.Giant || tree.Children(body.Key).All(c => c.Steps <= body.Steps));
+
+        internal static bool CanAddPrimary(PlanetTree tree) =>
+            tree != null && tree.Children(0).Count < PlanetaryLayout.MaximumPrimaries &&
+            tree.Nodes.Count < PlanetaryLayout.MaximumBodies;
+
+        internal static bool CanAddMoon(PlanetTree tree, DesignBody parent) =>
+            tree != null && parent != null && parent.Parent == 0 && !tree.Protected(parent) &&
+            tree.Children(parent.Key).Count < PlanetaryLayout.MaximumMoonsPerParent &&
+            tree.Nodes.Count < PlanetaryLayout.MaximumBodies;
+
+        internal static bool CanRemove(PlanetTree tree, DesignBody body) =>
+            tree != null && body != null && !tree.Protected(body) && !body.Fixed &&
+            tree.Children(body.Key).All(c => !c.Fixed) && (body.Parent != 0 || tree.Children(0).Count > 1);
+
         internal static string Address(PlanetTree tree, int key)
         {
             DesignBody node = tree.Find(key);

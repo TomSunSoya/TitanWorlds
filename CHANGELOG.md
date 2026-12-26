@@ -8,6 +8,7 @@
 - Preserve visited and built systems, protect incoming Dark Fog links and retain all eight orbits of eligible occupied hosts. Ordinary saves keep their formats. Player acceptance is pending.
 
 - Iteration 1 isolates candidates outside ordinary saves and preserves automatic themes during mineral changes. Added tree and orbit selection, a 30-step history, per-system differences and independent recovery. [Offline results](docs/release/1.3.0-upgrade-iteration-1.md) exclude Player acceptance.
+- Iteration 2 rebases onto the latest 1.2.0 (`d1227cb`), enforces UI edit constraints via tested helpers, invalidates stale previews across all edit actions, guards `Confirm()`/`UpgradeStarMap`, verifies Nebula v5 rejection of v11 worlds and retries cleanup of completed vault jobs. [Offline results](docs/release/1.3.0-upgrade-iteration-2.md) exclude Player acceptance.
 
 ## 1.2.0
 

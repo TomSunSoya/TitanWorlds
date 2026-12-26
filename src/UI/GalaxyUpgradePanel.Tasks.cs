@@ -168,7 +168,7 @@ namespace TitanWorlds.UI
             Button(footer, L("Cancel", "取消"), 142, Back);
             Button(footer, L("Apply to draft", "应用到草稿"), 190, () =>
             {
-                editor.Apply(batch); batch = null; page = Page.Scope;
+                editor.Apply(batch); Session.ForgetPreview(); batch = null; page = Page.Scope;
             }, true, batch != null && batch.Hits.Count != 0);
         }
     }

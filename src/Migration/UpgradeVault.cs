@@ -173,6 +173,17 @@ namespace TitanWorlds.Migration
                             Require(SaveMetadataStore.HashFile(final) == job.Main &&
                                 SaveMetadataStore.HashFile(SaveMetadataStore.SidecarPath(final)) == job.PublicSide,
                                 "Destination belongs to another save.");
+                            try
+                            {
+                                string stage = file + Stage;
+                                foreach (string leftover in new[]
+                                {
+                                    SaveMetadataStore.SidecarPath(file), file, file + Receipt,
+                                    SaveMetadataStore.SidecarPath(stage), stage
+                                })
+                                    if (File.Exists(leftover)) File.Delete(leftover);
+                            }
+                            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
                             result.Completed++;
                             continue;
                         }

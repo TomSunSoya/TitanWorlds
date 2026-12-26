@@ -85,8 +85,9 @@ namespace TitanWorlds.UI
             if (full)
             {
                 var row = SetupControls.Row(left);
-                Button(row, L("+ Rocky", "+ 岩质"), 0, () => Change(e => e.Planets.Add(0, false, 2)));
-                Button(row, L("+ Giant", "+ 巨星"), 0, () => Change(e => e.Planets.Add(0, true, 2)));
+                bool canAddPrimary = UpgradeEditor.CanAddPrimary(tree);
+                Button(row, L("+ Rocky", "+ 岩质"), 0, () => Change(e => e.Planets.Add(0, false, 2)), enabled: canAddPrimary);
+                Button(row, L("+ Giant", "+ 巨星"), 0, () => Change(e => e.Planets.Add(0, true, 2)), enabled: canAddPrimary);
             }
             if (center != null)
             {
@@ -100,7 +101,8 @@ namespace TitanWorlds.UI
                 if (body.Parent != 0) Button(center, L("Go to parent", "返回母体"), 0, () => Choose(body.Parent));
                 else if (full && !tree.Protected(body))
                     Button(center, L("+ Add moon here", "+ 为当前行星添加卫星"), 0,
-                        () => Change(e => e.Planets.Add(key, false, Math.Min(4, body.Steps))), true);
+                        () => Change(e => e.Planets.Add(key, false, Math.Min(4, body.Steps))), true,
+                        UpgradeEditor.CanAddMoon(tree, body));
                 if (!full)
                     Line(center, L("Protected geometry. No body or orbit can move.", "已锁定天体结构与轨道。仅可调整允许的属性。"), 44, DspTheme.Amber);
             }
@@ -136,8 +138,10 @@ namespace TitanWorlds.UI
                 switch (picker)
                 {
                     case Picker.Member:
-                        foreach (StarChoice option in Enum.GetValues(typeof(StarChoice)))
-                            Button(pane, StarLabel(option), 0, () => Change(e => e.Members[member] = option), option == edit.Members[member]);
+                        if (member < 0 || member >= edit.Members.Length) { picker = Picker.None; return; }
+                        foreach (StarChoice option in UpgradeEditor.EligibleStarChoices(member))
+                            Button(pane, StarLabel(option), 0, () => Change(e => UpgradeEditor.SetMember(e, member, option)),
+                                option == edit.Members[member]);
                         break;
                     case Picker.Theme:
                         Button(pane, L("Auto", "自动选择"), 0, () => Set(b => b.ThemeId = 0), body.ThemeId == 0);
@@ -186,10 +190,11 @@ namespace TitanWorlds.UI
                 Line(pane, L("Original theme  ", "原档实际主题  ") +
                     ThemeCatalog.DisplayName(Plan.Source.Stars[Selected - 1].Bodies[oldIndex].ThemeId, zh), 36, DspTheme.Muted, 15);
             else Line(pane, L("New body · awaiting preview", "新增天体 · 等待预览"), 30, DspTheme.Success);
+            UpgradeEditor.StepBounds(tree, body, out int minSteps, out int maxSteps);
             var size = SetupControls.Row(pane);
-            Button(size, "−", 42, () => Set(b => b.Steps--), enabled: full && !body.Fixed && body.Steps > 2);
+            Button(size, "−", 42, () => Set(b => b.Steps--), enabled: full && !body.Fixed && body.Steps > minSteps);
             Line(size, (body.Steps * .5).ToString("0.#") + "×", 32, DspTheme.Cyan, 19).alignment = TextAnchor.MiddleCenter;
-            Button(size, "+", 42, () => Set(b => b.Steps++), enabled: full && !body.Fixed && body.Steps < 10);
+            Button(size, "+", 42, () => Set(b => b.Steps++), enabled: full && !body.Fixed && body.Steps < maxSteps);
             Button(pane, L("Theme   ·   ", "主题设定   ·   ") +
                 (body.ThemeId == 0 ? L("Auto", "自动") : ThemeCatalog.DisplayName(body.ThemeId, zh)),
                 0, () => picker = Picker.Theme);
@@ -200,7 +205,9 @@ namespace TitanWorlds.UI
                 if (body.Parent != 0)
                     Button(pane, L("Change parent", "更换母体"), 0, () => picker = Picker.Parent);
                 else if (compact)
-                    Button(pane, L("+ Add moon", "+ 添加卫星"), 0, () => Change(e => e.Planets.Add(key, false, Math.Min(4, body.Steps))));
+                    Button(pane, L("+ Add moon", "+ 添加卫星"), 0,
+                        () => Change(e => e.Planets.Add(key, false, Math.Min(4, body.Steps))),
+                        enabled: UpgradeEditor.CanAddMoon(tree, body));
                 var order = SetupControls.Row(pane);
                 var siblings = tree.Children(body.Parent);
                 Button(order, L("Move in", "前移"), 0, () => Change(e => e.Planets.Move(key, -1)), enabled: siblings[0] != body);
@@ -239,12 +246,13 @@ namespace TitanWorlds.UI
                 Button(pane, body.Giant ? L("Change to rocky", "改为岩质") : L("Change to giant", "改为巨行星"), 0, () =>
                     Ask(L("Change body type?", "改变天体类型？"),
                         L("Clears the theme and incompatible mineral and rotation settings.",
-                        "将清除指定主题及不兼容的矿种和旋转规则。"), () => Set(b => { b.Giant = !b.Giant; b.ClearIncompatibleForRole(); })));
+                        "将清除指定主题及不兼容的矿种和旋转规则。"), () => Set(b => { b.Giant = !b.Giant; b.ClearIncompatibleForRole(); })),
+                    enabled: UpgradeEditor.CanToggleRole(tree, body));
             Button(pane, L("Remove body and moons", "移除天体及其卫星"), 0, () =>
                 Ask(L("Remove these bodies?", "移除下列天体？"),
                     string.Join("   ·   ", tree.Nodes.Where(n => n.Key == key || n.Parent == key)
                         .Select(n => UpgradeEditor.Address(tree, n.Key))),
-                    () => Change(e => e.Planets.Remove(key))), enabled: body.Parent != 0 || tree.Children(0).Count > 1,
+                    () => Change(e => e.Planets.Remove(key))), enabled: UpgradeEditor.CanRemove(tree, body),
                 color: DspTheme.Danger);
         }
 

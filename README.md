@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-**1.3.0 development · Galaxy upgrade, iteration 1** · [Workflow](docs/architecture/galaxy-upgrade.md) · [Study](docs/architecture/galaxy-upgrade-walkthrough.html) · [Offline record](docs/release/1.3.0-upgrade-iteration-1.md)
+**1.3.0 development · Galaxy upgrade, iteration 2** · [Workflow](docs/architecture/galaxy-upgrade.md) · [Study](docs/architecture/galaxy-upgrade-walkthrough.html) · [Offline record](docs/release/1.3.0-upgrade-iteration-2.md)
 
 Select a manual save in Load Game, then choose **Upgrade a copy**. Verification tasks stay outside the normal save folder. After restarting, use **Galaxy upgrade** in the main menu to resume. Older plugins cannot read v11. **No Player acceptance yet. Keep personal saves out of this build.**
 

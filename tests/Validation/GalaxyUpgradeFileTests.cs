@@ -134,5 +134,82 @@ namespace TitanWorlds.ValidationTests
             }
             finally { Directory.Delete(root, true); }
         }
+
+        private static void UpgradeSyncAndCleanupRetry()
+        {
+            string root = Directory.CreateTempSubdirectory("tw-upgrade-cleanup-").FullName;
+            string saves = Directory.CreateDirectory(Path.Combine(root, "saves")).FullName;
+            string vault = Path.Combine(root, "vault");
+            try
+            {
+                string sourcePath = Path.Combine(saves, "source.dsv");
+                var source = Generate(Draft(), null);
+                byte[] section = new ScanSection().Encode(ScanSection.Ids(source).ToArray());
+                var tx = SaveTransaction.Begin(sourcePath, true);
+                File.WriteAllBytes(sourcePath, MainFile(section));
+                Require(tx.Commit(source, "1.1.6", out _));
+                var ticket = new SourcePair(sourcePath, SaveMetadataStore.HashFile(sourcePath), 128, 128 + section.Length, source, true, new string('a', 64));
+                var scans = ticket.Read();
+                var upgraded = Changed(PlanFor(source), 2);
+
+                Require(HostWorldSync.FromContract(upgraded).Kind == HostWorldSync.Kind.Unsupported);
+                string wireJson = SaveMetadataStore.WorldJson(upgraded, TitanWorlds.Plugin.TitanWorldsPlugin.PluginVersion, false);
+                byte[] blob;
+                using (var inner = new MemoryStream())
+                using (var writer = new BinaryWriter(inner, new System.Text.UTF8Encoding(false), true))
+                {
+                    writer.Write(HostWorldSync.FormatVersion);
+                    writer.Write((byte)HostWorldSync.Kind.Contract);
+                    writer.Write(true);
+                    writer.Write(wireJson);
+                    writer.Flush();
+                    blob = inner.ToArray();
+                }
+                byte[] packet;
+                using (var outer = new MemoryStream())
+                using (var writer = new BinaryWriter(outer))
+                {
+                    writer.Write(blob.Length);
+                    writer.Write(blob);
+                    packet = outer.ToArray();
+                }
+                HostWorldSyncTests.Verified(() =>
+                {
+                    try
+                    {
+                        HostWorldSync.HostWorld parsed = HostWorldSync.Parse(packet);
+                        Require(parsed.Kind == HostWorldSync.Kind.Contract && parsed.Contract?.Upgrades != null);
+                        HostWorldSync.Import(parsed);
+                        Require(HostWorldSync.Current.Kind == HostWorldSync.Kind.Unsupported &&
+                            HostWorldSync.Current.Reason.Contains("single-player only"));
+                    }
+                    finally { HostWorldSync.Clear(); }
+                });
+
+                scans.Scans.Add(201, Record(5));
+                byte[] payload = scans.Encode(ScanSection.Ids(upgraded).ToArray());
+                string job1 = MigrationFiles.Create(ticket, upgraded, payload, vault);
+                string pending1 = MigrationFiles.JobPath(vault, job1);
+                string final1 = Path.Combine(saves, MigrationFiles.Destination(job1) + ".dsv");
+                File.Copy(pending1, final1);
+                File.WriteAllBytes(SaveMetadataStore.SidecarPath(final1), MigrationFiles.Payload(pending1));
+                var cleaned = MigrationFiles.Discover(vault, saves);
+                Require(cleaned.Completed == 1 && cleaned.Jobs.Count == 0 && cleaned.Quarantined == 0);
+                Require(!File.Exists(pending1) && !File.Exists(SaveMetadataStore.SidecarPath(pending1)) &&
+                    !File.Exists(pending1 + MigrationFiles.Receipt));
+
+                string job2 = MigrationFiles.Create(ticket, upgraded, payload, vault);
+                string pending2 = MigrationFiles.JobPath(vault, job2);
+                string final2 = Path.Combine(saves, MigrationFiles.Destination(job2) + ".dsv");
+                byte[] foreign = { 9, 8, 7, 6 };
+                File.WriteAllBytes(final2, foreign);
+                var conflict = MigrationFiles.Discover(vault, saves);
+                Require(conflict.Quarantined == 1 && conflict.Completed == 0 && conflict.Jobs.Count == 0);
+                Require(File.ReadAllBytes(final2).SequenceEqual(foreign));
+                Require(File.Exists(pending2) && File.Exists(SaveMetadataStore.SidecarPath(pending2)) &&
+                    File.Exists(pending2 + MigrationFiles.Receipt));
+            }
+            finally { Directory.Delete(root, true); }
+        }
     }
 }

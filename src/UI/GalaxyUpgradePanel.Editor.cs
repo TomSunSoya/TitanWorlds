@@ -90,6 +90,7 @@ namespace TitanWorlds.UI
         private static void Travel(bool forward)
         {
             editor.Travel(forward);
+            Session.ForgetPreview();
             picker = Picker.None;
             if (!editor.Editable) page = Page.Scope;
         }
@@ -116,7 +117,7 @@ namespace TitanWorlds.UI
             Line(row, count + L(" edited  ·  Draft", " 个星系已修改 · 草稿"), 36, DspTheme.Muted, 15);
             if (count > 0 && window.sizeDelta.x > 850)
                 Button(row, L("Clear plan", "清空计划"), 128, () => Ask(L("Clear all edits?", "清除全部变更？"),
-                    string.Join("  ·  ", Plan.Changes.Keys.Select(Name)), () => editor.Discard(true)));
+                    string.Join("  ·  ", Plan.Changes.Keys.Select(Name)), () => { editor.Discard(true); Session.ForgetPreview(); }));
             Button(row, L("Review changes", "核对差异"), 172, () =>
             {
                 Session.PreviewChanges();
@@ -203,10 +204,10 @@ namespace TitanWorlds.UI
                 }, 80, DspTheme.Muted, 15);
                 bool locked = (host.Reasons & Protection.Locked) != 0;
                 if (locked || editor.Editable && !Plan.Changes.ContainsKey(Selected))
-                    Button(info, locked ? L("Unlock", "解除手动锁") : L("Lock system", "锁定本系"), 0, editor.Lock);
+                    Button(info, locked ? L("Unlock", "解除手动锁") : L("Lock system", "锁定本系"), 0, () => { editor.Lock(); Session.ForgetPreview(); });
                 if (Plan.Changes.Count == 0)
                     Button(info, Plan.ProtectMarks ? L("Protect names & pins ✓", "保护标记及命名 ✓") :
-                        L("Limit names & pins", "标记及命名仅限修改属性"), 0, editor.ToggleMarks);
+                        L("Limit names & pins", "标记及命名仅限修改属性"), 0, () => { editor.ToggleMarks(); Session.ForgetPreview(); });
                 if (Plan.Changes.ContainsKey(Selected)) RemoveHost(info);
                 Button(right, L("Edit system", "编辑星系"), 0, () =>
                 {
@@ -222,6 +223,6 @@ namespace TitanWorlds.UI
         private static void RemoveHost(Transform parent) =>
             Button(parent, L("Remove these edits", "撤回本系变更"), 0, () => Ask(L("Restore this system?", "还原本系？"),
                 Name(Selected) + L("   ·   Undo will restore the edits.", "   ·   可以撤销本次还原。"),
-                () => editor.Discard(false)), color: DspTheme.Danger);
+                () => { editor.Discard(false); Session.ForgetPreview(); }), color: DspTheme.Danger);
     }
 }

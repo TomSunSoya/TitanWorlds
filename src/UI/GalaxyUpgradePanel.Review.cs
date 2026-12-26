@@ -88,6 +88,13 @@ namespace TitanWorlds.UI
         private static void Confirm()
         {
             var target = Session.PreviewWorld;
+            if (target == null || Plan.Changes.Count == 0)
+            {
+                page = Page.Scope;
+                Scope();
+                return;
+            }
+            if (!Plan.Changes.ContainsKey(reviewHost)) reviewHost = Plan.Changes.Keys.First();
             int count = Plan.Changes.Count;
             int scans = Plan.Changes.Keys.Sum(id => target.Stars[id - 1].Bodies.Length);
             string summary = count + L(" systems changed   ·   ", " 个星系有变更   ·   ") + scans +

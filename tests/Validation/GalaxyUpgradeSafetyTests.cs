@@ -184,5 +184,79 @@ namespace TitanWorlds.ValidationTests
             Require(MigrationFiles.Pending(name.ToLowerInvariant()));
             Require(!MigrationFiles.Pending("Ordinary.dsv"));
         }
+
+        private static void UpgradeDesignConstraints()
+        {
+            var primaryChoices = UpgradeEditor.EligibleStarChoices(0).ToArray();
+            Require(!primaryChoices.Contains(StarChoice.RandomMainSequence) && !primaryChoices.Contains(StarChoice.AnyGiant));
+            var companionChoices = UpgradeEditor.EligibleStarChoices(1).ToArray();
+            Require(companionChoices.Contains(StarChoice.RandomMainSequence) && companionChoices.Contains(StarChoice.AnyGiant));
+
+            var edit = new HostEdit { HostId = 2, NativeSeed = 123, Planets = new PlanetTree() };
+            edit.Planets.Add(0, false, 6);
+            edit.Resize(2);
+            edit.Members[0] = StarChoice.G;
+            edit.Members[1] = StarChoice.K;
+            edit.Rolls[1] = 7;
+            InvalidUpgrade(() => UpgradeEditor.SetMember(edit, 0, StarChoice.RandomMainSequence));
+            InvalidUpgrade(() => UpgradeEditor.SetMember(edit, 0, StarChoice.AnyGiant));
+            UpgradeEditor.SetMember(edit, 1, StarChoice.Auto);
+            Require(edit.Members[1] == StarChoice.Auto && edit.Rolls[1] == 0);
+            edit.Validate(20);
+
+            var sizes = new PlanetTree();
+            var rockyParent = sizes.Add(0, false, 6);
+            var rockyMoon = sizes.Add(rockyParent.Key, false, 6);
+            var giantParent = sizes.Add(0, true, 4);
+            var giantMoon = sizes.Add(giantParent.Key, false, 6);
+            UpgradeEditor.StepBounds(sizes, rockyParent, out int minSteps, out int maxSteps);
+            Require(minSteps == 6 && maxSteps == SizeChoices.MaximumHalfSteps);
+            UpgradeEditor.StepBounds(sizes, rockyMoon, out minSteps, out maxSteps);
+            Require(minSteps == 2 && maxSteps == 6);
+            UpgradeEditor.StepBounds(sizes, giantMoon, out minSteps, out maxSteps);
+            Require(minSteps == 2 && maxSteps == SizeChoices.MaximumHalfSteps);
+
+            Require(!UpgradeEditor.CanToggleRole(sizes, giantParent));
+            giantMoon.Steps = 4;
+            Require(UpgradeEditor.CanToggleRole(sizes, giantParent));
+
+            var primaryCap = new PlanetTree();
+            for (int i = 0; i < PlanetaryLayout.MaximumPrimaries; i++)
+            {
+                Require(UpgradeEditor.CanAddPrimary(primaryCap));
+                primaryCap.Add(0, false, 2);
+            }
+            Require(!UpgradeEditor.CanAddPrimary(primaryCap));
+
+            var moonCap = new PlanetTree();
+            var host = moonCap.Add(0, true, 4);
+            for (int i = 0; i < PlanetaryLayout.MaximumMoonsPerParent; i++)
+            {
+                Require(UpgradeEditor.CanAddMoon(moonCap, host));
+                moonCap.Add(host.Key, false, 2);
+            }
+            Require(!UpgradeEditor.CanAddMoon(moonCap, host));
+            var locked = moonCap.Add(0, true, 4);
+            locked.GroupLocked = true;
+            Require(!UpgradeEditor.CanAddMoon(moonCap, locked));
+
+            var bodyCap = new PlanetTree();
+            for (int i = 0; i < 4; i++) bodyCap.Add(0, true, 4);
+            for (int i = 0; i < 28; i++) bodyCap.Add((i / 8) + 1, false, 2);
+            Require(bodyCap.Nodes.Count == PlanetaryLayout.MaximumBodies);
+            Require(!UpgradeEditor.CanAddPrimary(bodyCap) && !UpgradeEditor.CanAddMoon(bodyCap, bodyCap.Find(4)));
+
+            var removal = new PlanetTree();
+            var sole = removal.Add(0, false, 6);
+            Require(!UpgradeEditor.CanRemove(removal, sole));
+            var fixedPrimary = removal.Add(0, false, 6);
+            fixedPrimary.Fixed = true;
+            Require(!UpgradeEditor.CanRemove(removal, fixedPrimary));
+            var fixedMoon = removal.Add(sole.Key, false, 2);
+            fixedMoon.Fixed = true;
+            Require(!UpgradeEditor.CanRemove(removal, sole) && !UpgradeEditor.CanRemove(removal, fixedMoon));
+            fixedMoon.Fixed = false;
+            Require(UpgradeEditor.CanRemove(removal, sole) && UpgradeEditor.CanRemove(removal, fixedMoon));
+        }
     }
 }

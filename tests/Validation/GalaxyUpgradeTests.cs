@@ -40,6 +40,8 @@ namespace TitanWorlds.ValidationTests
             run("upgrade: bulk rules skip protected and selected systems", P5DysonUiTests.WithReferences(UpgradeBulk));
             run("upgrade: occupied orbits, second migration and unchanged v10", P5DysonUiTests.WithReferences(UpgradeHives));
             run("upgrade: source hashes, rollback, pending and independent read-back", P5DysonUiTests.WithReferences(UpgradePair));
+            run("upgrade: design constraints guard star choices, rolls, moon sizes, caps and fixed bodies", UpgradeDesignConstraints);
+            run("upgrade: Nebula v5 rejects v11 worlds and completed vault cleanup retries safely", P5DysonUiTests.WithReferences(UpgradeSyncAndCleanupRetry));
         }
 
         private static void InvalidUpgrade(Action action)
