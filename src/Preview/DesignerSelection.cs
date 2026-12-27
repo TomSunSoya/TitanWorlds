@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TitanWorlds.Models;
+using TitanWorlds.Validation;
 
 namespace TitanWorlds.Preview
 {
@@ -206,11 +208,61 @@ namespace TitanWorlds.Preview
             return DesignerTarget.Star(Host);
         }
 
-        internal DesignerTarget AfterRemoval(int key)
+        internal int PrimaryCount => Rows.Count(row => !row.IsMoon);
+
+        internal bool CanAddPrimary => !Mismatch && Rows.Count > 0 &&
+            Rows.Count < PlanetaryLayout.MaximumBodies && PrimaryCount < PlanetaryLayout.MaximumPrimaries;
+
+        internal bool CanRemove(DesignerBodyRow row)
         {
-            var node = Tree.Find(key);
+            if (Mismatch || row == null || Find(row.Target) != row || row.Birth ||
+                row.Node != null && Tree.Protected(row.Node)) return false;
+            if (row.IsMoon) return true;
+            if (Host != 1) return PrimaryCount > 1;
+            // Removing III must not leave a first-orbit moon in a two-planet birth system.
+            return row.Ordinal > 2 && (PrimaryCount > 3 || !Rows.Any(r => r.IsMoon && r.Ordinal == 1));
+        }
+
+        // An inherited row carries a native ID. Resolve it before changing the captured tree's order.
+        private int EditKey(PlanetTree tree, DesignerTarget target)
+        {
+            var body = Tree == null ? CaptureSelection(tree, target) : target;
+            if (body.Kind != DesignerKind.Body || body.Host != Host || tree.Find(body.Id) == null)
+                throw new TitanWorldsGenerationException("Designer", "designer.host",
+                    "Refresh the preview before editing this body.");
+            return body.Id;
+        }
+
+        internal DesignerTarget AddPrimary(PlanetTree tree, DesignerTarget selection)
+        {
+            var planet = tree.Add(0, false, SizeChoices.MinimumHalfSteps);
+            return selection.Kind == DesignerKind.Star ? selection : DesignerTarget.Body(Host, planet.Key);
+        }
+
+        internal DesignerTarget AddMoon(PlanetTree tree, DesignerTarget primary)
+        {
+            int key = EditKey(tree, primary);
+            tree.Add(key, false, SizeChoices.MinimumHalfSteps);
+            return DesignerTarget.Body(Host, key);
+        }
+
+        internal DesignerTarget RemoveBody(PlanetTree tree, DesignerBodyRow row, DesignerTarget selection)
+        {
+            if (!CanRemove(row))
+                throw new TitanWorldsGenerationException("Designer", "designer.host",
+                    "This body is protected.");
+            int key = EditKey(tree, row.Target);
+            var next = selection.Kind == DesignerKind.Star ? selection : AfterRemoval(key, tree);
+            tree.Remove(key);
+            return next;
+        }
+
+        internal DesignerTarget AfterRemoval(int key, PlanetTree tree = null)
+        {
+            tree ??= Tree;
+            var node = tree.Find(key);
             if (node.Parent != 0) return DesignerTarget.Body(Host, node.Parent);
-            var primaries = Tree.Children(0);
+            var primaries = tree.Children(0);
             int index = primaries.IndexOf(node);
             return primaries.Count <= 1 ? DesignerTarget.Star(Host) :
                 DesignerTarget.Body(Host, primaries[index + 1 < primaries.Count ? index + 1 : index - 1].Key);

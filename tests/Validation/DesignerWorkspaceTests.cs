@@ -13,6 +13,10 @@ namespace TitanWorlds.ValidationTests
     {
         private static void RegisterWorkspaceTests(Action<string, Action> run)
         {
+            run("designer opens the current rules without losing the selected birth size or weights",
+                P5DysonUiTests.WithReferences(DesignerEntryDraft));
+            run("adding moons stays on the original primary across capture, preview and history", MoonListSelection);
+            run("star inspector orbit edits preserve protected orbits, IDs and locked groups", PrimaryOrbitEdits);
             run("designer captures a deferred moon by identity and rejects stale host/tree mappings", WorkspaceIdentity);
             run("designer reparent eligibility, undo history and recovery follow stable body keys", WorkspaceTransfer);
             run("designer projection, hit cycle and cursor zoom agree at three widths", WorkspaceProjection);
@@ -135,6 +139,101 @@ namespace TitanWorlds.ValidationTests
             }).ToArray();
             return GalaxyPreview.FromSnapshot(new GalaxySnapshot { StarCount = 1, BirthPlanetId = 103,
                 Stars = new[] { new StarSnapshot { Id = id, Seed = 100 + id, Planets = planets } } }).Systems[0];
+        }
+
+        private static void DesignerEntryDraft()
+        {
+            foreach (var mode in new[] { GenerationMode.Simple, GenerationMode.Expert })
+            {
+                var draft = NewGameSettings.CreateNaturalGeneration();
+                draft.Mode = mode;
+                draft.Seed = 5590604;
+                draft.StarCount = 64;
+                draft.Expanded = true;
+                draft.AstrophysicalRules = false;
+                var rules = draft.Layout.PlanetaryLayout;
+                rules.BirthSizeSteps = 8;
+                rules.RockySizes = new WeightedCount(2, 4, new[] { 8, 2, 1 });
+                rules.GiantSizes = new WeightedCount(8, 10, new[] { 2, 3, 5 });
+                var before = UserProfileJson.Serialize(draft);
+                draft.Master = MasterDesign.CreateGalacticTemplate(1);
+                UI.GalaxySetupPanel.PrepareMasterBirthLayout(draft, draft.Master);
+                draft.Mode = GenerationMode.Master;
+                var frozen = draft.Freeze();
+                Require(frozen.Seed == 5590604 && frozen.StarCount == 64 && !frozen.UsesAstrophysicalRules);
+                var birth = frozen.CopyMaster().Stars[0].Layout.PlanetaryLayout;
+                Require(birth.BirthSizeSteps == 8 && birth.RockySizes.Weights.SequenceEqual(rules.RockySizes.Weights) &&
+                    birth.GiantSizes.Weights.SequenceEqual(rules.GiantSizes.Weights));
+                var current = draft.Master.Stars[0].Layout.PlanetaryLayout;
+                current.RockySizes.Weights[0] = 1;
+                UI.GalaxySetupPanel.PrepareMasterBirthLayout(draft, draft.Master);
+                Require(current.RockySizes.Weights[0] == 1 && rules.RockySizes.Weights[0] == 8);
+                draft.Mode = mode;
+                draft.Master = null;
+                Require(UserProfileJson.Serialize(draft) == before);
+            }
+        }
+
+        private static void MoonListSelection()
+        {
+            var preview = SnapshotForTree(Home(), 1);
+            var inherited = new DesignerSystem(1, null, preview);
+            var tree = PlanetTree.Capture(preview);
+            var parent = inherited.AddMoon(tree, DesignerTarget.Inherited(1, 102));
+            Require(parent.Equals(DesignerTarget.Body(1, tree.Children(0)[1].Key)));
+            var edit = new HostEdit { HostId = 1, NativeSeed = 101, Planets = tree };
+            var pending = new DesignerSystem(1, edit, null);
+            Require(pending.Find(parent).Address == "II");
+            Require(pending.Rows.Where(r => r.Parent == parent.Id).Select(r => r.Address)
+                .SequenceEqual(new[] { "II-1", "II-2", "II-3" }));
+            var next = tree.Clone();
+            Require(pending.AddMoon(next, parent).Equals(parent));
+            Require(tree.Children(parent.Id).Count == 3 && next.Children(parent.Id).Count == 4);
+            var edits = new GalaxyEdits(1, 20);
+            edits.Hosts.Add(1, edit);
+            var changed = edits.Clone();
+            changed.For(1).Planets = next;
+            var ready = new DesignerSystem(1, changed.For(1), SnapshotForTree(next, 1));
+            Require(!ready.Mismatch && ready.Resolve(parent).Equals(parent));
+            Require(ready.Find(DesignerTarget.Body(1, next.BirthKey)).Result.Id == 103);
+            var history = new DesignerHistory();
+            history.Record(edits, parent);
+            Require(history.Travel(false, 1, 20, changed, parent, _ => true, out var undo) &&
+                undo.Selection.Equals(parent) && undo.Edits.For(1).Planets.Children(parent.Id).Count == 3);
+            Require(history.Travel(true, 1, 20, undo.Edits, undo.Selection, _ => true, out var redo) &&
+                redo.Selection.Equals(parent) && redo.Edits.For(1).Planets.Children(parent.Id).Count == 4);
+        }
+
+        private static void PrimaryOrbitEdits()
+        {
+            var home = Home();
+            var model = new DesignerSystem(1, new HostEdit { HostId = 1, Planets = home }, null);
+            Require(model.PrimaryCount == 3 && model.CanAddPrimary);
+            Require(model.Rows.Where(r => !r.IsMoon || r.Birth).All(r => !model.CanRemove(r)));
+            var star = DesignerTarget.Star(1);
+            var next = home.Clone();
+            Require(model.AddPrimary(next, star).Equals(star));
+            var fourth = next.Children(0)[3];
+            next.Add(fourth.Key, false, 2);
+            var result = SnapshotForTree(next, 1);
+            var inherited = new DesignerSystem(1, null, result);
+            var row = inherited.Rows.Single(r => r.Address == "IV");
+            Require(inherited.CanRemove(row));
+            var captured = PlanetTree.Capture(result);
+            Require(inherited.RemoveBody(captured, row, star).Equals(star));
+            captured.Validate(true);
+            Require(captured.Nodes.Count == home.Nodes.Count && captured.Children(0).Count == 3);
+            Require(captured.Compile(true)[2].Birth);
+            fourth.GroupLocked = true;
+            var locked = new DesignerSystem(1, new HostEdit { HostId = 1, Planets = next }, null);
+            Require(locked.Rows.Where(r => r.Ordinal == 4).All(r => !locked.CanRemove(r)));
+            var outer = new PlanetTree();
+            outer.Add(0, false, 2);
+            DesignerSystem Model() => new DesignerSystem(2, new HostEdit { HostId = 2, Planets = outer }, null);
+            var single = Model();
+            Require(!single.CanRemove(single.Rows.Single()));
+            while (outer.Children(0).Count < PlanetaryLayout.MaximumPrimaries) outer.Add(0, false, 2);
+            Require(!Model().CanAddPrimary);
         }
 
         private static void WorkspaceIdentity()
@@ -536,6 +635,11 @@ namespace TitanWorlds.ValidationTests
             }
             Require(Calls("RenderTab").Contains("RenderDesignerWorkspace"));
             Require(Calls("RenderHeader").Contains("EnterDesigner"));
+            var entry = Calls("EnterDesigner");
+            Require(!entry.Contains("Ask") && entry.Contains("ChangeMode") && entry.Contains("ToggleDesigner"));
+            Require(Calls("DrawDesignerInspector").Contains("RenderPrimaryOrbits"));
+            Require(Calls("RenderPlanetDesigner").Contains("RenderMoonList"));
+            Require(Calls("ConfirmBodyRemoval").Contains("Ask"));
             Require(Calls("ToggleDesigner").Contains("CheckDesignRules"));
             Require(Calls("Start").Contains("TryGetStart") && Calls("Start").Contains("get_CurrentDesignerPreview"));
             Require(Calls("ComputePreview").Contains("AcceptDesignerPreview"));

@@ -513,6 +513,7 @@ namespace TitanWorlds.UI
             {
                 if (_system.Result != null) DesignerParagraph(content, MemberText(_system.Result, _designMember));
                 RenderStellarInspector(content, _system.Result);
+                RenderPrimaryOrbits(content);
             }
             if (!_transferMoon && _draft.Edits?.For(_designHost) != null)
                 _studio.Button(content, L("Reset this system", "恢复本系"), () =>
@@ -917,8 +918,8 @@ namespace TitanWorlds.UI
             if (string.IsNullOrEmpty(prompt))
                 prompt = _chartFeedback ?? (_transferMoon ? L("Choose a highlighted primary or press Esc to cancel.",
                     "请选择高亮的母体，或按 Esc 取消。") : !_introDismissed ?
-                    L("Select a planet to add a moon. A gold ring marks home on the galaxy map.",
-                        "选中主行星可添加卫星，银河图的金环标记出生系。") :
+                    L("Select a star to manage orbits, or a planet to manage moons. The gold ring marks home.",
+                        "选中恒星管理主行星轨道，选中行星管理卫星。银河图金环标记出生系。") :
                     L("Wheel: zoom  ·  Drag: rotate  ·  Shift + drag: pan  ·  Esc: back",
                         "滚轮缩放 · 拖动旋转 · Shift 拖动平移 · Esc 返回"));
             _desk.Message.text = !warning ? prompt : DesignerPreviewFailed ?

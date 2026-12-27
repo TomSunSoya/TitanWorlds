@@ -323,7 +323,16 @@ namespace TitanWorlds.UI
             PlanetaryLayout outside = draft.Layout.PlanetaryLayout;
             if (outside == null) return;
             P2Profile host = master.Stars[0].Layout;
-            if (host.PlanetaryLayout == null) host.PlanetaryLayout = PlanetaryLayout.CreateBirth(outside);
+            if (host.PlanetaryLayout == null)
+            {
+                host.PlanetaryLayout = PlanetaryLayout.CreateBirth(outside);
+                // Match the natural birth profile used by Simple and Expert before switching.
+                if (outside.UsesBirthSize)
+                {
+                    host.PlanetaryLayout.RockySizes = outside.RockySizes.Clone();
+                    host.PlanetaryLayout.GiantSizes = outside.GiantSizes.Clone();
+                }
+            }
             else if (outside.UsesBirthSize && host.PlanetaryLayout.UsesBirthSize)
                 host.PlanetaryLayout.BirthSizeSteps = outside.BirthSizeSteps;
         }

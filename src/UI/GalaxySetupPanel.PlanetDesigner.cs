@@ -258,16 +258,108 @@ namespace TitanWorlds.UI
             });
         }
 
+        private void AddPrimaryOrbit()
+        {
+            if (!_system.CanAddPrimary) return;
+            ChangeTree(tree => _system.AddPrimary(tree, _selection));
+        }
+
+        private void ConfirmBodyRemoval(DesignerTarget target)
+        {
+            var row = _system.Find(target);
+            if (!_system.CanRemove(row)) return;
+            string affected = string.Join(", ", _system.Rows.Where(r => r.Parent == row.Target.Id).Select(r => r.Address));
+            string suffix = affected.Length == 0 ? "" : L($" and moons {affected}", $" 及卫星 {affected}");
+            string title = row.IsMoon ? BodyTitle(row) : L($"orbit {row.Address} and its planet", $"轨道 {row.Address} 上的行星");
+            Ask(L($"Remove #{_designHost} / {title}{suffix}?", $"删除 #{_designHost} / {title}{suffix}？"), () =>
+            {
+                var current = _system?.Find(target);
+                if (current == null || (row.Node == null ? current.Result != row.Result : current.Node != row.Node)) return;
+                ChangeTree(tree => _system.RemoveBody(tree, current, _selection));
+            });
+        }
+
+        private void RenderPrimaryOrbits(Transform content)
+        {
+            if (_system.Rows.Count == 0) return;
+            var card = _studio.Card(content, "Primary orbits", spacing: 4);
+            var header = _studio.Row(card);
+            int count = _system.PrimaryCount;
+            _studio.Line(header, L("Planet orbits", "主行星轨道") + $"  {count}/{PlanetaryLayout.MaximumPrimaries}",
+                16, DesignerInk.Amber, 34);
+            _studio.Button(header, L("+ Add orbit", "+ 新增轨道"), AddPrimaryOrbit, 108, active: true)
+                .interactable = _system.CanAddPrimary;
+            if (!_system.CanAddPrimary)
+                DesignerParagraph(card, L("Limit: 16 planet orbits or 32 bodies.", "本系最多 16 条主轨道、32 个天体。"), DesignerInk.Warning);
+            if (_system.Tree == null)
+                DesignerParagraph(card, L("Adding or removing an orbit captures this layout.", "增删轨道会固定当前行星布局。"));
+            foreach (var planet in _system.Rows)
+            {
+                if (planet.IsMoon) continue;
+                var row = _studio.Row(card);
+                int moons = _system.Rows.Count(r => r.Parent == planet.Target.Id);
+                string caption = BodyTitle(planet) + "  " + SizeMultiplierLabel(planet.Steps) +
+                    L($"  ·  Moons {moons}", $"  ·  卫星 {moons}");
+                _studio.Button(row, caption, () => SelectDesignerObject(planet.Target), left: true);
+                bool remove = _system.CanRemove(planet);
+                _studio.Button(row, remove ? L("Remove", "删除") : L("Protected", "保护"),
+                    () => ConfirmBodyRemoval(planet.Target), 78, active: remove, accentOverride: DesignerInk.Danger)
+                    .interactable = remove;
+            }
+        }
+
+        private void RenderMoonList(Transform content, DesignerBodyRow primary)
+        {
+            int key = primary.Target.Id;
+            var moons = _system.Rows.Where(r => r.Parent == key).ToList();
+            var card = _studio.Card(content, "Moons of " + primary.Address, spacing: 4);
+            var header = _studio.Row(card);
+            _studio.Line(header, L("Moons", "卫星列表") + $"  {moons.Count}/{PlanetaryLayout.MaximumMoonsPerParent}",
+                16, DesignerInk.Amber, 34);
+            bool needsThird = _designHost == 1 && primary.Ordinal == 1 && _system.PrimaryCount == 2;
+            bool full = moons.Count >= PlanetaryLayout.MaximumMoonsPerParent;
+            bool atLimit = _system.Rows.Count >= PlanetaryLayout.MaximumBodies;
+            _studio.Button(header, L("+ Moon", "+ 添加卫星"), () =>
+                ChangeTree(t => _system.AddMoon(t, primary.Target)), 108, active: true).interactable =
+                !needsThird && !full && !atLimit && primary.Node?.GroupLocked != true;
+            if (needsThird || full || atLimit)
+                DesignerParagraph(card, needsThird ? L("Add a third primary before assigning moons to orbit I.", "先添加第三颗主行星，才能给首轨添加卫星。") :
+                    full ? L("All 8 moon slots are occupied.", "卫星槽位已满 8/8。") :
+                    L("This system has reached 32 bodies.", "本系天体已满 32 个。"), DesignerInk.Warning);
+            else if (moons.Count == 0)
+                DesignerParagraph(card, L("No moons yet.", "当前主行星暂无卫星。"));
+            for (int i = 0; i < moons.Count; i += 2)
+            {
+                var line = _studio.Row(card);
+                for (int j = i; j < Math.Min(i + 2, moons.Count); j++)
+                {
+                    var moon = moons[j];
+                    string text = moon.Address + "  " + SizeMultiplierLabel(moon.Steps) + (moon.Birth ? L("  Home", "  出生星") : "");
+                    _studio.Button(line, text, () => SelectDesignerObject(moon.Target),
+                        active: moon.Birth, accentOverride: DesignerInk.Gold);
+                }
+            }
+        }
+
         private void RenderPlanetDesigner(Transform content, HostEdit edit, SystemPreview system)
         {
             var tree = edit?.Planets;
+            var selected = _system.Find(_selection);
+            if (selected == null) return;
+            if (selected.IsMoon && !_transferMoon)
+            {
+                var parent = _system.Rows.First(r => !r.IsMoon && r.Target.Id == selected.Parent);
+                _studio.Button(content, L("← Parent ", "← 返回母行星 ") + parent.Address,
+                    () => SelectDesignerObject(parent.Target), active: true);
+            }
             if (tree == null)
             {
                 DesignerParagraph(content, L("Inherited from the current preview. Editing captures this layout. Reordering can change IDs, terrain and resources.",
                     "当前继承规则。编辑会固定本系行星树，调序可能改变编号、地形和资源。"));
                 _studio.Button(content, L("Edit these planets", "编辑当前行星布局"), () =>
                     ChangeTree(t => _system.CaptureSelection(t, _selection)), primary: true, height: 40)
-                    .interactable = system != null && CurrentDesignerPreview != null && _system.Find(_selection) != null;
+                    .interactable = system != null && CurrentDesignerPreview != null;
+                if (!selected.IsMoon) RenderMoonList(content, selected);
                 return;
             }
             if (_transferMoon)
@@ -286,7 +378,7 @@ namespace TitanWorlds.UI
             bool core = birth && !moon && primaryIndex < 2;
             var siblings = tree.Children(item.Parent);
             int slot = siblings.IndexOf(item);
-            string address = _system.Find(_selection).Address;
+            string address = selected.Address;
             string kind = home ? L("Birth world", "出生星") : moon ? L("Moon", "卫星") :
                 item.Giant ? L("Giant", "巨行星") : L("Rocky", "岩质行星");
             var panel = _studio.Card(content, "Planet properties", address + "   " + kind);
@@ -342,15 +434,9 @@ namespace TitanWorlds.UI
                 _studio.Button(roles, item.Giant ? L("To rocky", "改为岩质") : L("To giant", "改为巨行星"),
                     () => ChangeRole(item, address)).interactable = canMove && !item.Fixed &&
                     (!item.Giant || tree.Children(key).All(child => child.Steps <= item.Steps));
-                bool needsThird = birth && primaryIndex == 0 && primaries.Count == 2;
-                int children = tree.Children(key).Count;
-                _studio.Button(roles, L("+ Moon", "+ 添加卫星"), () =>
-                    ChangeTree(t => DesignerTarget.Body(_designHost, t.Add(key, false, 2).Key)), active: true).interactable =
-                    !protectedGroup && tree.Nodes.Count < 32 && children < 8 && !needsThird;
-                if (needsThird || children >= 8 || tree.Nodes.Count >= 32)
-                    DesignerParagraph(panel, needsThird ? L("Add a third primary before assigning moons to orbit I.", "先添加第三颗主行星，才能给首轨添加卫星。") :
-                        children >= 8 ? L("All 8 moon slots are occupied.", "卫星槽位已满 8/8。") :
-                        L("This system has reached 32 bodies.", "本系天体已满 32 个。"), DesignerInk.Warning);
+                _studio.Button(roles, L("Planet orbits", "主行星轨道"), () =>
+                    SelectDesignerObject(DesignerTarget.Star(_designHost)));
+                RenderMoonList(content, selected);
             }
 
             var themeCard = _studio.Card(content, "Planet theme", L("Planet theme", "行星主题"), spacing: 4);
@@ -475,28 +561,17 @@ namespace TitanWorlds.UI
                     "矿脉在首次扫描或降落时由原生算法生成，并保留大行星面积缩放。"), DesignerInk.Secondary);
             }
             var toolbar = _studio.Row(content);
-            _studio.Button(toolbar, L("+ Primary", "+ 主行星"), () =>
-                ChangeTree(t => DesignerTarget.Body(_designHost, t.Add(0, false, 2).Key)))
-                .interactable = primaries.Count < 16 && tree.Nodes.Count < 32;
+            _studio.Button(toolbar, L("+ Add orbit", "+ 新增轨道"), AddPrimaryOrbit)
+                .interactable = _system.CanAddPrimary;
             _studio.Button(toolbar, L("Reroll unlocked", "重抽未锁定"), () => RerollBodies(0, true));
-            if (primaries.Count >= 16 || tree.Nodes.Count >= 32)
+            if (!_system.CanAddPrimary)
                 DesignerParagraph(content, L("Limit: 16 primaries and 32 bodies in total.", "上限为 16 颗主行星、32 个天体。"), DesignerInk.Warning);
             _studio.Button(content, L("Reset planets", "恢复行星"), () =>
                 Ask(L($"Reset all planets and moons in #{_designHost}? Stellar choices stay.",
                     $"恢复 #{_designHost} 的全部行星与卫星？保留恒星设置。"), () => ResetPart(true)));
-            _studio.Button(content, moon ? L("Remove moon", "删除卫星") : L("Remove planet", "删除行星"), () =>
-            {
-                string affected = string.Join(", ", _system.Rows.Where(r => r.Parent == key).Select(r => r.Address));
-                string suffix = affected.Length == 0 ? "" : L($" and moons {affected}", $" 及卫星 {affected}");
-                Ask(L($"Remove #{_designHost} / {address}{suffix}?", $"删除 #{_designHost} / {address}{suffix}？"), () =>
-                    ChangeTree(t =>
-                    {
-                        var fallback = _system.AfterRemoval(key);
-                        t.Remove(key);
-                        return fallback;
-                    }));
-            }, active: true, accentOverride: DesignerInk.Danger).interactable = canMove && (moon || primaries.Count > 1) &&
-                !(birth && !moon && primaries.Count == 3 && tree.Children(primaries[0].Key).Count != 0);
+            _studio.Button(content, moon ? L("Remove moon", "删除卫星") : L("Remove planet", "删除行星"),
+                () => ConfirmBodyRemoval(selected.Target), active: true, accentOverride: DesignerInk.Danger)
+                .interactable = _system.CanRemove(selected);
         }
     }
 }

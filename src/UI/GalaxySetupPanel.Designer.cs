@@ -172,21 +172,13 @@ namespace TitanWorlds.UI
                     "请先在大师规则页转换旧布局，或选择当前版本的配置。"), true);
                 return;
             }
-            if (!CheckDesignRules(_draft.Edits)) return;
-            if (_draft.Mode == GenerationMode.Master)
+            if (_draft.Mode != GenerationMode.Master)
             {
-                if (CanDesign) ToggleDesigner();
-                else SetNotice(L("This legacy profile needs a current Master layout. Return to the rules first.",
-                    "旧配置需要当前大师布局，请先返回规则页处理。"), true);
-                return;
-            }
-            Ask(L("Switch this draft to Master and open the galaxy designer? Your profile file will not change.",
-                "将当前草稿切换到大师模式并打开星系设计器？不会改写配置文件。"), () =>
-            {
+                if (!CheckDesignRules(_draft.Edits)) return;
                 ChangeMode(GenerationMode.Master);
-                if (CanDesign) ToggleDesigner();
-                else SetNotice(L("Select a current natural layout in Master first.", "请先在大师模式选择当前自然布局。"), true);
-            });
+            }
+            if (CanDesign) ToggleDesigner();
+            else SetNotice(L("Select a current natural layout in Master first.", "请先在大师模式选择当前自然布局。"), true);
         }
 
         private void ToggleDesigner()

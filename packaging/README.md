@@ -6,7 +6,7 @@ Design your galaxy, choose a 1×–5× birth world, and hunt for a seed before l
 
 ## 1.2.0 · Design a star system before you land
 
-Try a binary sunrise or build a family of moons around a giant. Open **New game → Titan Worlds → Master → Open galaxy designer**. You can also enter from **Designer** in Simple or Expert mode and confirm the switch to Master.
+Try a binary sunrise or build a family of moons around a giant. Open **New game → Titan Worlds → Master → Open galaxy designer**. In Simple or Expert, click **Designer** to open your current draft directly in Master. Your saved profile stays unchanged.
 
 ### Start with a template
 
@@ -14,10 +14,14 @@ Select **Templates** and preview **Twin Suns** for a G and K binary, or **Giant�
 
 ![Twin Suns preview with both stars and the birth moon highlighted](https://raw.githubusercontent.com/TomSunSoya/TitanWorlds/v1.2.0/docs/images/v1.2.0/template-en.png)
 
+### Manage planet orbits
+
+Select a star and open **Planet orbits** in the inspector. **+ Add orbit** adds a rocky planet to the outermost orbit. Select a row to manage the planet and its moons. **Remove** lists any moons that will be removed with the planet. You can undo the entire change in one step. The generator calculates the spacing. Each system supports up to 16 primary orbits and 32 bodies in total.
+
 ### Give a planet a moon with titanium
 
 1. In **Galaxy**, select a system on the map or find it by number. The gold ring marks home. A diamond marks an edited system.
-2. In **System**, choose a planet in the tree. If the layout is inherited, select **Edit these planets** first. Use **+ Moon** to add a satellite. You can also resize it, move it to another parent, lock a group or reroll unlocked sizes.
+2. In **System**, choose a planet in the tree. Click **+ Moon** under **Moons**. The parent stays selected so you can add up to eight moons in a row. Click a moon in the list to edit it, then use **← Parent** to return. Adding or removing a body captures the inherited layout for this system.
 3. Open **Edit vein types** on the moon and cycle titanium to include (`+`). Each ore type, including crude oil, can be left at its default, required or excluded (`×`). The game determines the deposit locations.
 4. Check the orbit and parent in **Moons** or **AU scale**. **Changes** compares adjacent successful previews. Undo a change or reset a system if needed. Wait for the current preview before starting.
 
