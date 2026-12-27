@@ -16,7 +16,7 @@ Select **Templates** and preview **Twin Suns** for a G and K binary, or **Giantâ
 
 ### Manage planet orbits
 
-Select a star and open **Planet orbits** in the inspector. **+ Add orbit** adds a rocky planet to the outermost orbit. Select a row to manage the planet and its moons. **Remove** lists any moons that will be removed with the planet. You can undo the entire change in one step. The generator calculates the spacing. Each system supports up to 16 primary orbits and 32 bodies in total.
+Select a star and open **Planet orbits** in the inspector, or click **+ Orbit** above the body tree. **+ Add orbit** adds a rocky planet to the outermost orbit. Select a row to manage the planet and its moons. Removable planets and moons can also be removed directly from the inspector without capturing first. **Remove** lists any moons that will be removed with the planet. You can undo the entire change in one step. The generator calculates the spacing. Each system supports up to 16 primary orbits and 32 bodies in total.
 
 ### Give a planet a moon with titanium
 

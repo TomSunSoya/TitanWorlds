@@ -41,6 +41,7 @@ namespace TitanWorlds.UI
 
         private void ReleaseDesignerPreview()
         {
+            _pendingFocus = null;
             _desk?.Chart.Release();
             _system = null;
             _systemName = null;
@@ -103,6 +104,11 @@ namespace TitanWorlds.UI
                     _system = new DesignerSystem(_designHost, edit, result);
 
                 var safe = _system.Resolve(_selection);
+                if (_pendingFocus.HasValue && preview != null)
+                {
+                    safe = _pendingFocus.Value.Resolve(_system) ?? safe;
+                    _pendingFocus = null;
+                }
                 bool changed = !safe.Equals(_selection);
                 if (changed) ResetDesignerSelection(safe);
                 if (_system.Mismatch) _transferMoon = false;
@@ -183,6 +189,7 @@ namespace TitanWorlds.UI
             }
             if (_inGalaxy) _galaxyOffset = _desk.Tree.content.anchoredPosition.y;
             else _treeOffset = _desk.Tree.content.anchoredPosition.y;
+            _pendingFocus = null;
             _inGalaxy = galaxy;
             _chartFeedback = null;
             _designerDetail = DesignerDetail.Closed;
@@ -283,7 +290,11 @@ namespace TitanWorlds.UI
                 button.interactable = !_transferMoon;
                 if (active) selected = (RectTransform)button.transform;
             }
-            _studio.Line(content, L("PLANETS & MOONS", "行星与卫星"), 14, DesignerInk.Dim);
+            var planetsHeader = _studio.Row(content, 28, 4);
+            _studio.Line(planetsHeader, L("ORBITS", "行星轨道") + $"  {_system.PrimaryCount}/{PlanetaryLayout.MaximumPrimaries}",
+                14, DesignerInk.Dim, 28);
+            _studio.Button(planetsHeader, L("+ Orbit", "+ 轨道"), AddPrimaryOrbit, 74, 28, active: true)
+                .interactable = !_transferMoon && _system.CanAddPrimary && (_system.Tree != null || CurrentDesignerPreview != null);
             foreach (var row in _system.Rows)
             {
                 bool active = row.Target.Equals(_selection);

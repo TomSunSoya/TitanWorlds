@@ -288,7 +288,7 @@ namespace TitanWorlds.UI
             _studio.Line(header, L("Planet orbits", "主行星轨道") + $"  {count}/{PlanetaryLayout.MaximumPrimaries}",
                 16, DesignerInk.Amber, 34);
             _studio.Button(header, L("+ Add orbit", "+ 新增轨道"), AddPrimaryOrbit, 108, active: true)
-                .interactable = _system.CanAddPrimary;
+                .interactable = _system.CanAddPrimary && (_system.Tree != null || CurrentDesignerPreview != null);
             if (!_system.CanAddPrimary)
                 DesignerParagraph(card, L("Limit: 16 planet orbits or 32 bodies.", "本系最多 16 条主轨道、32 个天体。"), DesignerInk.Warning);
             if (_system.Tree == null)
@@ -321,7 +321,8 @@ namespace TitanWorlds.UI
             bool atLimit = _system.Rows.Count >= PlanetaryLayout.MaximumBodies;
             _studio.Button(header, L("+ Moon", "+ 添加卫星"), () =>
                 ChangeTree(t => _system.AddMoon(t, primary.Target)), 108, active: true).interactable =
-                !needsThird && !full && !atLimit && primary.Node?.GroupLocked != true;
+                !needsThird && !full && !atLimit && primary.Node?.GroupLocked != true &&
+                (_system.Tree != null || CurrentDesignerPreview != null);
             if (needsThird || full || atLimit)
                 DesignerParagraph(card, needsThird ? L("Add a third primary before assigning moons to orbit I.", "先添加第三颗主行星，才能给首轨添加卫星。") :
                     full ? L("All 8 moon slots are occupied.", "卫星槽位已满 8/8。") :
@@ -334,7 +335,9 @@ namespace TitanWorlds.UI
                 for (int j = i; j < Math.Min(i + 2, moons.Count); j++)
                 {
                     var moon = moons[j];
-                    string text = moon.Address + "  " + SizeMultiplierLabel(moon.Steps) + (moon.Birth ? L("  Home", "  出生星") : "");
+                    string text = moon.Address + "  " + SizeMultiplierLabel(moon.Steps) +
+                        (moon.Birth ? L("  Home", "  出生星") : "") +
+                        (moon.Node?.HasOverrides == true ? " ◆" : "");
                     _studio.Button(line, text, () => SelectDesignerObject(moon.Target),
                         active: moon.Birth, accentOverride: DesignerInk.Gold);
                 }
@@ -360,6 +363,9 @@ namespace TitanWorlds.UI
                     ChangeTree(t => _system.CaptureSelection(t, _selection)), primary: true, height: 40)
                     .interactable = system != null && CurrentDesignerPreview != null;
                 if (!selected.IsMoon) RenderMoonList(content, selected);
+                _studio.Button(content, selected.IsMoon ? L("Remove moon", "删除卫星") : L("Remove planet", "删除行星"),
+                    () => ConfirmBodyRemoval(selected.Target), active: true, accentOverride: DesignerInk.Danger)
+                    .interactable = _system.CanRemove(selected) && system != null && CurrentDesignerPreview != null;
                 return;
             }
             if (_transferMoon)
@@ -562,7 +568,7 @@ namespace TitanWorlds.UI
             }
             var toolbar = _studio.Row(content);
             _studio.Button(toolbar, L("+ Add orbit", "+ 新增轨道"), AddPrimaryOrbit)
-                .interactable = _system.CanAddPrimary;
+                .interactable = _system.CanAddPrimary && (_system.Tree != null || CurrentDesignerPreview != null);
             _studio.Button(toolbar, L("Reroll unlocked", "重抽未锁定"), () => RerollBodies(0, true));
             if (!_system.CanAddPrimary)
                 DesignerParagraph(content, L("Limit: 16 primaries and 32 bodies in total.", "上限为 16 颗主行星、32 个天体。"), DesignerInk.Warning);

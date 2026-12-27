@@ -226,8 +226,10 @@ namespace TitanWorlds.UI
                 _masterNumberText, _masterNumberErrors, label, zeroWeightError, _zh, minimumEnabled);
             if (valid && _birthGiantHint != null && ActiveBirthLayout(_draft) is PlanetaryLayout active && counts == active.GiantSizes)
                 RefreshBirthGiantHint(active);
-            RefreshNumericPreview(previousError, valid && (oldMinimum != counts.Minimum || oldMaximum != counts.Maximum ||
-                !EqualWeights(oldWeights, counts.Weights)));
+            bool changed = valid && (oldMinimum != counts.Minimum || oldMaximum != counts.Maximum ||
+                !EqualWeights(oldWeights, counts.Weights));
+            if (changed) _birthWeights.MarkEdited(_draft, counts);
+            RefreshNumericPreview(previousError, changed);
         }
 
         private static bool EqualWeights(int[] left, int[] right)

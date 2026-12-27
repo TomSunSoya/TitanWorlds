@@ -57,6 +57,8 @@ namespace TitanWorlds.UI
             return Enum.TryParse(star.StellarType.ToString(), out StarChoice choice) ? choice : StarChoice.Auto;
         }
         private readonly DesignerHistory _designHistory = new DesignerHistory();
+        private InheritedFocus? _pendingFocus;
+        private InheritedFocus? HistoryFocus => _pendingFocus ?? InheritedFocus.Capture(_system, _selection);
         private DesignerTarget _selection = DesignerTarget.Star(1);
         private int _designHost => _selection.Host;
         private int _designMember => _selection.Kind == DesignerKind.Star ? _selection.Id : 0;
@@ -85,6 +87,7 @@ namespace TitanWorlds.UI
 
         private void ResetDesignerSelection(DesignerTarget target)
         {
+            _pendingFocus = null;
             _selection = target;
             _transferMoon = _themePicker = _veinEditor = false;
             _drawerOpen = true;
@@ -235,7 +238,7 @@ namespace TitanWorlds.UI
         private void ApplyDesign(GalaxyEdits next, bool remember = true, DesignerTarget? select = null)
         {
             ClearConfirmation();
-            if (remember) _designHistory.Record(_draft.Edits, _selection);
+            if (remember) _designHistory.Record(_draft.Edits, _selection, HistoryFocus);
             _draft.Edits = next?.Hosts.Count > 0 ? next : null;
             var target = select ?? _selection.Persistent;
             if (!target.Equals(_selection))
@@ -256,11 +259,13 @@ namespace TitanWorlds.UI
             if (!InDesigner || _confirmedAction != null) return;
             BindDesignHistory();
             if (!_designHistory.Travel(redo, _draft.Seed, _draft.StarCount, _draft.Edits, _selection,
-                CheckDesignRules, out var entry)) return;
+                CheckDesignRules, out var entry, HistoryFocus)) return;
             _inGalaxy = false;
             _revealSelection = true;
             _themePicker = _veinEditor = false;
             ApplyDesign(entry.Edits, false, entry.Selection);
+            // ApplyDesign cancels the old request and schedules the new one.
+            _pendingFocus = entry.Focus;
         }
 
         private void ConfirmClearDesigns()

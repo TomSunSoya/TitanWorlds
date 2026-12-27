@@ -31,6 +31,48 @@ namespace TitanWorlds.UI
         private bool _hasCustomStellarSettings;
         private bool _showMasterDetails;
         private bool _birthCountsCustomized;
+        private BirthWeightOverrides _birthWeights;
+
+        // Per-draft UI state. The existing profile format stores the distributions, not edit flags.
+        internal struct BirthWeightOverrides
+        {
+            private bool _rocky, _giant;
+
+            internal static BirthWeightOverrides FromDraft(NewGameSettings draft)
+            {
+                var birth = MasterBirthLayout(draft);
+                var outside = draft.Layout?.PlanetaryLayout;
+                if (birth == null || outside == null) return default;
+                return new BirthWeightOverrides
+                {
+                    _rocky = !GenerationPresets.SameWeights(birth.RockySizes, outside.RockySizes),
+                    _giant = !GenerationPresets.SameWeights(birth.GiantSizes, outside.GiantSizes)
+                };
+            }
+
+            internal void MarkEdited(NewGameSettings draft, WeightedCount counts)
+            {
+                if (draft.Mode != GenerationMode.Master) return;
+                var birth = MasterBirthLayout(draft);
+                if (birth == null) return;
+                if (counts == birth.RockySizes) _rocky = true;
+                if (counts == birth.GiantSizes) _giant = true;
+            }
+
+            internal void Sync(PlanetaryLayout outside, PlanetaryLayout birth)
+            {
+                if (!_rocky) birth.RockySizes = outside.RockySizes.Clone();
+                if (!_giant) birth.GiantSizes = outside.GiantSizes.Clone();
+            }
+
+            internal void Sync(NewGameSettings draft)
+            {
+                var outside = draft?.Layout?.PlanetaryLayout;
+                var birth = MasterBirthLayout(draft);
+                if (outside == null || birth == null || !outside.UsesBirthSize || !birth.UsesBirthSize) return;
+                Sync(outside, birth);
+            }
+        }
         private bool ShowsOutsideLayout => ShowsOutsideLayoutFor(_draft);
 
         internal static bool ShowsOutsideLayoutFor(NewGameSettings draft) =>
@@ -323,18 +365,16 @@ namespace TitanWorlds.UI
             PlanetaryLayout outside = draft.Layout.PlanetaryLayout;
             if (outside == null) return;
             P2Profile host = master.Stars[0].Layout;
-            if (host.PlanetaryLayout == null)
+            bool first = host.PlanetaryLayout == null;
+            host.PlanetaryLayout ??= PlanetaryLayout.CreateBirth(outside);
+            var birth = host.PlanetaryLayout;
+            if (!outside.UsesBirthSize || !birth.UsesBirthSize) return;
+            birth.BirthSizeSteps = outside.BirthSizeSteps;
+            if (first)
             {
-                host.PlanetaryLayout = PlanetaryLayout.CreateBirth(outside);
-                // Match the natural birth profile used by Simple and Expert before switching.
-                if (outside.UsesBirthSize)
-                {
-                    host.PlanetaryLayout.RockySizes = outside.RockySizes.Clone();
-                    host.PlanetaryLayout.GiantSizes = outside.GiantSizes.Clone();
-                }
+                birth.RockySizes = outside.RockySizes.Clone();
+                birth.GiantSizes = outside.GiantSizes.Clone();
             }
-            else if (outside.UsesBirthSize && host.PlanetaryLayout.UsesBirthSize)
-                host.PlanetaryLayout.BirthSizeSteps = outside.BirthSizeSteps;
         }
 
         private static bool HasOrdinaryBodyDefaults(P2Profile layout)

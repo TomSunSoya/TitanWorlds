@@ -345,6 +345,7 @@ namespace TitanWorlds.UI
                 if (_draft == null)
                 {
                     _draft = _initialSettings();
+                    _birthWeights = BirthWeightOverrides.FromDraft(_draft);
                     _hasCustomStellarSettings = _draft.Master != null;
                 }
                 _overlay.gameObject.SetActive(true);
@@ -555,6 +556,7 @@ namespace TitanWorlds.UI
             {
                 _draft.Master ??= MasterDesign.CreateGalacticTemplate(MasterDesign.MinStars);
                 PrepareMasterBirthLayout(_draft, _draft.Master);
+                _birthWeights.Sync(_draft);
             }
             SwitchVariedOutsideLayout(mode == GenerationMode.Master && _draft.Master?.UsesVariedSurface == true);
             ClearPlanetaryInputs(PlanetaryOutsideKey);
@@ -587,6 +589,7 @@ namespace TitanWorlds.UI
 
         private void ResetPreviewRequest()
         {
+            _pendingFocus = null;
             CloseTrial();
             _designerErrorHost = 0;
             _chartFeedback = null;
@@ -1143,6 +1146,7 @@ namespace TitanWorlds.UI
             RefuseLegacyDesign(settings);
             ClearDesigner();
             _draft = settings;
+            _birthWeights = BirthWeightOverrides.FromDraft(_draft);
             _showMasterDetails = false;
             _variedOutsideLayout = null;
             _ordinaryLayoutBeforeVaried = null;

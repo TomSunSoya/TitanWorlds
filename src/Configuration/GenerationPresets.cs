@@ -81,14 +81,17 @@ namespace TitanWorlds.Configuration
             return null;
         }
 
-        private static bool SameProfile(P2Profile a, P2Profile b) =>
-            a.BodiesPerSystem == b.BodiesPerSystem && a.GasGiantsPerSystem == b.GasGiantsPerSystem &&
-            a.GasGiantScale == b.GasGiantScale && a.MoonsPerSystem == b.MoonsPerSystem &&
-            a.MaxMoonsPerParent == b.MaxMoonsPerParent && a.TerrestrialRadius == b.TerrestrialRadius &&
-            a.MoonRadius == b.MoonRadius && a.BirthPlanetRadius == b.BirthPlanetRadius &&
-            a.GeneratorVersionStamp == b.GeneratorVersionStamp &&
-            a.TerrestrialSizeSteps == b.TerrestrialSizeSteps && a.GiantSizeSteps == b.GiantSizeSteps &&
-            SamePlanetaryLayout(a.PlanetaryLayout, b.PlanetaryLayout);
+        private static bool SameProfile(P2Profile a, P2Profile b)
+        {
+            if (a.GeneratorVersionStamp != b.GeneratorVersionStamp) return false;
+            if (a.PlanetaryLayout != null || b.PlanetaryLayout != null)
+                return SamePlanetaryLayout(a.PlanetaryLayout, b.PlanetaryLayout);
+            return a.BodiesPerSystem == b.BodiesPerSystem && a.GasGiantsPerSystem == b.GasGiantsPerSystem &&
+                a.GasGiantScale == b.GasGiantScale && a.MoonsPerSystem == b.MoonsPerSystem &&
+                a.MaxMoonsPerParent == b.MaxMoonsPerParent && a.TerrestrialRadius == b.TerrestrialRadius &&
+                a.MoonRadius == b.MoonRadius && a.BirthPlanetRadius == b.BirthPlanetRadius &&
+                a.TerrestrialSizeSteps == b.TerrestrialSizeSteps && a.GiantSizeSteps == b.GiantSizeSteps;
+        }
 
         private static bool SamePlanetaryLayout(PlanetaryLayout a, PlanetaryLayout b)
         {
@@ -102,7 +105,7 @@ namespace TitanWorlds.Configuration
                 SameMoonPreference(a.GiantMoons, b.GiantMoons);
         }
 
-        private static bool SameWeights(WeightedCount a, WeightedCount b)
+        internal static bool SameWeights(WeightedCount a, WeightedCount b)
         {
             if (a == null || b == null) return a == b;
             if (a.Minimum != b.Minimum || a.Maximum != b.Maximum) return false;

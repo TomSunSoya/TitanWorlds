@@ -776,7 +776,20 @@ namespace TitanWorlds.ValidationTests
                     Equal("loaded-user-profile", settings.Layout.Name, "Match cannot overwrite the profile name");
                     Equal((GenerationPreset?)preset, GenerationPresets.Match(settings.Clone()),
                         "match independent of structural storage identity: " + preset);
+                    var reloaded = UserProfileJson.Parse(UserProfileJson.Serialize(settings));
+                    Equal((GenerationPreset?)preset, GenerationPresets.Match(reloaded),
+                        "match after JSON save/reload round-trip: " + preset);
                 }
+            foreach (GenerationPreset preset in new[] { GenerationPreset.LargeWorlds, GenerationPreset.Mixed })
+            {
+                var natural = NewGameSettings.CreateNaturalGeneration();
+                GenerationPresets.Apply(natural, preset);
+                natural.Layout.PlanetaryLayout.BirthSizeSteps = 6;
+                var reloaded = UserProfileJson.Parse(UserProfileJson.Serialize(natural));
+                Equal(6, reloaded.Layout.PlanetaryLayout.BirthSizeSteps, "reloaded birth size: " + preset);
+                Equal((GenerationPreset?)preset, GenerationPresets.Match(reloaded),
+                    "natural layout-4 birth size preset match after JSON reload: " + preset);
+            }
         }
 
         private static void ChangedP2Fields()
@@ -800,7 +813,10 @@ namespace TitanWorlds.ValidationTests
                 {
                     var settings = Preset(GenerationPreset.LargeWorlds, natural);
                     edit.Apply(settings.Layout);
-                    Equal<GenerationPreset?>(null, GenerationPresets.Match(settings), "edited " + edit.Name);
+                    // Natural profiles omit dormant legacy P2 fields when saved, so only generatorVersion affects Match.
+                    var expected = natural == true && edit.Name != "generator version"
+                        ? (GenerationPreset?)GenerationPreset.LargeWorlds : null;
+                    Equal(expected, GenerationPresets.Match(settings), "edited " + edit.Name);
                 }
         }
 

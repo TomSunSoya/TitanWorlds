@@ -18,6 +18,45 @@ namespace TitanWorlds.Preview
         }
     }
 
+    // Inherited IDs belong to a single preview. Remember the orbit and native seeds,
+    // then resolve a fresh target only when the corresponding preview is ready.
+    internal readonly struct InheritedFocus
+    {
+        private readonly int _host, _nativeSeed, _ordinal, _moonOrdinal, _seed, _infoSeed;
+        private readonly bool _birth, _giant;
+
+        private InheritedFocus(DesignerSystem system, DesignerBodyRow row)
+        {
+            _host = system.Host;
+            _nativeSeed = system.Result.NativeSeed;
+            _ordinal = row.Ordinal;
+            _moonOrdinal = row.MoonOrdinal;
+            _seed = row.Result.Seed;
+            _infoSeed = row.Result.InfoSeed;
+            _birth = row.Birth;
+            _giant = row.Giant;
+        }
+
+        internal static InheritedFocus? Capture(DesignerSystem system, DesignerTarget target)
+        {
+            if (target.Kind != DesignerKind.Inherited || system?.Result == null || system.Tree != null) return null;
+            var row = system.Find(target);
+            return row?.Result == null ? null : new InheritedFocus(system, row);
+        }
+
+        internal DesignerTarget? Resolve(DesignerSystem system)
+        {
+            if (system?.Result == null || system.Tree != null || system.Host != _host ||
+                system.Result.NativeSeed != _nativeSeed) return null;
+            foreach (var row in system.Rows)
+                if (row.Ordinal == _ordinal && row.MoonOrdinal == _moonOrdinal &&
+                    row.Birth == _birth && row.Giant == _giant &&
+                    row.Result.Seed == _seed && row.Result.InfoSeed == _infoSeed)
+                    return row.Target;
+            return null;
+        }
+    }
+
     // Store only draft references (writes always fork a clone) and persistent
     // selections. In particular, history must not hold onto 30 galaxy snapshots.
     internal readonly struct DesignerRevision
@@ -25,10 +64,13 @@ namespace TitanWorlds.Preview
         internal readonly GalaxyEdits Edits;
         internal readonly DesignerTarget Selection;
 
-        internal DesignerRevision(GalaxyEdits edits, DesignerTarget selection)
+        internal readonly InheritedFocus? Focus;
+
+        internal DesignerRevision(GalaxyEdits edits, DesignerTarget selection, InheritedFocus? focus)
         {
             Edits = edits;
             Selection = selection.Persistent;
+            Focus = focus;
         }
     }
 
@@ -39,9 +81,9 @@ namespace TitanWorlds.Preview
         internal int UndoCount => _undo.Count;
         internal int RedoCount => _redo.Count;
 
-        internal void Record(GalaxyEdits edits, DesignerTarget selection)
+        internal void Record(GalaxyEdits edits, DesignerTarget selection, InheritedFocus? focus = null)
         {
-            _undo.Add(new DesignerRevision(edits, selection));
+            _undo.Add(new DesignerRevision(edits, selection, focus));
             if (_undo.Count > 30) _undo.RemoveAt(0);
             _redo.Clear();
         }
@@ -53,7 +95,7 @@ namespace TitanWorlds.Preview
         }
 
         internal bool Travel(bool redo, int seed, int count, GalaxyEdits current, DesignerTarget selection,
-            Func<GalaxyEdits, bool> validate, out DesignerRevision next)
+            Func<GalaxyEdits, bool> validate, out DesignerRevision next, InheritedFocus? focus = null)
         {
             var from = redo ? _redo : _undo;
             var to = redo ? _undo : _redo;
@@ -66,7 +108,7 @@ namespace TitanWorlds.Preview
                 return false;
             }
             if (!validate(candidate.Edits)) return false;
-            to.Add(new DesignerRevision(current, selection));
+            to.Add(new DesignerRevision(current, selection, focus));
             from.RemoveAt(from.Count - 1);
             next = candidate;
             return true;
