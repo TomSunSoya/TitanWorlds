@@ -771,14 +771,17 @@ namespace TitanWorlds.GameIntegration
                     seconds += Mathf.Clamp01((800f - altitude) / 800f) * 9f;
                 }
                 if (mecha.thrusterLevel >= 3 && !local) seconds += 20f;
-                int total = (int)seconds;
-                int hours = total / 3600;
-                int minutes = total / 60 % 60;
-                int secs = total % 60;
-                if (seconds < 60f) etaLine = string.Format(Localization.Translate("最快秒"), secs);
-                else if (seconds < 600f) etaLine = string.Format(Localization.Translate("最快分秒"), minutes, secs);
-                else if (seconds < 3600f) etaLine = string.Format(Localization.Translate("最快分钟"), minutes);
-                else if (seconds < 720000f) etaLine = string.Format(Localization.Translate("需要驱动引擎4"), hours, minutes);
+                if (seconds >= 0f && seconds < 720000f)
+                {
+                    int total = (int)seconds;
+                    int hours = total / 3600;
+                    int minutes = total / 60 % 60;
+                    int secs = total % 60;
+                    if (seconds < 60f) etaLine = string.Format(Localization.Translate("最快秒"), secs);
+                    else if (seconds < 600f) etaLine = string.Format(Localization.Translate("最快分秒"), minutes, secs);
+                    else if (seconds < 3600f) etaLine = string.Format(Localization.Translate("最快分钟"), minutes);
+                    else etaLine = string.Format(Localization.Translate("需要驱动引擎4"), hours, minutes);
+                }
                 else if (distance < 2400000.0) etaLine = string.Format(Localization.Translate("需要驱动引擎"), 2);
                 else etaLine = string.Format(Localization.Translate("需要驱动引擎"), 4);
             }
