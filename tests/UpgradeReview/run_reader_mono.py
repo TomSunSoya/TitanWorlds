@@ -15,7 +15,11 @@ def verify(path, expected):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game_copy", type=Path, help="isolated DSP 29659 with BepInEx 5.4.17.0")
+    parser.add_argument("--fixture-root", type=Path, help="isolated Player test root with paired fixtures")
+    parser.add_argument("--reader-120", type=Path, help="frozen 283164a DLL, only for the fixture comparison")
     args = parser.parse_args()
+    if args.reader_120 and not args.fixture_root:
+        parser.error("--reader-120 requires --fixture-root.")
     if os.name != "nt" or c.sizeof(c.c_void_p) != 8:
         parser.error("Use 64-bit Windows Python.")
     repo = Path(__file__).resolve().parents[2]
@@ -25,6 +29,16 @@ def main():
     mono = game / "MonoBleedingEdge"
     runtime = mono / "EmbedRuntime" / "mono-2.0-bdwgc.dll"
     plugin = repo / "dist" / "TitanWorlds" / "TitanWorlds.dll"
+    if args.reader_120:
+        plugin = args.reader_120.resolve(strict=True)
+        verify(plugin, "0fdaa057ece4aec74d8f6c48311ceb346e7d36465deca8f697d45315e17f4735")
+    if args.fixture_root:
+        root = args.fixture_root.resolve(strict=True)
+        if not (root / "isolated.flag").is_file():
+            parser.error("Expected an isolated test directory with isolated.flag.")
+        saves = (root / "data/docs/Dyson Sphere Program/Save").resolve(strict=True)
+        if root not in saves.parents:
+            parser.error("Expected the disposable Save directory inside the fixture root.")
     host = repo / "tests/Validation/bin/Release/net10.0/ReleaseCompat/TitanWorlds.ValidationTests.exe"
     if not plugin.is_file() or not host.is_file():
         parser.error("Build the Release plugin and Validation host first.")
@@ -43,6 +57,12 @@ def main():
             return function(*values)
 
         paths = os.pathsep.join(map(str, (managed, core, plugin.parent)))
+        if args.fixture_root:
+            # Standalone Mono's float32 optimizer changes the recomputation of
+            # some frozen central quantities. Use one explicit mode, without
+            # retrying rejected pairs or changing the production reader.
+            options = (string * 1)(b"--optimize=-float32")
+            call("mono_jit_parse_options", None, [c.c_int, c.POINTER(string)], 1, options)
         call("mono_set_dirs", None, [string, string], str(managed).encode(), str(mono / "etc").encode())
         call("mono_set_assemblies_path", None, [string], paths.encode())
         call("mono_config_parse", None, [string], None)
@@ -54,7 +74,11 @@ def main():
             if not assembly:
                 raise SystemExit("Could not load the managed test host.")
             inputs = [managed / "Assembly-CSharp.dll", core / "0Harmony.dll", plugin, host]
-            argv = (string * 6)(str(host).encode(), b"--upgrade-reader", *(str(p).encode() for p in inputs))
+            mode = "--upgrade-pairs" if args.fixture_root else "--upgrade-reader"
+            values = [str(host), mode, *(str(p) for p in inputs)]
+            if args.fixture_root:
+                values.extend([str(saves), "1.2.0" if args.reader_120 else "1.3.0"])
+            argv = (string * len(values))(*(v.encode() for v in values))
             return call("mono_jit_exec", c.c_int, [ptr, ptr, c.c_int, c.POINTER(string)],
                         domain, assembly, len(argv), argv)
         finally:

@@ -2,9 +2,9 @@
 
 [English](README.md) · **简体中文**
 
-**1.3.0 开发迭代四 · 银河升级** · [操作说明](docs/architecture/galaxy-upgrade.zh-CN.md) · [交互样例](docs/architecture/galaxy-upgrade-walkthrough.html) · [离线记录](docs/release/1.3.0-upgrade-iteration-4.md)
+**1.3.0 开发迭代五 · 银河升级** · [操作说明](docs/architecture/galaxy-upgrade.zh-CN.md) · [交互样例](docs/architecture/galaxy-upgrade-walkthrough.html) · [验证记录](docs/release/1.3.0-upgrade-iteration-5.md)
 
-在「读取游戏」选定手动存档后，可从「升级副本」进入分析和设计。待验证任务保存在普通存档目录外。重启后从主菜单「银河升级」继续验证。旧插件不能读取 v11。**尚未实机验收，勿用于个人存档。**
+支持简单、专家和大师模式的扩展存档。自然布局可以改造符合条件的行星和卫星，旧固定倍率布局可以调整矿物和自转。请在「读取游戏」选择手动存档，点「升级副本」。重启游戏后，在主菜单「银河升级」继续验证。**仅用一次性测试副本，正式验收尚未完成。**
 
 [产品方案](docs/architecture/galaxy-upgrade-requirements.zh-CN.md) · [初始架构审查](docs/architecture/galaxy-upgrade-review.zh-CN.md)
 

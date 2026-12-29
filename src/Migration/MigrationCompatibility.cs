@@ -12,7 +12,7 @@ namespace TitanWorlds.Migration
     // narrower than normal load support. No cross-build inference for a writer.
     internal static class MigrationCompatibility
     {
-        internal const string Baseline29659 = "c1f8ec0d7554506e29b93f54e5d7e5f35f1740042355e5c68805f8c0de5f6a6d";
+        internal const string Baseline29659 = "5c2c59c7f9ab760faa89b5653fa9051d23dd19efd19eabe79a502a219341b0ce";
         internal static MethodInfo ScanMethod => PatchHelpers.DeclaredMethod(typeof(GalaxyData),
             nameof(GalaxyData.ImportRuntimeData), new[] { typeof(BinaryReader) });
         internal static MethodInfo SaveMethod => PatchHelpers.DeclaredMethod(typeof(GameSave),
@@ -27,6 +27,8 @@ namespace TitanWorlds.Migration
             yield return AutoMethod;
             yield return PatchHelpers.DeclaredMethod(typeof(GameSave), nameof(GameSave.SaveAsLastExit), Type.EmptyTypes);
             yield return PatchHelpers.DeclaredMethod(typeof(GameData), nameof(GameData.Import), new[] { typeof(BinaryReader) });
+            yield return PatchHelpers.DeclaredMethod(typeof(GameData), nameof(GameData.NewGame), typeof(GameDesc));
+            yield return PatchHelpers.DeclaredMethod(typeof(GalaxyData), nameof(GalaxyData.SetVegetationCollectionActive), Type.EmptyTypes);
             yield return PatchHelpers.DeclaredMethod(typeof(GameMain), "Start", Type.EmptyTypes);
             yield return PatchHelpers.DeclaredMethod(typeof(GameMain), "OnDestroy", Type.EmptyTypes);
             yield return PatchHelpers.DeclaredMethod(typeof(GameMain), nameof(GameMain.Begin), Type.EmptyTypes);
@@ -34,12 +36,19 @@ namespace TitanWorlds.Migration
             yield return PatchHelpers.DeclaredMethod(typeof(GameLoader), "LoadFailed", Type.EmptyTypes);
             yield return PatchHelpers.DeclaredMethod(typeof(GameLoader), "LoadFailedMBCallback", Type.EmptyTypes);
             yield return PatchHelpers.DeclaredMethod(typeof(UIRoot), "OnGameLoadFailed", Type.EmptyTypes);
+            yield return PatchHelpers.DeclaredMethod(typeof(VFPreload), nameof(VFPreload.Restart), Type.EmptyTypes);
+            var restart = PatchHelpers.DeclaredMethod(typeof(VFPreload), "RestartThread", Type.EmptyTypes);
+            yield return restart;
+            var state = restart.GetCustomAttribute<System.Runtime.CompilerServices.IteratorStateMachineAttribute>();
+            if (state == null) throw new InvalidDataException("Missing menu preload state machine.");
+            yield return PatchHelpers.DeclaredMethod(state.StateMachineType, "MoveNext", Type.EmptyTypes);
             yield return PatchHelpers.DeclaredMethod(typeof(DSPGame), nameof(DSPGame.StartGame), typeof(string));
             yield return ScanMethod;
             yield return PatchHelpers.DeclaredMethod(typeof(GalaxyData), nameof(GalaxyData.ExportRuntimeData));
             yield return PatchHelpers.DeclaredMethod(typeof(PlanetData), nameof(PlanetData.ImportScannedData));
             yield return PatchHelpers.DeclaredMethod(typeof(PlanetData), nameof(PlanetData.ExportScannedData));
             yield return PatchHelpers.DeclaredMethod(typeof(PlanetData), nameof(PlanetData.RegenerateRawDataImmediately));
+            foreach (var generator in UpgradeScanPatches.Methods()) yield return generator;
             yield return PatchHelpers.DeclaredMethod(typeof(PlanetData), nameof(PlanetData.ValidateScanningStatus));
             yield return PatchHelpers.DeclaredMethod(typeof(VeinGroup), nameof(VeinGroup.Export));
             yield return PatchHelpers.DeclaredMethod(typeof(VeinGroup), nameof(VeinGroup.Import));

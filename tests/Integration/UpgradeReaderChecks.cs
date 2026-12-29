@@ -9,11 +9,12 @@ using Mono.Cecil.Cil;
 using TitanWorlds.Compatibility;
 using TitanWorlds.GameIntegration;
 using TitanWorlds.Migration;
+using TitanWorlds.Persistence;
 using TitanWorlds.Plugin;
 
 namespace TitanWorlds.ValidationTests
 {
-    // Standalone game Mono + HarmonyX. Never start Unity or open a save.
+    // Standalone game Mono + HarmonyX. No Player launch or native world import.
     internal static class UpgradeReaderChecks
     {
         private static void Require(bool value, string detail)
@@ -30,10 +31,40 @@ namespace TitanWorlds.ValidationTests
         internal static void CheckInputs(string[] args)
         {
             var loaded = new[] { typeof(GameSave).Assembly, typeof(Harmony).Assembly,
-                typeof(MigrationSession).Assembly, typeof(UpgradeReaderChecks).Assembly };
+                typeof(SaveMetadataStore).Assembly, typeof(UpgradeReaderChecks).Assembly };
             for (int i = 0; i < loaded.Length; i++)
                 Require(string.Equals(Path.GetFullPath(loaded[i].Location), args[i + 1], StringComparison.OrdinalIgnoreCase),
                     "unexpected assembly path for " + loaded[i].GetName().Name);
+        }
+
+        internal static void ComparePairs(string folder, string version)
+        {
+            Require(Type.GetType("Mono.Runtime") != null && (version == "1.2.0" || version == "1.3.0"),
+                "unexpected reader mode");
+            bool legacy = version == "1.2.0";
+            int originals = 0, upgraded = 0;
+            foreach (string main in Directory.GetFiles(folder, "*.dsv").OrderBy(f => f, StringComparer.Ordinal))
+            {
+                if (Path.GetFileName(main).StartsWith("_", StringComparison.Ordinal)) continue;
+                string side = SaveMetadataStore.SidecarPath(main);
+                Require(File.Exists(side) && (File.GetAttributes(main) & FileAttributes.ReparsePoint) == 0 &&
+                    (File.GetAttributes(side) & FileAttributes.ReparsePoint) == 0, "missing pair or linked fixture");
+                using var holdMain = File.OpenRead(main);
+                using var holdSide = File.OpenRead(side);
+                string mainHash = SaveMetadataStore.HashFile(main), sideHash = SaveMetadataStore.HashFile(side);
+                var doc = Diagnostics.JsonValue.Parse(File.ReadAllText(side)).Get("contract");
+                bool copy = doc.Has("upgrades");
+                var result = SaveMetadataStore.Load(main, mainHash);
+                if (copy && legacy)
+                    Require(result.Contract == null && result.Error?.Contains("designer") == true,
+                        "expected an explicit old-reader rejection");
+                else Require(result.Error == null && result.Contract != null, "unexpected valid-pair rejection");
+                Require(mainHash == SaveMetadataStore.HashFile(main) && sideHash == SaveMetadataStore.HashFile(side),
+                    "reading changed a file");
+                if (copy) upgraded++; else originals++;
+            }
+            Require(originals > 0 && upgraded > 0, "need both original and upgraded fixtures");
+            Console.WriteLine($"PASS reader={version} originals={originals} copies={upgraded} acceptedCopies={!legacy}");
         }
 
         private static void Set(string name, object value) =>
@@ -132,6 +163,9 @@ namespace TitanWorlds.ValidationTests
             Require(menu.Offset < Call("GameLoader", "LoadFailedMBCallback", "GameLoader", "SelfDestroy").Offset &&
                 Call("UIRoot", "OnGameLoadFailed", "UIRoot", "CloseLoadingUI").Offset <
                 Call("UIRoot", "OnGameLoadFailed", "UIRoot", "OpenMainMenuUI").Offset, "menu callback changed");
+            Require(Call("UIRoot", "OnGameLoadFailed", "UIRoot", "OpenMainMenuUI").Offset <
+                Call("UIRoot", "OnGameLoadFailed", "VFPreload", "Restart").Offset,
+                "preload no longer follows menu activation");
             Console.WriteLine("PASS 29659 CIL load-result branch, destroy path and menu callback order");
         }
 
@@ -218,6 +252,35 @@ namespace TitanWorlds.ValidationTests
                 Console.WriteLine("PASS upgrade reader HarmonyX installation and native profile");
                 InvokeGuards(load, save, auto, begin);
                 Clean();
+                for (int i = 0; i < 2; i++)
+                {
+                    using (var scan = UpgradeScanPatches.Install()) scan.Verify();
+                    Require(!UpgradeScanPatches.Blocked && UpgradeScanPatches.Methods().All(m =>
+                        Harmony.GetPatchInfo(m)?.Owners.Contains(UpgradeScanPatches.Owner) != true),
+                        "private scan hooks leaked");
+                }
+                var generator = UpgradeScanPatches.Methods().First();
+                using (var scan = UpgradeScanPatches.Install())
+                {
+                    foreign.Patch(generator, postfix: PatchHelpers.Hook(typeof(UpgradeReaderChecks), nameof(NoOp)));
+                    try
+                    {
+                        scan.Verify();
+                        throw new InvalidOperationException("Late generator conflict accepted.");
+                    }
+                    catch (InvalidDataException) { }
+                }
+                Require(Harmony.GetPatchInfo(generator).Owners.Contains(foreign.Id), "removed another scan owner");
+                try
+                {
+                    using var unexpected = UpgradeScanPatches.Install();
+                    throw new InvalidOperationException("Existing generator conflict accepted.");
+                }
+                catch (InvalidDataException) { }
+                Require(UpgradeScanPatches.Methods().All(m =>
+                    Harmony.GetPatchInfo(m)?.Owners.Contains(UpgradeScanPatches.Owner) != true), "conflicting scan leaked hooks");
+                foreign.UnpatchSelf();
+                Console.WriteLine("PASS private vein generators install, release twice and isolate early/late conflicts");
                 foreach (bool conflict in new[] { false, true })
                 {
                     Invoke("InstallReader");

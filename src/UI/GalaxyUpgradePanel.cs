@@ -36,7 +36,7 @@ namespace TitanWorlds.UI
 
         internal static void Open(bool atTitle)
         {
-            if (Session.Reading || atTitle && GameMain.isRunning && !DSPGame.IsMenuDemo) return;
+            if (Session.Reading || atTitle && (Session.ReturnPending || !Session.TitleReady)) return;
             Close();
             readOnly = !atTitle;
             zh = Localization.CurrentLanguageLCID == 2052;
@@ -72,13 +72,13 @@ namespace TitanWorlds.UI
                         var data = GameMain.data;
                         if (data?.galaxy == null || !(GameMain.isPaused || GameMain.isFullscreenPaused) ||
                             P2Runtime.ContractFor(data.galaxy) is not P2Contract world ||
-                            !world.UsesNaturalLayout || world.Master?.UsesGalaxyMultiplicity != true ||
-                            world.UsesWideSystems || world.HasMovingHierarchy || world.Profile.PlanetaryLayout?.UsesBirthSize != true)
-                            throw new InvalidDataException(L("Only a paused single-player Master layout 4 world can be inspected.",
-                                "仅可在暂停的单机大师自然布局第 4 版世界查看。"));
+                            !SystemUpgrades.Supports(world))
+                            throw new InvalidDataException(L("Pause a supported single-player expanded world to inspect it.",
+                                "请在支持的单机扩展存档中暂停后查看。"));
                         pausedWorld = data.galaxy;
                         pausedTick = GameMain.gameTick;
                         pausedReport = SavedGalaxyAnalyzer.Capture(data, world);
+                        MigrationPlan.ApplyLayoutLimits(world, pausedReport);
                     }
                     catch (Exception problem) { error = Friendly(problem); }
                 }
@@ -178,15 +178,21 @@ namespace TitanWorlds.UI
         {
             if (!zh || string.IsNullOrEmpty(message)) return message;
             if (message.Contains("Source") || message.Contains("Source slot")) return "源档已变动。请重新选择并分析同一份手动存档。";
-            if (message.Contains("companion") || message.Contains("standalone profile")) return "请使用无其他插件、无伴随存档依赖的独立测试环境。不要删除伴随文件。";
+            if (message.Contains("companion")) return "伴随档格式未验证、内容改变或槽位冲突。仅支持单条 UXAssist v2 数据。请保留原文件，不要删除伴随档。";
+            if (message.Contains("standalone profile")) return "迁移时请使用只加载 Titan Worlds 的独立测试环境，保留全部配套文件。";
+            if (message.Contains("Save pair verification")) return "主副档配对校验失败。请恢复相互匹配的 .dsv 和 .twmeta 文件。";
+            if (message.Contains("new manual copy")) return "请先在支持的 DSP 29659 环境中将原档另存为新的手动存档，再选择新副本。";
+            if (message.Contains("Fixed layouts")) return "固定倍率布局只支持修改矿物和自转。";
+            if (message.Contains("Layout 1 keeps")) return "自然布局 1 的卫星尺寸固定为 1×。";
             if (message.Contains("Restart DSP")) return "需要先重启游戏，再从主菜单继续验证。";
+            if (message.Contains("main menu to finish loading")) return "请等待主菜单加载完成。";
             if (message.Contains("save and load guards")) return "读写存档的保护补丁缺失或存在冲突。请使用独立测试环境重新启动游戏。";
             if (message.Contains("unselected scan") || message.Contains("missing its scan") ||
                 message.Contains("vegetation progress") || message.Contains("Vegetation progress"))
                 return "扫描记录或植被进度与升级范围不符。已停止写入，请重新分析原档。";
             if (message.Contains("No effective")) return "有星系没有实际变更。请检查修改或移出计划。";
             if (message.Contains("legacy mineral")) return "该档使用历史矿物筛选规则，暂不能仅升级一个星系。";
-            if (message.Contains("Master") || message.Contains("manual")) return "需要根目录下配对完好的手动存档，限大师自然布局第 4 版，暂不支持宽距多星。";
+            if (message.Contains("expanded multiplier") || message.Contains("manual")) return "需要根目录下配对完好的手动存档，支持简单、专家和大师模式的扩展倍率布局，暂不支持宽距多星。";
             if (message.Contains("29659") || message.Contains("patched")) return "当前游戏版本或补丁冲突，无法安全分析存档。";
             if (message.Contains("Verification") || message.Contains("verification")) return "验证未通过，副本继续隔离。请保留原档。";
             return message;

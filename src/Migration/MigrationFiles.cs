@@ -11,7 +11,7 @@ namespace TitanWorlds.Migration
 {
     internal sealed class SourcePair
     {
-        internal readonly string Path, MainHash, SideHash, ProgressHash;
+        internal readonly string Path, MainHash, SideHash, ProgressHash, CompanionHash;
         internal readonly long Start, End;
         internal readonly bool Scaled;
         internal readonly P2Contract World;
@@ -34,11 +34,16 @@ namespace TitanWorlds.Migration
                 pair.Contract.ContractSha256 == World.ContractSha256 && pair.Contract.InputFingerprint == World.InputFingerprint &&
                 P2ContractJson.FromRoundTrip(pair.Contract).ToStorageJson() == P2ContractJson.FromRoundTrip(World).ToStorageJson(),
                 "The running world differs from the saved contract.");
-            CheckCompanion();
+            using var companion = UpgradeCompanion.Open(path);
+            CompanionHash = UpgradeCompanion.Hash(UpgradeCompanion.Read(companion));
         }
 
-        internal void CheckCompanion() =>
-            Require(!File.Exists(System.IO.Path.ChangeExtension(Path, ".moddsv")), "Unverified mod companion.");
+        internal void CheckCompanion()
+        {
+            using var companion = UpgradeCompanion.Open(Path);
+            Require(UpgradeCompanion.Hash(UpgradeCompanion.Read(companion)) == CompanionHash,
+                "The mod companion changed. Analyze the original again.");
+        }
 
         internal static string Digest(Stream stream)
         {
@@ -156,7 +161,9 @@ namespace TitanWorlds.Migration
             string meta = SaveMetadataStore.SidecarPath(stage);
             using var input = File.OpenRead(source.Path);
             using var side = File.OpenRead(SaveMetadataStore.SidecarPath(source.Path));
-            source.CheckCompanion();
+            using var heldCompanion = UpgradeCompanion.Open(source.Path);
+            byte[] companion = UpgradeCompanion.Read(heldCompanion);
+            Require(UpgradeCompanion.Hash(companion) == source.CompanionHash, "The mod companion changed.");
             Require(SourcePair.Digest(input) == source.MainHash && SourcePair.Digest(side) == source.SideHash,
                 "Source changed after analysis. Load the original again.");
             long tick = SourcePair.CheckHeader(input, source.World.Input.IsPeaceMode);
@@ -187,12 +194,13 @@ namespace TitanWorlds.Migration
                 Require(loaded.Error == null && loaded.Contract?.ContractSha256 == target.ContractSha256 &&
                     loaded.LegacyBuildPlane != source.Scaled, "Cannot reopen the new pair.");
                 string publicHash = SaveMetadataStore.HashFile(meta);
-                SealMetadata(meta);
+                SealMetadata(meta, companion);
                 source.CheckCompanion();
                 using (var marker = new FileStream(candidate + Receipt, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 {
                     receipt = true;
                     using var writer = new BinaryWriter(marker);
+                    if (source.CompanionHash != null) writer.Write(CompanionReceipt);
                     writer.Write(name.Substring(CheckPrefix.Length));
                     writer.Write(SessionId);
                     writer.Write(digest);
@@ -202,6 +210,7 @@ namespace TitanWorlds.Migration
                     writer.Write(publicHash);
                     writer.Write(source.Start);
                     writer.Write(source.Start + scans.Length);
+                    if (source.CompanionHash != null) writer.Write(source.CompanionHash);
                     writer.Flush();
                     marker.Flush(true);
                 }

@@ -18,24 +18,54 @@ namespace TitanWorlds.Migration
         // A private record is not an ordinary .twmeta. Losing a job record or
         // renaming both files cannot make the normal loader accept a candidate.
         private const string Envelope = "TW-CHECK-1\n";
+        private const string CompanionEnvelope = "TW-CHECK-2\n";
+        // The old receipt starts with the length (32) of a GUID. Mark companion
+        // receipts up front so truncating the final digest can never look like
+        // a complete no-companion job, even during cleanup without a private pair.
+        private const byte CompanionReceipt = 2;
 
-        internal static void SealMetadata(string path)
+        internal static void SealMetadata(string path, byte[] companion)
         {
             byte[] verified = File.ReadAllBytes(path);
             using var file = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
-            byte[] header = Encoding.ASCII.GetBytes(Envelope);
+            byte[] header = Encoding.ASCII.GetBytes(companion == null ? Envelope : CompanionEnvelope);
             file.Write(header, 0, header.Length);
+            if (companion != null)
+            {
+                UpgradeCompanion.Validate(companion);
+                using var writer = new BinaryWriter(file, Encoding.UTF8, true);
+                writer.Write(companion.Length);
+                writer.Write(companion);
+            }
             file.Write(verified, 0, verified.Length);
             file.Flush(true);
         }
 
-        internal static byte[] Payload(string path)
+        internal static byte[] Payload(string path) => Payload(path, ReadJob(path), out _);
+
+        private static byte[] Payload(string path, Job job, out byte[] companion)
         {
+            companion = null;
             byte[] sealedBytes = File.ReadAllBytes(SaveMetadataStore.SidecarPath(path));
-            Require(sealedBytes.Length > Envelope.Length &&
-                Encoding.ASCII.GetString(sealedBytes, 0, Envelope.Length) == Envelope, "Invalid private metadata.");
-            var raw = new byte[sealedBytes.Length - Envelope.Length];
-            Buffer.BlockCopy(sealedBytes, Envelope.Length, raw, 0, raw.Length);
+            string header = job.CompanionHash == null ? Envelope : CompanionEnvelope;
+            int offset = header.Length;
+            Require(sealedBytes.Length > offset &&
+                Encoding.ASCII.GetString(sealedBytes, 0, offset) == header, "Invalid private metadata.");
+            if (job.CompanionHash != null)
+            {
+                Require(sealedBytes.Length > offset + sizeof(int), "Incomplete mod companion.");
+                int length = BitConverter.ToInt32(sealedBytes, offset);
+                offset += sizeof(int);
+                Require(length > 0 && length <= UpgradeCompanion.Maximum && length < sealedBytes.Length - offset,
+                    "Invalid mod companion length.");
+                companion = new byte[length];
+                Buffer.BlockCopy(sealedBytes, offset, companion, 0, length);
+                UpgradeCompanion.Validate(companion);
+                Require(UpgradeCompanion.Hash(companion) == job.CompanionHash, "The private mod companion changed.");
+                offset += length;
+            }
+            var raw = new byte[sealedBytes.Length - offset];
+            Buffer.BlockCopy(sealedBytes, offset, raw, 0, raw.Length);
             return raw;
         }
 
@@ -45,7 +75,7 @@ namespace TitanWorlds.Migration
             var job = ReadJob(path);
             using var hold = File.OpenRead(SaveMetadataStore.SidecarPath(path));
             Require(job.Main == mainHash && SourcePair.Digest(hold) == job.Side, "Verification record mismatch.");
-            var loaded = SaveMetadataStore.Parse(new UTF8Encoding(false, true).GetString(Payload(path)), mainHash, new FileInfo(path).Length);
+            var loaded = SaveMetadataStore.Parse(new UTF8Encoding(false, true).GetString(Payload(path, job, out _)), mainHash, new FileInfo(path).Length);
             Require(loaded.Error == null && loaded.Contract?.Upgrades != null &&
                 loaded.Contract.ContractSha256 == job.Contract, "Invalid private save pair.");
             return loaded;
@@ -91,7 +121,7 @@ namespace TitanWorlds.Migration
 
         internal sealed class Job
         {
-            internal string Name, Process, Main, Side, Contract, Progress, PublicSide;
+            internal string Name, Process, Main, Side, Contract, Progress, PublicSide, CompanionHash;
             internal long Tick;
             internal long Start, End;
             internal bool FreshProcess => Process != SessionId;
@@ -119,6 +149,8 @@ namespace TitanWorlds.Migration
             Require(file.EndsWith(Extension, StringComparison.OrdinalIgnoreCase) && Reserved(name), "Not a private candidate.");
             using var input = File.OpenRead(file + Receipt);
             using var reader = new BinaryReader(input);
+            bool companion = reader.ReadByte() == CompanionReceipt;
+            if (!companion) input.Position = 0;
             Require(input.Length < 512 && ReadHex(reader, 32) == name.Substring(CheckPrefix.Length), "Mismatched job ID.");
             var job = new Job
             {
@@ -126,6 +158,7 @@ namespace TitanWorlds.Migration
                 Contract = ReadHex(reader, 64), Progress = ReadHex(reader, 64), PublicSide = ReadHex(reader, 64),
                 Start = reader.ReadInt64(), End = reader.ReadInt64()
             };
+            if (companion) job.CompanionHash = ReadHex(reader, 64);
             Require(input.Position == input.Length && job.Start > 53 && job.End > job.Start &&
                 job.End - job.Start <= ScanSection.MaximumBytes, "Invalid verification record.");
             return job;
@@ -145,10 +178,12 @@ namespace TitanWorlds.Migration
             return job;
         }
 
-        private static void CheckCompanions(string file, string final)
+        private static void CheckCompanions(string file, string final, Job job)
         {
-            Require(!File.Exists(Path.ChangeExtension(file, ".moddsv")) &&
-                !File.Exists(Path.ChangeExtension(final, ".moddsv")), "Unverified mod companion.");
+            using var privateFile = UpgradeCompanion.Open(file);
+            using var published = UpgradeCompanion.Open(final);
+            Require(UpgradeCompanion.Hash(UpgradeCompanion.Read(published)) == job.CompanionHash,
+                "The destination mod companion differs from the verified copy.");
         }
 
         // A matching public pair does not establish ownership of files left in
@@ -171,14 +206,15 @@ namespace TitanWorlds.Migration
                 using (var receipt = File.OpenRead(file + Receipt))
                 {
                     var job = ReadJob(file);
-                    CheckCompanions(file, final);
+                    using var heldCompanion = UpgradeCompanion.Open(final);
+                    CheckCompanions(file, final, job);
                     Require(SourcePair.Digest(main) == job.Main && SourcePair.Digest(metadata) == job.PublicSide,
                         "Destination belongs to another save.");
                     Hold(file + Stage, job.Main);
                     Hold(SaveMetadataStore.SidecarPath(file + Stage), job.Side);
                     Hold(SaveMetadataStore.SidecarPath(file), job.Side);
                     Hold(file, job.Main);
-                    CheckCompanions(file, final);
+                    CheckCompanions(file, final, job);
                     foreach (var stream in leftovers)
                     {
                         string path = stream.Name;
@@ -313,17 +349,23 @@ namespace TitanWorlds.Migration
                 string finalMeta = SaveMetadataStore.SidecarPath(destination);
                 string stage = destination + Stage;
                 Require(!File.Exists(destination), "A save already occupies this slot.");
-                CheckCompanions(pair.Path, destination);
-                byte[] ready = Payload(pair.Path);
+                var job = ReadJob(pair.Path);
+                byte[] ready = Payload(pair.Path, job, out byte[] companion);
                 string readyHash = SnapshotJson.ToHex(SaveFileHash.Compute(ready));
-                Require(readyHash == ReadJob(pair.Path).PublicSide, "Invalid verified metadata.");
+                Require(readyHash == job.PublicSide, "Invalid verified metadata.");
+                if (companion == null || File.Exists(UpgradeCompanion.PathFor(destination)))
+                    CheckCompanions(pair.Path, destination, job);
                 StageExact(main, stage, pair.MainHash);
                 using (var raw = new MemoryStream(ready, false)) StageExact(raw, finalMeta, readyHash);
+                if (companion != null)
+                    using (var mod = new MemoryStream(companion, false))
+                        StageExact(mod, UpgradeCompanion.PathFor(destination), job.CompanionHash);
+                using var publishedCompanion = UpgradeCompanion.Open(destination);
                 using var held = File.OpenRead(finalMeta);
                 Require(SourcePair.Digest(held) == readyHash, "Staged sidecar changed.");
                 using var sealedMain = new FileStream(stage, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
                 Require(SourcePair.Digest(sealedMain) == pair.MainHash, "Staged main file changed.");
-                CheckCompanions(pair.Path, destination);
+                CheckCompanions(pair.Path, destination, job);
                 File.Move(stage, destination);
                 Require(SaveMetadataStore.HashFile(destination) == pair.MainHash, "Published main file changed.");
                 // Keep the verified handles until each deletion. If an unexpected

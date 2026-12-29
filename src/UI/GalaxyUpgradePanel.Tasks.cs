@@ -24,8 +24,8 @@ namespace TitanWorlds.UI
             {
                 Line(pane, L("Independent import passed", "新进程读回已通过"), 44, DspTheme.Success, 21);
                 Line(pane, L("Keep a new slot named ", "保留为新存档  ") + Session.Verified, 48);
-                Line(pane, L("The original is retained. The new format requires a v11-compatible reader.",
-                    "保留原始存档。新副本需要支持 v11 格式的插件。"), 52, DspTheme.Muted);
+                Line(pane, L("Keep the original. Load the copy with this build or a compatible newer version.",
+                    "保留原始存档。请用当前版本或兼容的新版插件读取副本。"), 52, DspTheme.Muted);
                 Button(window, L("Keep verified copy", "保留已验证副本"), 240, () =>
                     Ask(L("Keep both saves?", "保留两份独立存档？"), Session.Verified, Session.Publish), true);
                 return;
@@ -55,6 +55,22 @@ namespace TitanWorlds.UI
                 Line(pane, slot + "    ·    " + stamp, 44);
                 if (!eligible) Line(pane, L("Select a root-level manual save with its matching .twmeta file.",
                     "请在根目录选择主副档配对的手动存档。"), 48, DspTheme.Amber);
+                else
+                {
+                    try
+                    {
+                        using var companion = UpgradeCompanion.Open(path);
+                        if (UpgradeCompanion.Read(companion) != null)
+                            Line(pane, L("UXAssist v2 companion detected. Check that it belongs to this save.",
+                                "检测到 UXAssist v2 伴随档。请确认它与所选存档配套。"), 48, DspTheme.Cyan);
+                    }
+                    catch (Exception error) when (error is IOException || error is InvalidDataException ||
+                        error is UnauthorizedAccessException)
+                    {
+                        eligible = false;
+                        Line(pane, Friendly(error), 70, DspTheme.Amber);
+                    }
+                }
                 Button(pane, L("Analyze this save", "分析这份存档"), 240, () =>
                 {
                     if (!AtSaveList || UIRoot.instance.loadGameWindow.selected?.saveName != slot)
@@ -78,8 +94,10 @@ namespace TitanWorlds.UI
             }, true);
             if (Plan != null)
                 Button(pane, L("Return to plan   ·   ", "返回当前计划   ·   ") + Session.Slot, 0, () => page = Page.Scope);
-            Line(pane, L("Solo Master layout 4 · DSP 29659. No other mods, companion saves or wide systems. Use disposable saves during development.",
-                "单机大师模式自然布局第 4 版 · DSP 29659。暂不支持其他模组、伴随存档或宽距多星。开发阶段仅使用一次性测试存档。"), 68, DspTheme.Muted);
+            Line(pane, L("DSP 29659 solo · Expanded Simple, Expert or Master. Natural layouts 1–4 or fixed multiplier layouts. Titan Worlds only, no wide systems. Test copies only.",
+                "DSP 29659 单机 · 简单、专家、大师扩展档，支持自然布局 1–4 和固定倍率布局。只加载 Titan Worlds，不支持宽距多星。仅用测试副本。"), 80, DspTheme.Muted);
+            Line(pane, L("Keep companion files. Only a .moddsv with a single UXAssist v2 record can be copied.",
+                "请保留伴随档。仅可携带只含一条 UXAssist v2 记录的 .moddsv 文件。"), 54, DspTheme.Muted);
             if (Session.Jobs.Quarantined > 0)
                 Line(pane, L("Isolated tasks with missing or inconsistent records  ", "验证记录异常，已隔离任务数  ") +
                     Session.Jobs.Quarantined, 48, DspTheme.Amber);
@@ -88,7 +106,8 @@ namespace TitanWorlds.UI
             foreach (var job in Session.Jobs.Jobs)
             {
                 var row = SetupControls.Row(pane);
-                Line(row, L("Task  ", "任务  ") + ShortJob(job.Name) + "  ·  " +
+                Line(row, L("Task  ", "任务  ") + ShortJob(job.Name) +
+                    (job.CompanionHash == null ? "" : "  ·  UXAssist") + "  ·  " +
                     (job.Tick / 216000) + " h " + ((job.Tick / 3600) % 60) + " m    " +
                     File.GetLastWriteTime(MigrationFiles.JobPath(Session.Vault, job.Name)).ToString("yyyy-MM-dd HH:mm"), 36);
                 Button(row, job.FreshProcess ? L("Resume verification", "继续验证") : L("Restart required", "需要重启"),

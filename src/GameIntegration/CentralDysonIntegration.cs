@@ -72,7 +72,12 @@ namespace TitanWorlds.GameIntegration
         {
             var star = sphere.starData;
             if (star == null || world?.UsesDesignerDysonLimitsFor(star.id) != true) return;
-            P2Contract.Require(world.Galactic?.ForHost(star.id)?.Count == 1,
+            // A non-Master natural save has no stellar census. Its v12 edits
+            // retain the native star and can change only the planetary system.
+            bool nativeSingle = world.Master == null && world.Upgrades?.Extended == true &&
+                world.Galactic == null && world.Central == null && star.id > 1 &&
+                world.Edits?.For(star.id)?.Members.Length == 0;
+            P2Contract.Require(nativeSingle || world.Galactic?.ForHost(star.id)?.Count == 1,
                 "designer.dyson", "The edited host is missing its central Dyson system.");
             var radii = SingleOrbitLimits(star, world.Stars[star.index]);
             sphere.minOrbitRadius = radii.Minimum;

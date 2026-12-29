@@ -149,7 +149,11 @@ namespace TitanWorlds.UI
 
         internal static void Tick()
         {
-            if (Migration.MigrationSession.FinishReturn(_mainMenuVisible)) GalaxyUpgradePanel.Open(true);
+            // Release the reader before the demo begins. Wait for the end of
+            // preloading before restoring any interactive migration controls.
+            if (Migration.MigrationSession.ReturnPending &&
+                Migration.MigrationSession.FinishReturn(_mainMenuVisible && Migration.MigrationSession.TitleReady))
+                GalaxyUpgradePanel.Open(true);
             GalaxyUpgradePanel.Tick(_mainMenuVisible, _escMenuVisible);
             if ((_mainMenuVisible || _escMenuVisible) && _launcherRoot == null) ShowLauncher();
             RefreshLauncher();
@@ -184,7 +188,8 @@ namespace TitanWorlds.UI
             {
                 bool loading = GalaxyUpgradePanel.AtSaveList;
                 bool available = (loading || show && _mainMenuVisible && mainMenuReady) && !splash &&
-                    !_escMenuVisible && !Migration.MigrationSession.Reading && !GalaxyUpgradePanel.IsOpen &&
+                    !_escMenuVisible && !Migration.MigrationSession.Reading && !Migration.MigrationSession.ReturnPending &&
+                    !GalaxyUpgradePanel.IsOpen &&
                     !IsOpen && (!GameMain.isRunning || DSPGame.IsMenuDemo);
                 if (available && _upgradeCaption != null)
                 {

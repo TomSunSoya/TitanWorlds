@@ -39,10 +39,14 @@ namespace TitanWorlds.UI
             var list = SetupControls.Scroll(left);
             var items = list.content;
             int stars = edit.Members.Length;
-            var originalHost = Plan.Source.Galactic.ForHost(Selected);
+            int originalCount = Plan.Source.Galactic?.ForHost(Selected).Count ?? 1;
             Line(items, (stars == 0 ? L("Original stars  ", "沿用恒星  ") : L("Designed stars  ", "指定恒星  ")) +
-                (stars == 0 ? originalHost.Count : stars), 28, DspTheme.Muted, 14);
-            if (full)
+                (stars == 0 ? originalCount : stars), 28, DspTheme.Muted, 14);
+            if (!Plan.Source.UsesNaturalLayout)
+                Line(items, L("Fixed layout. Minerals and rotation only.", "固定布局，仅可调整矿物和自转。"), 52, DspTheme.Muted, 14);
+            else if (!Plan.AllowStellarEdits)
+                Line(items, L("Single star retained. Edit planets and moons below.", "保留原单星，可在下方编辑行星和卫星。"), 52, DspTheme.Muted, 14);
+            if (full && Plan.AllowStellarEdits)
             {
                 var starCount = SetupControls.Row(items);
                 for (int k = 0; k <= MasterDesign.MaxStars; k++)
@@ -55,9 +59,9 @@ namespace TitanWorlds.UI
                             if (count == 0) { e.Members = Array.Empty<StarChoice>(); e.Rolls = Array.Empty<int>(); }
                             else e.Resize(count);
                         });
-                        if (count < stars || stars == 0 && count < originalHost.Count)
+                        if (count < stars || stars == 0 && count < originalCount)
                             Ask(L("Replace stellar settings?", "更改恒星组？"),
-                                Name(Selected) + "   " + (stars == 0 ? originalHost.Count : stars) + " → " +
+                                Name(Selected) + "   " + (stars == 0 ? originalCount : stars) + " → " +
                                 (count == 0 ? L("Inherited", "继承") : count.ToString()) +
                                 L("   ·   Removed member choices will be cleared.", "   ·   将清除移除成员的设置。"), Apply);
                         else Apply();
@@ -101,7 +105,7 @@ namespace TitanWorlds.UI
                 if (body.Parent != 0) Button(center, L("Go to parent", "返回母体"), 0, () => Choose(body.Parent));
                 else if (full && !tree.Protected(body))
                     Button(center, L("+ Add moon here", "+ 为当前行星添加卫星"), 0,
-                        () => Change(e => e.Planets.Add(key, false, Math.Min(4, body.Steps))), true,
+                        () => Change(e => e.Planets.Add(key, false, Plan.NewMoonSteps(body))), true,
                         UpgradeEditor.CanAddMoon(tree, body));
                 if (!full)
                     Line(center, L("Protected geometry. No body or orbit can move.", "已锁定天体结构与轨道。仅可调整允许的属性。"), 44, DspTheme.Amber);
@@ -191,13 +195,18 @@ namespace TitanWorlds.UI
                     ThemeCatalog.DisplayName(Plan.Source.Stars[Selected - 1].Bodies[oldIndex].ThemeId, zh), 36, DspTheme.Muted, 15);
             else Line(pane, L("New body · awaiting preview", "新增天体 · 等待预览"), 30, DspTheme.Success);
             UpgradeEditor.StepBounds(tree, body, out int minSteps, out int maxSteps);
+            if (Plan.FixedMoonSize && body.Parent != 0)
+            {
+                minSteps = maxSteps = SizeChoices.MinimumHalfSteps;
+                Line(pane, L("Layout 1 keeps moons at 1×.", "自然布局 1 的卫星固定为 1×。"), 32, DspTheme.Muted);
+            }
             var size = SetupControls.Row(pane);
             Button(size, "−", 42, () => Set(b => b.Steps--), enabled: full && !body.Fixed && body.Steps > minSteps);
             Line(size, (body.Steps * .5).ToString("0.#") + "×", 32, DspTheme.Cyan, 19).alignment = TextAnchor.MiddleCenter;
             Button(size, "+", 42, () => Set(b => b.Steps++), enabled: full && !body.Fixed && body.Steps < maxSteps);
             Button(pane, L("Theme   ·   ", "主题设定   ·   ") +
                 (body.ThemeId == 0 ? L("Auto", "自动") : ThemeCatalog.DisplayName(body.ThemeId, zh)),
-                0, () => picker = Picker.Theme);
+                0, () => picker = Picker.Theme, enabled: Plan.Source.UsesNaturalLayout);
             Button(pane, L("Rotation   ·   ", "自转   ·   ") + GalaxySetupPanel.RotationLabel(body.Rotation, zh),
                 0, () => picker = Picker.Spin);
             if (full)
@@ -206,7 +215,7 @@ namespace TitanWorlds.UI
                     Button(pane, L("Change parent", "更换母体"), 0, () => picker = Picker.Parent);
                 else if (compact)
                     Button(pane, L("+ Add moon", "+ 添加卫星"), 0,
-                        () => Change(e => e.Planets.Add(key, false, Math.Min(4, body.Steps))),
+                        () => Change(e => e.Planets.Add(key, false, Plan.NewMoonSteps(body))),
                         enabled: UpgradeEditor.CanAddMoon(tree, body));
                 var order = SetupControls.Row(pane);
                 var siblings = tree.Children(body.Parent);

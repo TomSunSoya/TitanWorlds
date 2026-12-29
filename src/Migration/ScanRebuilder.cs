@@ -10,14 +10,14 @@ namespace TitanWorlds.Migration
     {
         // The target is a detached replay galaxy. No live queues, scanner flags,
         // terrain or factory are edited. Each step owns just one raw planet.
-        internal static byte[] Rebuild(PlanetData planet, BodyContract rule)
+        internal static byte[] Rebuild(PlanetData planet, BodyContract rule, GameDesc descriptor)
         {
             Require(planet.factory == null && !planet.scanning && planet.data == null,
                 "Unexpected live planet in migration preview.");
             PlanetData copy = PlanetData.GetUnloadedCopy(planet);
             try
             {
-                copy.RegenerateRawDataImmediately();
+                UpgradeScanPatches.Regenerate(copy, descriptor);
                 copy.NotifyScanEnded();
                 Validate(copy, rule);
                 return Export(copy);

@@ -2,9 +2,9 @@
 
 [Architecture review](../../docs/architecture/galaxy-upgrade-review.md) · [中文审查](../../docs/architecture/galaxy-upgrade-review.zh-CN.md) · [Interaction study](../../docs/architecture/galaxy-upgrade-walkthrough.html)
 
-**2026-12-29 · Offline only.** The C# observations describe the plugin. Node tests exercise the illustrative interface. A separate Mono host checks the native reader hooks. These checks do not start DSP or a browser or accept a personal save path.
+**2026-12-29 · Offline only.** The C# observations describe the plugin. Node tests exercise the illustrative interface. A separate Mono host checks the native reader hooks. The optional Python file comparison reads already isolated test copies. None of these commands starts DSP or a browser.
 
-**仅限离线评审。** C# 观察程序记录现有实现的行为，包含缺陷复现，不计入通过数。Node 测试针对提案样例中的状态逻辑及输出文本。两者都不能证明插件实机可用。程序使用自行创建的模拟数据，不接收玩家存档路径。
+**仅限离线评审。** C# 观察程序记录现有实现的行为，包含缺陷复现，不计入通过数。Node 测试针对提案样例中的状态逻辑及输出文本。两者都使用自行创建的模拟数据。下方可选的跨版本检查和文件比较只用隔离测试副本，勿传入个人存档。
 
 ## Reproduce from the repository root
 
@@ -39,13 +39,57 @@ if ($LASTEXITCODE) { throw 'Mono reader checks failed' }
 
 [The runner](run_reader_mono.py) checks the game assembly, Mono runtime and HarmonyX hashes before starting the opt-in [managed checks](../Integration/UpgradeReaderChecks.cs). The desktop CLR cannot install every Unity hook. The standalone Mono process can install the reader and call its guarded entry points. It has no Unity native bindings. The diagnostic about unresolved `UnityEngine.Behaviour::set_enabled` means the live menu callback remains untested. A successful run covers the printed checks only. Keep the ordinary three- and four-argument compatibility checks separate.
 
-独立 Mono 测试只在临时目录使用合成扫描数据。观察到 `Behaviour.set_enabled` 缺少 Unity 原生绑定及后续版本警告，菜单回调只核对调用顺序，未实测返回主菜单。不要将此项计入 Player 验收。
+默认的独立 Mono 测试在临时目录使用合成扫描数据。观察到 `Behaviour.set_enabled` 缺少 Unity 原生绑定及后续版本警告，菜单回调只核对调用顺序，未实测返回主菜单。不要将此项计入 Player 验收。
+
+### Cross-version checks on disposable Player files
+
+Use an existing isolated run with `isolated.flag` at its root and both original and upgraded manual pairs under `data/docs/Dyson Sphere Program/Save`. Keep the game closed. The optional second invocation requires the exact 1.2.0 reader built at `283164a`. Replace the paths with the trusted test locations.
+
+~~~powershell
+$fixtures = (Resolve-Path -LiteralPath '..\.local\runs\dev-130-scope-20261229').Path
+$legacy = (Resolve-Path -LiteralPath '..\TitanWorlds\dist\TitanWorlds\TitanWorlds.dll').Path
+python -B tests/UpgradeReview/run_reader_mono.py $game --fixture-root $fixtures
+if ($LASTEXITCODE) { throw 'Current reader failed' }
+python -B tests/UpgradeReview/run_reader_mono.py $game --fixture-root $fixtures --reader-120 $legacy
+if ($LASTEXITCODE) { throw 'Legacy reader failed' }
+~~~
+
+This mode checks every manual `.dsv` and its `.dsv.twmeta` partner, skips names starting with `_`, and compares both hashes before and after reading. Both readers must accept the original fixtures. Only the current reader may accept a contract containing `upgrades`. Standalone Mono uses `--optimize=-float32` for this check because the float32 optimizer can change recomputed central-star values even in original saves. There is no retry or floating-point override in the plugin.
+
+只用一次性隔离测试目录。两组命令分别运行当前和旧版的静态副档读取器。读前读后核对主副档完整摘要，要求旧版拒绝升级副本。该检查不启动游戏、不导入世界，也不代替正常游玩和重新存档验证。
+
+## Companion file interoperability
+
+The optional check below runs the DSPModSave 1.2.2 and UXAssist 1.6.4 or 1.6.5 serializers on synthetic data. Use the isolated DLL directory for exactly one version at a time. The host checks the input DLL hashes before calling the serializers. It does not start DSP, run plugin startup code, or require a save path.
+
+~~~powershell
+$hostExe = 'tests/Validation/bin/Release/net10.0/ReleaseCompat/TitanWorlds.ValidationTests.exe'
+$core = (Resolve-Path 'dist/TitanWorlds/TitanWorlds.dll').Path
+& $hostExe --upgrade-companion "$game\DSPGAME_Data\Managed" "$game\BepInEx\core" $core $pluginDirectory
+if ($LASTEXITCODE) { throw 'Companion check failed' }
+~~~
+
+提供同一套隔离依赖目录，每次只放一份 UXAssist 和 DSPModSave。测试先写出六个计数和一条历史记录，清空测试内存后，再用原模组代码读回，检查所有值与文件字节。该测试不会在游戏里启用其他插件。
+
+## Independent Player file comparison
+
+[verify_player_pair.py](verify_player_pair.py) is a read-only check for two **disposable test files** from an authorized isolated run. It takes the original and copied main files, the observed common scan start, the two exclusive scan ends and one target body ID. Use the actual positions recorded by the native import and copy transaction. Never estimate the offsets or reuse numbers from fixtures.
+
+~~~powershell
+python -B tests/UpgradeReview/verify_player_pair.py $source $copy $start $sourceEnd $copyEnd $bodyId
+~~~
+
+For a batch, pass `--also-host` once per additional approved system. Use the original plan to choose these IDs. Do not derive the allowed scope from the output being checked.
+
+The script checks both complete SHA-256 pairs, writer information, bytes outside the observed block and total length field, unselected star contracts and rules, scan records, vegetation flags and optional companion bytes. The mineral totals refer to the given numeric ID. Its identity can change after adding a moon. The tool does not infer player eligibility or certify a playable world.
+
+仅用于已获授权的隔离实机测试产物。参数依次为源主档、副本主档、共同的扫描区起点、源档扫描区末尾、副本扫描区末尾和目标天体编号。末尾使用读完该区间后的位置。更改天体结构可能改变编号对应的天体。不可把同一编号的矿量差异直接理解为同一颗行星的变化。
 
 ## Current iteration
 
-See [iteration 4](../../docs/release/1.3.0-upgrade-iteration-4.md) for the current working-tree DLL and observations. Repeating the command above now exercises private candidate storage. C05 and C06 check whether the normal reader accepts those bytes. The expected result for both is false. C03 demonstrates the original positional hazard. The editor regression checks stable selection separately.
+See [iteration 5](../../docs/release/1.3.0-upgrade-iteration-5.md) for the tested builds and scope. Repeating the command above exercises private candidate storage. C05 and C06 check whether the normal reader accepts those bytes. The expected result for both is false. C03 demonstrates the original positional hazard. The editor regression checks stable selection separately.
 
-当前工作区的结果见[迭代四记录](../../docs/release/1.3.0-upgrade-iteration-4.md)。以下哈希与旧观察只用于改动前后对比。新观察应拒绝过期方案、错位换序和用普通读档入口读取候选，并保持自动主题选择。
+当前工作区的结果见[迭代五记录](../../docs/release/1.3.0-upgrade-iteration-5.md)。以下哈希与旧观察只用于改动前后对比。新观察应拒绝过期方案、错位换序和用普通读档入口读取候选，并保持自动主题选择。
 
 ## Recorded build before iteration 1
 

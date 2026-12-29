@@ -631,6 +631,8 @@ namespace TitanWorlds.ValidationTests
                             Array.Empty<CombatRadialBand>(), StarGen.hiveOrbitRadius);
                     CentralMultiStarRuntime.Finish(galaxy, group, world.Stars[i], world, restored != null);
                 }
+                if (restored == null && !world.UsesNaturalLayout)
+                    world.BirthPlanetId = ContractFactory.BirthPlanetId(world.Stars[0]);
                 world.ValidateStructure();
                 CentralMultiStarRuntime.ValidateGalaxy(galaxy, world);
                 world.InputFingerprint = P2ContractJson.ComputeInputFingerprint(world);

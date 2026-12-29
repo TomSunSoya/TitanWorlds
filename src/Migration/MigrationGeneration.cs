@@ -73,7 +73,8 @@ namespace TitanWorlds.Migration
         internal static GalaxyData BuildAndReplay(GameDesc desc, MigrationPlan plan, out P2Contract result)
         {
             P2Contract target = plan.Prepare();
-            GalaxyData first = Generate(desc, target, plan.Changes.Keys);
+            // Fixed layouts replay frozen stars, themes, orbits and surfaces.
+            GalaxyData first = Generate(desc, target, target.UsesNaturalLayout ? plan.Changes.Keys : Array.Empty<int>());
             try
             {
                 plan.Verify(target);

@@ -67,7 +67,7 @@ Share selection, projection, differences, controls and translations. Keep the sa
 
 Offer a named, specific operation such as excluding crude oil on eligible rocky bodies. Default to the current system. Require an explicit scope expansion and list all changes and exclusions before applying. Do not create a new file simply to advance the version number.
 
-Skip locked bodies, giants, protected hosts, edited systems and bodies with explicit rules for this resource. Bind the decision to the exact stable keys. A filter change cannot broaden the approved set. Cancel leaves the draft untouched. One undo restores the entire batch. Block any unapproved field difference. In [C02](galaxy-upgrade-review.md#evidence), 197 oil changes also turned 216 automatic themes into explicit choices.
+Skip locked bodies, giants, protected hosts, edited systems and bodies with explicit rules for this resource. Bind the decision to the exact stable keys. A filter change cannot broaden the approved set. Cancel leaves the draft untouched. One undo restores the entire batch. Block any unapproved field difference. In the [C02 prototype review](galaxy-upgrade-review.md#evidence), 197 oil changes also turned 216 automatic themes into explicit choices. [Iteration 5](../release/1.3.0-upgrade-iteration-5.md) recorded the same 197 changes with all automatic themes preserved.
 
 ## 4. Protection model
 

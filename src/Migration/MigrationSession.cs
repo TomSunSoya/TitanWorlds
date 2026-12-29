@@ -32,7 +32,8 @@ namespace TitanWorlds.Migration
         internal static bool Observing(string path) => owner != null && owner.Path == path && !rejected && !Blocked;
         internal static int Recovered => Jobs.Recovered;
         private static string reviewed;
-        internal static bool Blocked { get; private set; }
+        private static bool readerBlocked;
+        internal static bool Blocked { get => readerBlocked || UpgradeScanPatches.Blocked; private set => readerBlocked = value; }
         internal static bool Busy => writing != null;
         internal static MigrationPlan Plan { get; private set; }
         internal static Preview.SystemPreview[] Systems { get; private set; }
@@ -44,6 +45,7 @@ namespace TitanWorlds.Migration
         internal static string Candidate { get; private set; }
         internal static string Verified { get; private set; }
         internal static string Slot => source == null ? null : Path.GetFileNameWithoutExtension(source.Path);
+        internal static bool HasCompanion => source?.CompanionHash != null;
 
         private static MethodInfo ScanMethod => MigrationCompatibility.ScanMethod;
 
@@ -56,7 +58,7 @@ namespace TitanWorlds.Migration
                 !OptionalPatchGroups.ResidualPatchesBlockWorlds && !HostWorldSync.IsClient,
                 "Galaxy upgrade requires verified standalone DSP 29659.");
             Require(Chainloader.PluginInfos.Keys.All(id => id == TitanWorldsPlugin.Guid),
-                "Use a standalone profile without other plugins or mod companions.");
+                "Use a standalone profile with Titan Worlds as the only loaded plugin.");
             MigrationCompatibility.Verify(Armed);
             Require(Armed ? IsInstalled() : CoreGuards(false), "Missing or conflicting save and load guards.");
         }
@@ -105,11 +107,12 @@ namespace TitanWorlds.Migration
                 Require(path == reader.Path && !GameMain.isRunning && GameMain.gameTick == SavedTick,
                     "The read session advanced or selected another save.");
                 var world = P2Runtime.ContractFor(data.galaxy);
-                Require(world != null && world.Master != null && !world.UsesWideSystems, "Unsupported source world.");
+                Require(SystemUpgrades.Supports(world), "Unsupported source world.");
                 var index = SavedGalaxyAnalyzer.Capture(data, world);
                 var pair = new SourcePair(path, verifiedHash, start, end, world, scope.LegacyBuildPlane == world,
                     SavedProgress.Digest(data));
                 Require(pair.SideHash == expectedMeta, "The source sidecar changed.");
+                Require(pair.CompanionHash == expectedCompanion, "The mod companion changed during import.");
                 if (MigrationFiles.Pending(path))
                 {
                     Verified = MigrationFiles.VerifyCold(pair);
@@ -122,7 +125,8 @@ namespace TitanWorlds.Migration
                 {
                     Id = star.id, Seed = star.seed, DisplayName = star.displayName, Luminosity = star.luminosity,
                     X = star.position.x, Y = star.position.y, Z = star.position.z
-                }, null, new List<Preview.OrbitPreview>(), null, 0, world.Galactic.ForHost(star.id).Count));
+                }, null, new List<Preview.OrbitPreview>(), null, 0, world.Galactic?.ForHost(star.id).Count ??
+                    (star.id == 1 ? world.Central?.Members.Length ?? 1 : 1)));
                 descriptor = MigrationGeneration.Copy(data.gameDesc);
                 Plan = new MigrationPlan(pair.World, index);
                 source = pair;
@@ -149,11 +153,23 @@ namespace TitanWorlds.Migration
             reviewed = null;
         }
 
-        private static void RequireTitle()
+        // OnGameLoadFailed opens the menu before VFPreload.Restart schedules
+        // its demo. An immediate second load can be interrupted by that demo.
+        internal static bool TitleReady
         {
-            Require((UIRoot.instance?.uiMainMenu?.active == true || UIRoot.instance?.loadGameWindow?.active == true) &&
-                (!GameMain.isRunning || DSPGame.IsMenuDemo), "Return to the main menu to upgrade a copy.");
+            get
+            {
+                if (!VFPreload.done || !VFPreload.dbDone) return false;
+                var root = UIRoot.instance;
+                return root != null && (root.uiMainMenu?.active == true || root.loadGameWindow?.active == true) &&
+                    (root.launchSplash == null || !root.launchSplash.gameObject.activeInHierarchy) &&
+                    (root.gameLoadingSplash == null || !root.gameLoadingSplash.gameObject.activeInHierarchy) &&
+                    !GameMain.isLoading && (!GameMain.isRunning || DSPGame.IsMenuDemo);
+            }
         }
+
+        private static void RequireTitle() =>
+            Require(!ReturnPending && TitleReady, "Wait for the main menu to finish loading.");
 
         internal static void PreviewChanges()
         {
@@ -186,10 +202,10 @@ namespace TitanWorlds.Migration
         private static IEnumerable<int> Run()
         {
             ScanSection scans = source.Read();
-            scans.RemoveChanged(new HashSet<int>(Plan.Changes.Keys));
             yield return 0;
             Require(reviewed == Plan.Intent(), "Review the latest plan first.");
             P2Contract target = MigrationPlan.Clone(PreviewWorld);
+            scans.BeginRebuild(source.World, target, new HashSet<int>(Plan.Changes.Keys));
             GalaxyData replay = MigrationGeneration.Generate(descriptor, target, Array.Empty<int>());
             try
             {
@@ -198,13 +214,17 @@ namespace TitanWorlds.Migration
                     PreviewWorld.InputFingerprint == target.InputFingerprint &&
                     PreviewWorld.ContractSha256 == target.ContractSha256, "Preview changed. Review again.");
                 Total = Plan.Changes.Keys.Sum(id => target.Stars[id - 1].Bodies.Length);
-                foreach (int id in Plan.Changes.Keys)
+                using (var hooks = UpgradeScanPatches.Install())
                 {
-                    foreach (PlanetData p in replay.stars[id - 1].planets)
+                    foreach (int id in Plan.Changes.Keys)
                     {
-                        scans.Scans.Add(p.id, ScanRebuilder.Rebuild(p, target.Stars[id - 1].Bodies[p.index]));
-                        yield return ++Done;
+                        foreach (PlanetData p in replay.stars[id - 1].planets)
+                        {
+                            scans.Scans.Add(p.id, ScanRebuilder.Rebuild(p, target.Stars[id - 1].Bodies[p.index], descriptor));
+                            yield return ++Done;
+                        }
                     }
+                    hooks.Verify();
                 }
                 byte[] payload = scans.Encode(ScanSection.Ids(target).ToArray());
                 ScanRebuilder.VerifyImport(replay, Plan, target, scans, payload);
@@ -251,6 +271,11 @@ namespace TitanWorlds.Migration
         {
             Cancel();
             Disarm();
+            ClearPlan();
+        }
+
+        private static void ClearPlan()
+        {
             drained = reopen = false;
             reviewed = null;
             Plan = null;

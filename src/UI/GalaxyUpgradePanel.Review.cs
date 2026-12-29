@@ -37,12 +37,12 @@ namespace TitanWorlds.UI
         {
             var a = Plan.Original(id);
             var b = target.Edits.For(id);
-            var oldStars = Plan.Source.Galactic.ForHost(id);
-            var newStars = target.Galactic.ForHost(id);
+            int oldStars = Plan.Source.Galactic?.ForHost(id).Count ?? 1;
+            int newStars = target.Galactic?.ForHost(id).Count ?? 1;
             var old = a.Planets.EmissionOrder(false);
             var next = b.Planets.EmissionOrder(false);
             Line(pane, Name(id), 38, DspTheme.Cyan, 20);
-            Line(pane, L("Stars ", "恒星 ") + oldStars.Count + " → " + newStars.Count +
+            Line(pane, L("Stars ", "恒星 ") + oldStars + " → " + newStars +
                 L("     Bodies ", "    天体 ") + old.Count + " → " + next.Count +
                 L("     Rescan ", "    重扫 ") + next.Count, 36);
             if (Plan.Index.Get(id).Hives > 0)
@@ -101,8 +101,11 @@ namespace TitanWorlds.UI
                 L(" bodies to scan   ·   ", " 颗需重扫   ·   ") + (target.Stars.Length - count) +
                 L(" systems retained", " 个星系保留");
             Line(window, summary, 38, DspTheme.Success, 19);
-            Line(window, L("Original → proposal. Mineral quantities remain unknown until scans complete.",
-                "原档 → 副本方案。重扫后才能确认矿物数量。"), 36, DspTheme.Amber);
+            if (Session.HasCompanion)
+                Line(window, L("UXAssist v2 · The original companion will be copied byte for byte.",
+                    "UXAssist v2 · 将逐字节复制原伴随档。"), 36, DspTheme.Cyan);
+            Line(window, L("A mineral edit can also change other deposits on that planet. Quantities are known only after rescanning.",
+                "调整一种矿物也可能改变同一星球上其他矿物的数量和位置。实际数量需重扫后确认。"), 48, DspTheme.Amber);
             var columns = SetupControls.Row(window);
             columns.GetComponent<LayoutElement>().flexibleHeight = 1;
             var left = SetupControls.Scroll(Pane(columns, "Changed hosts", compact ? 200 : 270));

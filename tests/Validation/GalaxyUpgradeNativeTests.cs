@@ -11,6 +11,39 @@ namespace TitanWorlds.ValidationTests
 {
     internal static partial class DesignerTests
     {
+        private static void UpgradeVegetationDefault()
+        {
+            var planet = new PlanetData { id = 101 };
+            var other = new PlanetData { id = 201 };
+            var galaxy = new GalaxyData { starCount = 2, stars = new[] {
+                new StarData { planetCount = 1, planets = new[] { planet } },
+                new StarData { planetCount = 1, planets = new[] { other } } } };
+            galaxy.SetVegetationCollectionActive();
+            Require(SavedGalaxyAnalyzer.CollectionActiveEverywhere(galaxy) &&
+                !SavedGalaxyAnalyzer.HasSurfaceProgress(planet, true));
+            other.vegeCollectionActive = false;
+            Require(!SavedGalaxyAnalyzer.CollectionActiveEverywhere(galaxy) &&
+                SavedGalaxyAnalyzer.HasSurfaceProgress(planet, false));
+            planet.modData = new byte[] { 0, 1, 0 };
+            Require(SavedGalaxyAnalyzer.HasSurfaceProgress(planet, true));
+            var source = Generate(UpgradeDraft(GenerationMode.Simple, 4, false), null);
+            var plan = PlanFor(source);
+            var edit = plan.Current(2);
+            edit.Planets = new PlanetTree();
+            edit.Planets.Add(0, false, 2);
+            plan.Select(edit);
+            var target = plan.Prepare();
+            var table = new ScanSection();
+            table.Vegetation.UnionWith(ScanSection.Ids(source));
+            var selected = new System.Collections.Generic.HashSet<int> { 2 };
+            table.BeginRebuild(source, target, selected);
+            Require(table.Vegetation.SetEquals(ScanSection.Ids(target)) && !table.Vegetation.Contains(202));
+            table.BeginRebuild(target, source, selected);
+            Require(table.Vegetation.SetEquals(ScanSection.Ids(source)) && table.Vegetation.Contains(202));
+            table.Vegetation.Remove(101);
+            InvalidUpgrade(() => table.BeginRebuild(source, target, selected));
+        }
+
         private static void UpgradeNativeScan()
         {
             var p = new PlanetData
@@ -72,19 +105,30 @@ namespace TitanWorlds.ValidationTests
             InvalidUpgrade(() => SavedGalaxyAnalyzer.ReadHive(index, hive, 2));
         }
 
-        private static void UpgradeNativeMixed()
+        private static void UpgradeNativeMixed() => UpgradeNativeMixed(Draft());
+
+        private static void UpgradeNativeSingle()
+        {
+            UpgradeNativeMixed(UpgradeDraft(GenerationMode.Simple, 4, false));
+            UpgradeNativeMixed(UpgradeDraft(GenerationMode.Expert, 1, false));
+            UpgradeNativeMixed(UpgradeDraft(GenerationMode.Master, 3, false));
+        }
+
+        private static void UpgradeNativeMixed(NewGameSettings settings)
         {
             foreach (bool combat in new[] { false, true })
             {
-                var settings = Draft();
                 var source = Generate(settings, null, combat);
                 var plan = PlanFor(source);
                 HostEdit structural = plan.Current(2);
                 structural.Planets = new PlanetTree();
                 var primary = structural.Planets.Add(0, false, 4);
                 structural.Planets.Add(primary.Key, false, 2);
-                structural.Resize(2);
-                structural.Members[1] = StarChoice.M;
+                if (plan.AllowStellarEdits)
+                {
+                    structural.Resize(2);
+                    structural.Members[1] = StarChoice.M;
+                }
                 plan.Select(structural);
                 HostEdit local = plan.Current(3);
                 local.Planets.Nodes.First(b => !b.Giant).IncludeVeins = 1u << (int)EVeinType.Oil;
@@ -115,7 +159,22 @@ namespace TitanWorlds.ValidationTests
                     Stamp(target);
                     var restored = MigrationPlan.Clone(target);
                     plan.Verify(restored);
-                    Require(restored.Galactic.ForHost(2).Count == 2 && restored.Stars[1].Bodies.Length == 2);
+                    Require(restored.Stars[1].Bodies.Length == 2 && restored.Stars[1].Bodies[1].IsMoon);
+                    if (plan.AllowStellarEdits) Require(restored.Galactic.ForHost(2).Count == 2);
+                    else
+                    {
+                        Require(restored.Galactic == null && restored.Master == null);
+                        var sphere = (DysonSphere)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(DysonSphere));
+                        sphere.starData = galaxy.stars[1];
+                        CentralDysonIntegration.ApplyDesignedSingle(sphere, restored);
+                        var limits = CentralDysonIntegration.SingleOrbitLimits(sphere.starData, restored.Stars[1]);
+                        Require(sphere.minOrbitRadius == limits.Minimum && sphere.maxOrbitRadius == limits.Maximum &&
+                            sphere.defOrbitRadius == limits.Default);
+                        sphere.starData = galaxy.stars[2];
+                        sphere.defOrbitRadius = 7321;
+                        CentralDysonIntegration.ApplyDesignedSingle(sphere, restored);
+                        Require(sphere.defOrbitRadius == 7321);
+                    }
                     Require(restored.Stars[2].Bodies.Any(b => b.IncludeVeins != 0));
                     Require(restored.Upgrades.Hosts[3].PreserveHives == combat);
                     Require(restored.UsesDesignerDysonLimitsFor(2) && !restored.UsesDesignerDysonLimitsFor(3));

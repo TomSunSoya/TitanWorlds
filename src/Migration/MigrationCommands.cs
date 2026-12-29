@@ -43,7 +43,7 @@ namespace TitanWorlds.Migration
             Require(Changes.Count > 0 && target?.Edits != null && target.Upgrades != null,
                 "The upgrade has no approved edits.");
             var expected = Source.Edits?.Clone() ?? new GalaxyEdits(Source.Input.Seed, Source.Input.RequestedStarCount);
-            var rules = Source.Upgrades == null ? new SystemUpgrades() : SystemUpgrades.Read(Source.Upgrades.ToJson());
+            var rules = SystemUpgrades.ForSource(Source);
             foreach (var p in Changes)
             {
                 Require(p.Value.HostId == p.Key, "Mismatched target.");
@@ -61,7 +61,11 @@ namespace TitanWorlds.Migration
                 (Source.GameVersion ?? "") == (target.GameVersion ?? "") &&
                 Source.EffectiveThemeIds.SequenceEqual(target.EffectiveThemeIds) &&
                 Source.Profile.ToJson().ToStorageJson() == target.Profile.ToJson().ToStorageJson() &&
-                MasterDesignJson.ToJson(Source.Master).ToStorageJson() == MasterDesignJson.ToJson(target.Master).ToStorageJson() &&
+                Source.Central?.ToJson().ToStorageJson() == target.Central?.ToJson().ToStorageJson() &&
+                (Source.Master == null ? target.Master == null && target.Galactic == null && target.Central == null &&
+                    Source.NaturalBirthProfile?.ToJson().ToStorageJson() == target.NaturalBirthProfile?.ToJson().ToStorageJson() :
+                    target.Master != null && target.NaturalBirthProfile == null &&
+                    MasterDesignJson.ToJson(Source.Master).ToStorageJson() == MasterDesignJson.ToJson(target.Master).ToStorageJson()) &&
                 P2ContractJson.InputJson(Source.Input).ToStorageJson() == P2ContractJson.InputJson(target.Input).ToStorageJson(),
                 "The upgrade changed a global setting.");
         }

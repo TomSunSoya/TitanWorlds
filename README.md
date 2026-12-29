@@ -2,9 +2,9 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-**1.3.0 development · Galaxy upgrade, iteration 4** · [Workflow](docs/architecture/galaxy-upgrade.md) · [Study](docs/architecture/galaxy-upgrade-walkthrough.html) · [Offline record](docs/release/1.3.0-upgrade-iteration-4.md)
+**1.3.0 development · Galaxy upgrade, iteration 5** · [Workflow](docs/architecture/galaxy-upgrade.md) · [Study](docs/architecture/galaxy-upgrade-walkthrough.html) · [Test record](docs/release/1.3.0-upgrade-iteration-5.md)
 
-Select a manual save in Load Game, then choose **Upgrade a copy**. Verification tasks stay outside the normal save folder. After restarting, use **Galaxy upgrade** in the main menu to resume. Older plugins cannot read v11. **No Player acceptance yet. Keep personal saves out of this build.**
+Upgrade an expanded Simple, Expert or Master save. Edit eligible planets and moons in natural layouts, or adjust minerals and rotation in older fixed multiplier layouts. In Load Game select a manual slot and choose **Upgrade a copy**. After restarting, resume from **Galaxy upgrade** at the main menu. **Use disposable copies only. Release acceptance is pending.**
 
 [Product tasks](docs/architecture/galaxy-upgrade-requirements.md) · [Initial architecture review](docs/architecture/galaxy-upgrade-review.md)
 

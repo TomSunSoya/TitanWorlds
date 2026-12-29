@@ -89,15 +89,20 @@ namespace TitanWorlds.Migration
             var remaining = new HashSet<int>(Scans.Keys);
             foreach (int id in Ids(target))
                 if (changed.Contains(id / 100)) Require(remaining.Remove(id), "A rebuilt planet is missing its scan.");
-            var active = new HashSet<int>(Vegetation);
+            var active = new HashSet<int>();
             input.Position = source.Start;
             ReadSection(input, source.End, Ids(source.World), (id, bytes) =>
             {
                 if (!changed.Contains(id / 100))
                     Require(remaining.Remove(id) && bytes.AsSpan().SequenceEqual(Scans[id]),
                         "An unselected scan changed.");
-            }, id => !changed.Contains(id / 100) && active.Remove(id));
-            Require(remaining.Count == 0 && active.Count == 0, "Unexpected scan or vegetation progress.");
+            }, active.Add);
+            Require(remaining.Count == 0, "Unexpected scan or vegetation progress.");
+            if (active.Count == source.World.TotalBodies)
+                Require(Vegetation.SetEquals(Ids(target)), "Vegetation progress changed.");
+            else
+                Require(!active.Any(id => changed.Contains(id / 100)) && active.SetEquals(Vegetation),
+                    "Vegetation progress changed.");
         }
 
         internal static void Finite(float number) =>
@@ -135,6 +140,16 @@ namespace TitanWorlds.Migration
         {
             Require(!Vegetation.Any(id => hosts.Contains(id / 100)), "A selected host has vegetation progress.");
             foreach (int key in Scans.Keys.Where(id => hosts.Contains(id / 100)).ToArray()) Scans.Remove(key);
+        }
+
+        internal void BeginRebuild(P2Contract source, P2Contract target, ISet<int> hosts)
+        {
+            // The all-active flag is a galaxy-wide default in 29659. Rebuild
+            // its table over the target IDs, including added and removed moons.
+            bool all = Vegetation.Count == source.TotalBodies && Vegetation.SetEquals(Ids(source));
+            if (all) Vegetation.Clear();
+            RemoveChanged(hosts);
+            if (all) Vegetation.UnionWith(Ids(target));
         }
     }
 }

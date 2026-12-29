@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TitanWorlds.Models;
 using static TitanWorlds.Migration.GalaxyDependencyIndex;
 
@@ -9,12 +10,23 @@ namespace TitanWorlds.Migration
     // Only value data escapes. Do not request scans, load factories or run enemy AI here.
     internal static class SavedGalaxyAnalyzer
     {
+        // GameData.NewGame activates vegetation collection for every planet
+        // before play. In older, partially activated worlds the bit can instead
+        // reflect factory initialization. Never infer that a terrain edit is safe.
+        internal static bool CollectionActiveEverywhere(GalaxyData galaxy) =>
+            galaxy.stars.All(s => s.planets.All(p => p.vegeCollectionActive));
+
+        internal static bool HasSurfaceProgress(PlanetData planet, bool activeEverywhere) =>
+            (!activeEverywhere && planet.vegeCollectionActive) ||
+            planet.modData != null && Array.Exists(planet.modData, b => b != 0);
+
         internal static GalaxyDependencyIndex Capture(GameData data, P2Contract world)
         {
             var galaxy = data.galaxy;
             Check(galaxy.starCount == world.Stars.Length && galaxy.stars.Length == galaxy.starCount &&
                 data.dysonSpheres.Length == galaxy.starCount && data.history != null);
             var index = new GalaxyDependencyIndex(Array.ConvertAll(world.Stars, s => s.Bodies.Length));
+            bool activeEverywhere = CollectionActiveEverywhere(galaxy);
             foreach (var star in galaxy.stars)
             {
                 HostDependencies host = index.Get(star.id);
@@ -35,7 +47,7 @@ namespace TitanWorlds.Migration
                     Check(planet.star == star && planet.id == star.id * 100 + i + 1);
                     if (planet.scanned) host.Scanned++;
                     if (planet.factory != null || planet.factoryIndex >= 0) host.Reasons |= Protection.Factory;
-                    if (planet.vegeCollectionActive || planet.modData != null && Array.Exists(planet.modData, b => b != 0))
+                    if (HasSurfaceProgress(planet, activeEverywhere))
                         host.Reasons |= Protection.Surface;
                     if (!string.IsNullOrEmpty(planet.overrideName)) host.Reasons |= Protection.Named;
                     if (data.history.GetPlanetPin(planet.id) != EPin.Auto) host.Reasons |= Protection.Marked;

@@ -45,9 +45,9 @@ namespace TitanWorlds.UI
                 "未记录到访或受保护依赖。自动扫描可能已经显示资源。");
             string[] names = zh ? new[] { "出生", "已到访", "玩家所在", "工厂", "地表变动", "戴森工程", "物流", "导航",
                 "已命名", "已标记", "太空巢穴", "中继站", "地面基地", "在途种子", "战斗", "运输中", "警告",
-                "未解析引用", "手动锁定" } : new[] { "Home", "Visited", "Current location", "Factory", "Surface change",
+                "未解析引用", "手动锁定", "旧版卫星大于岩质母体", "固定布局" } : new[] { "Home", "Visited", "Current location", "Factory", "Surface change",
                 "Dyson project", "Logistics", "Navigation", "Named", "Pinned", "Hive", "Relay", "Ground base",
-                "Seed in transit", "Battle", "Transit", "Warning", "Unresolved", "Locked" };
+                "Seed in transit", "Battle", "Transit", "Warning", "Unresolved", "Locked", "Legacy moon larger than rocky parent", "Fixed layout" };
             var reasons = new List<string>();
             for (int i = 0; i < names.Length; i++)
                 if (((int)host.Reasons & (1 << i)) != 0) reasons.Add(names[i]);
@@ -197,6 +197,8 @@ namespace TitanWorlds.UI
                 Line(info, editor.State switch
                 {
                     Eligibility.Full => L("Remote scans may change. Only approved systems are rebuilt.", "远程看到的资源可能改变。仅重建你确认的星系。"),
+                    Eligibility.Limited when !Plan.Source.UsesNaturalLayout =>
+                        L("Fixed layout. Change minerals or rotation only.", "固定布局存档仅可调整矿物和自转。"),
                     Eligibility.Limited => L("Keep all bodies, parents and orbits. Only property edits are available.", "保留天体身份、母体及轨道，仅可调整属性。"),
                     Eligibility.Busy => L("Wait for traffic or combat to finish and analyze a later save.", "等待在途任务或战斗结束，再另存分析。"),
                     Eligibility.Unsupported => L("Missing or inconsistent dependencies. This system stays isolated.", "依赖缺失或不一致，本系不能升级。"),

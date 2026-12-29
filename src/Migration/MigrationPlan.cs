@@ -17,13 +17,34 @@ namespace TitanWorlds.Migration
 
         internal MigrationPlan(P2Contract source, GalaxyDependencyIndex index)
         {
-            Require(source.Master?.UsesGalaxyMultiplicity == true && source.Profile?.PlanetaryLayout?.UsesBirthSize == true &&
-                source.UsesNaturalLayout && !source.UsesWideSystems && !source.HasMovingHierarchy &&
-                source.Suns == null && source.Galactic != null && index.Hosts.Length == source.Stars.Length &&
-                source.Input.IsPeaceMode == !source.UsesCombatLayout, "Requires a stationary Master layout 4 world.");
+            Require(SystemUpgrades.Supports(source) && index.Hosts.Length == source.Stars.Length,
+                "Requires a stationary expanded multiplier layout.");
             Source = source;
             Index = index;
+            ApplyLayoutLimits(source, index);
         }
+
+        // Layout 2 allowed moons larger than a rocky parent. The editor cannot
+        // express those groups, so retain those systems in their entirety.
+        internal static void ApplyLayoutLimits(P2Contract source, GalaxyDependencyIndex index)
+        {
+            var layout = source.Profile.PlanetaryLayout;
+            if (layout == null)
+            {
+                foreach (var host in index.Hosts) host.Reasons |= Protection.FixedLayout;
+                return;
+            }
+            if (!layout.RandomizeAllSizes || layout.OrderParentSizes) return;
+            foreach (var star in source.Stars)
+                foreach (var body in star.Bodies)
+                    if (body.IsMoon && !star.Bodies[body.ParentIndex].Gas &&
+                        body.ActualRadius > star.Bodies[body.ParentIndex].ActualRadius)
+                        index.Get(star.Index + 1).Reasons |= Protection.LegacyMoon;
+        }
+
+        internal bool AllowStellarEdits => Source.UsesNaturalLayout && Source.HasGalacticMultiplicity;
+        internal bool FixedMoonSize => Source.Profile.PlanetaryLayout?.RandomizeAllSizes == false;
+        internal int NewMoonSteps(DesignBody parent) => FixedMoonSize ? SizeChoices.MinimumHalfSteps : Math.Min(4, parent.Steps);
 
         internal static P2Contract Clone(P2Contract world) =>
             P2ContractJson.FromJson(JsonValue.Parse(P2ContractJson.FromRoundTrip(world).ToStorageJson()));
@@ -120,7 +141,8 @@ namespace TitanWorlds.Migration
             edit.Validate(Source.Stars.Length);
             Require(edit.NativeSeed == Source.Stars[id - 1].Seed, "The design belongs to a different system.");
             Require(edit.Planets != null, "A frozen planetary layout is required.");
-            Require(!Source.UsesAstrophysicalRules || Source.ScreenVeinsFor(id),
+            SystemUpgrades.ValidateEdit(edit, Source.Master, Source.Profile);
+            Require(Source.Upgrades?.Extended != false || !Source.UsesAstrophysicalRules || Source.ScreenVeinsFor(id),
                 "This source uses legacy mineral screening. A local edit cannot change that rule.");
             var before = Original(id).Planets;
             foreach (var old in before.Nodes)
@@ -136,7 +158,7 @@ namespace TitanWorlds.Migration
                         "A locked group would change.");
                 if (old.Fixed) Require(node != null && node.Fixed && node.Steps == old.Steps, "A locked size would change.");
             }
-            Require(state != Eligibility.Limited || SameStructure(edit),
+            Require((state != Eligibility.Limited && Source.UsesNaturalLayout) || SameStructure(edit),
                 "This system requires unchanged stars, planets, radii and orbits.");
         }
 
@@ -144,7 +166,7 @@ namespace TitanWorlds.Migration
         {
             Require(Changes.Count > 0, "Select a system and change at least one rule.");
             var target = Clone(Source);
-            target.Upgrades ??= new SystemUpgrades();
+            target.Upgrades ??= SystemUpgrades.ForSource(Source);
             target.Edits ??= new GalaxyEdits(Source.Input.Seed, Source.Input.RequestedStarCount);
             foreach (var pair in Changes)
             {
@@ -155,6 +177,11 @@ namespace TitanWorlds.Migration
                 target.Edits.Hosts[id] = pair.Value.Clone();
                 target.Upgrades.Hosts[id] = new SystemUpgrades.Rule(!local || Source.UsesDesignerDysonLimitsFor(id),
                     Index.Get(id).Hives > 0);
+                if (!Source.UsesNaturalLayout)
+                {
+                    ContractFactory.HydrateDesignOverrides(target, target.Stars[id - 1]);
+                    continue;
+                }
                 target.Stars[id - 1] = ContractFactory.CreateForWorld(target, id - 1, Source.Stars[id - 1].Seed);
                 if (local)
                 {
@@ -165,9 +192,9 @@ namespace TitanWorlds.Migration
                         if (prior.ThemeOverride == body.ThemeOverride) body.ThemeId = prior.ThemeId;
                     }
                 }
-                target.Galactic.Systems[id - 1] = null; // Filled once by the native draw.
+                if (target.HasGalacticMultiplicity) target.Galactic.Systems[id - 1] = null; // Filled by the native draw.
             }
-            target.Edits.Validate(target.Input.Seed, target.Input.RequestedStarCount, target.Master, target.Profile);
+            target.Edits.Validate(target.Input.Seed, target.Input.RequestedStarCount, target.Master, target.Profile, target.Upgrades);
             return target;
         }
 
@@ -202,7 +229,7 @@ namespace TitanWorlds.Migration
                 StarContract a = Source.Stars[i], b = target.Stars[i];
                 bool changed = Changes.TryGetValue(id, out var edit);
                 bool local = changed && SameStructure(edit);
-                bool sameHost = Source.Galactic.ForHost(id).ToJson().ToStorageJson() ==
+                bool sameHost = !Source.HasGalacticMultiplicity || Source.Galactic.ForHost(id).ToJson().ToStorageJson() ==
                     target.Galactic.ForHost(id).ToJson().ToStorageJson();
                 Require(a.Seed == b.Seed && (sameHost || changed && !local), "A protected stellar system changed.");
                 if (local)

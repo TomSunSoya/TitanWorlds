@@ -19,15 +19,16 @@ namespace TitanWorlds.Migration
     {
         internal const string Owner = TitanWorldsPlugin.Guid + ".upgrade.read";
         private static PrivateImport reader;
-        private static string expectedMain, expectedMeta;
+        private static string expectedMain, expectedMeta, expectedCompanion;
         private static bool menuReturned, drained;
         private static bool reopen;
-        private static FileStream heldMain, heldMeta;
+        private static FileStream heldMain, heldMeta, heldCompanion;
         internal static string Vault => Path.Combine(BepInEx.Paths.ConfigPath, "TitanWorlds", "UpgradeJobs");
         internal static MigrationFiles.Inventory Jobs { get; private set; } = new MigrationFiles.Inventory();
         // The callback can run before our next UI update. Retain the veto until
         // FinishReturn has checked the private result and released the reader.
         internal static bool Reading => reader != null;
+        internal static bool ReturnPending => menuReturned || reopen;
         private static MethodInfo LoadMethod => PatchHelpers.DeclaredMethod(typeof(GameSave), nameof(GameSave.LoadCurrentGame), typeof(string));
         private static MethodInfo FailedMethod => PatchHelpers.DeclaredMethod(typeof(GameLoader), "LoadFailed", Type.EmptyTypes);
         private static MethodInfo BeginMethod => PatchHelpers.DeclaredMethod(typeof(GameMain), nameof(GameMain.Begin), Type.EmptyTypes);
@@ -64,28 +65,31 @@ namespace TitanWorlds.Migration
             Require(!Reading && !Busy && !Armed, "A read is already in progress.");
             CheckEnvironment();
             MigrationFiles.RequireSeparate(Vault, GameConfig.gameSaveFolder);
-            Require(!File.Exists(Path.ChangeExtension(file, ".moddsv")), "Unverified mod companion.");
-            Reset();
             try
             {
                 heldMain = File.OpenRead(file);
                 heldMeta = File.OpenRead(SaveMetadataStore.SidecarPath(file));
+                heldCompanion = UpgradeCompanion.Open(file);
+                expectedCompanion = UpgradeCompanion.Hash(UpgradeCompanion.Read(heldCompanion));
                 expectedMain = SourcePair.Digest(heldMain);
                 expectedMeta = SourcePair.Digest(heldMeta);
                 if (job != null) Require(job.Main == expectedMain && job.Side == expectedMeta,
                     "The verification copy changed.");
                 var side = MigrationFiles.LoadPair(file, expectedMain);
-                Require(side.Error == null && side.Contract?.Master?.UsesGalaxyMultiplicity == true &&
-                    side.Contract.Profile?.PlanetaryLayout?.UsesBirthSize == true &&
-                    !side.Contract.HasMovingHierarchy && !side.Contract.UsesWideSystems &&
-                    side.Contract.Suns == null, "Requires a paired stationary Master layout 4 save.");
+                Require(side.Error == null && side.Contract != null,
+                    "Save pair verification failed. Restore the matching .dsv and .twmeta files.");
+                Require(Models.SystemUpgrades.Supports(side.Contract),
+                    "Requires a stationary expanded multiplier layout. Wide systems and virtual anchors are unsupported.");
                 P2Runtime.RequireAdoptable(side.Contract);
-                SavedTick = SourcePair.CheckHeader(heldMain, side.Contract.Input.IsPeaceMode);
+                long tick = SourcePair.CheckHeader(heldMain, side.Contract.Input.IsPeaceMode);
                 string token = "TW-Read-" + Guid.NewGuid().ToString("N");
                 reader = new PrivateImport(token, GameSave.SavePath(token), Path.GetFullPath(file));
                 Require(!File.Exists(GameSave.SavePath(token)), "The temporary loader name is occupied.");
                 InstallReader();
                 CheckEnvironment();
+                // A rejected source must not discard the user's existing draft.
+                ClearPlan();
+                SavedTick = tick;
                 // Called only from the user's explicit menu action. No external
                 // processes or desktop input are used.
                 DSPGame.StartGame(token);
@@ -289,8 +293,10 @@ namespace TitanWorlds.Migration
                 catch { Blocked = true; }
                 try { heldMeta?.Dispose(); }
                 catch { Blocked = true; }
-                heldMain = heldMeta = null;
-                expectedMain = expectedMeta = null;
+                try { heldCompanion?.Dispose(); }
+                catch { Blocked = true; }
+                heldMain = heldMeta = heldCompanion = null;
+                expectedMain = expectedMeta = expectedCompanion = null;
                 menuReturned = false;
                 reader = null;
                 if (Blocked) TitanWorldsPlugin.SafeLogError("TW_UPGRADE_OBSERVER_CLEANUP_FAILED");

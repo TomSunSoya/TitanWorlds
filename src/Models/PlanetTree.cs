@@ -203,7 +203,9 @@ namespace TitanWorlds.Models
             layout.GiantMoons = new MoonPreference(8, 1);
             layout.RockyMoons = new MoonPreference(8, 1);
             if (birth) layout.BirthSizeSteps = Find(BirthKey).Steps;
-            layout.Validate(birth, requireExact: true);
+            // Outer layout-1 systems may have several primary sizes. The tree
+            // already fixes all three counts and each individual body size.
+            layout.Validate(birth, requireExact: birth || layout.RandomizeAllSizes);
             return result;
         }
 

@@ -31,6 +31,24 @@ namespace TitanWorlds.ValidationTests
             Require(success);
         }
 
+        private static void UpgradeVeinRoutes()
+        {
+            var methods = UpgradeScanPatches.Methods().ToArray();
+            Require(methods.Length == 5);
+            foreach (var method in methods)
+            {
+                CodeInstruction[] Original() => P5DysonUiTests.OriginalInstructions(method).Cast<CodeInstruction>().ToArray();
+                var code = UpgradeScanPatches.Route(Original()).ToArray();
+                foreach (string name in new[] { "FromGame", "FromData" })
+                    Require(code.Count(i => i.Calls(PatchHelpers.DeclaredMethod(typeof(UpgradeScanPatches), name))) == 2);
+                Require(!code.Any(i => i.LoadsField(PatchHelpers.DeclaredField(typeof(DSPGame), nameof(DSPGame.GameDesc))) ||
+                    i.LoadsField(PatchHelpers.DeclaredField(typeof(GameMain), nameof(GameMain.data)))));
+                InvalidUpgrade(() => UpgradeScanPatches.Route(Original().Concat(Original())).ToList());
+                InvalidUpgrade(() => UpgradeScanPatches.Route(Original().Where(i =>
+                    !i.LoadsField(PatchHelpers.DeclaredField(typeof(DSPGame), nameof(DSPGame.GameDesc))))).ToList());
+            }
+        }
+
         private static void UpgradeReadGuards()
         {
             var type = typeof(MigrationSession);
@@ -52,8 +70,9 @@ namespace TitanWorlds.ValidationTests
                     Require(!AutoSaveSidecarPatch.Prefix(out var rotation) && rotation == null);
                     Require(!(bool)begin.Invoke(null, null) && request.Returning && !request.Succeeded);
                 }
-                Require(!MigrationSession.FinishReturn(false) && !MigrationSession.Reading);
-                Require(MigrationSession.FinishReturn(true) && !MigrationSession.FinishReturn(true));
+                Require(!MigrationSession.FinishReturn(false) && !MigrationSession.Reading && MigrationSession.ReturnPending);
+                Require(!MigrationSession.FinishReturn(false) && MigrationSession.ReturnPending);
+                Require(MigrationSession.FinishReturn(true) && !MigrationSession.ReturnPending && !MigrationSession.FinishReturn(true));
                 Require((bool)begin.Invoke(null, null) && SaveMetadataPatch.Prefix("ordinary", out _));
                 Require(AutoSaveSidecarPatch.Prefix(out var normal) && normal != null);
                 bool saved = false;

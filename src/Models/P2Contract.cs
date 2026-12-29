@@ -34,7 +34,7 @@ namespace TitanWorlds.Models
         internal GalaxyEdits Edits;
         internal SystemUpgrades Upgrades;
         internal bool ScreenVeinsFor(int hostId) => UsesUndampedVeinScreening ||
-            (UsesAstrophysicalRules && Upgrades?.Hosts.ContainsKey(hostId) == true);
+            (UsesAstrophysicalRules && Upgrades?.Extended == false && Upgrades.Hosts.ContainsKey(hostId));
         // Unmarked designer saves retain their original planet and Dyson intervals.
         internal bool UsesDesignerDysonLimits;
         internal bool UsesDesignerDysonLimitsFor(int hostId) =>
@@ -151,7 +151,7 @@ namespace TitanWorlds.Models
 
         public P2Profile LayoutFor(int starIndex)
         {
-            if (Edits?.For(starIndex + 1)?.Planets is PlanetTree tree)
+            if (UsesNaturalLayout && Edits?.For(starIndex + 1)?.Planets is PlanetTree tree)
                 return tree.Project(starIndex == 0 ? Master.Stars[0].Layout : Profile, starIndex == 0);
             if (starIndex == 0 && NaturalBirthProfile != null) return NaturalBirthProfile;
             MasterStar[] hosts = Master?.Stars;
@@ -179,7 +179,7 @@ namespace TitanWorlds.Models
             P2Contract.Require(Input != null, "input", "contract descriptor snapshot is missing.");
             P2Contract.Require(NewGameSettings.TooManySystemsReason(Input.RequestedStarCount) == null, "input.starCount",
                 NewGameSettings.TooManySystemsReason(Input.RequestedStarCount));
-            Edits?.Validate(Input.Seed, Input.RequestedStarCount, Master, Profile);
+            Edits?.Validate(Input.Seed, Input.RequestedStarCount, Master, Profile, Upgrades);
             P2Contract.Require(Input.AlgorithmVersion == CustomGalaxyAlgorithm, "input.algorithmVersion",
                 "the custom identity marker is missing.");
             P2Contract.Require(Input.Seed != int.MinValue, "input.seed", "invalid seed.");
