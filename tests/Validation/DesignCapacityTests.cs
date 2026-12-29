@@ -26,6 +26,7 @@ namespace TitanWorlds.ValidationTests
             run("long non-designer profile naming designer as a value is too large", ValueOnly);
             run("long profile with designer only as a nested key is too large", NestedKeyOnly);
             run("ParseShallow keeps root members and skips the rest", Shallow);
+            run("profile root fields are bounded in local and lobby reads before parsing excess data", ProfileRootFields);
             run("lower-capacity lobby client gets the capacity message for a big design", LobbyBelow);
             run("designed world above the capacity is refused with the capacity message", CapacityBeforeDesign);
         }
@@ -229,6 +230,41 @@ namespace TitanWorlds.ValidationTests
                     throw new InvalidOperationException("accepted " + bad);
                 }
             }
+        }
+
+        private static void ProfileRootFields()
+        {
+            var world = Sync.FromSettings(Dense(20).Freeze(), HostWorldSyncTests.HostPreview());
+            Check(world.Kind == Sync.Kind.Settings && world.SettingsJson.Length > UserProfileJson.MaximumLength,
+                "use a valid long settings payload");
+            string original = world.SettingsJson;
+            Check(HostWorldSyncTests.RoundTrip(world).Kind == Sync.Kind.Settings, "valid lobby round-trip");
+
+            // The same root budget applies to short profiles and the shallow pass for long profiles.
+            string shortProfile = UserProfileJson.Serialize(NewGameSettings.CreateNaturalGeneration());
+            foreach (string valid in new[] { shortProfile, original })
+            {
+                string extra = valid.Insert(1, "\"a\":0,\"b\":1,\"c\":2,\"d\":3,\"e\":4,");
+                ExpectTooLarge(() => UserProfileJson.Parse(extra));
+                ExpectTooLarge(() => UserProfileJson.ParseLobby(extra, out _));
+                string duplicate = valid.Insert(1, "\"\\u0073chema\":null,");
+                foreach (Action parse in new Action[] { () => UserProfileJson.Parse(duplicate),
+                    () => UserProfileJson.ParseLobby(duplicate, out _) })
+                {
+                    try { parse(); }
+                    catch (UserProfileFormatException ex) when (ex.Error == UserProfileFormatError.MalformedJson)
+                    {
+                        Check(ex.InnerException?.Message == "duplicate JSON member: schema", "escaped duplicate key");
+                        continue;
+                    }
+                    throw new InvalidOperationException("expected a duplicate-key rejection");
+                }
+            }
+
+            world.SettingsJson = original.Insert(1, "\"a\":0,\"b\":1,\"c\":2,\"d\":3,\"e\":4,");
+            Check(HostWorldSyncTests.RoundTrip(world).Kind == Sync.Kind.Unsupported, "invalid lobby settings refused");
+            world.SettingsJson = original;
+            Check(HostWorldSyncTests.RoundTrip(world).Kind == Sync.Kind.Settings, "the next valid read succeeds");
         }
 
         private static void ExpectTooLarge(Action action)

@@ -4,6 +4,7 @@
 
 ## 1.2.0
 
+- **Configuration loading.** Local imports and Nebula clients reject profiles with too many top-level fields early. Duplicate checks preserve field order and the existing size allowance for large designs.
 - **Nebula lobby previews.** Fixed a client error when the host’s system count falls outside the native slider range, including 20-system galaxies. If the host changes the galaxy, review the refreshed preview before pressing Start again. Failure dialogs now show the diagnostic location relative to the game folder.
 
 - **Try two official templates.** Preview Twin Suns or Giant’s Cradle without changing your draft. Confirming replaces the whole draft and clears undo history. Your saved profiles stay intact.

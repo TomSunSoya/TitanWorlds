@@ -134,16 +134,21 @@ namespace TitanWorlds.Configuration
 
         private const int ParseDepth = 9;
 
-        private static UserProfileFormatException Malformed(FormatException error) =>
-            new UserProfileFormatException(UserProfileFormatError.MalformedJson,
-                "The configuration JSON could not be read. Copy the complete JSON export and try again.", inner: error);
+        // DesignerFields is the union of all supported profile root fields. Apply the same
+        // ceiling on the shallow admission pass, full parse and legacy depth check.
+        private static UserProfileFormatException ParseError(FormatException error) =>
+            error is JsonValue.RootMemberLimitException
+                ? new UserProfileFormatException(UserProfileFormatError.TooLarge,
+                    "The configuration contains too many fields.", inner: error)
+                : new UserProfileFormatException(UserProfileFormatError.MalformedJson,
+                    "The configuration JSON could not be read. Copy the complete JSON export and try again.", inner: error);
 
         // The only place that admits a document over MaximumLength: a designer profile within its hosts' bound.
         private static void AdmitLong(string json)
         {
             JsonValue root;
-            try { root = JsonValue.ParseShallow(json, ParseDepth); }
-            catch (FormatException error) { throw Malformed(error); }
+            try { root = JsonValue.ParseShallow(json, ParseDepth, DesignerFields.Count); }
+            catch (FormatException error) { throw ParseError(error); }
             bool admitted = root.Type == JsonValue.Kind.Object &&
                 root.TryGet("schema", out JsonValue schema) && schema.Type == JsonValue.Kind.String && schema.StringValue == Schema &&
                 root.TryGet("schemaVersion", out JsonValue version) && version.Type == JsonValue.Kind.Number &&
@@ -179,14 +184,14 @@ namespace TitanWorlds.Configuration
             JsonValue doc;
             try
             {
-                doc = JsonValue.Parse(json, maximumDepth: ParseDepth);
+                doc = JsonValue.Parse(json, ParseDepth, DesignerFields.Count);
                 if (doc.Type != JsonValue.Kind.Object || !doc.TryGet("schemaVersion", out JsonValue revision) ||
                     revision.Type != JsonValue.Kind.Number || !IsNaturalSchemaVersion(revision.NumberValue))
-                    doc = JsonValue.Parse(json, maximumDepth: 5);
+                    doc = JsonValue.Parse(json, 5, DesignerFields.Count);
             }
             catch (FormatException error)
             {
-                throw Malformed(error);
+                throw ParseError(error);
             }
             if (!doc.TryGet("schema", out JsonValue schema) || schema.Type != JsonValue.Kind.String || schema.AsString() != Schema)
                 throw new UserProfileFormatException(UserProfileFormatError.WrongSchema,

@@ -9,8 +9,8 @@ namespace TitanWorlds.Diagnostics
     /// Minimal strict JSON reader/writer used for the versioned P2 profile and save
     /// contract. It is deliberately independent of Unity JSON helpers so the same
     /// parser is exercised by the pure unit tests. Only the JSON subset needed by
-    /// the documented schemas is accepted; unknown or duplicate members are
-    /// preserved for strict schema checks by the callers.
+    /// the documented schemas is accepted. Retained objects reject duplicate
+    /// names and preserve member order for schema checks and serialization.
     /// </summary>
     public sealed class JsonValue
     {
@@ -124,28 +124,35 @@ namespace TitanWorlds.Diagnostics
             return Parse(text, 64);
         }
 
-        public static JsonValue Parse(string text, int maximumDepth)
-        {
-            return ParseDocument(text, maximumDepth, Retain.All);
-        }
+        public static JsonValue Parse(string text, int maximumDepth) => Parse(text, maximumDepth, int.MaxValue);
 
-        /// <summary>Parse with the same grammar, keeping only the root members: nested containers come back empty and are validated, not built.</summary>
-        internal static JsonValue ParseShallow(string text, int maximumDepth) => ParseDocument(text, maximumDepth, Retain.Root);
+        internal static JsonValue Parse(string text, int maximumDepth, int maximumRootMembers) =>
+            ParseDocument(text, maximumDepth, Retain.All, maximumRootMembers);
+
+        /// <summary>Keep root members and check nested syntax without building nested containers.</summary>
+        internal static JsonValue ParseShallow(string text, int maximumDepth, int maximumRootMembers = int.MaxValue) =>
+            ParseDocument(text, maximumDepth, Retain.Root, maximumRootMembers);
+
+        internal sealed class RootMemberLimitException : FormatException
+        {
+            internal RootMemberLimitException() : base("Too many root JSON members.") { }
+        }
 
         // What a parse keeps: everything, the root and its scalar members, a root member, or nothing.
         private enum Retain { All, Root, Member, None }
 
-        private static JsonValue ParseDocument(string text, int maximumDepth, Retain retain)
+        private static JsonValue ParseDocument(string text, int maximumDepth, Retain retain, int maximumRootMembers)
         {
             if (text == null) throw new FormatException("JSON document is missing");
             int index = 0;
-            JsonValue value = ParseValue(text, ref index, maximumDepth, retain);
+            JsonValue value = ParseValue(text, ref index, maximumDepth, retain, maximumRootMembers);
             SkipWhitespace(text, ref index);
             if (index != text.Length) throw new FormatException("trailing JSON data at offset " + index);
             return value;
         }
 
-        private static JsonValue ParseValue(string text, ref int index, int remainingDepth, Retain retain)
+        private static JsonValue ParseValue(string text, ref int index, int remainingDepth, Retain retain,
+            int maximumRootMembers = int.MaxValue)
         {
             SkipWhitespace(text, ref index);
             if (index >= text.Length) throw new FormatException("unexpected end of JSON");
@@ -156,7 +163,7 @@ namespace TitanWorlds.Diagnostics
                 case '[':
                     if (remainingDepth <= 0) throw new FormatException("JSON nesting is too deep.");
                     return c == '{'
-                        ? ParseObject(text, ref index, remainingDepth - 1, retain)
+                        ? ParseObject(text, ref index, remainingDepth - 1, retain, maximumRootMembers)
                         : ParseArray(text, ref index, remainingDepth - 1, retain);
                 case '"':
                     string str = ParseString(text, ref index, retain != Retain.None);
@@ -174,12 +181,14 @@ namespace TitanWorlds.Diagnostics
             }
         }
 
-        // Retain.Member and Retain.None validate the members and drop them.
-        private static JsonValue ParseObject(string text, ref int index, int remainingDepth, Retain retain)
+        // Only the document root gets the caller's limit. Nested layouts and save contracts
+        // have independent schemas. Discarded containers need no member list or name index.
+        private static JsonValue ParseObject(string text, ref int index, int remainingDepth, Retain retain, int maximumMembers)
         {
             bool keep = retain == Retain.All || retain == Retain.Root;
             Retain child = retain == Retain.All ? Retain.All : retain == Retain.Root ? Retain.Member : Retain.None;
             var members = keep ? new List<KeyValuePair<string, JsonValue>>() : null;
+            var names = keep ? new HashSet<string>(StringComparer.Ordinal) : null;
             index++; // {
             SkipWhitespace(text, ref index);
             if (index < text.Length && text[index] == '}') { index++; return Container(members, retain); }
@@ -187,19 +196,14 @@ namespace TitanWorlds.Diagnostics
             {
                 SkipWhitespace(text, ref index);
                 if (index >= text.Length || text[index] != '"') throw new FormatException("JSON object key expected at offset " + index);
+                if (keep && members.Count >= maximumMembers) throw new RootMemberLimitException();
                 string key = ParseString(text, ref index, keep);
+                if (keep && !names.Add(key)) throw new FormatException("duplicate JSON member: " + key);
                 SkipWhitespace(text, ref index);
                 if (index >= text.Length || text[index] != ':') throw new FormatException("JSON ':' expected at offset " + index);
                 index++;
                 JsonValue value = ParseValue(text, ref index, remainingDepth, child);
-                if (keep)
-                {
-                    foreach (var existing in members)
-                    {
-                        if (existing.Key == key) throw new FormatException("duplicate JSON member: " + key);
-                    }
-                    members.Add(new KeyValuePair<string, JsonValue>(key, value));
-                }
+                if (keep) members.Add(new KeyValuePair<string, JsonValue>(key, value));
                 SkipWhitespace(text, ref index);
                 if (index >= text.Length) throw new FormatException("unterminated JSON object");
                 if (text[index] == ',') { index++; continue; }
