@@ -24,44 +24,80 @@ namespace TitanWorlds.Migration
 
         internal static ScanSection Parse(byte[] raw, IEnumerable<int> expectedIds)
         {
-            Require(raw.Length <= MaximumBytes, "Galaxy scan section exceeds its budget.");
+            using var input = new MemoryStream(raw, false);
+            return Parse(input, input.Length, expectedIds);
+        }
+
+        internal static ScanSection Parse(Stream input, long end, IEnumerable<int> expectedIds)
+        {
+            var result = new ScanSection();
+            ReadSection(input, end, expectedIds, result.Scans.Add, result.Vegetation.Add);
+            return result;
+        }
+
+        private static void ReadSection(Stream input, long end, IEnumerable<int> expectedIds,
+            Action<int, byte[]> scan, Func<int, bool> vegetation)
+        {
+            Require(end > input.Position && end <= input.Length && end - input.Position <= MaximumBytes,
+                "Invalid galaxy scan section length.");
             int[] ids = expectedIds.ToArray();
             var known = new HashSet<int>(ids);
             Require(ids.Length == known.Count && ids.Length > 0, "Invalid source galaxy IDs.");
-            using var input = new MemoryStream(raw, false);
-            using var reader = new BinaryReader(input);
+            // Reserve both sentinels and the fixed vegetation table. A corrupt
+            // record must never consume bytes from the next native section.
+            long scanEnd = end - 8L * ids.Length - 8;
+            Require(input.Position + 4 <= scanEnd, "Incomplete scan section.");
+            using var reader = new BinaryReader(input, Encoding.UTF8, true);
             Require(reader.ReadInt32() == 1, "Unknown galaxy scan revision.");
-            var result = new ScanSection();
             int last = 0;
-            while (true)
+            while (input.Position < scanEnd)
             {
+                Require(scanEnd - input.Position >= 4 + ScanHeader, "Incomplete scan record.");
                 int id = reader.ReadInt32();
-                if (id == -1) break;
                 Require(known.Contains(id) && id > last, "Unknown or duplicate scan ID.");
                 last = id;
                 long start = input.Position;
                 Require(reader.ReadInt32() == 0, "Unknown scan record revision.");
                 for (int i = 0; i < 13; i++) Finite(reader.ReadSingle());
                 int count = reader.ReadInt32();
-                Require(count >= 1 && count <= 65536 && (long)(count - 1) * GroupBytes <= input.Length - input.Position,
+                Require(count >= 1 && count <= 65536 && (long)(count - 1) * GroupBytes <= scanEnd - input.Position,
                     "Invalid vein group count.");
-                for (int i = 1; i < count; i++)
-                {
-                    Require(reader.ReadInt32() == 0, "Unknown vein record revision.");
-                    input.Position += GroupBytes - 4;
-                }
                 input.Position = start;
-                result.Scans.Add(id, reader.ReadBytes(ScanHeader + (count - 1) * GroupBytes));
+                int size = ScanHeader + (count - 1) * GroupBytes;
+                byte[] bytes = reader.ReadBytes(size);
+                Require(bytes.Length == size, "Incomplete scan record.");
+                for (int i = 1; i < count; i++)
+                    Require(BitConverter.ToInt32(bytes, ScanHeader + (i - 1) * GroupBytes) == 0, "Unknown vein record revision.");
+                scan(id, bytes);
             }
+            Require(reader.ReadInt32() == -1, "Missing scan terminator.");
             foreach (int id in ids)
             {
                 Require(reader.ReadInt32() == id, "Incomplete or mismatched vegetation table.");
                 int active = reader.ReadInt32();
                 Require(active == 0 || active == 1, "Unknown vegetation state.");
-                if (active != 0) result.Vegetation.Add(id);
+                if (active != 0) Require(vegetation(id), "Vegetation progress changed.");
             }
-            Require(reader.ReadInt32() == -1 && input.Position == input.Length, "Unexpected scan section boundary.");
-            return result;
+            Require(reader.ReadInt32() == -1 && input.Position == end, "Unexpected scan section boundary.");
+        }
+
+        // Re-read the locked original one record at a time. A v11 source may have
+        // earlier upgrades, so only the current plan can authorize replacement.
+        internal void VerifyReplacement(Stream input, SourcePair source, MigrationPlan plan, P2Contract target)
+        {
+            var changed = new HashSet<int>(plan.Changes.Keys);
+            var remaining = new HashSet<int>(Scans.Keys);
+            foreach (int id in Ids(target))
+                if (changed.Contains(id / 100)) Require(remaining.Remove(id), "A rebuilt planet is missing its scan.");
+            var active = new HashSet<int>(Vegetation);
+            input.Position = source.Start;
+            ReadSection(input, source.End, Ids(source.World), (id, bytes) =>
+            {
+                if (!changed.Contains(id / 100))
+                    Require(remaining.Remove(id) && bytes.AsSpan().SequenceEqual(Scans[id]),
+                        "An unselected scan changed.");
+            }, id => !changed.Contains(id / 100) && active.Remove(id));
+            Require(remaining.Count == 0 && active.Count == 0, "Unexpected scan or vegetation progress.");
         }
 
         internal static void Finite(float number) =>
@@ -76,7 +112,7 @@ namespace TitanWorlds.Migration
             foreach (int id in ids)
             {
                 if (!Scans.TryGetValue(id, out var bytes)) continue;
-                Require(stream.Position + bytes.Length + 4 <= MaximumBytes, "Target scan budget exceeded.");
+                Require(stream.Position + bytes.Length + 4 + 8L * ids.Length + 8 <= MaximumBytes, "Target scan budget exceeded.");
                 writer.Write(id);
                 writer.Write(bytes);
                 count++;

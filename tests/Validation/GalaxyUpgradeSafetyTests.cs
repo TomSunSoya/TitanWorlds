@@ -80,6 +80,31 @@ namespace TitanWorlds.ValidationTests
             Require(deps.Get(3).Links.Count(l => l.Kind == LinkKind.Seed) == 1);
         }
 
+        private static void UpgradeNavigationHistory()
+        {
+            var editor = new UpgradeEditor(PlanFor(Generate(Draft(), null)));
+            editor.Pick(2);
+            editor.Edit(edit =>
+            {
+                edit.Planets = new PlanetTree();
+                edit.Planets.Add(0, false, 6);
+                edit.Planets.Add(0, false, 4);
+            });
+            editor.Choose(2);
+            editor.Edit(edit => edit.Planets.Add(2, false, 2));
+            int moon = editor.Key;
+            editor.Pick(1);
+            editor.Travel(false);
+            Require(editor.Host == 2 && editor.Key == 2 && editor.Current.Planets.Find(moon) == null);
+            editor.Pick(3);
+            editor.Travel(true);
+            Require(editor.Host == 2 && editor.Key == moon && editor.Current.Planets.Find(moon).Parent == 2);
+            editor.Travel(false);
+            Require(editor.Host == 2 && editor.Key == 2);
+            editor.Edit(edit => edit.Planets.Add(2, false, 4));
+            Require(!editor.CanRedo && editor.Current.Planets.Find(editor.Key).Steps == 4);
+        }
+
         private static void UpgradeHistory()
         {
             var plan = PlanFor(Generate(Draft(), null));

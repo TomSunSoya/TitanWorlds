@@ -145,6 +145,52 @@ namespace TitanWorlds.Migration
             return job;
         }
 
+        private static void CheckCompanions(string file, string final)
+        {
+            Require(!File.Exists(Path.ChangeExtension(file, ".moddsv")) &&
+                !File.Exists(Path.ChangeExtension(final, ".moddsv")), "Unverified mod companion.");
+        }
+
+        // A matching public pair does not establish ownership of files left in
+        // the vault. Validate every remaining file before deleting any of them.
+        private static void RetryCleanup(string file, string final)
+        {
+            using var main = File.OpenRead(final);
+            using var metadata = File.OpenRead(SaveMetadataStore.SidecarPath(final));
+            var leftovers = new List<FileStream>();
+            void Hold(string path, string hash)
+            {
+                FileStream stream;
+                try { stream = File.OpenRead(path); }
+                catch (FileNotFoundException) { return; } // Already removed on a previous pass.
+                leftovers.Add(stream);
+                Require(SourcePair.Digest(stream) == hash, "A private upgrade file was replaced.");
+            }
+            try
+            {
+                using (var receipt = File.OpenRead(file + Receipt))
+                {
+                    var job = ReadJob(file);
+                    CheckCompanions(file, final);
+                    Require(SourcePair.Digest(main) == job.Main && SourcePair.Digest(metadata) == job.PublicSide,
+                        "Destination belongs to another save.");
+                    Hold(file + Stage, job.Main);
+                    Hold(SaveMetadataStore.SidecarPath(file + Stage), job.Side);
+                    Hold(SaveMetadataStore.SidecarPath(file), job.Side);
+                    Hold(file, job.Main);
+                    CheckCompanions(file, final);
+                    foreach (var stream in leftovers)
+                    {
+                        string path = stream.Name;
+                        stream.Dispose();
+                        File.Delete(path);
+                    }
+                }
+                File.Delete(file + Receipt);
+            }
+            finally { foreach (var stream in leftovers) stream.Dispose(); }
+        }
+
         // Inventory is per job. No untrusted path is ever read from a receipt.
         internal static Inventory Discover(string folder, string saves = null)
         {
@@ -164,30 +210,17 @@ namespace TitanWorlds.Migration
                 try
                 {
                     string file = JobPath(folder, name);
-                    var job = ReadJob(file);
                     if (saves != null)
                     {
                         string final = Path.Combine(saves, Destination(name) + ".dsv");
                         if (File.Exists(final))
                         {
-                            Require(SaveMetadataStore.HashFile(final) == job.Main &&
-                                SaveMetadataStore.HashFile(SaveMetadataStore.SidecarPath(final)) == job.PublicSide,
-                                "Destination belongs to another save.");
-                            try
-                            {
-                                string stage = file + Stage;
-                                foreach (string leftover in new[]
-                                {
-                                    SaveMetadataStore.SidecarPath(file), file, file + Receipt,
-                                    SaveMetadataStore.SidecarPath(stage), stage
-                                })
-                                    if (File.Exists(leftover)) File.Delete(leftover);
-                            }
-                            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
+                            RetryCleanup(file, final);
                             result.Completed++;
                             continue;
                         }
                     }
+                    var job = ReadJob(file);
                     if (!File.Exists(file))
                     {
                         string stage = file + Stage;
@@ -279,29 +312,36 @@ namespace TitanWorlds.Migration
                 string destination = Path.Combine(folder, name + ".dsv");
                 string finalMeta = SaveMetadataStore.SidecarPath(destination);
                 string stage = destination + Stage;
-                Require(!File.Exists(destination) && !File.Exists(Path.ChangeExtension(destination, ".moddsv")),
-                    "A save already occupies this slot.");
+                Require(!File.Exists(destination), "A save already occupies this slot.");
+                CheckCompanions(pair.Path, destination);
                 byte[] ready = Payload(pair.Path);
                 string readyHash = SnapshotJson.ToHex(SaveFileHash.Compute(ready));
                 Require(readyHash == ReadJob(pair.Path).PublicSide, "Invalid verified metadata.");
                 StageExact(main, stage, pair.MainHash);
                 using (var raw = new MemoryStream(ready, false)) StageExact(raw, finalMeta, readyHash);
                 using var held = File.OpenRead(finalMeta);
-                Require(SourcePair.Digest(held) == readyHash && !File.Exists(Path.ChangeExtension(destination, ".moddsv")),
-                    "Staged sidecar changed.");
+                Require(SourcePair.Digest(held) == readyHash, "Staged sidecar changed.");
                 using var sealedMain = new FileStream(stage, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
                 Require(SourcePair.Digest(sealedMain) == pair.MainHash, "Staged main file changed.");
+                CheckCompanions(pair.Path, destination);
                 File.Move(stage, destination);
                 Require(SaveMetadataStore.HashFile(destination) == pair.MainHash, "Published main file changed.");
+                // Keep the verified handles until each deletion. If an unexpected
+                // stage exists, leave the complete set for inventory to inspect.
+                try
+                {
+                    if (File.Exists(pair.Path + Stage) || File.Exists(SaveMetadataStore.SidecarPath(pair.Path + Stage)))
+                        throw new IOException("Unexpected private stage.");
+                    metadata.Dispose();
+                    File.Delete(side);
+                    main.Dispose();
+                    File.Delete(pair.Path);
+                    record.Dispose();
+                    File.Delete(pair.Path + Receipt);
+                }
+                catch (IOException) { TitanWorldsPlugin.SafeLogWarning("TW_UPGRADE_CLEANUP_PENDING"); }
+                catch (UnauthorizedAccessException) { TitanWorldsPlugin.SafeLogWarning("TW_UPGRADE_CLEANUP_PENDING"); }
             }
-            try
-            {
-                File.Delete(side);
-                File.Delete(pair.Path);
-                File.Delete(pair.Path + Receipt);
-            }
-            catch (IOException) { TitanWorldsPlugin.SafeLogWarning("TW_UPGRADE_CLEANUP_PENDING"); }
-            catch (UnauthorizedAccessException) { TitanWorldsPlugin.SafeLogWarning("TW_UPGRADE_CLEANUP_PENDING"); }
             return name;
         }
     }

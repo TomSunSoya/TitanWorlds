@@ -180,6 +180,9 @@ namespace TitanWorlds.UI
             if (message.Contains("Source") || message.Contains("Source slot")) return "源档已变动。请重新选择并分析同一份手动存档。";
             if (message.Contains("companion") || message.Contains("standalone profile")) return "请使用无其他插件、无伴随存档依赖的独立测试环境。不要删除伴随文件。";
             if (message.Contains("Restart DSP")) return "需要先重启游戏，再从主菜单继续验证。";
+            if (message.Contains("unselected scan") || message.Contains("missing its scan") ||
+                message.Contains("vegetation progress") || message.Contains("Vegetation progress"))
+                return "扫描记录或植被进度与升级范围不符。已停止写入，请重新分析原档。";
             if (message.Contains("No effective")) return "有星系没有实际变更。请检查修改或移出计划。";
             if (message.Contains("legacy mineral")) return "该档使用历史矿物筛选规则，暂不能仅升级一个星系。";
             if (message.Contains("Master") || message.Contains("manual")) return "需要根目录下配对完好的手动存档，限大师自然布局第 4 版，暂不支持宽距多星。";

@@ -71,9 +71,9 @@ namespace TitanWorlds.ValidationTests
             index.Tinder(2, 1000009, 1000017);
             index.VerifyArrivals();
             Console.WriteLine($"C04 origin={index.Get(2).Classify()} missingTarget={index.Get(3).Classify()}");
-            Require(index.Get(3).Classify() == Eligibility.Unsupported);
+            Require(index.Get(2).Classify() == Eligibility.Unsupported && index.Get(3).Classify() == Eligibility.Unsupported);
             Require(P2ContractJson.ComputeContractSha256(original) == originalHash);
-            ObserveFileStates(original, candidate);
+            ObserveFileStates(original);
             ObserveIdentity(original);
         }
 
@@ -101,7 +101,7 @@ namespace TitanWorlds.ValidationTests
             Console.WriteLine($"C12 unselectedScanIdentical={scan.Scans[101].SequenceEqual(parsed.Scans[101])}");
         }
 
-        private static void ObserveFileStates(P2Contract original, P2Contract candidate)
+        private static void ObserveFileStates(P2Contract original)
         {
             string root = Directory.CreateTempSubdirectory("tw-130-review-").FullName;
             string dir = Directory.CreateDirectory(Path.Combine(root, "vault")).FullName;
@@ -115,10 +115,12 @@ namespace TitanWorlds.ValidationTests
                 Require(tx.Commit(original, "1.1.6", out _));
                 string main = SaveMetadataStore.HashFile(source), meta = SaveMetadataStore.HashFile(SaveMetadataStore.SidecarPath(source));
                 var ticket = new SourcePair(source, main, 128, 128 + section.Length, original, true, new string('c', 64));
+                var plan = PlanFor(original);
+                var candidate = Changed(plan, 2);
                 var scans = ticket.Read();
                 foreach (var body in candidate.Stars[1].Bodies) scans.Scans.Add(201 + body.Index, Record(2));
                 byte[] payload = scans.Encode(ScanSection.Ids(candidate).ToArray());
-                string pending = MigrationFiles.JobPath(dir, MigrationFiles.Create(ticket, candidate, payload, dir));
+                string pending = MigrationFiles.JobPath(dir, MigrationFiles.Create(ticket, plan, candidate, payload, dir));
                 var result = new SourcePair(pending, SaveMetadataStore.HashFile(pending), 128, 128 + payload.Length, candidate, true, new string('c', 64));
                 bool paired(string f) => SaveMetadataStore.Load(f, SaveMetadataStore.HashFile(f)).Contract?.Upgrades != null;
                 Console.WriteLine($"C05 complete pending={MigrationFiles.Pending(pending)} pairValid={paired(pending)} sameProcess={Observed(() => MigrationFiles.VerifyCold(result))}");
@@ -135,7 +137,7 @@ namespace TitanWorlds.ValidationTests
                 Console.WriteLine($"C08 intactReceipt recovered={MigrationFiles.Recover(dir)} repeated={MigrationFiles.Recover(dir)}");
                 Require(File.Exists(pending) && !paired(pending) && MigrationFiles.Inspect(pending).Main == result.MainHash);
                 // Isolate ordering by measuring the directory's own enumeration.
-                string other = MigrationFiles.JobPath(dir, MigrationFiles.Create(ticket, candidate, payload, dir));
+                string other = MigrationFiles.JobPath(dir, MigrationFiles.Create(ticket, plan, candidate, payload, dir));
                 foreach (string path in new[] { pending, other }) File.Move(path, path + ".twbuilding");
                 var stages = Directory.EnumerateFiles(dir, "TW-Check-*.twcopy.twbuilding").OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToArray();
                 Require(stages.Length == 2);

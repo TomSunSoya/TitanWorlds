@@ -18,6 +18,7 @@ namespace TitanWorlds.ValidationTests
             run("upgrade: private imports veto play on success, error and repeated reads", UpgradeIsolation);
             run("upgrade: orbit projection and evidence links use stable IDs", P5DysonUiTests.WithReferences(UpgradeProjection));
             run("upgrade: stable selection, thirty-step history and atomic batch", P5DysonUiTests.WithReferences(UpgradeHistory));
+            run("upgrade: redo follows the edited moon after browsing other hosts", P5DysonUiTests.WithReferences(UpgradeNavigationHistory));
             run("upgrade: stale intents and collateral changes are rejected", P5DysonUiTests.WithReferences(UpgradeIntent));
             run("upgrade: batch edit preserves automatic themes and unrelated rules", P5DysonUiTests.WithReferences(UpgradeThemeIntent));
             run("upgrade: limited hosts reject same-size replacement and reordering", P5DysonUiTests.WithReferences(UpgradeProtectedKeys));
@@ -34,7 +35,9 @@ namespace TitanWorlds.ValidationTests
             run("upgrade: mixed native star draws and preserved orbital fixtures", P5DysonUiTests.WithReferences(UpgradeNativeMixed));
             run("upgrade: auto-scan is independent of visit, mark and activity", UpgradePolicy);
             run("upgrade: relay search, marker, transit and cross-host tinder", UpgradeFog);
+            run("upgrade: inconsistent seed arrivals isolate only the affected endpoints", UpgradeSeedEndpoints);
             run("upgrade: ordered native scan records and removal of replaced planets", UpgradeScans);
+            run("upgrade: second upgrade preserves every unselected scan and vegetation flag", P5DysonUiTests.WithReferences(UpgradeScanIsolation));
             run("upgrade: file splice retains all non-scan bytes", UpgradeSplice);
             run("upgrade: v9 to v11 preserves historical hosts and both digests", P5DysonUiTests.WithReferences(UpgradeWorld));
             run("upgrade: bulk rules skip protected and selected systems", P5DysonUiTests.WithReferences(UpgradeBulk));
@@ -42,6 +45,7 @@ namespace TitanWorlds.ValidationTests
             run("upgrade: source hashes, rollback, pending and independent read-back", P5DysonUiTests.WithReferences(UpgradePair));
             run("upgrade: design constraints guard star choices, rolls, moon sizes, caps and fixed bodies", UpgradeDesignConstraints);
             run("upgrade: Nebula v5 rejects v11 worlds and completed vault cleanup retries safely", P5DysonUiTests.WithReferences(UpgradeSyncAndCleanupRetry));
+            run("upgrade: completed jobs preserve replaced files and conflicting companions", P5DysonUiTests.WithReferences(UpgradeCleanupConflicts));
         }
 
         private static void InvalidUpgrade(Action action)
@@ -104,6 +108,26 @@ namespace TitanWorlds.ValidationTests
             Require(empty.Get(2).Classify() == Eligibility.Unsupported && empty.Get(3).Classify() == Eligibility.Unsupported);
         }
 
+        private static void UpgradeSeedEndpoints()
+        {
+            var index = new GalaxyDependencyIndex(new[] { 2, 2, 2, 2, 2, 2, 2 });
+            index.Hive(2, 1000009, 0, 0);
+            index.Hive(3, 1000017, 0, 0);
+            index.Hive(4, 1000025, 0, 0);
+            index.Hive(5, 1000033, 0, 0);
+            index.Tinder(2, 1000009, 1000041);
+            index.Tinder(3, 1000017, 1000041);
+            index.Tinder(4, 1000025, 1000042);
+            index.Tinder(5, 1000033, 1000043);
+            index.Hive(6, 1000041, 0, 1); // two senders, one recorded arrival
+            index.Hive(6, 1000042, 1, 1); // consistent sibling on the same host
+            index.VerifyArrivals();
+            foreach (int id in new[] { 2, 3, 5, 6 })
+                Require(index.Get(id).Classify(false) == Eligibility.Unsupported);
+            Require(index.Get(4).Classify() == Eligibility.Busy && index.Get(7).Classify() == Eligibility.Full);
+            Require(index.Get(6).Links.Count == 4 && index.Get(6).Tinders == 4);
+        }
+
         private static byte[] Record(int count)
         {
             var record = new byte[60 + (count - 1) * 32];
@@ -122,6 +146,17 @@ namespace TitanWorlds.ValidationTests
             var bytes = old.Encode(ids);
             var copy = ScanSection.Parse(bytes, ids);
             Require(bytes.SequenceEqual(copy.Encode(ids)));
+            using (var stream = new MemoryStream(MainFile(bytes)))
+            {
+                long end = 128 + bytes.Length;
+                stream.Position = 128;
+                Require(ScanSection.Parse(stream, end, ids).Encode(ids).SequenceEqual(bytes) && stream.Position == end);
+                stream.Position = 128 + 64;
+                stream.Write(BitConverter.GetBytes(1000)); // Fits in the file, not in the observed interval.
+                stream.Position = 128;
+                InvalidUpgrade(() => ScanSection.Parse(stream, end, ids));
+                Require(stream.Position <= end);
+            }
             InvalidUpgrade(() => copy.RemoveChanged(new System.Collections.Generic.HashSet<int> { 1 }));
             copy.RemoveChanged(new System.Collections.Generic.HashSet<int> { 2 });
             copy.Scans.Add(201, Record(5));

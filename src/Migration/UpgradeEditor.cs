@@ -23,11 +23,13 @@ namespace TitanWorlds.Migration
 
         private sealed class Entry
         {
-            internal readonly int Host, Key;
-            internal readonly MigrationPlan.Snapshot Snapshot;
+            internal readonly (int Host, int Key) Before;
+            internal (int Host, int Key) After;
+            internal MigrationPlan.Snapshot Snapshot;
             internal Entry(UpgradeEditor editor)
             {
-                Host = editor.Host; Key = editor.Key; Snapshot = editor.Plan.Capture();
+                Before = (editor.Host, editor.Key);
+                Snapshot = editor.Plan.Capture();
             }
         }
 
@@ -55,6 +57,7 @@ namespace TitanWorlds.Migration
 
         private void Record(Entry before)
         {
+            before.After = (Host, Key);
             undo.Add(before);
             if (undo.Count > 30) undo.RemoveAt(0);
             redo.Clear();
@@ -65,12 +68,15 @@ namespace TitanWorlds.Migration
             var source = forward ? redo : undo;
             if (source.Count == 0) return;
             var target = forward ? undo : redo;
-            var previous = new Entry(this);
+            var previous = Plan.Capture();
             Entry entry = source[source.Count - 1];
             Plan.Restore(entry.Snapshot);
-            Pick(entry.Host, entry.Key);
+            // Browsing after a command must not replace either of its focus targets.
+            var focus = forward ? entry.After : entry.Before;
+            Pick(focus.Host, focus.Key);
+            entry.Snapshot = previous;
             source.RemoveAt(source.Count - 1);
-            target.Add(previous);
+            target.Add(entry);
         }
 
         internal void Edit(Action<HostEdit> modify)

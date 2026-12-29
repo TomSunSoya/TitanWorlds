@@ -28,9 +28,9 @@ node --test tests/UpgradeReview/walkthrough.test.cjs
 
 ## Current iteration
 
-See [iteration 1](../../docs/release/1.3.0-upgrade-iteration-1.md) for the current working-tree DLL and observations. Repeating the command above now exercises private candidate storage. C05 and C06 check whether the normal reader accepts those bytes. The expected result for both is false. C03 demonstrates the original positional hazard. The editor regression checks stable selection separately.
+See [iteration 3](../../docs/release/1.3.0-upgrade-iteration-3.md) for the current working-tree DLL and observations. Repeating the command above now exercises private candidate storage. C05 and C06 check whether the normal reader accepts those bytes. The expected result for both is false. C03 demonstrates the original positional hazard. The editor regression checks stable selection separately.
 
-当前工作区的结果见[迭代一记录](../../docs/release/1.3.0-upgrade-iteration-1.md)。以下哈希与旧观察只用于改动前后对比。新观察应拒绝过期方案、错位换序和用普通读档入口读取候选，并保持自动主题选择。
+当前工作区的结果见[迭代三记录](../../docs/release/1.3.0-upgrade-iteration-3.md)。以下哈希与旧观察只用于改动前后对比。新观察应拒绝过期方案、错位换序和用普通读档入口读取候选，并保持自动主题选择。
 
 ## Recorded build before iteration 1
 

@@ -75,10 +75,7 @@ namespace TitanWorlds.Migration
             CheckHeader(input, World.Input.IsPeaceMode);
             Require(End < input.Length && Digest(input) == MainHash, "Source slot changed. Analyze again.");
             input.Position = Start;
-            using var reader = new BinaryReader(input);
-            byte[] bytes = reader.ReadBytes(checked((int)(End - Start)));
-            Require(input.Position == End, "Incomplete scan range.");
-            return ScanSection.Parse(bytes, ScanSection.Ids(World));
+            return ScanSection.Parse(input, End, ScanSection.Ids(World));
         }
     }
 
@@ -145,16 +142,17 @@ namespace TitanWorlds.Migration
             Require(output.Position == total && output.Length == total, "Unexpected result size.");
         }
 
-        internal static string Create(SourcePair source, P2Contract target, byte[] scans, string folder)
+        internal static string Create(SourcePair source, MigrationPlan plan, P2Contract target, byte[] scans, string folder)
         {
             RequireSeparate(folder, Path.GetDirectoryName(source.Path));
             Directory.CreateDirectory(folder);
             CheckDirectory(folder);
-            Require(target.Upgrades != null, "No upgrade was requested.");
-            ScanSection.Parse(scans, ScanSection.Ids(target));
+            Require(plan.Source.ContractSha256 == source.World.ContractSha256 &&
+                plan.Source.InputFingerprint == source.World.InputFingerprint, "Plan belongs to another source.");
+            plan.Verify(target);
             string name = CheckPrefix + Guid.NewGuid().ToString("N");
             string candidate = Path.Combine(folder, name + Extension);
-            string stage = candidate + ".twbuilding";
+            string stage = candidate + Stage;
             string meta = SaveMetadataStore.SidecarPath(stage);
             using var input = File.OpenRead(source.Path);
             using var side = File.OpenRead(SaveMetadataStore.SidecarPath(source.Path));
@@ -162,6 +160,7 @@ namespace TitanWorlds.Migration
             Require(SourcePair.Digest(input) == source.MainHash && SourcePair.Digest(side) == source.SideHash,
                 "Source changed after analysis. Load the original again.");
             long tick = SourcePair.CheckHeader(input, source.World.Input.IsPeaceMode);
+            ScanSection.Parse(scans, ScanSection.Ids(target)).VerifyReplacement(input, source, plan, target);
             Require(!File.Exists(stage) && !File.Exists(meta) && !File.Exists(candidate) &&
                 !File.Exists(SaveMetadataStore.SidecarPath(candidate)) && !File.Exists(candidate + Receipt) &&
                 !File.Exists(Path.ChangeExtension(candidate, ".moddsv")), "Destination exists.");

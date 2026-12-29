@@ -150,12 +150,21 @@ namespace TitanWorlds.Migration
 
         internal void VerifyArrivals()
         {
+            void Isolate(int target)
+            {
+                var host = Get(HiveHost(target));
+                host.Reasons |= Protection.Unresolved;
+                // A sibling hive may have a consistent set of arrivals on this same host.
+                foreach (var link in host.Links)
+                    if (link.Kind == LinkKind.Seed && link.Target == target)
+                        Get(link.From).Reasons |= Protection.Unresolved;
+            }
             foreach (var entry in incoming)
-                if (!expected.ContainsKey(entry.Key)) Get(HiveHost(entry.Key)).Reasons |= Protection.Unresolved;
+                if (!expected.ContainsKey(entry.Key)) Isolate(entry.Key);
             foreach (var entry in expected)
             {
                 incoming.TryGetValue(entry.Key, out int count);
-                if (count != entry.Value) Get(HiveHost(entry.Key)).Reasons |= Protection.Unresolved;
+                if (count != entry.Value) Isolate(entry.Key);
             }
         }
     }

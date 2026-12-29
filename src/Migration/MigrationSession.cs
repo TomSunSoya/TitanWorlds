@@ -210,9 +210,8 @@ namespace TitanWorlds.Migration
                 ScanRebuilder.VerifyImport(replay, Plan, target, scans, payload);
                 yield return Done;
                 CheckEnvironment();
-                Plan.Verify(target);
                 Require(reviewed == Plan.Intent(), "The plan changed while rebuilding scans.");
-                Candidate = MigrationFiles.Create(source, target, payload, Vault);
+                Candidate = MigrationFiles.Create(source, Plan, target, payload, Vault);
             }
             finally { replay.Free(); }
         }
