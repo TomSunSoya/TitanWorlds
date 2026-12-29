@@ -16,6 +16,7 @@
     <Error Condition="!Exists('$(TitanWorldsCandidateDll)')" Text="Build TitanWorlds.dll first or pass -p:TitanWorldsCandidateDll=&lt;path&gt;." />
   </Target>
   <ItemGroup>
+    <Compile Include="..\..\src\Nebula\LobbyStarCount.cs" Link="Nebula\LobbyStarCount.cs" />
     <Compile Include="..\Integration\P4PairingAssertions.cs" />
     <Compile Include="..\Integration\P4RuntimeProbe.AnchorAssertions.cs" />
     <Compile Include="..\Integration\P4RuntimeProbe.LandingWindow.cs" />

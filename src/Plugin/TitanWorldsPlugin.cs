@@ -587,7 +587,10 @@ namespace TitanWorlds.Plugin
                 return chinese
                     ? "无法核验存档和副档，已停止加载。请从同一次备份中恢复配套的 .dsv 和 .dsv.twmeta 文件，然后重试。"
                     : "Titan Worlds could not verify this save and its metadata. Restore the .dsv and .dsv.twmeta files from the same backup, then try again.";
-            string details = diagnosticPath ?? GenerationDiagnostics.LogFilePath;
+            // A player may share the dialog. Keep the installation root in the local log.
+            string details = diagnosticPath == null
+                ? "BepInEx/LogOutput.log"
+                : "BepInEx/TitanWorlds/diagnostics/latest-failure.json";
             string reason = (attempt.FailureReason ?? "Unknown error").Replace('\r', ' ').Replace('\n', ' ');
             if (reason.Length > 400) reason = reason.Substring(0, 400) + "...";
             string summary = "[" + attempt.FailureStage + "] " + attempt.FailurePath + ": " + reason;

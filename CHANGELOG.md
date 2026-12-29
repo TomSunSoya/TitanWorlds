@@ -4,6 +4,8 @@
 
 ## 1.2.0
 
+- **Nebula lobby previews.** Fixed a client error when the host’s system count falls outside the native slider range, including 20-system galaxies. If the host changes the galaxy, review the refreshed preview before pressing Start again. Failure dialogs now show the diagnostic location relative to the game folder.
+
 - **Try two official templates.** Preview Twin Suns or Giant’s Cradle without changing your draft. Confirming replaces the whole draft and clears undo history. Your saved profiles stay intact.
 - **Copy a system within a galaxy.** Compare an unedited destination before and after copying. The target keeps its native identity and generates its own orbits and terrain. Undo the copy in one step. Home and wide layouts are excluded.
 - **Read crowded maps.** The designer shows the body tree, orbit chart and inspector together. Selected labels look for open space and route their connector between nearby moons. A failed preview explains how to recover without starting the wrong world.

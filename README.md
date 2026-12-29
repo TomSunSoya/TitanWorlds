@@ -146,7 +146,7 @@ The [1.1.5 test report](docs/release/1.1.5-acceptance.md) covers installation, s
   - Patched for and regression-tested in game and at bytecode level against `BlueprintTweaks`, `LogisticsBotsTweaks 1.1.0`, `CheatEnabler 2.4.8` and `UXAssist 1.6.4` (including cleanup of logistics tip objects on exit).
   - When loading an existing expanded peaceful save with `UXAssist`, turn off "peaceful save to combat". On enlarged rocky planets or small moons, place miners with the vanilla manual placement or blueprints, and do not use the quick vein-laying estimate of `UXAssist`.
 - **Not supported / incompatible**:
-  - With `Nebula` installed, a Titan Worlds client cannot join a host without Titan Worlds (Nebula refuses a client with a mod the host lacks). Without `Nebula` nothing changes; BepInEx logs once that Titan Worlds Nebula is skipped for its missing dependency. Native Windows multiplayer acceptance of `TitanWorlds.Nebula.dll` is pending maintainer verification.
+  - With `Nebula` installed, a Titan Worlds client cannot join a host without Titan Worlds (Nebula refuses a client with a mod the host lacks). Without `Nebula` nothing changes; BepInEx logs once that Titan Worlds Nebula is skipped for its missing dependency. If the host changes the galaxy, wait for the host to finish starting, check the refreshed preview and press Start again. Windows testing covers a host and client on the same PC. Connections between separate machines remain unverified.
   - Incompatible with other galaxy-generating mods (such as Galactic Scale 2, MultiStarSystems and WanderingPlanetIII).
 
 ---

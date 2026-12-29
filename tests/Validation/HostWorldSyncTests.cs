@@ -24,6 +24,7 @@ namespace TitanWorlds.ValidationTests
             run("nebula sync consumes exactly its own bytes in every branch", ConsumesOwnBytes);
             run("nebula sync exports an oversized world as unsupported", OversizedExport);
             run("nebula lobby export needs a current preview", LobbyExport);
+            run("nebula lobby display never feeds a clamped count back into the host galaxy", LobbySlider);
             run("nebula client never starts its own game", ClientNeverStarts);
             run("nebula client descriptor follows the host contract and refuses a mismatch", ClientDescriptor);
             run("nebula lobby client takes the descriptor fields of the host's preview", LobbyDescriptor);
@@ -61,6 +62,31 @@ namespace TitanWorlds.ValidationTests
                 test();
             }
             finally { TitanWorlds.Plugin.TitanWorldsPlugin.Identity = previous; }
+        }
+
+        private static void LobbySlider()
+        {
+            foreach (var kind in new[] { Sync.Kind.Settings, Sync.Kind.Contract })
+            {
+                int scope = GenerationContext.Push(GenerationContext.Preview);
+                try
+                {
+                    foreach (int host in new[] { 20, 64, 256 })
+                    {
+                        int descriptor = host;
+                        int slider = Math.Clamp(host, 32, 80);
+                        if (Nebula.LobbyStarCount.AllowChange(true, kind)) descriptor = slider;
+                        Check(descriptor == host, $"host count {host} changed to {descriptor} for {kind}");
+                    }
+                    Check(!Nebula.LobbyStarCount.AllowChange(true, kind), "ignore client display callbacks");
+                    Check(Nebula.LobbyStarCount.AllowChange(false, kind), "host and single player keep control");
+                    Check(Nebula.LobbyStarCount.AllowChange(true, Sync.Kind.None) &&
+                        Nebula.LobbyStarCount.AllowChange(true, Sync.Kind.Unsupported) &&
+                        Nebula.LobbyStarCount.AllowChange(true, null), "no imported Titan Worlds preview");
+                }
+                finally { GenerationContext.Pop(scope); }
+                Check(Nebula.LobbyStarCount.AllowChange(true, kind), "outside starmap refresh");
+            }
         }
 
         internal static Sync.HostWorld RoundTrip(Sync.HostWorld world)

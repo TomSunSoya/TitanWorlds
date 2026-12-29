@@ -24,6 +24,9 @@ namespace TitanWorlds.Nebula
 
         internal static void Install(Harmony harmony)
         {
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(UIGalaxySelect), "OnStarCountSliderValueChange", new[] { typeof(float) })
+                ?? throw new MissingMethodException(nameof(UIGalaxySelect), "OnStarCountSliderValueChange"),
+                prefix: new HarmonyMethod(typeof(LobbyStartCheck), nameof(AllowStarCountChange)));
             harmony.Patch(AccessTools.DeclaredMethod(typeof(UIGalaxySelect), "_OnOpen", Type.EmptyTypes)
                 ?? throw new MissingMethodException(nameof(UIGalaxySelect), "_OnOpen"),
                 postfix: new HarmonyMethod(typeof(LobbyStartCheck), nameof(Open)));
@@ -31,6 +34,9 @@ namespace TitanWorlds.Nebula
                 ?? throw new MissingMethodException(nameof(UIGalaxySelect), "_OnClose"),
                 postfix: new HarmonyMethod(typeof(LobbyStartCheck), nameof(Close)));
         }
+
+        private static bool AllowStarCountChange(UIGalaxySelect __instance) =>
+            LobbyStarCount.AllowChange(InClientLobby(__instance), HostWorldSync.Current?.Kind);
 
         // The game wires the start button to ApplySetting as a persistent listener: swap it for ours.
         private static void Open(UIGalaxySelect __instance)
