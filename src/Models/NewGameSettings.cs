@@ -17,7 +17,7 @@ namespace TitanWorlds.Models
         public const int MinStarCount = 20;
         private const int DefaultMaxStarCount = 80;
         // The game's cluster key keeps at most 999 as the star count, so more systems would share one metadata record.
-        private const int CeilingStarCount = 999;
+        internal const int CeilingStarCount = 999;
         /// <summary>The most systems a new game may have: 80, or half the star capacity (at most 999) once a mod raised it.</summary>
         public static int MaxStarCount => MaxStarCountFor(StarCapacity.MaxStars);
 
@@ -48,6 +48,7 @@ namespace TitanWorlds.Models
         public int StarCount = 64;
         public P2Profile Layout = P2Profile.CreateDefault();
         public MasterDesign Master;
+        internal GalaxyEdits Edits;
 
         public static NewGameSettings CreateNewGeneration() => CreateNewGeneration(true);
 
@@ -62,6 +63,7 @@ namespace TitanWorlds.Models
             var copy = (NewGameSettings)MemberwiseClone();
             copy.Layout = Layout?.Clone();
             copy.Master = Master?.Clone();
+            copy.Edits = Edits?.Clone();
             return copy;
         }
 
@@ -73,6 +75,7 @@ namespace TitanWorlds.Models
                 throw new TitanWorldsGenerationException("Profile", "seed", "Enter a seed from 0 to 99999999.");
             if (StarCount < MinStarCount || StarCount > StarLimit)
                 throw new TitanWorldsGenerationException("Profile", "starCount", "Choose " + MinStarCount + " to " + StarLimit + " stars.");
+            Edits?.Validate(Seed, StarCount, Mode == GenerationMode.Master && !VirtualAnchor ? Master : null, Layout);
             if (VirtualAnchor)
             {
                 if (Mode != GenerationMode.Simple)
@@ -128,10 +131,16 @@ namespace TitanWorlds.Models
     {
         private readonly P2Profile _layout;
         private readonly MasterDesign _master;
+        private readonly GalaxyEdits _edits;
+        internal GalaxyEdits CopyEdits() => _edits?.Clone();
+        internal bool HasEdits => _edits != null;
+        internal bool RequiresBirthFlyby => _edits?.RequiresBirthFlyby == true;
+        internal bool RequiresDesignedPhysics => _edits?.HasMultiple == true || RequiresBirthFlyby;
 
         internal FrozenNewGameSettings(NewGameSettings settings)
         {
             Mode = settings.Mode;
+            _edits = settings.Edits?.Clone();
             VirtualAnchor = settings.VirtualAnchor;
             Expanded = !VirtualAnchor && settings.Expanded;
             UsesAstrophysicalRules = !VirtualAnchor && (Expanded || settings.Mode == GenerationMode.Master) &&
@@ -163,6 +172,7 @@ namespace TitanWorlds.Models
         internal FrozenNewGameSettings WithSeed(int seed)
         {
             if (seed < 0 || seed > NewGameSettings.MaxSeed) throw new ArgumentOutOfRangeException(nameof(seed));
+            if (_edits != null && seed != Seed) throw new InvalidOperationException("Clear host designs before changing seed.");
             var copy = (FrozenNewGameSettings)MemberwiseClone();
             copy.Seed = seed;
             copy.CentralPreviewFingerprint = null;

@@ -21,7 +21,51 @@ namespace TitanWorlds.GameIntegration
             uPosition = star.uPosition, position = star.position, name = star.displayName + " A"
         };
 
+        // The native host is already in the galaxy array. Keep its identity, position, seed,
+        // resource gradient and opening combat settings. Only apply a validated physical record.
+        internal static CentralStarMember? ApplyPrimary(GalaxyData galaxy, StarData host, GameDesc desc, HostEdit edit)
+        {
+            if (edit == null) return null;
+            P2Contract.Require(host.id == edit.HostId && host.seed == edit.NativeSeed &&
+                host.index == host.id - 1 && ReferenceEquals(galaxy.stars[host.index], host),
+                "designer.host", "The selected host no longer corresponds to the preview. Restore the original seed.");
+            if (!edit.HasPrimary) return null;
+            var spec = new MasterStar { Id = 1 };
+            HostEdit.ApplyChoice(spec, edit.Members[0]);
+            int sourceSeed = ContractFactory.MixSeed(host.seed, edit.Rolls[0], 1500);
+            StarData candidate = SampleMember(galaxy, host, desc, spec, sourceSeed);
+            var source = new CentralStarMember(candidate);
+            CentralMultiStarContract.ValidateDesignedStar(spec, source, "star " + host.id);
+            host.type = source.Type;
+            host.spectr = source.Spectr;
+            host.mass = source.Mass;
+            host.radius = source.Radius;
+            host.luminosity = source.Luminosity;
+            host.temperature = source.Temperature;
+            host.color = source.Color;
+            host.age = source.Age;
+            host.lifetime = source.Lifetime;
+            host.classFactor = source.ClassFactor;
+            host.acdiskRadius = source.DiskRadius;
+            host.lightBalanceRadius = source.LightBalanceRadius;
+            host.habitableRadius = source.HabitableRadius;
+            host.orbitScaler = source.OrbitScaler;
+            host.dysonRadius = source.DysonRadius;
+            return source;
+        }
+
         internal static StarData GenerateCompanion(GalaxyData galaxy, StarData host, GameDesc desc,
+            MasterStar spec, int generationSeed)
+        {
+            StarData result = SampleMember(galaxy, host, desc, spec, generationSeed);
+            result.name = host.displayName + " " + (char)('A' + spec.Id - 1);
+            result.galaxy = null;
+            result.index = -1;
+            result.id = 0;
+            return result;
+        }
+
+        private static StarData SampleMember(GalaxyData galaxy, StarData host, GameDesc desc,
             MasterStar spec, int generationSeed)
         {
             EStarType type = CentralStarMember.RequestedType(spec.StellarType);
@@ -38,10 +82,6 @@ namespace TitanWorlds.GameIntegration
                 int seed = ContractFactory.MixSeed(generationSeed, spec.Id, unchecked(NativeMemberAttempt + attempt));
                 StarData member = StarGen.CreateStar(galaxy, host.position, desc, samplingId, seed, type, forced);
                 if (!new CentralStarMember(member).Matches(spec)) continue;
-                member.name = host.displayName + " " + (char)('A' + spec.Id - 1);
-                member.galaxy = null;
-                member.index = -1;
-                member.id = 0;
                 return member;
             }
 

@@ -1,0 +1,3468 @@
+{
+  "version": "1.2.0",
+  "source": "a5d1e3d9c2ee3b78956a59aecfe62ef41d789548",
+  "summary": {
+    "status": "PASS",
+    "processes": 23,
+    "assertions": 1250,
+    "captures": 66,
+    "faultInjectionCases": 4,
+    "positionWarningsAfterForcedTravel": 10,
+    "missingBepInExEndLines": 9,
+    "playerEndMarkers": 23,
+    "automaticAndManualRollback": true,
+    "actualInstallAndDocumentsUnchanged": true,
+    "originalTestFilesUnchanged": 82
+  },
+  "offline": {
+    "dll": "c183fd7a6b43d40ba143c1b27b48593ee2925850c9eb3c70b1a2a418b402bfd0",
+    "zip": "668596976d22503f2cfe9c5856f6ff00048f422d5c459dfcf03046262f04242a",
+    "portable": 23,
+    "python": 16,
+    "versions": {
+      "29659": {
+        "validation": {
+          "astrophysical": 21,
+          "central-multi-star": 66,
+          "compatibility": 25,
+          "dark-fog": 107,
+          "default": 487,
+          "designer": 17,
+          "dispenser-power": 9,
+          "galactic-central": 86,
+          "master-varied-surface": 79,
+          "natural-layout": 43,
+          "p5-focused": 42,
+          "p5-review": 11,
+          "review-fixes": 19,
+          "size-production-fix": 29,
+          "size-review": 12,
+          "surface-feedback": 160,
+          "ui-redesign": 44
+        },
+        "skips": [
+          "SKIP desktop CLR netstandard2.1 modeling fingerprint"
+        ],
+        "assembly": "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c",
+        "compat-base": 8,
+        "compat-plugins": 6,
+        "historicalRebuilt": 15,
+        "oldAndInvalidSamples": [
+          20,
+          4
+        ],
+        "replayedV9Period": true,
+        "seed20": 8,
+        "seed4645": 2,
+        "corruptRollback": 2,
+        "geometricCases": 4,
+        "singles": 18,
+        "mixedAccepted": 76,
+        "mixedInfeasible": 8,
+        "assemblyMVID": "a3d02def-bb21-4a0a-8d49-f164919b9105"
+      },
+      "29151": {
+        "validation": {
+          "astrophysical": 21,
+          "central-multi-star": 66,
+          "compatibility": 25,
+          "dark-fog": 107,
+          "default": 487,
+          "designer": 17,
+          "dispenser-power": 9,
+          "galactic-central": 86,
+          "master-varied-surface": 79,
+          "natural-layout": 43,
+          "p5-focused": 42,
+          "p5-review": 11,
+          "review-fixes": 19,
+          "size-production-fix": 29,
+          "size-review": 12,
+          "surface-feedback": 160,
+          "ui-redesign": 44
+        },
+        "skips": [
+          "SKIP desktop CLR netstandard2.1 modeling fingerprint"
+        ],
+        "assembly": "ef314425dade51f529f184f07be136cd3c2660a6a81515603c7226fbe7ab1d8c",
+        "compat-base": 8,
+        "compat-plugins": 6,
+        "historicalRebuilt": 13,
+        "oldAndInvalidSamples": [
+          20,
+          4
+        ],
+        "replayedV9Period": true,
+        "seed20": 8,
+        "seed4645": 2,
+        "corruptRollback": 2,
+        "geometricCases": 4,
+        "singles": 18,
+        "mixedAccepted": 76,
+        "mixedInfeasible": 8,
+        "assemblyMVID": "4da04a9a-1afb-4478-934f-c1a2256c5347"
+      }
+    }
+  },
+  "comparison": {
+    "seed20": {
+      "changedFields": [
+        "assemblySha256",
+        "contractSha256",
+        "gameVersion",
+        "input",
+        "inputFingerprint"
+      ],
+      "changedInputs": [
+        "creationVersion",
+        "starNameLcid"
+      ],
+      "matchingStars": true,
+      "matchingGroups": true,
+      "matchingEdits": true,
+      "hosts": 20,
+      "bodies": 240
+    },
+    "edges": {
+      "changedFields": [
+        "assemblySha256",
+        "contractSha256",
+        "gameVersion",
+        "input",
+        "inputFingerprint"
+      ],
+      "changedInputs": [
+        "creationVersion",
+        "starNameLcid"
+      ],
+      "matchingStars": true,
+      "matchingGroups": true,
+      "matchingEdits": true,
+      "hosts": 20,
+      "bodies": 216
+    },
+    "main": {
+      "changedFields": [
+        "assemblySha256",
+        "contractSha256",
+        "gameVersion",
+        "input",
+        "inputFingerprint"
+      ],
+      "changedInputs": [
+        "creationVersion",
+        "starNameLcid"
+      ],
+      "matchingStars": true,
+      "matchingGroups": true,
+      "matchingEdits": true,
+      "hosts": 20,
+      "bodies": 162
+    },
+    "red": {
+      "changedFields": [
+        "assemblySha256",
+        "contractSha256",
+        "gameVersion",
+        "input",
+        "inputFingerprint"
+      ],
+      "changedInputs": [
+        "creationVersion",
+        "starNameLcid"
+      ],
+      "matchingStars": true,
+      "matchingGroups": true,
+      "matchingEdits": true,
+      "hosts": 20,
+      "bodies": 160
+    },
+    "black": {
+      "changedFields": [
+        "assemblySha256",
+        "contractSha256",
+        "gameVersion",
+        "input",
+        "inputFingerprint"
+      ],
+      "changedInputs": [
+        "creationVersion",
+        "starNameLcid"
+      ],
+      "matchingStars": true,
+      "matchingGroups": true,
+      "matchingEdits": true,
+      "hosts": 20,
+      "bodies": 160
+    }
+  },
+  "live": [
+    {
+      "build": "29659",
+      "steamFiles": 606,
+      "documentsFiles": 676,
+      "batches": [
+        {
+          "name": "review",
+          "start": "2026-12-20T02:29:58.0152706Z",
+          "end": "2026-12-20T02:48:35.9707548Z",
+          "guardStart": "2026-12-20T02:48:39.8015881Z",
+          "guardSeconds": 121.0174817,
+          "trials": [
+            {
+              "run": "review-seed20",
+              "start": "2026-12-20T02:29:58.0152706Z",
+              "end": "2026-12-20T02:30:47.8443627Z",
+              "controller": "900ab4cf32571f88f0f3f5543c5db5f8b2e540fdb2123ef21ed811c25cae11a6",
+              "status": "PASS",
+              "assertions": 51,
+              "failed": [],
+              "report": "d0cfc28fcd827566d4147f5b649607d88242fc06b806d6426a426f9f7991614c",
+              "tags": [],
+              "logs": {
+                "Player.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "3573ccca5bbe8c06b92ecf9e03019c244ba0a35c2d497c67f37681916298265f"
+                },
+                "BepInEx-LogOutput.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "072dc42580faf5eb076e7d4f5755741fc943ffb1bdb3e62dc8e00027905b7bec"
+                }
+              },
+              "captures": [
+                {
+                  "name": "review-seed20-audit-map.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "1b0daaa42013f9114717c2b44aa728d86dd4e68b2f5176e13210f9f445b447ad"
+                },
+                {
+                  "name": "review-seed20-review-landing.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "fce533ffdb7771c4501f367af7b19983cbf6b5fafb38b55c7f98d5bbac05130d"
+                }
+              ],
+              "properties": {
+                "independent damage flags": [
+                  true
+                ],
+                "world matches full preview seed20": [
+                  "14a6f8d68b450825fbb807d52a462eeb5660238e427e13d5e334ffde9eebeef7"
+                ],
+                "all bodies and hive slots": [
+                  "240"
+                ],
+                "exact Mono regression period": [
+                  "40D4EDC0D746A353 21431.0131394"
+                ],
+                "same-slot overwrite published newer bytes": [
+                  true
+                ],
+                "native auto first": [
+                  true
+                ],
+                "verified pair _autosave_0": [
+                  "a8a95b2340bd88503baf6cf1f24807fe635e29b8f959a9b5b56f2105450de92a",
+                  "1777b4eba57895e9ca72aa1f8536a71f5210cdbe0a33a1ad24245476b3044cea"
+                ],
+                "native auto second": [
+                  true
+                ],
+                "verified pair _autosave_1": [
+                  "a8a95b2340bd88503baf6cf1f24807fe635e29b8f959a9b5b56f2105450de92a"
+                ]
+              },
+              "saves": [
+                {
+                  "slot": "TW120-r2-seed20",
+                  "mainSha": "4e92011ed54348b50f7c31ddc624bcb5b6c6f8cd1d15b5991dcec9953a0a3612",
+                  "size": 4093113,
+                  "sideSha": "95a226a189a983f19ca27d420cc7954175e1ca03b76c6cdf4867f161e4e55c62",
+                  "envelope": 1,
+                  "contract": 10,
+                  "fingerprint": "14a6f8d68b450825fbb807d52a462eeb5660238e427e13d5e334ffde9eebeef7",
+                  "digest": "c3250583d328369833d82923cb0a04168efccce99321b13532481c9e3bfbf6ce",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 20,
+                  "period": "21431.013139400002",
+                  "overwrittenSha": "fa9179ea72bcd8726ec4dc6f3a65be082a0485440248808298f8fbd37de13572"
+                }
+              ],
+              "verifiedUploadGuards": 16
+            },
+            {
+              "run": "review-cold-seed20",
+              "start": "2026-12-20T02:30:54.2296723Z",
+              "end": "2026-12-20T02:31:44.3071496Z",
+              "controller": "900ab4cf32571f88f0f3f5543c5db5f8b2e540fdb2123ef21ed811c25cae11a6",
+              "status": "PASS",
+              "assertions": 24,
+              "failed": [],
+              "report": "6b215f19bc092288945194d2afee4e5da45f8c17115379ba4bc23773dda2d1a8",
+              "tags": [],
+              "logs": {
+                "Player.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "b3bc73dd5e6adb9460a7c578ecaaf1c0b2433ac18ff02cd6625eb8322ed32db6"
+                },
+                "BepInEx-LogOutput.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": false,
+                  "sha": "3ccfbd302c76df561157d2cddaa0933cc081627a114e5f1023bd05245e78c4e4"
+                }
+              },
+              "captures": [],
+              "properties": {
+                "world matches full preview seed20": [
+                  "14a6f8d68b450825fbb807d52a462eeb5660238e427e13d5e334ffde9eebeef7"
+                ],
+                "all bodies and hive slots": [
+                  "240"
+                ],
+                "exact Mono regression period": [
+                  "40D4EDC0D746A353 21431.0131394"
+                ],
+                "automatic slot reload exact period and contract": [
+                  true
+                ]
+              },
+              "saves": [
+                {
+                  "slot": "TW120-r2-seed20-resaved",
+                  "mainSha": "802f4d9476ee8a1b0f265ad6babe3ff1249a43684f3b511f7e5be90e9e1ba79c",
+                  "size": 4090892,
+                  "sideSha": "4f41d411722385e82113bcf52d43815133be1ec4fbd8b6fcdf53062b7537dbe3",
+                  "envelope": 1,
+                  "contract": 10,
+                  "fingerprint": "14a6f8d68b450825fbb807d52a462eeb5660238e427e13d5e334ffde9eebeef7",
+                  "digest": "c3250583d328369833d82923cb0a04168efccce99321b13532481c9e3bfbf6ce",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 20,
+                  "period": "21431.013139400002"
+                }
+              ],
+              "verifiedUploadGuards": 16
+            },
+            {
+              "run": "review-edges",
+              "start": "2026-12-20T02:31:50.7012400Z",
+              "end": "2026-12-20T02:32:38.0368658Z",
+              "controller": "900ab4cf32571f88f0f3f5543c5db5f8b2e540fdb2123ef21ed811c25cae11a6",
+              "status": "PASS",
+              "assertions": 47,
+              "failed": [],
+              "report": "5c78541ee77702576d08b36b2e49e2b2295acf714fb7c45c79b2999b8b06e952",
+              "tags": [],
+              "logs": {
+                "Player.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "739c49ffbb1ebd9f590d0a200be201433c3b4fc24b83ade6944634a2fc1f30eb"
+                },
+                "BepInEx-LogOutput.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": false,
+                  "sha": "58cf654d1b5d5e36b676b6dc8afb806591b36a0767190f482ed0255312f0b6e0"
+                }
+              },
+              "captures": [
+                {
+                  "name": "review-edges-audit-map.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "cf5ac994aed9c7bd24d795b4e13d06de3340a52ce2ebc0192657c42fff7c7aed"
+                },
+                {
+                  "name": "review-edges-review-landing.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "d80b98d5ef6f330eb74af6c5770632788d1840bf855db4f6c190b383703137cb"
+                }
+              ],
+              "properties": {
+                "independent damage flags": [
+                  true
+                ],
+                "world matches full preview edges": [
+                  "7ea53f5a95aa2bcbabfcb3d825655e4e222fece651dbcd65b87974b388656233"
+                ],
+                "all bodies and hive slots": [
+                  "216"
+                ],
+                "native layer and swarm clearance 1": [
+                  {
+                    "id": 1,
+                    "first": 0.5128864,
+                    "edge": 10515.4558420181,
+                    "extent": 10000.0003576279,
+                    "minOrbitRadius": 4144,
+                    "maxOrbitRadius": 9515,
+                    "defOrbitRadius": 9500,
+                    "avoidOrbitRadius": 20515.46,
+                    "initial": 9000,
+                    "swarm": 9500,
+                    "bad": 16000,
+                    "layerCode": -3,
+                    "swarmCode": -3
+                  }
+                ],
+                "native layer and swarm clearance 5": [
+                  {
+                    "id": 5,
+                    "first": 0.3873587,
+                    "edge": 11494.3466186523,
+                    "extent": 4000,
+                    "minOrbitRadius": 4000,
+                    "maxOrbitRadius": 10494,
+                    "defOrbitRadius": 10494,
+                    "avoidOrbitRadius": 15494.35,
+                    "initial": 9000,
+                    "swarm": 10494,
+                    "bad": 13000,
+                    "layerCode": -3,
+                    "swarmCode": -3
+                  }
+                ],
+                "same-slot overwrite published newer bytes": [
+                  true
+                ]
+              },
+              "saves": [
+                {
+                  "slot": "TW120-r2-edges",
+                  "mainSha": "93ad54ce5a88469198d089088968c24ebff6ac98f0421cf9f988f7d22ed2dfa9",
+                  "size": 3479553,
+                  "sideSha": "26446612734633d2b0e711949fd6ca891a38d01e5ee40c31ed9280960b6c5792",
+                  "envelope": 1,
+                  "contract": 10,
+                  "fingerprint": "7ea53f5a95aa2bcbabfcb3d825655e4e222fece651dbcd65b87974b388656233",
+                  "digest": "35849a4aade60214923c353a8550e0d21832124a9ee1b2ca40746d1ea8e3fb11",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 12345678,
+                  "overwrittenSha": "9144e6533460e6e8c8e0a35739de4e52b38b92e9c0bfcaa1f7df2acb53061c0b"
+                }
+              ],
+              "verifiedUploadGuards": 16
+            },
+            {
+              "run": "review-cold-edges",
+              "start": "2026-12-20T02:32:44.4655552Z",
+              "end": "2026-12-20T02:33:35.8811083Z",
+              "controller": "900ab4cf32571f88f0f3f5543c5db5f8b2e540fdb2123ef21ed811c25cae11a6",
+              "status": "PASS",
+              "assertions": 36,
+              "failed": [],
+              "report": "7ca6448a73a5c1625c79fb07e910cff361d53ad102e605bdd75c931e50cb2c84",
+              "tags": [],
+              "logs": {
+                "Player.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "6541602c055e6ec1b87787ddd99f51dc3394452e55cc4dc0513f1e1ce3b5ff6c"
+                },
+                "BepInEx-LogOutput.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "868989806bf49093fdf337cfd55240fcff2856ed4bdefdcdb85f02b91c3814a7"
+                }
+              },
+              "captures": [],
+              "properties": {
+                "world matches full preview edges": [
+                  "7ea53f5a95aa2bcbabfcb3d825655e4e222fece651dbcd65b87974b388656233"
+                ],
+                "all bodies and hive slots": [
+                  "216"
+                ],
+                "native layer and swarm clearance 1": [
+                  {
+                    "id": 1,
+                    "first": 0.5128864,
+                    "edge": 10515.4558420181,
+                    "extent": 10000.0003576279,
+                    "minOrbitRadius": 4144,
+                    "maxOrbitRadius": 9515,
+                    "defOrbitRadius": 9500,
+                    "avoidOrbitRadius": 20515.46,
+                    "initial": 9000,
+                    "swarm": 9500,
+                    "bad": 16000,
+                    "layerCode": -3,
+                    "swarmCode": -3
+                  }
+                ],
+                "native layer and swarm clearance 5": [
+                  {
+                    "id": 5,
+                    "first": 0.3873587,
+                    "edge": 11494.3466186523,
+                    "extent": 4000,
+                    "minOrbitRadius": 4000,
+                    "maxOrbitRadius": 10494,
+                    "defOrbitRadius": 10494,
+                    "avoidOrbitRadius": 15494.35,
+                    "initial": 9000,
+                    "swarm": 10494,
+                    "bad": 13000,
+                    "layerCode": -3,
+                    "swarmCode": -3
+                  }
+                ],
+                "earlier built sphere unchanged": [
+                  {
+                    "orbitRadius": 15000,
+                    "minOrbitRadius": 9818,
+                    "maxOrbitRadius": 25246,
+                    "energyGenPerSail": 1792,
+                    "swarm": 15600
+                  }
+                ],
+                "earlier built sphere survives another save and reload": [
+                  true
+                ]
+              },
+              "saves": [
+                {
+                  "slot": "TW120-r2-edges-resaved",
+                  "mainSha": "e9bc0f579485cb5a252d54ec06dfc430aaf5756198bd445f4708c6eaf48fd72b",
+                  "size": 3484104,
+                  "sideSha": "a6578bdd7c384857f3610466b301b3ff2cb024059b62fa84d32184d266b61df2",
+                  "envelope": 1,
+                  "contract": 10,
+                  "fingerprint": "7ea53f5a95aa2bcbabfcb3d825655e4e222fece651dbcd65b87974b388656233",
+                  "digest": "35849a4aade60214923c353a8550e0d21832124a9ee1b2ca40746d1ea8e3fb11",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 12345678
+                },
+                {
+                  "slot": "TW120-prior-v10-resaved",
+                  "mainSha": "065869a219c1ead65cb7626879337cc9fd26132636dc1a77f467ab5decdd6fbf",
+                  "size": 7054837,
+                  "sideSha": "4b69ca77220719570844ab7170e70e773ea8adc614a7bad8262c17e99baa9e9f",
+                  "envelope": 2,
+                  "contract": 10,
+                  "fingerprint": "c4afeeb13aa14e60c181e56104c1d6a90c96bc3b41428b4298592acf613f9f2b",
+                  "digest": "04036e43ab4b78f5d65c9c846b60e568412d192f88ccbd5316266349a85aee5a",
+                  "marker": null,
+                  "seed": 12345678
+                }
+              ],
+              "verifiedUploadGuards": 16
+            },
+            {
+              "run": "review-main",
+              "start": "2026-12-20T02:33:42.2023041Z",
+              "end": "2026-12-20T02:36:55.0681768Z",
+              "controller": "900ab4cf32571f88f0f3f5543c5db5f8b2e540fdb2123ef21ed811c25cae11a6",
+              "status": "PASS",
+              "assertions": 174,
+              "failed": [],
+              "report": "005827451f817b748ecc73a4a7b30174b5d2fbbb3001675722cf3cda210d3f59",
+              "tags": [
+                "position-after-fast-travel",
+                "position-after-fast-travel",
+                "position-after-fast-travel"
+              ],
+              "logs": {
+                "Player.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "7413297f7e7b21dfd04fee741fcb74dd127557b864b7977ceccc5569818b1d15"
+                },
+                "BepInEx-LogOutput.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "540ee75548c618fae2a2a88be393f5a954ed8340e643638d665c7c5c8310419d"
+                }
+              },
+              "captures": [
+                {
+                  "name": "review-main-01-master.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "9c5d2f7280e17c1ad482bb982b1712399fac4a9e41fd7a446ce78c754efdaf65"
+                },
+                {
+                  "name": "review-main-02-quad.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "5ff8cca059e635564c54ea2e661128761cb11989899bc370f02b3989d1449185"
+                },
+                {
+                  "name": "review-main-review-rules.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "8be108513101dc9e963e56b01424e6e5254d6de83f489c0a0a554b0969b003eb"
+                },
+                {
+                  "name": "review-main-03-black.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "2edca3f7c2957bff93efe1340e19b9dc69fddc924270cb31bb6d95aa299749e5"
+                },
+                {
+                  "name": "review-main-04-birth.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "cca9aeb589868f587c669072f5b8d82eaed9489b6970e34e01c2cbc1fd60f13a"
+                },
+                {
+                  "name": "review-main-05-planet-tree.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "6bac776357feff6db4dfc7c22f91d8677686ca78c0078697fc3c9ad7da8a7838"
+                },
+                {
+                  "name": "review-main-review-tree-size.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "2648b7fd6b489ccf8b34adadc1288023442d3f7bc3c55cac7ea12d0d3d6d45b0"
+                },
+                {
+                  "name": "review-main-map-1920.png",
+                  "width": 1920,
+                  "height": 1080,
+                  "sha": "ae99c127295bfc86ead81f06b2b80b59aa1bf4a603cd6d5c5dbee92f5eb8ef67"
+                },
+                {
+                  "name": "review-main-map-1280.png",
+                  "width": 1280,
+                  "height": 800,
+                  "sha": "3ef4ff5173c8fa51aa8d2abb1fd4755740a421fc088ef9468fac1ef635df6462"
+                },
+                {
+                  "name": "review-main-map-3840.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "f328e6c1f9dda048c5402821ccdffbba5367494c6c5a1b0191d0e575fec94de0"
+                },
+                {
+                  "name": "review-main-06-home.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "5e16253870c5c70e87467b84e6354d61df73af17f91921ca9639762ee0c8f561"
+                },
+                {
+                  "name": "review-main-07-quad.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "f45b2358f5b7b2564930615ec2019f65bbb6398ddce1142623e0c78622103e13"
+                },
+                {
+                  "name": "review-main-08-dyson.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "8db02cba820d999bcd23d55c12cd52c3a236d4cd6387f444e673653a5836a148"
+                },
+                {
+                  "name": "review-main-09-black.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "9c2b78dd0d6ad94e440b81eb5a39ea69bbe7755344ef3dc6e1bf5e25d1e08658"
+                }
+              ],
+              "properties": {
+                "isolated quadruple": [
+                  true
+                ],
+                "configuration selection retained while editing 17": [
+                  true
+                ],
+                "locked identity with editable physics and birth size": [
+                  true
+                ],
+                "physics refresh preserves other edit": [
+                  true
+                ],
+                "change birth size after editing 17": [
+                  true
+                ],
+                "undo a birth tree without losing profile": [
+                  true
+                ],
+                "rules stay accessible out of range text": [
+                  "请先修正规则中的设置。out of range 99"
+                ],
+                "invalid redo preserves stack out of range text": [
+                  true
+                ],
+                "rules stay accessible no feasible pair 2/2": [
+                  "请先修正规则中的设置。请留出一个内侧岩质主行星、第 2 轨道的一颗巨星，以及出生卫星的位置。"
+                ],
+                "invalid redo preserves stack no feasible pair 2/2": [
+                  true
+                ],
+                "restore exact tree after repair": [
+                  true
+                ],
+                "birth design shows read-only size and keeps configuration": [
+                  true
+                ],
+                "stale confirmation cannot overwrite external profile change": [
+                  true
+                ],
+                "fresh confirmation writes edits to selected profile": [
+                  true
+                ],
+                "independent damage flags": [
+                  true
+                ],
+                "full preview equals live v10": [
+                  "9dd1fa8c65ddd6a0ca17df1634a14fb44bdd74a6f68966b6b6d6a333a99d9a8d"
+                ],
+                "birth host and moon": [
+                  {
+                    "id": 1,
+                    "type": "MainSeqStar",
+                    "spectr": "F",
+                    "mass": 1.475375,
+                    "luminosity": 1.3129,
+                    "habitableRadius": 2.024384,
+                    "acdiskRadius": 0,
+                    "realRadius": 1000,
+                    "theme": 1
+                  }
+                ],
+                "all planet contracts and hives": [
+                  {
+                    "bodies": 162,
+                    "hives": 11,
+                    "orbits": 160
+                  }
+                ],
+                "birth iron and copper": [
+                  {
+                    "Iron": 1193,
+                    "Copper": 909,
+                    "Stone": 2593,
+                    "Coal": 3167,
+                    "Oil": 20
+                  }
+                ],
+                "no native abnormalities new world before fixtures": [
+                  {
+                    "ticks": 360,
+                    "ids": ""
+                  }
+                ],
+                "native building and consumption": [
+                  "1"
+                ],
+                "photovoltaic panel on connected load 103": [
+                  {
+                    "id": 103,
+                    "panel": 2,
+                    "capacityCurrentTick": 7679,
+                    "generateCurrentTick": 7679,
+                    "luminosity": 1.28,
+                    "networkId": 2,
+                    "requiredEnergy": 200000,
+                    "energy": 954954
+                  }
+                ],
+                "photovoltaic panel on connected load 1701": [
+                  {
+                    "id": 1701,
+                    "panel": 1,
+                    "capacityCurrentTick": 6899,
+                    "generateCurrentTick": 6899,
+                    "luminosity": 1.15,
+                    "networkId": 1,
+                    "requiredEnergy": 200000,
+                    "energy": 843414
+                  }
+                ],
+                "dyson slot boundaries and combined light": [
+                  {
+                    "edge": 9417.48895146076,
+                    "light": 2.98800006508827,
+                    "minOrbitRadius": 9818,
+                    "maxOrbitRadius": 25246,
+                    "orbitRadius": 15000,
+                    "energyGenPerSail": 1792
+                  }
+                ],
+                "dyson editor active companions": [
+                  "3"
+                ],
+                "vessel dispatched, conservation and dock": [
+                  {
+                    "source": 1,
+                    "sink": 2,
+                    "cap": 200,
+                    "left": 0,
+                    "right": 200,
+                    "peak": 1,
+                    "ticks": 6433
+                  }
+                ]
+              },
+              "saves": [
+                {
+                  "slot": "TW120-r2-main-early",
+                  "mainSha": "e2432316fb073be153abeecd345cf34ff8798e1209445cd63141da5f73622682",
+                  "size": 4207643,
+                  "sideSha": "f16e443369a69820a85c3d7a0130bf05e5ac66572307208309f1141570db23f3",
+                  "envelope": 2,
+                  "contract": 10,
+                  "fingerprint": "9dd1fa8c65ddd6a0ca17df1634a14fb44bdd74a6f68966b6b6d6a333a99d9a8d",
+                  "digest": "42486c9129b98cfba515a50bd28d2cf3fa01fcbdd2fbcb2dc809bc92ceb0c062",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 12345678
+                },
+                {
+                  "slot": "TW120-r2-main",
+                  "mainSha": "7d6a3227dc4c41b428dc9ff085833ee3b67c50a477eb6f81e609d92145ccb4f7",
+                  "size": 6995619,
+                  "sideSha": "b83934b70a28152550aca21fb33fe2ca647fc173027e68232563e5b3869f0134",
+                  "envelope": 2,
+                  "contract": 10,
+                  "fingerprint": "9dd1fa8c65ddd6a0ca17df1634a14fb44bdd74a6f68966b6b6d6a333a99d9a8d",
+                  "digest": "42486c9129b98cfba515a50bd28d2cf3fa01fcbdd2fbcb2dc809bc92ceb0c062",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 12345678
+                }
+              ],
+              "verifiedUploadGuards": 16
+            },
+            {
+              "run": "review-cold-legacy",
+              "start": "2026-12-20T02:37:01.7278682Z",
+              "end": "2026-12-20T02:38:11.7802014Z",
+              "controller": "900ab4cf32571f88f0f3f5543c5db5f8b2e540fdb2123ef21ed811c25cae11a6",
+              "status": "PASS",
+              "assertions": 49,
+              "failed": [],
+              "report": "bb4d3ea77f265a48d17ee6f759843bc6805edd1b511060ef96a0e2ad8d58618f",
+              "tags": [
+                "position-after-fast-travel",
+                "position-after-fast-travel"
+              ],
+              "logs": {
+                "Player.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "132b70625110006cb3935437e5cf32ca9f8eae040033caf668f27eddf4d97051"
+                },
+                "BepInEx-LogOutput.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "ed22ff2132c4e7aca73d80ede774e5ff34ad7af61555824c9200622be90b60f7"
+                }
+              },
+              "captures": [
+                {
+                  "name": "review-cold-legacy-10-cold.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "aa15d1a853b144f1068e59b3d15efdde3e38afcc2e23ece219b8b9fdf9e1e675"
+                },
+                {
+                  "name": "review-cold-legacy-11-cold-outer.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "8321f60def2cf918b3baab62a0eafb95f773cb29a3f6ce2ac15f8bce00946487"
+                },
+                {
+                  "name": "review-cold-legacy-12-travel-control.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "03fe8ae76cbaf2a72c40371eb728fe8dfd0adf0b21a5b638884b7d6e7ea71786"
+                },
+                {
+                  "name": "review-cold-legacy-12-archived.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "5d3329f2dd5d838ed286a531092d1b111153a15ea34efdb9e78139ee7a24d62e"
+                }
+              ],
+              "properties": {
+                "full preview equals live v10": [
+                  "9dd1fa8c65ddd6a0ca17df1634a14fb44bdd74a6f68966b6b6d6a333a99d9a8d",
+                  "9dd1fa8c65ddd6a0ca17df1634a14fb44bdd74a6f68966b6b6d6a333a99d9a8d"
+                ],
+                "birth host and moon": [
+                  {
+                    "id": 1,
+                    "type": "MainSeqStar",
+                    "spectr": "F",
+                    "mass": 1.475375,
+                    "luminosity": 1.3129,
+                    "habitableRadius": 2.024384,
+                    "acdiskRadius": 0,
+                    "realRadius": 1000,
+                    "theme": 1
+                  },
+                  {
+                    "id": 1,
+                    "type": "MainSeqStar",
+                    "spectr": "F",
+                    "mass": 1.475375,
+                    "luminosity": 1.3129,
+                    "habitableRadius": 2.024384,
+                    "acdiskRadius": 0,
+                    "realRadius": 1000,
+                    "theme": 1
+                  }
+                ],
+                "all planet contracts and hives": [
+                  {
+                    "bodies": 162,
+                    "hives": 11,
+                    "orbits": 160
+                  },
+                  {
+                    "bodies": 162,
+                    "hives": 11,
+                    "orbits": 160
+                  }
+                ],
+                "birth iron and copper": [
+                  {
+                    "Iron": 1193,
+                    "Copper": 909,
+                    "Stone": 2593,
+                    "Coal": 3167,
+                    "Oil": 20
+                  }
+                ],
+                "preserved home entity": [
+                  "1"
+                ],
+                "cold freight ledger": [
+                  true
+                ],
+                "dyson slot boundaries and combined light": [
+                  {
+                    "edge": 9417.48895146076,
+                    "light": 2.98800006508827,
+                    "minOrbitRadius": 9818,
+                    "maxOrbitRadius": 25246,
+                    "orbitRadius": 15000,
+                    "energyGenPerSail": 1792
+                  }
+                ],
+                "no native abnormalities same world before any fast travel": [
+                  {
+                    "ticks": 360,
+                    "ids": ""
+                  }
+                ],
+                "v9 system replayed": [
+                  "f6f6d697e1379fd6b8b03ae2677a0d2e8f52f195b93cea9e43a3b99a1ce608a3"
+                ]
+              },
+              "saves": [
+                {
+                  "slot": "TW120-r2-main-resaved",
+                  "mainSha": "6489fd40fc385333f2e3262ee1c5cad24697f3651271fc09d27d5161c9e3bba0",
+                  "size": 7048478,
+                  "sideSha": "e9589f26a38f014654dc51da611884560ccd3c3fd2bab86da785eba6c06d29b9",
+                  "envelope": 2,
+                  "contract": 10,
+                  "fingerprint": "9dd1fa8c65ddd6a0ca17df1634a14fb44bdd74a6f68966b6b6d6a333a99d9a8d",
+                  "digest": "42486c9129b98cfba515a50bd28d2cf3fa01fcbdd2fbcb2dc809bc92ceb0c062",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 12345678
+                },
+                {
+                  "slot": "tw120-r2-v9-resaved",
+                  "mainSha": "377aca8a330df5b8b78b6d4926630ecf689ab0146cbda430a3e01d4ac2c5d1f8",
+                  "size": 4580658,
+                  "sideSha": "d14383e140e659b10b783f1248d8aec2a76e9ea6761245a299d0151d2e41bb1f",
+                  "envelope": 1,
+                  "contract": 9,
+                  "fingerprint": "6ab1c92f66741bd1eb0543b59ae03bbd6b64a2278ae48ffe0e3b5133c0934a3f",
+                  "digest": "f6f6d697e1379fd6b8b03ae2677a0d2e8f52f195b93cea9e43a3b99a1ce608a3",
+                  "marker": null,
+                  "seed": 24681357
+                }
+              ],
+              "verifiedUploadGuards": 16
+            },
+            {
+              "run": "review-red-peace-guide",
+              "start": "2026-12-20T02:38:18.7802839Z",
+              "end": "2026-12-20T02:43:14.6625885Z",
+              "controller": "900ab4cf32571f88f0f3f5543c5db5f8b2e540fdb2123ef21ed811c25cae11a6",
+              "status": "PASS",
+              "assertions": 47,
+              "failed": [],
+              "report": "3a913d307c5b1a9052f21b13951b4b28391dc952050801c6302aa69ab29f5346",
+              "tags": [],
+              "logs": {
+                "Player.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "f06a426be1f815d0e0b538664e7e982fe52ac70224becdbdbd0b4d4f55522915"
+                },
+                "BepInEx-LogOutput.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "372a5c71d5ccc088e1b29afc0419e2d0cb09cd70968af652065e3268879ffa1a"
+                }
+              },
+              "captures": [
+                {
+                  "name": "review-red-peace-guide-04-birth.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "b838e1d7dbe8d44b9b71285b87b81012f380de3f69445e32631a8a1decbb4c8b"
+                },
+                {
+                  "name": "review-red-peace-guide-guide-flight.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "c9ddb3febd6ab15db6e93d4a88e752b062b9f309df73fcd9a4168a4eee20584f"
+                },
+                {
+                  "name": "review-red-peace-guide-06-home.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "587f78e2e285313bbb29a358114d802565631b38da51f37296fd2bf6bbf6d35b"
+                }
+              ],
+              "properties": {
+                "independent damage flags": [
+                  true
+                ],
+                "guide completed without skip": [
+                  {
+                    "samples": 36749,
+                    "seen": [
+                      "Curve",
+                      "Drive",
+                      "ArriveA",
+                      "ArriveB",
+                      "Land"
+                    ],
+                    "minSurface": 406.247956127148,
+                    "seconds": 232.3265338
+                  }
+                ],
+                "full preview equals live v10": [
+                  "3234c046713040b0cbf4103b96e5f862bf2d0186ac08fe609f6f992bb5650fb0"
+                ],
+                "birth host and moon": [
+                  {
+                    "id": 1,
+                    "type": "GiantStar",
+                    "spectr": "K",
+                    "mass": 0.9013458,
+                    "luminosity": 1.39351,
+                    "habitableRadius": 8.699751,
+                    "acdiskRadius": 0,
+                    "realRadius": 200,
+                    "theme": 1
+                  }
+                ],
+                "all planet contracts and hives": [
+                  {
+                    "bodies": 160,
+                    "hives": 0,
+                    "orbits": 0
+                  }
+                ],
+                "birth iron and copper": [
+                  {
+                    "Iron": 94,
+                    "Copper": 55,
+                    "Stone": 187,
+                    "Coal": 223,
+                    "Oil": 20
+                  }
+                ],
+                "no native abnormalities new world before fixtures": [
+                  {
+                    "ticks": 360,
+                    "ids": ""
+                  }
+                ],
+                "native building and consumption": [
+                  "1"
+                ],
+                "photovoltaic panel on connected load 103": [
+                  {
+                    "id": 103,
+                    "panel": 2,
+                    "capacityCurrentTick": 9899,
+                    "generateCurrentTick": 9899,
+                    "luminosity": 1.65,
+                    "networkId": 2,
+                    "requiredEnergy": 200000,
+                    "energy": 1272557
+                  }
+                ],
+                "no native abnormalities ordinary play after build": [
+                  {
+                    "ticks": 360,
+                    "ids": ""
+                  }
+                ]
+              },
+              "saves": [
+                {
+                  "slot": "TW120-r2-red-early",
+                  "mainSha": "5e15b875470a8cdf6dfed69688a9423aefd318da910b5d32976bbe580ab4e208",
+                  "size": 2769878,
+                  "sideSha": "dcbedd0df15f6522e1eb8151c035a8d6df420a5ecc411860db850015eea0df62",
+                  "envelope": 1,
+                  "contract": 10,
+                  "fingerprint": "3234c046713040b0cbf4103b96e5f862bf2d0186ac08fe609f6f992bb5650fb0",
+                  "digest": "10cfb87dd9ff2486f1c1d6f073c659c26a109310cad0296e87cba9a129de753f",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 12345678
+                },
+                {
+                  "slot": "TW120-r2-red",
+                  "mainSha": "fbbbdb9d9f3a3d84fe9a3139353d568eed8936c4936065722cd38ef91c86dea2",
+                  "size": 2776181,
+                  "sideSha": "d7943ed038e027652c437b3f123425f250fbe3e61f2e6b17156b4d1c2ba8d303",
+                  "envelope": 1,
+                  "contract": 10,
+                  "fingerprint": "3234c046713040b0cbf4103b96e5f862bf2d0186ac08fe609f6f992bb5650fb0",
+                  "digest": "10cfb87dd9ff2486f1c1d6f073c659c26a109310cad0296e87cba9a129de753f",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 12345678
+                }
+              ],
+              "verifiedUploadGuards": 16
+            },
+            {
+              "run": "review-black-guide",
+              "start": "2026-12-20T02:43:20.8832297Z",
+              "end": "2026-12-20T02:46:37.3340202Z",
+              "controller": "900ab4cf32571f88f0f3f5543c5db5f8b2e540fdb2123ef21ed811c25cae11a6",
+              "status": "PASS",
+              "assertions": 47,
+              "failed": [],
+              "report": "8afee332cc7c2b3311e77eaf32a9c3b2920214c38cfeafac1ccf9ddf8aea46a8",
+              "tags": [],
+              "logs": {
+                "Player.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "7e131026817a8b9105baca22f078a1eb7574cd17181d6a11c5291e15cef1be3c"
+                },
+                "BepInEx-LogOutput.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": false,
+                  "sha": "a2cefd1306c9b3917e3dfe4aa89fe7f460d642c569e3bd18248d45683232f168"
+                }
+              },
+              "captures": [
+                {
+                  "name": "review-black-guide-04-birth.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "cc2d7aa1998dcfa5aa0c5e22186c2f8c02b8f2d73550ad36bb1061f6adfb99a6"
+                },
+                {
+                  "name": "review-black-guide-guide-flight.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "93cd7c42a0372b9ebcfeee3b6678119d71e4643284d7961999c32ce13363a062"
+                },
+                {
+                  "name": "review-black-guide-06-home.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "449bde27a3158a0478aba5ff13b32021cf7ad1239e74dbfdd7d55182d8caf743"
+                }
+              ],
+              "properties": {
+                "independent damage flags": [
+                  true
+                ],
+                "guide completed without skip": [
+                  {
+                    "samples": 21585,
+                    "seen": [
+                      "Curve",
+                      "Drive",
+                      "ArriveA",
+                      "DFCloseup",
+                      "ArriveB",
+                      "Land"
+                    ],
+                    "minSurface": 9118.56511826231,
+                    "seconds": 136.5104056
+                  }
+                ],
+                "full preview equals live v10": [
+                  "b03b7021b53c1de8ecc7dfe53d30a06a1c9fea0d35095a40a07d162e29241247"
+                ],
+                "birth host and moon": [
+                  {
+                    "id": 1,
+                    "type": "BlackHole",
+                    "spectr": "X",
+                    "mass": 43.97706,
+                    "luminosity": 0.005077112,
+                    "habitableRadius": 0,
+                    "acdiskRadius": 15.45086,
+                    "realRadius": 200,
+                    "theme": 1
+                  }
+                ],
+                "all planet contracts and hives": [
+                  {
+                    "bodies": 160,
+                    "hives": 11,
+                    "orbits": 160
+                  }
+                ],
+                "birth iron and copper": [
+                  {
+                    "Iron": 94,
+                    "Copper": 55,
+                    "Stone": 164,
+                    "Coal": 238,
+                    "Oil": 22,
+                    "Mag": 6
+                  }
+                ],
+                "no native abnormalities new world before fixtures": [
+                  {
+                    "ticks": 360,
+                    "ids": ""
+                  }
+                ],
+                "native building and consumption": [
+                  "1"
+                ],
+                "photovoltaic panel on connected load 103": [
+                  {
+                    "id": 103,
+                    "panel": 2,
+                    "capacityCurrentTick": 6480,
+                    "generateCurrentTick": 6480,
+                    "luminosity": 1.08,
+                    "networkId": 2,
+                    "requiredEnergy": 200000,
+                    "energy": 988120
+                  }
+                ],
+                "no native abnormalities ordinary play after build": [
+                  {
+                    "ticks": 360,
+                    "ids": ""
+                  }
+                ]
+              },
+              "saves": [
+                {
+                  "slot": "TW120-r2-black-early",
+                  "mainSha": "2f19dbc5a59e7447ef7458d44fa4ecb50d9bf623698ef6ab7dc38a3fdf35e990",
+                  "size": 3709886,
+                  "sideSha": "5c2e371000e20f234d50d4aeb4d67dceb4885af5692e316ff243799da1f4cd27",
+                  "envelope": 1,
+                  "contract": 10,
+                  "fingerprint": "b03b7021b53c1de8ecc7dfe53d30a06a1c9fea0d35095a40a07d162e29241247",
+                  "digest": "6b58412c59a938e1bf3a12e34da97ec9dbceaf46316b2cc139973436a33be166",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 12345678
+                },
+                {
+                  "slot": "TW120-r2-black",
+                  "mainSha": "268f33db2ba0c35de765221ff23feb042ffdc345482ac78cf2c1013814ce8d10",
+                  "size": 3712698,
+                  "sideSha": "5de5935b43f63b219dcd436a3fc3df81b086242fbe4631a36441da5fea196e0f",
+                  "envelope": 1,
+                  "contract": 10,
+                  "fingerprint": "b03b7021b53c1de8ecc7dfe53d30a06a1c9fea0d35095a40a07d162e29241247",
+                  "digest": "6b58412c59a938e1bf3a12e34da97ec9dbceaf46316b2cc139973436a33be166",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 12345678
+                }
+              ],
+              "verifiedUploadGuards": 16
+            },
+            {
+              "run": "review-cold-red-both",
+              "start": "2026-12-20T02:46:43.7817025Z",
+              "end": "2026-12-20T02:47:42.0325863Z",
+              "controller": "900ab4cf32571f88f0f3f5543c5db5f8b2e540fdb2123ef21ed811c25cae11a6",
+              "status": "PASS",
+              "assertions": 39,
+              "failed": [],
+              "report": "4d3c89ba4ccda7ca34aabf6494b680f53afc5b8bf0b548f97b130afdee95e7fc",
+              "tags": [],
+              "logs": {
+                "Player.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "fdcb4da1f36aa7ac1e2efdfea5aab984fc2d13b368d3a70077b380d502877d6c"
+                },
+                "BepInEx-LogOutput.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "99866dc7fdff8df91322308c5450d3385c5f291e3957c43f55e0623bcfb984eb"
+                }
+              },
+              "captures": [
+                {
+                  "name": "review-cold-red-both-10-cold.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "ff837043d4c908c141e94452686b5633042c770fb136b92d74f2a936c2837cc5"
+                },
+                {
+                  "name": "review-cold-red-both-13-black-cold.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "94be604b3f876b88f80dc527573993d17b48add8348495f0f6f71997858eaba8"
+                }
+              ],
+              "properties": {
+                "full preview equals live v10": [
+                  "3234c046713040b0cbf4103b96e5f862bf2d0186ac08fe609f6f992bb5650fb0",
+                  "b03b7021b53c1de8ecc7dfe53d30a06a1c9fea0d35095a40a07d162e29241247"
+                ],
+                "birth host and moon": [
+                  {
+                    "id": 1,
+                    "type": "GiantStar",
+                    "spectr": "K",
+                    "mass": 0.9013458,
+                    "luminosity": 1.39351,
+                    "habitableRadius": 8.699751,
+                    "acdiskRadius": 0,
+                    "realRadius": 200,
+                    "theme": 1
+                  },
+                  {
+                    "id": 1,
+                    "type": "BlackHole",
+                    "spectr": "X",
+                    "mass": 43.97706,
+                    "luminosity": 0.005077112,
+                    "habitableRadius": 0,
+                    "acdiskRadius": 15.45086,
+                    "realRadius": 200,
+                    "theme": 1
+                  }
+                ],
+                "all planet contracts and hives": [
+                  {
+                    "bodies": 160,
+                    "hives": 0,
+                    "orbits": 0
+                  },
+                  {
+                    "bodies": 160,
+                    "hives": 11,
+                    "orbits": 160
+                  }
+                ],
+                "birth iron and copper": [
+                  {
+                    "Iron": 94,
+                    "Copper": 55,
+                    "Stone": 187,
+                    "Coal": 223,
+                    "Oil": 20
+                  }
+                ],
+                "preserved home entity": [
+                  "1"
+                ],
+                "no native abnormalities red cold check": [
+                  {
+                    "ticks": 360,
+                    "ids": ""
+                  }
+                ],
+                "no native abnormalities cold no fast travel": [
+                  {
+                    "ticks": 360,
+                    "ids": ""
+                  }
+                ]
+              },
+              "saves": [
+                {
+                  "slot": "TW120-r2-red-resaved",
+                  "mainSha": "9b24c8ecfdf86cef449179cbb68ee31fc55a32ce1fc5f5573a235ed5e83af7cf",
+                  "size": 2778151,
+                  "sideSha": "5e74e7d7de102fa56d0cf20eaf920687c59ada4d4c68fc9beeae5396e978511d",
+                  "envelope": 1,
+                  "contract": 10,
+                  "fingerprint": "3234c046713040b0cbf4103b96e5f862bf2d0186ac08fe609f6f992bb5650fb0",
+                  "digest": "10cfb87dd9ff2486f1c1d6f073c659c26a109310cad0296e87cba9a129de753f",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 12345678
+                },
+                {
+                  "slot": "TW120-r2-black-resaved",
+                  "mainSha": "29fd416184b4f9d683fea6faceec2a5a1bc9111fc09d17441b62eb95885b6114",
+                  "size": 3709982,
+                  "sideSha": "aba23cf292130b41513127bfd04c67ca0dc7c9de39ad0fba6bfadac94fc881db",
+                  "envelope": 1,
+                  "contract": 10,
+                  "fingerprint": "b03b7021b53c1de8ecc7dfe53d30a06a1c9fea0d35095a40a07d162e29241247",
+                  "digest": "6b58412c59a938e1bf3a12e34da97ec9dbceaf46316b2cc139973436a33be166",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 12345678
+                }
+              ],
+              "verifiedUploadGuards": 16
+            },
+            {
+              "run": "capacity-review",
+              "start": "2026-12-20T02:47:48.3586188Z",
+              "end": "2026-12-20T02:48:35.9707548Z",
+              "controller": "900ab4cf32571f88f0f3f5543c5db5f8b2e540fdb2123ef21ed811c25cae11a6",
+              "status": "PASS",
+              "assertions": 49,
+              "failed": [],
+              "report": "7a4d52dee9d0006f5782282b1f5aea9431ee1af3f047b8a334714d26d8dc19fd",
+              "tags": [],
+              "logs": {
+                "Player.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "93a548469f3c88d2da743b953ecf06bff6a0ba988973196f3d1fb7b63a3f9c9d"
+                },
+                "BepInEx-LogOutput.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "d45f45991caafa7075e008688475379db197aac1458bf1673771804ce693cc24"
+                }
+              },
+              "captures": [
+                {
+                  "name": "capacity-review-dense-80.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "ebb29fa8236f6575bb867085c929450b053248a7f3004311e5386efe65d3fa20"
+                },
+                {
+                  "name": "capacity-review-dense-32.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "62302b8ad2255a24d0f1c4e0b747ab722260f3a917c0170f06f249147ab94184"
+                },
+                {
+                  "name": "capacity-review-ordinary.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "78d0cefe23f6776b49952be9cf4a92cf8c1627a65632b46a70f19202e1cf9aad"
+                }
+              ],
+              "properties": {
+                "dense verified preview 20": [
+                  {
+                    "StarCount": 20,
+                    "TotalBodies": 640,
+                    "elapsed": 0.3353374,
+                    "max": 0.0847254000000035,
+                    "managed": 1337155584
+                  }
+                ],
+                "dense verified preview 64": [
+                  {
+                    "StarCount": 64,
+                    "TotalBodies": 2048,
+                    "elapsed": 0.386468000000001,
+                    "max": 0.140052099999998,
+                    "managed": 1362395136
+                  }
+                ],
+                "dense verified preview 80": [
+                  {
+                    "StarCount": 80,
+                    "TotalBodies": 2560,
+                    "elapsed": 0.429854400000004,
+                    "max": 0.180137099999996,
+                    "managed": 1381425152
+                  }
+                ],
+                "host 80 override": [
+                  true
+                ],
+                "32 body limit in GUI": [
+                  true
+                ],
+                "map retained preview": [
+                  true
+                ],
+                "ordinary save without sidecar": [
+                  true
+                ],
+                "ordinary reload without edits": [
+                  true
+                ]
+              },
+              "saves": [],
+              "verifiedUploadGuards": 16
+            }
+          ],
+          "optionsUnchanged": true,
+          "remainingProcesses": 0
+        },
+        {
+          "name": "verify",
+          "start": "2026-12-20T03:16:11.9235238Z",
+          "end": "2026-12-20T03:18:11.6181587Z",
+          "guardStart": "2026-12-20T03:18:15.4621180Z",
+          "guardSeconds": 121.0132621,
+          "trials": [
+            {
+              "run": "verify-transfer",
+              "start": "2026-12-20T03:16:11.9235238Z",
+              "end": "2026-12-20T03:17:16.5748788Z",
+              "controller": "de4a773e03400ec08c021a8d8c00a1a02fb1423ed8901a587fddc26cce2a2ab4",
+              "status": "PASS",
+              "assertions": 61,
+              "failed": [],
+              "report": "eda03c0386687967294495691140a49bae0b7c0154456ca024075446109419cd",
+              "tags": [],
+              "logs": {
+                "Player.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "8d714ed6ae97ae857e0df6437ba9397c3758dfd4fe482fdeedd9181cb0e03c8e"
+                },
+                "BepInEx-LogOutput.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "d7205c91a1687dab2c24c36b44c15c111c1c04b48101a25522f2dd20b5484561"
+                }
+              },
+              "captures": [],
+              "properties": {
+                "forward input writer 29151 seed20": [
+                  "04b18fd2a8ed15530c1226d2be6de7763bb4feabd0633f19ff6650dcff076ac8"
+                ],
+                "forward input identical seed20": [
+                  "09ddb96e8dd18878a146e6e3099d96174f6f40ce563f7b9da0aaee15c3194a36"
+                ],
+                "transferred period bits": [
+                  "40D4EDC0D746A353",
+                  "40D4EDC0D746A353"
+                ],
+                "new file writer 29659 and source untouched seed20": [
+                  "a6c890ee204f3be79727031ead3de41b20c7c816274fa50da02b401ec6ed94c4"
+                ],
+                "forward resave and reload seed20": [
+                  "40D4EDC0D746A353"
+                ],
+                "forward input writer 29151 edges": [
+                  "9c6a29e9e9f73ed39e067c6d4803eda685b3945038ba634426b05be7b9ff9c5a"
+                ],
+                "forward input identical edges": [
+                  "ed271993c3bbd9722857d15737c8828ba4980c60371cd446dfda89450f39acd0"
+                ],
+                "native layer and swarm clearance 1": [
+                  {
+                    "id": 1,
+                    "first": 0.5128864,
+                    "edge": 10515.4558420181,
+                    "extent": 10000.0003576279,
+                    "minOrbitRadius": 4144,
+                    "maxOrbitRadius": 9515,
+                    "defOrbitRadius": 9500,
+                    "avoidOrbitRadius": 20515.46,
+                    "initial": 9000,
+                    "swarm": 9500,
+                    "bad": 16000,
+                    "layerCode": -3,
+                    "swarmCode": -3
+                  },
+                  {
+                    "id": 1,
+                    "first": 0.5128864,
+                    "edge": 10515.4558420181,
+                    "extent": 10000.0003576279,
+                    "minOrbitRadius": 4144,
+                    "maxOrbitRadius": 9515,
+                    "defOrbitRadius": 9500,
+                    "avoidOrbitRadius": 20515.46,
+                    "initial": 9000,
+                    "swarm": 9500,
+                    "bad": 16000,
+                    "layerCode": -3,
+                    "swarmCode": -3
+                  }
+                ],
+                "native layer and swarm clearance 5": [
+                  {
+                    "id": 5,
+                    "first": 0.3873587,
+                    "edge": 11494.3466186523,
+                    "extent": 4000,
+                    "minOrbitRadius": 4000,
+                    "maxOrbitRadius": 10494,
+                    "defOrbitRadius": 10494,
+                    "avoidOrbitRadius": 15494.35,
+                    "initial": 9000,
+                    "swarm": 10494,
+                    "bad": 13000,
+                    "layerCode": -3,
+                    "swarmCode": -3
+                  },
+                  {
+                    "id": 5,
+                    "first": 0.3873587,
+                    "edge": 11494.3466186523,
+                    "extent": 4000,
+                    "minOrbitRadius": 4000,
+                    "maxOrbitRadius": 10494,
+                    "defOrbitRadius": 10494,
+                    "avoidOrbitRadius": 15494.35,
+                    "initial": 9000,
+                    "swarm": 10494,
+                    "bad": 13000,
+                    "layerCode": -3,
+                    "swarmCode": -3
+                  }
+                ],
+                "new file writer 29659 and source untouched edges": [
+                  "38e6b45a00ea571a27b5cc58b1e3e92e341c1d6fbf8efb32eb5c912f0d71463e"
+                ],
+                "forward resave and reload edges": [
+                  [
+                    {
+                      "id": 1,
+                      "first": 0.5128864,
+                      "edge": 10515.4558420181,
+                      "extent": 10000.0003576279,
+                      "minOrbitRadius": 4144,
+                      "maxOrbitRadius": 9515,
+                      "defOrbitRadius": 9500,
+                      "avoidOrbitRadius": 20515.46,
+                      "initial": 9000,
+                      "swarm": 9500,
+                      "bad": 16000,
+                      "layerCode": -3,
+                      "swarmCode": -3
+                    },
+                    {
+                      "id": 5,
+                      "first": 0.3873587,
+                      "edge": 11494.3466186523,
+                      "extent": 4000,
+                      "minOrbitRadius": 4000,
+                      "maxOrbitRadius": 10494,
+                      "defOrbitRadius": 10494,
+                      "avoidOrbitRadius": 15494.35,
+                      "initial": 9000,
+                      "swarm": 10494,
+                      "bad": 13000,
+                      "layerCode": -3,
+                      "swarmCode": -3
+                    }
+                  ]
+                ],
+                "forward input writer 29151 main": [
+                  "6e33ed5d91ce7c82277a43dac23be6fce2ffceea66a00bc2c50a1e1e6fd64420"
+                ],
+                "forward input identical main": [
+                  "ef7129ab743817cdff30e99454072cc8a91a368eab290c293ec4381f9e2cd0c6"
+                ],
+                "cross-build home entity freight and sphere": [
+                  true,
+                  true
+                ],
+                "new file writer 29659 and source untouched main": [
+                  "9fc1e8d5b0376339a62f2cfc5f660645932053b27dc95fef0fc71906167e9d1c"
+                ],
+                "forward resave and reload main": [
+                  {
+                    "pole": 1,
+                    "cap": 200,
+                    "id": 1701,
+                    "radius": 15000
+                  }
+                ]
+              },
+              "saves": [
+                {
+                  "slot": "on29659-seed20",
+                  "mainSha": "a6c890ee204f3be79727031ead3de41b20c7c816274fa50da02b401ec6ed94c4",
+                  "size": 4090818,
+                  "sideSha": "99160f9809011cf361f31b1180c1711330e60970bf023d2407415abf9f1b9697",
+                  "envelope": 1,
+                  "contract": 10,
+                  "fingerprint": "ee01f453049a2cb683805d5ad17b74b7586a8c860ff96462dec313d51f3e4270",
+                  "digest": "09ddb96e8dd18878a146e6e3099d96174f6f40ce563f7b9da0aaee15c3194a36",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 20,
+                  "period": "21431.013139400002"
+                },
+                {
+                  "slot": "on29659-edges",
+                  "mainSha": "38e6b45a00ea571a27b5cc58b1e3e92e341c1d6fbf8efb32eb5c912f0d71463e",
+                  "size": 3483510,
+                  "sideSha": "268c6f25ae1ec2d94b0c2d27babf36ed7c1b7c18e8904fd9e7a4476b7ced9fed",
+                  "envelope": 1,
+                  "contract": 10,
+                  "fingerprint": "4a21edc832615eb63f0aadc0c284102fc5b378ccc9acf7e2f20cfb7932f97a8f",
+                  "digest": "ed271993c3bbd9722857d15737c8828ba4980c60371cd446dfda89450f39acd0",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 12345678
+                },
+                {
+                  "slot": "on29659-main",
+                  "mainSha": "9fc1e8d5b0376339a62f2cfc5f660645932053b27dc95fef0fc71906167e9d1c",
+                  "size": 7055071,
+                  "sideSha": "02a89e5926eb1f84c322f0fd7d42fd546e5350565a865c8e27b673ed6bae4c99",
+                  "envelope": 2,
+                  "contract": 10,
+                  "fingerprint": "7e062aac9b27d99633353f1c9343139be11dfef13985b94bb5483a8c759cc8cf",
+                  "digest": "ef7129ab743817cdff30e99454072cc8a91a368eab290c293ec4381f9e2cd0c6",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 12345678
+                }
+              ],
+              "verifiedUploadGuards": 16
+            },
+            {
+              "run": "verify-fault",
+              "start": "2026-12-20T03:17:23.0940178Z",
+              "end": "2026-12-20T03:18:11.6181587Z",
+              "controller": "de4a773e03400ec08c021a8d8c00a1a02fb1423ed8901a587fddc26cce2a2ab4",
+              "status": "PASS",
+              "assertions": 34,
+              "failed": [],
+              "report": "ae61de657d6d23406cd4bb3ecdf5d15746612c85a9e231de50cbb15ca4a8f9b4",
+              "tags": [],
+              "logs": {
+                "Player.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "5222f105cafaff8db26e2fd2bf3ca17fb0dd9f5611538d8937c477b4ae778357"
+                },
+                "BepInEx-LogOutput.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "360bea7eb52f23e19335f9839c2d0d2bd5db5d2ef70df785dbf28f3eb00f4526"
+                }
+              },
+              "captures": [],
+              "properties": {
+                "real single black hole reports flyby protection": [
+                  "出生主星飞越保护 Central physics protects the guide flyby at the chosen starting star."
+                ],
+                "denied faulty overwrite restores original pair": [
+                  "c7f9e10729182e84f1f027f97cde03f922518baef89c1a0be25449c8cb16efa4/0d4fa489b5a0413e8b056882810eee055d61d5bb81102b18e384a890e8f38afa"
+                ],
+                "failed temporary sidecar leaves four slots unchanged": [
+                  "1777b4eba57895e9ca72aa1f8536a71f5210cdbe0a33a1ad24245476b3044cea/268b7752ad3fc83d797f061b992753373539a42db198fe9f3396df213000e7e5 a8a95b2340bd88503baf6cf1f24807fe635e29b8f959a9b5b56f2105450de92a/d99105eed5f8f1afb0c305d7aa62fce4bd0fd9ded2ac1816079ec6eb9c43c77a absent/absent absent/absent"
+                ],
+                "no pending failed transaction backups": [
+                  true
+                ],
+                "successful save after controlled fault": [
+                  true
+                ]
+              },
+              "saves": [
+                {
+                  "slot": "TW120-rollback-check-verify-fault",
+                  "mainSha": "c7f9e10729182e84f1f027f97cde03f922518baef89c1a0be25449c8cb16efa4",
+                  "size": 4091192,
+                  "sideSha": "0d4fa489b5a0413e8b056882810eee055d61d5bb81102b18e384a890e8f38afa",
+                  "envelope": 1,
+                  "contract": 10,
+                  "fingerprint": "14a6f8d68b450825fbb807d52a462eeb5660238e427e13d5e334ffde9eebeef7",
+                  "digest": "c3250583d328369833d82923cb0a04168efccce99321b13532481c9e3bfbf6ce",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 20,
+                  "period": "21431.013139400002"
+                },
+                {
+                  "slot": "TW120-after-verify-fault",
+                  "mainSha": "31095815d6d13f12863a0017ccb3459333ffd2b1f2d2f66ceb46c2ea4a7538f1",
+                  "size": 4091490,
+                  "sideSha": "db6c2a8f8dc440d06d8b03cca044dc78205a96eb6c68fdb630fd8190ff946b13",
+                  "envelope": 1,
+                  "contract": 10,
+                  "fingerprint": "14a6f8d68b450825fbb807d52a462eeb5660238e427e13d5e334ffde9eebeef7",
+                  "digest": "c3250583d328369833d82923cb0a04168efccce99321b13532481c9e3bfbf6ce",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 20,
+                  "period": "21431.013139400002"
+                }
+              ],
+              "injectedFailuresPerLog": 2,
+              "verifiedUploadGuards": 16
+            }
+          ],
+          "optionsUnchanged": true,
+          "remainingProcesses": 0
+        }
+      ],
+      "archives": [
+        {
+          "slot": "tw120-v9-input",
+          "mainSha": "48174b7b99c7c4779d29e476f602e0d58ed0e100e906f6847035ef8cd06f48d6",
+          "size": 4598008,
+          "sideSha": "3591a62296061095855883146f0e83502bf97eca6c48e331aa742338329e6bde",
+          "envelope": 1,
+          "contract": 9,
+          "fingerprint": "6ab1c92f66741bd1eb0543b59ae03bbd6b64a2278ae48ffe0e3b5133c0934a3f",
+          "digest": "f6f6d697e1379fd6b8b03ae2677a0d2e8f52f195b93cea9e43a3b99a1ce608a3",
+          "marker": null,
+          "seed": 24681357
+        },
+        {
+          "slot": "TW120-prior-v10",
+          "mainSha": "02f9dffb8cda32b290406622dca8e80651bded3727b33d861c8c2eab8f72f06f",
+          "size": 6996181,
+          "sideSha": "e279d8b86b1f2bf48c199d2a74c0e616915f406cce6115aaf1715f3a1ba283ce",
+          "envelope": 2,
+          "contract": 10,
+          "fingerprint": "c4afeeb13aa14e60c181e56104c1d6a90c96bc3b41428b4298592acf613f9f2b",
+          "digest": "04036e43ab4b78f5d65c9c846b60e568412d192f88ccbd5316266349a85aee5a",
+          "marker": null,
+          "seed": 12345678
+        }
+      ],
+      "profiles": [
+        {
+          "profile": "seed20",
+          "sha": "56344ea8f2da064920a2c46f6e62c18e10e18349dde6bb926112df84d5a364a1"
+        },
+        {
+          "profile": "edges",
+          "sha": "828e4ee5d7de35088d98559819256328772cceaa1b1dedf07dd840bfbd442aac"
+        }
+      ],
+      "automaticPairs": [
+        {
+          "slot": "_autosave_0",
+          "mainSha": "1777b4eba57895e9ca72aa1f8536a71f5210cdbe0a33a1ad24245476b3044cea",
+          "size": 4092984,
+          "sideSha": "268b7752ad3fc83d797f061b992753373539a42db198fe9f3396df213000e7e5",
+          "envelope": 1,
+          "contract": 10,
+          "fingerprint": "14a6f8d68b450825fbb807d52a462eeb5660238e427e13d5e334ffde9eebeef7",
+          "digest": "c3250583d328369833d82923cb0a04168efccce99321b13532481c9e3bfbf6ce",
+          "marker": "titanworlds-designer-dyson-1",
+          "seed": 20,
+          "period": "21431.013139400002"
+        },
+        {
+          "slot": "_autosave_1",
+          "mainSha": "a8a95b2340bd88503baf6cf1f24807fe635e29b8f959a9b5b56f2105450de92a",
+          "size": 4092585,
+          "sideSha": "d99105eed5f8f1afb0c305d7aa62fce4bd0fd9ded2ac1816079ec6eb9c43c77a",
+          "envelope": 1,
+          "contract": 10,
+          "fingerprint": "14a6f8d68b450825fbb807d52a462eeb5660238e427e13d5e334ffde9eebeef7",
+          "digest": "c3250583d328369833d82923cb0a04168efccce99321b13532481c9e3bfbf6ce",
+          "marker": "titanworlds-designer-dyson-1",
+          "seed": 20,
+          "period": "21431.013139400002"
+        }
+      ],
+      "upgraded": [
+        {
+          "source": {
+            "slot": "TW120-r2-main",
+            "mainSha": "6e33ed5d91ce7c82277a43dac23be6fce2ffceea66a00bc2c50a1e1e6fd64420",
+            "size": 6996040,
+            "sideSha": "65fcd60bb0793e736cbe5e6f48a7d28beb46884c356e26c38f0ce045de460d36",
+            "envelope": 2,
+            "contract": 10,
+            "fingerprint": "7e062aac9b27d99633353f1c9343139be11dfef13985b94bb5483a8c759cc8cf",
+            "digest": "ef7129ab743817cdff30e99454072cc8a91a368eab290c293ec4381f9e2cd0c6",
+            "marker": "titanworlds-designer-dyson-1",
+            "seed": 12345678
+          },
+          "result": {
+            "slot": "on29659-main",
+            "mainSha": "9fc1e8d5b0376339a62f2cfc5f660645932053b27dc95fef0fc71906167e9d1c",
+            "size": 7055071,
+            "sideSha": "02a89e5926eb1f84c322f0fd7d42fd546e5350565a865c8e27b673ed6bae4c99",
+            "envelope": 2,
+            "contract": 10,
+            "fingerprint": "7e062aac9b27d99633353f1c9343139be11dfef13985b94bb5483a8c759cc8cf",
+            "digest": "ef7129ab743817cdff30e99454072cc8a91a368eab290c293ec4381f9e2cd0c6",
+            "marker": "titanworlds-designer-dyson-1",
+            "seed": 12345678
+          },
+          "fullContractEqual": true
+        },
+        {
+          "source": {
+            "slot": "TW120-r2-seed20",
+            "mainSha": "04b18fd2a8ed15530c1226d2be6de7763bb4feabd0633f19ff6650dcff076ac8",
+            "size": 4092863,
+            "sideSha": "e5d499572ea7ddda77ff096707af7bbae3421d450512e0d71ee7d78f0fcd50e7",
+            "envelope": 1,
+            "contract": 10,
+            "fingerprint": "ee01f453049a2cb683805d5ad17b74b7586a8c860ff96462dec313d51f3e4270",
+            "digest": "09ddb96e8dd18878a146e6e3099d96174f6f40ce563f7b9da0aaee15c3194a36",
+            "marker": "titanworlds-designer-dyson-1",
+            "seed": 20,
+            "period": "21431.013139400002"
+          },
+          "result": {
+            "slot": "on29659-seed20",
+            "mainSha": "a6c890ee204f3be79727031ead3de41b20c7c816274fa50da02b401ec6ed94c4",
+            "size": 4090818,
+            "sideSha": "99160f9809011cf361f31b1180c1711330e60970bf023d2407415abf9f1b9697",
+            "envelope": 1,
+            "contract": 10,
+            "fingerprint": "ee01f453049a2cb683805d5ad17b74b7586a8c860ff96462dec313d51f3e4270",
+            "digest": "09ddb96e8dd18878a146e6e3099d96174f6f40ce563f7b9da0aaee15c3194a36",
+            "marker": "titanworlds-designer-dyson-1",
+            "seed": 20,
+            "period": "21431.013139400002"
+          },
+          "fullContractEqual": true
+        },
+        {
+          "source": {
+            "slot": "TW120-r2-edges",
+            "mainSha": "9c6a29e9e9f73ed39e067c6d4803eda685b3945038ba634426b05be7b9ff9c5a",
+            "size": 3479510,
+            "sideSha": "9edc02cb099a6fbd1035af5638df430b90a420d1cc3b0990d60bd67df8ea3dec",
+            "envelope": 1,
+            "contract": 10,
+            "fingerprint": "4a21edc832615eb63f0aadc0c284102fc5b378ccc9acf7e2f20cfb7932f97a8f",
+            "digest": "ed271993c3bbd9722857d15737c8828ba4980c60371cd446dfda89450f39acd0",
+            "marker": "titanworlds-designer-dyson-1",
+            "seed": 12345678
+          },
+          "result": {
+            "slot": "on29659-edges",
+            "mainSha": "38e6b45a00ea571a27b5cc58b1e3e92e341c1d6fbf8efb32eb5c912f0d71463e",
+            "size": 3483510,
+            "sideSha": "268c6f25ae1ec2d94b0c2d27babf36ed7c1b7c18e8904fd9e7a4476b7ced9fed",
+            "envelope": 1,
+            "contract": 10,
+            "fingerprint": "4a21edc832615eb63f0aadc0c284102fc5b378ccc9acf7e2f20cfb7932f97a8f",
+            "digest": "ed271993c3bbd9722857d15737c8828ba4980c60371cd446dfda89450f39acd0",
+            "marker": "titanworlds-designer-dyson-1",
+            "seed": 12345678
+          },
+          "fullContractEqual": true
+        }
+      ],
+      "faultTestUnchangedFiles": 41,
+      "originalFileListDigest": "984b0ee6fb538b31078397910962f4e4f850ff3438ba1911b4c46876ebb9caec",
+      "checks": 658,
+      "validProcesses": 12,
+      "frames": 33,
+      "fileLogMissingEnd": [
+        "review-cold-seed20",
+        "review-edges",
+        "review-black-guide"
+      ],
+      "sameInventoryAfterEveryExit": true,
+      "unity": "2022.3.62f3c1",
+      "loader": "5.4.17.0"
+    },
+    {
+      "build": "29151",
+      "steamFiles": 606,
+      "documentsFiles": 676,
+      "batches": [
+        {
+          "name": "review",
+          "start": "2026-12-20T02:51:11.5139028Z",
+          "end": "2026-12-20T03:10:13.2446309Z",
+          "guardStart": "2026-12-20T03:10:17.2669028Z",
+          "guardSeconds": 121.0079133,
+          "trials": [
+            {
+              "run": "review-seed20-en-us",
+              "start": "2026-12-20T02:51:11.5139028Z",
+              "end": "2026-12-20T02:52:00.4835444Z",
+              "controller": "5ab7585bd8809749543796453579ab8dafa27cb3cccb8771a63ac52e065e27c6",
+              "status": "PASS",
+              "assertions": 50,
+              "failed": [],
+              "report": "5eb280938712c82cad624ec198be91f19fac065ebcbe6047354a4156deb59cf5",
+              "tags": [],
+              "logs": {
+                "Player.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "0d0ae2ef7af9ce717669aa9b7d0bbfeed630200e998a07db4bd0e93d90438e2b"
+                },
+                "BepInEx-LogOutput.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": false,
+                  "sha": "414fd97684f8d37719b3a129edb0234b51635852b251276828547d4e0b7852b1"
+                }
+              },
+              "captures": [
+                {
+                  "name": "review-seed20-en-us-audit-map.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "b53f7981e49e539f5553e1b1b1505cd55aeedbae74ebd25e04724e3f3ee0edc0"
+                },
+                {
+                  "name": "review-seed20-en-us-review-landing.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "0cef1088d4e71078d9e06d0f3ede234376d660e8f944126c4a39381e559172aa"
+                }
+              ],
+              "properties": {
+                "world matches full preview seed20": [
+                  "ee01f453049a2cb683805d5ad17b74b7586a8c860ff96462dec313d51f3e4270"
+                ],
+                "all bodies and hive slots": [
+                  "240"
+                ],
+                "exact Mono regression period": [
+                  "40D4EDC0D746A353 21431.0131394"
+                ],
+                "same-slot overwrite published newer bytes": [
+                  true
+                ],
+                "native auto first": [
+                  true
+                ],
+                "verified pair _autosave_0": [
+                  "e494f8d394a81e0c64366d3002d4cbca60be5a0d5b20c5a1e2b41fc85b212c44",
+                  "de4bbc463261c35c2172c8b1ea518d2794b0850935038236b9c8032db3d5045e"
+                ],
+                "native auto second": [
+                  true
+                ],
+                "verified pair _autosave_1": [
+                  "e494f8d394a81e0c64366d3002d4cbca60be5a0d5b20c5a1e2b41fc85b212c44"
+                ]
+              },
+              "saves": [
+                {
+                  "slot": "TW120-r2-seed20",
+                  "mainSha": "04b18fd2a8ed15530c1226d2be6de7763bb4feabd0633f19ff6650dcff076ac8",
+                  "size": 4092863,
+                  "sideSha": "e5d499572ea7ddda77ff096707af7bbae3421d450512e0d71ee7d78f0fcd50e7",
+                  "envelope": 1,
+                  "contract": 10,
+                  "fingerprint": "ee01f453049a2cb683805d5ad17b74b7586a8c860ff96462dec313d51f3e4270",
+                  "digest": "09ddb96e8dd18878a146e6e3099d96174f6f40ce563f7b9da0aaee15c3194a36",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 20,
+                  "period": "21431.013139400002",
+                  "overwrittenSha": "b6b94c41da45f5154f9902f1c249519df6708a3b2a8f297cc830a0d83f1045a2"
+                }
+              ],
+              "verifiedUploadGuards": 16
+            },
+            {
+              "run": "review-cold-seed20",
+              "start": "2026-12-20T02:52:06.6911036Z",
+              "end": "2026-12-20T02:52:56.4561643Z",
+              "controller": "5ab7585bd8809749543796453579ab8dafa27cb3cccb8771a63ac52e065e27c6",
+              "status": "PASS",
+              "assertions": 24,
+              "failed": [],
+              "report": "275a56882802aa05e5ca251d05195c23e5c9d9563bdc7aa63406048afb3962c5",
+              "tags": [],
+              "logs": {
+                "Player.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "8e77bf3c3e4e93a2e401905ea58642869af5c71d8fee3e76647e08d6b59fa075"
+                },
+                "BepInEx-LogOutput.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": false,
+                  "sha": "79c5c43bece3b1a386a7d6d0d7030ee0bfecb757fe4f93524ab2b6ca7472b238"
+                }
+              },
+              "captures": [],
+              "properties": {
+                "world matches full preview seed20": [
+                  "ee01f453049a2cb683805d5ad17b74b7586a8c860ff96462dec313d51f3e4270"
+                ],
+                "all bodies and hive slots": [
+                  "240"
+                ],
+                "exact Mono regression period": [
+                  "40D4EDC0D746A353 21431.0131394"
+                ],
+                "automatic slot reload exact period and contract": [
+                  true
+                ]
+              },
+              "saves": [
+                {
+                  "slot": "TW120-r2-seed20-resaved",
+                  "mainSha": "5d40ff7d1168ffbbef1e23e56fb66d0be8a959e4452e9127ca34f16f17631e40",
+                  "size": 4090789,
+                  "sideSha": "7101df12917ebed230d0207dba379a9fa8dda89fd8cfb28b4570d73cb8e25653",
+                  "envelope": 1,
+                  "contract": 10,
+                  "fingerprint": "ee01f453049a2cb683805d5ad17b74b7586a8c860ff96462dec313d51f3e4270",
+                  "digest": "09ddb96e8dd18878a146e6e3099d96174f6f40ce563f7b9da0aaee15c3194a36",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 20,
+                  "period": "21431.013139400002"
+                }
+              ],
+              "verifiedUploadGuards": 16
+            },
+            {
+              "run": "review-edges-en-us",
+              "start": "2026-12-20T02:53:02.6375264Z",
+              "end": "2026-12-20T02:53:47.9707722Z",
+              "controller": "5ab7585bd8809749543796453579ab8dafa27cb3cccb8771a63ac52e065e27c6",
+              "status": "PASS",
+              "assertions": 46,
+              "failed": [],
+              "report": "8d1d5dd8b7c8916a226f9f61947b9e0a649c7bb3554edc30a017a0ed8e525f28",
+              "tags": [],
+              "logs": {
+                "Player.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "2019c677ab49f36bf0563ce87d440603baaca7cf1c8726ba77e5bba2a09255d9"
+                },
+                "BepInEx-LogOutput.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "187c02ff8e54f08b120fcb13a75b27e230a353c950f229701e8a01a1fd54f2e8"
+                }
+              },
+              "captures": [
+                {
+                  "name": "review-edges-en-us-audit-map.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "1ae6c26a69ce97a5b7c492d7ae880c577135939959fdc22e8440010567e30a08"
+                },
+                {
+                  "name": "review-edges-en-us-review-landing.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "d915f12c18773cd3fb90b5f00d7175b0d3a2e15efdd561abf971b27c8b8d45bf"
+                }
+              ],
+              "properties": {
+                "world matches full preview edges": [
+                  "4a21edc832615eb63f0aadc0c284102fc5b378ccc9acf7e2f20cfb7932f97a8f"
+                ],
+                "all bodies and hive slots": [
+                  "216"
+                ],
+                "native layer and swarm clearance 1": [
+                  {
+                    "id": 1,
+                    "first": 0.5128864,
+                    "edge": 10515.4558420181,
+                    "extent": 10000.0003576279,
+                    "minOrbitRadius": 4144,
+                    "maxOrbitRadius": 9515,
+                    "defOrbitRadius": 9500,
+                    "avoidOrbitRadius": 20515.46,
+                    "initial": 9000,
+                    "swarm": 9500,
+                    "bad": 16000,
+                    "layerCode": -3,
+                    "swarmCode": -3
+                  }
+                ],
+                "native layer and swarm clearance 5": [
+                  {
+                    "id": 5,
+                    "first": 0.3873587,
+                    "edge": 11494.3466186523,
+                    "extent": 4000,
+                    "minOrbitRadius": 4000,
+                    "maxOrbitRadius": 10494,
+                    "defOrbitRadius": 10494,
+                    "avoidOrbitRadius": 15494.35,
+                    "initial": 9000,
+                    "swarm": 10494,
+                    "bad": 13000,
+                    "layerCode": -3,
+                    "swarmCode": -3
+                  }
+                ],
+                "same-slot overwrite published newer bytes": [
+                  true
+                ]
+              },
+              "saves": [
+                {
+                  "slot": "TW120-r2-edges",
+                  "mainSha": "9c6a29e9e9f73ed39e067c6d4803eda685b3945038ba634426b05be7b9ff9c5a",
+                  "size": 3479510,
+                  "sideSha": "9edc02cb099a6fbd1035af5638df430b90a420d1cc3b0990d60bd67df8ea3dec",
+                  "envelope": 1,
+                  "contract": 10,
+                  "fingerprint": "4a21edc832615eb63f0aadc0c284102fc5b378ccc9acf7e2f20cfb7932f97a8f",
+                  "digest": "ed271993c3bbd9722857d15737c8828ba4980c60371cd446dfda89450f39acd0",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 12345678,
+                  "overwrittenSha": "8d38b91ed9630a1b011851c9a7d69a0c4e5a80bc51981f5c565545254e55e64d"
+                }
+              ],
+              "verifiedUploadGuards": 16
+            },
+            {
+              "run": "review-cold-edges",
+              "start": "2026-12-20T02:53:54.1070786Z",
+              "end": "2026-12-20T02:54:44.2361204Z",
+              "controller": "5ab7585bd8809749543796453579ab8dafa27cb3cccb8771a63ac52e065e27c6",
+              "status": "PASS",
+              "assertions": 36,
+              "failed": [],
+              "report": "954523070befe4386e97cd58a09f218ad43f7aef472ae4e5959cdbbc8b49e5c7",
+              "tags": [],
+              "logs": {
+                "Player.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "0befc943072d3d1b36ec2174543572f5eb755b26feebca4cf5e3b9b1e48d0a68"
+                },
+                "BepInEx-LogOutput.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": false,
+                  "sha": "a4bfb2941991765d31a96db4d3afd422a9bb437d7ecc96bfae4b878cb50327f7"
+                }
+              },
+              "captures": [],
+              "properties": {
+                "world matches full preview edges": [
+                  "4a21edc832615eb63f0aadc0c284102fc5b378ccc9acf7e2f20cfb7932f97a8f"
+                ],
+                "all bodies and hive slots": [
+                  "216"
+                ],
+                "native layer and swarm clearance 1": [
+                  {
+                    "id": 1,
+                    "first": 0.5128864,
+                    "edge": 10515.4558420181,
+                    "extent": 10000.0003576279,
+                    "minOrbitRadius": 4144,
+                    "maxOrbitRadius": 9515,
+                    "defOrbitRadius": 9500,
+                    "avoidOrbitRadius": 20515.46,
+                    "initial": 9000,
+                    "swarm": 9500,
+                    "bad": 16000,
+                    "layerCode": -3,
+                    "swarmCode": -3
+                  }
+                ],
+                "native layer and swarm clearance 5": [
+                  {
+                    "id": 5,
+                    "first": 0.3873587,
+                    "edge": 11494.3466186523,
+                    "extent": 4000,
+                    "minOrbitRadius": 4000,
+                    "maxOrbitRadius": 10494,
+                    "defOrbitRadius": 10494,
+                    "avoidOrbitRadius": 15494.35,
+                    "initial": 9000,
+                    "swarm": 10494,
+                    "bad": 13000,
+                    "layerCode": -3,
+                    "swarmCode": -3
+                  }
+                ],
+                "earlier built sphere unchanged": [
+                  {
+                    "orbitRadius": 15000,
+                    "minOrbitRadius": 9818,
+                    "maxOrbitRadius": 25246,
+                    "energyGenPerSail": 1792,
+                    "swarm": 15600
+                  }
+                ],
+                "earlier built sphere survives another save and reload": [
+                  true
+                ]
+              },
+              "saves": [
+                {
+                  "slot": "TW120-r2-edges-resaved",
+                  "mainSha": "661fabe91090ce993d93e84865567ee84412b73756a3c5f9e51284911438c220",
+                  "size": 3483902,
+                  "sideSha": "f6eab870a11d81fcf748ba739c51e33dd583209cf56a14d41e716ee2c9a4d142",
+                  "envelope": 1,
+                  "contract": 10,
+                  "fingerprint": "4a21edc832615eb63f0aadc0c284102fc5b378ccc9acf7e2f20cfb7932f97a8f",
+                  "digest": "ed271993c3bbd9722857d15737c8828ba4980c60371cd446dfda89450f39acd0",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 12345678
+                },
+                {
+                  "slot": "TW120-prior-v10-resaved",
+                  "mainSha": "65113d528faa3717194f576f5bb08cdf1e1949c26c67166950f88eb08501384d",
+                  "size": 7054562,
+                  "sideSha": "d11ea0a71f3ec09c637ad02acf31723e7e2aa3a14d15bcabd45a3e36363ce26f",
+                  "envelope": 2,
+                  "contract": 10,
+                  "fingerprint": "f95b60ad79b94d8a8c3bdf18f2d7a1cf802e41f47bda88fde969963bb55072e5",
+                  "digest": "35e9a40ad39bb848a9e11893f970064883b734910aa8ba6347f9890cebfa1ee4",
+                  "marker": null,
+                  "seed": 12345678
+                }
+              ],
+              "verifiedUploadGuards": 16
+            },
+            {
+              "run": "review-main-en-us",
+              "start": "2026-12-20T02:54:50.4022054Z",
+              "end": "2026-12-20T02:58:01.7295548Z",
+              "controller": "5ab7585bd8809749543796453579ab8dafa27cb3cccb8771a63ac52e065e27c6",
+              "status": "PASS",
+              "assertions": 173,
+              "failed": [],
+              "report": "e426e411e815ce04841625faf960b386b08ecf31d9dd4b2261c8d79a0734ee06",
+              "tags": [
+                "position-after-fast-travel",
+                "position-after-fast-travel",
+                "position-after-fast-travel"
+              ],
+              "logs": {
+                "Player.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "f8f67db697eed5a2cad6d2a0eee96328c38cb2e6a6251e5db906b1bb21908f33"
+                },
+                "BepInEx-LogOutput.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": false,
+                  "sha": "5d6b7688a1cfbd8129fad5420f58932deb0887ed5a6859e9fae3426aa8674ade"
+                }
+              },
+              "captures": [
+                {
+                  "name": "review-main-en-us-01-master.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "782a5ca5a569c606465c6959d88670a768feb0086a41465c6481107cff081648"
+                },
+                {
+                  "name": "review-main-en-us-02-quad.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "78fdeba57a9afcacef8e9f92db9c018a4fecd5ca170c0a028d009e6a0496b7f5"
+                },
+                {
+                  "name": "review-main-en-us-review-rules.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "e5248fbd1ee8b7ce937e2ab061084b4d7c3f901a63f2f187401436e6ada0b667"
+                },
+                {
+                  "name": "review-main-en-us-03-black.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "885730cf3cc208b144605e5cefeec9e8192172a0bc150081f493fc751285dac3"
+                },
+                {
+                  "name": "review-main-en-us-04-birth.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "d6ad1a148683c9f1653cdf4ad6e584792916de1855fdcc81aabe8fc69b5069df"
+                },
+                {
+                  "name": "review-main-en-us-05-planet-tree.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "9e58cb667d2d3b7bd2fafe5acb8e73540038f8386fbd398a2c9e82cee2fa8b52"
+                },
+                {
+                  "name": "review-main-en-us-review-tree-size.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "1e91d96ecc1a07983cf87d257e19ac05d0c4ecae2dcf1839115bfed268da8050"
+                },
+                {
+                  "name": "review-main-en-us-map-1920.png",
+                  "width": 1920,
+                  "height": 1080,
+                  "sha": "d56227d2b39407542eea1b8afb8cc9ed832e261b334829a1f84e7e2a423439ae"
+                },
+                {
+                  "name": "review-main-en-us-map-1280.png",
+                  "width": 1280,
+                  "height": 800,
+                  "sha": "dac2cdd7445234ccf25a6b4a392b59248dffd14f5f683cfe5ca7c37126d1f995"
+                },
+                {
+                  "name": "review-main-en-us-map-3840.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "eca94fe6130e4e5f1fc4a565615be6213acf8e6674daba8f823cbd27f3090adb"
+                },
+                {
+                  "name": "review-main-en-us-06-home.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "b235d952f49b7016df1b34d4ff05722c3fa84929e6205f5c6e894f92575f9cc4"
+                },
+                {
+                  "name": "review-main-en-us-07-quad.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "597609a31a7d431cf788cafe97d3390f5fd647552a99fcc98daec9a168fc92c2"
+                },
+                {
+                  "name": "review-main-en-us-08-dyson.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "b00387ba31d2b483ca9c31959725a52090ae3a3d9463bb424c0ce31f6237f9fa"
+                },
+                {
+                  "name": "review-main-en-us-09-black.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "b5ef71329631a23480e7101cb9dca3a1a0c753b0e0a73daddc50f6a467dde3bc"
+                }
+              ],
+              "properties": {
+                "isolated quadruple": [
+                  true
+                ],
+                "configuration selection retained while editing 17": [
+                  true
+                ],
+                "locked identity with editable physics and birth size": [
+                  true
+                ],
+                "physics refresh preserves other edit": [
+                  true
+                ],
+                "change birth size after editing 17": [
+                  true
+                ],
+                "undo a birth tree without losing profile": [
+                  true
+                ],
+                "rules stay accessible out of range text": [
+                  "Correct the rules first. out of range 99"
+                ],
+                "invalid redo preserves stack out of range text": [
+                  true
+                ],
+                "rules stay accessible no feasible pair 2/2": [
+                  "Correct the rules first. No weighted combination can place a rocky inner planet, a giant at orbit 2 and the reserved birth moon."
+                ],
+                "invalid redo preserves stack no feasible pair 2/2": [
+                  true
+                ],
+                "restore exact tree after repair": [
+                  true
+                ],
+                "birth design shows read-only size and keeps configuration": [
+                  true
+                ],
+                "stale confirmation cannot overwrite external profile change": [
+                  true
+                ],
+                "fresh confirmation writes edits to selected profile": [
+                  true
+                ],
+                "full preview equals live v10": [
+                  "7e062aac9b27d99633353f1c9343139be11dfef13985b94bb5483a8c759cc8cf"
+                ],
+                "birth host and moon": [
+                  {
+                    "id": 1,
+                    "type": "MainSeqStar",
+                    "spectr": "F",
+                    "mass": 1.475375,
+                    "luminosity": 1.3129,
+                    "habitableRadius": 2.024384,
+                    "acdiskRadius": 0,
+                    "realRadius": 1000,
+                    "theme": 1
+                  }
+                ],
+                "all planet contracts and hives": [
+                  {
+                    "bodies": 162,
+                    "hives": 11,
+                    "orbits": 160
+                  }
+                ],
+                "birth iron and copper": [
+                  {
+                    "Iron": 1193,
+                    "Copper": 909,
+                    "Stone": 2593,
+                    "Coal": 3167,
+                    "Oil": 20
+                  }
+                ],
+                "no native abnormalities new world before fixtures": [
+                  {
+                    "ticks": 360,
+                    "ids": ""
+                  }
+                ],
+                "native building and consumption": [
+                  "1"
+                ],
+                "photovoltaic panel on connected load 103": [
+                  {
+                    "id": 103,
+                    "panel": 2,
+                    "capacityCurrentTick": 7679,
+                    "generateCurrentTick": 7679,
+                    "luminosity": 1.28,
+                    "networkId": 2,
+                    "requiredEnergy": 200000,
+                    "energy": 908208
+                  }
+                ],
+                "photovoltaic panel on connected load 1701": [
+                  {
+                    "id": 1701,
+                    "panel": 1,
+                    "capacityCurrentTick": 6899,
+                    "generateCurrentTick": 6899,
+                    "luminosity": 1.15,
+                    "networkId": 1,
+                    "requiredEnergy": 200000,
+                    "energy": 813924
+                  }
+                ],
+                "dyson slot boundaries and combined light": [
+                  {
+                    "edge": 9417.48895146076,
+                    "light": 2.98800006508827,
+                    "minOrbitRadius": 9818,
+                    "maxOrbitRadius": 25246,
+                    "orbitRadius": 15000,
+                    "energyGenPerSail": 1792
+                  }
+                ],
+                "dyson editor active companions": [
+                  "3"
+                ],
+                "vessel dispatched, conservation and dock": [
+                  {
+                    "source": 1,
+                    "sink": 2,
+                    "cap": 200,
+                    "left": 0,
+                    "right": 200,
+                    "peak": 1,
+                    "ticks": 6428
+                  }
+                ]
+              },
+              "saves": [
+                {
+                  "slot": "TW120-r2-main-early",
+                  "mainSha": "b0f0ded63747107876fa5f74c28c24e1842ab3441dedf0d2810205b8f8ddb451",
+                  "size": 4207290,
+                  "sideSha": "2d3aa3a26f517ae6c06a8df0fd02fc1e788c55631dd5534187c6fd95be7b2f6b",
+                  "envelope": 2,
+                  "contract": 10,
+                  "fingerprint": "7e062aac9b27d99633353f1c9343139be11dfef13985b94bb5483a8c759cc8cf",
+                  "digest": "ef7129ab743817cdff30e99454072cc8a91a368eab290c293ec4381f9e2cd0c6",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 12345678
+                },
+                {
+                  "slot": "TW120-r2-main",
+                  "mainSha": "6e33ed5d91ce7c82277a43dac23be6fce2ffceea66a00bc2c50a1e1e6fd64420",
+                  "size": 6996040,
+                  "sideSha": "65fcd60bb0793e736cbe5e6f48a7d28beb46884c356e26c38f0ce045de460d36",
+                  "envelope": 2,
+                  "contract": 10,
+                  "fingerprint": "7e062aac9b27d99633353f1c9343139be11dfef13985b94bb5483a8c759cc8cf",
+                  "digest": "ef7129ab743817cdff30e99454072cc8a91a368eab290c293ec4381f9e2cd0c6",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 12345678
+                }
+              ],
+              "verifiedUploadGuards": 16
+            },
+            {
+              "run": "review-cold-legacy",
+              "start": "2026-12-20T02:58:08.3095115Z",
+              "end": "2026-12-20T02:59:40.5857709Z",
+              "controller": "5ab7585bd8809749543796453579ab8dafa27cb3cccb8771a63ac52e065e27c6",
+              "status": "PASS",
+              "assertions": 49,
+              "failed": [],
+              "report": "8b362ff5f8525828f6d648baabde38626d12d1ea284741e8ce4f84709d0d741a",
+              "tags": [
+                "position-after-fast-travel",
+                "position-after-fast-travel"
+              ],
+              "logs": {
+                "Player.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "7669b72cea7ea82be1917c8eece1b4b7f588932776466765d64e3fb4675fe143"
+                },
+                "BepInEx-LogOutput.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "6318e4155a13d7d4f9ad83d7d4c672f86a795c4872c2622cdeed6e3ca9f5d53d"
+                }
+              },
+              "captures": [
+                {
+                  "name": "review-cold-legacy-10-cold.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "7b02f5b46c98c439f0adeb57a0779b074c8c9192f00a934b17f769faaa796a3d"
+                },
+                {
+                  "name": "review-cold-legacy-11-cold-outer.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "5b7116d040108a7792f77660f99052541964a457a91723dfbace493795769b8f"
+                },
+                {
+                  "name": "review-cold-legacy-12-travel-control.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "a2834c637348f2208d5c86a80fbdcb9214f245a099e9a7107d66d447726e4ff4"
+                },
+                {
+                  "name": "review-cold-legacy-12-archived.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "e7b2d765ce530391dc64d977e4197d6e0dfa84cf08e49f67305e42965cbe6fd2"
+                }
+              ],
+              "properties": {
+                "full preview equals live v10": [
+                  "7e062aac9b27d99633353f1c9343139be11dfef13985b94bb5483a8c759cc8cf",
+                  "7e062aac9b27d99633353f1c9343139be11dfef13985b94bb5483a8c759cc8cf"
+                ],
+                "birth host and moon": [
+                  {
+                    "id": 1,
+                    "type": "MainSeqStar",
+                    "spectr": "F",
+                    "mass": 1.475375,
+                    "luminosity": 1.3129,
+                    "habitableRadius": 2.024384,
+                    "acdiskRadius": 0,
+                    "realRadius": 1000,
+                    "theme": 1
+                  },
+                  {
+                    "id": 1,
+                    "type": "MainSeqStar",
+                    "spectr": "F",
+                    "mass": 1.475375,
+                    "luminosity": 1.3129,
+                    "habitableRadius": 2.024384,
+                    "acdiskRadius": 0,
+                    "realRadius": 1000,
+                    "theme": 1
+                  }
+                ],
+                "all planet contracts and hives": [
+                  {
+                    "bodies": 162,
+                    "hives": 11,
+                    "orbits": 160
+                  },
+                  {
+                    "bodies": 162,
+                    "hives": 11,
+                    "orbits": 160
+                  }
+                ],
+                "birth iron and copper": [
+                  {
+                    "Iron": 1193,
+                    "Copper": 909,
+                    "Stone": 2593,
+                    "Coal": 3167,
+                    "Oil": 20
+                  }
+                ],
+                "preserved home entity": [
+                  "1"
+                ],
+                "cold freight ledger": [
+                  true
+                ],
+                "dyson slot boundaries and combined light": [
+                  {
+                    "edge": 9417.48895146076,
+                    "light": 2.98800006508827,
+                    "minOrbitRadius": 9818,
+                    "maxOrbitRadius": 25246,
+                    "orbitRadius": 15000,
+                    "energyGenPerSail": 1792
+                  }
+                ],
+                "no native abnormalities same world before any fast travel": [
+                  {
+                    "ticks": 360,
+                    "ids": ""
+                  }
+                ],
+                "v9 system replayed": [
+                  "ed080189245f7b361ba9151a9b9b44d10a8b5289e2722d0440f30b0940c207b3"
+                ]
+              },
+              "saves": [
+                {
+                  "slot": "TW120-r2-main-resaved",
+                  "mainSha": "3b0c98e49ead47994abf16dd6ec1b5315b24e0e149fad961bcbfc47b3e9d04da",
+                  "size": 7048477,
+                  "sideSha": "0b572f1f68eaa2babc2e1d6342224d6c0232b273907bbd045e5ae7082ce6a47e",
+                  "envelope": 2,
+                  "contract": 10,
+                  "fingerprint": "7e062aac9b27d99633353f1c9343139be11dfef13985b94bb5483a8c759cc8cf",
+                  "digest": "ef7129ab743817cdff30e99454072cc8a91a368eab290c293ec4381f9e2cd0c6",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 12345678
+                },
+                {
+                  "slot": "tw120-r2-v9-resaved",
+                  "mainSha": "3c37e1e11ef032dcb1280744c14982bba1cff9de5e7385d37ff3996d69ce21b4",
+                  "size": 28050492,
+                  "sideSha": "085efb544b6a56deff751c03c2dde12b0064160f3fb0f35f8293b867f7194387",
+                  "envelope": 2,
+                  "contract": 9,
+                  "fingerprint": "5cbd7700fcae43f876e5473ee1f53a7e9dbe2d69c27752014564c3313011b886",
+                  "digest": "ed080189245f7b361ba9151a9b9b44d10a8b5289e2722d0440f30b0940c207b3",
+                  "marker": null,
+                  "seed": 24681357
+                }
+              ],
+              "verifiedUploadGuards": 16
+            },
+            {
+              "run": "review-red-peace-guide-en-us",
+              "start": "2026-12-20T02:59:48.1236329Z",
+              "end": "2026-12-20T03:04:46.1091204Z",
+              "controller": "5ab7585bd8809749543796453579ab8dafa27cb3cccb8771a63ac52e065e27c6",
+              "status": "PASS",
+              "assertions": 46,
+              "failed": [],
+              "report": "422f2baab28d9660c5468052a741d9a27f9bc9ceaf8b06dc7c8b05847f342f9a",
+              "tags": [],
+              "logs": {
+                "Player.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "71bd0eaa21aa360a6b9f17a2eaa6f31c9abc64eee92bf38b18f29690ff2fa850"
+                },
+                "BepInEx-LogOutput.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "6347217cc379ad852a3e45b902938d0bad8eb85349168ae24b13d15e71b916a1"
+                }
+              },
+              "captures": [
+                {
+                  "name": "review-red-peace-guide-en-us-04-birth.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "f7704206d86b96bedf6b33e9d181de6c567890856d0542aba6b00c43ca009c35"
+                },
+                {
+                  "name": "review-red-peace-guide-en-us-guide-flight.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "20e5c2b741fc74187adcce1416fa3fb8d1e903118c1026b527ac28cb698cf802"
+                },
+                {
+                  "name": "review-red-peace-guide-en-us-06-home.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "6a528e2e0018f5b9a1cba6d40477e6809b59533fd906a94697e37a709af832f3"
+                }
+              ],
+              "properties": {
+                "guide completed without skip": [
+                  {
+                    "samples": 36319,
+                    "seen": [
+                      "Curve",
+                      "Drive",
+                      "ArriveA",
+                      "ArriveB",
+                      "Land"
+                    ],
+                    "minSurface": 406.247956127148,
+                    "seconds": 232.2990243
+                  }
+                ],
+                "full preview equals live v10": [
+                  "c9a16927cd63f24761e3c6f36abedd575441c644b4994b7bb4ef1bfc171b1dd3"
+                ],
+                "birth host and moon": [
+                  {
+                    "id": 1,
+                    "type": "GiantStar",
+                    "spectr": "K",
+                    "mass": 0.9013458,
+                    "luminosity": 1.39351,
+                    "habitableRadius": 8.699751,
+                    "acdiskRadius": 0,
+                    "realRadius": 200,
+                    "theme": 1
+                  }
+                ],
+                "all planet contracts and hives": [
+                  {
+                    "bodies": 160,
+                    "hives": 0,
+                    "orbits": 0
+                  }
+                ],
+                "birth iron and copper": [
+                  {
+                    "Iron": 94,
+                    "Copper": 55,
+                    "Stone": 187,
+                    "Coal": 223,
+                    "Oil": 20
+                  }
+                ],
+                "no native abnormalities new world before fixtures": [
+                  {
+                    "ticks": 360,
+                    "ids": ""
+                  }
+                ],
+                "native building and consumption": [
+                  "1"
+                ],
+                "photovoltaic panel on connected load 103": [
+                  {
+                    "id": 103,
+                    "panel": 2,
+                    "capacityCurrentTick": 9899,
+                    "generateCurrentTick": 9899,
+                    "luminosity": 1.65,
+                    "networkId": 2,
+                    "requiredEnergy": 200000,
+                    "energy": 1272557
+                  }
+                ],
+                "no native abnormalities ordinary play after build": [
+                  {
+                    "ticks": 360,
+                    "ids": ""
+                  }
+                ]
+              },
+              "saves": [
+                {
+                  "slot": "TW120-r2-red-early",
+                  "mainSha": "a4e24f13621dff79652162fb39c5484c0783386f0b0458c123bf92e539599d3b",
+                  "size": 2770520,
+                  "sideSha": "3d2f34a8a43c884645eb8ce754ce88f5fd0101b494fb9b5b69d4fb2832c17cd9",
+                  "envelope": 1,
+                  "contract": 10,
+                  "fingerprint": "c9a16927cd63f24761e3c6f36abedd575441c644b4994b7bb4ef1bfc171b1dd3",
+                  "digest": "ecbdf6ce0c9ae9e5f93d5634c04c8d121d2b4e446f01ce921aaaa039a808a049",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 12345678
+                },
+                {
+                  "slot": "TW120-r2-red",
+                  "mainSha": "ab7550a2afa0043373a99e0dc4c07b99131e07192c2c15a49a612bf32f3513f9",
+                  "size": 2776675,
+                  "sideSha": "44a21e8522f513e3f0e3c482109b99f1752930bc1de9807c0ccd40df8567cb1b",
+                  "envelope": 1,
+                  "contract": 10,
+                  "fingerprint": "c9a16927cd63f24761e3c6f36abedd575441c644b4994b7bb4ef1bfc171b1dd3",
+                  "digest": "ecbdf6ce0c9ae9e5f93d5634c04c8d121d2b4e446f01ce921aaaa039a808a049",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 12345678
+                }
+              ],
+              "verifiedUploadGuards": 16
+            },
+            {
+              "run": "review-black-guide-en-us",
+              "start": "2026-12-20T03:04:53.7199466Z",
+              "end": "2026-12-20T03:08:15.7321865Z",
+              "controller": "5ab7585bd8809749543796453579ab8dafa27cb3cccb8771a63ac52e065e27c6",
+              "status": "PASS",
+              "assertions": 46,
+              "failed": [],
+              "report": "b6bab569e6c5e503fed92236b31ca5548e7a2422e9a9800fffd21f8765857c18",
+              "tags": [],
+              "logs": {
+                "Player.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "dea1bf6f64c1ee0a60dafd5adc4757ab0f3a007687a8e31725818aacae771a4b"
+                },
+                "BepInEx-LogOutput.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": false,
+                  "sha": "c03af67f81a0ad921801b614a49ca4e1aa6547b60501692370b2acdbac4dc1ea"
+                }
+              },
+              "captures": [
+                {
+                  "name": "review-black-guide-en-us-04-birth.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "f65403808fb459e2be24168f25bb043c5f94741a06899e489b8a7619610381fc"
+                },
+                {
+                  "name": "review-black-guide-en-us-guide-flight.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "83a31066069ed12b2bdd37c3958f992166ef148845f4163a412ba9c8607b234d"
+                },
+                {
+                  "name": "review-black-guide-en-us-06-home.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "ae5ed2b9f8891bd9520628a0d8cdcd8ebd814ec6bad30407ba6ce9850a2a1d6c"
+                }
+              ],
+              "properties": {
+                "guide completed without skip": [
+                  {
+                    "samples": 21729,
+                    "seen": [
+                      "Curve",
+                      "Drive",
+                      "ArriveA",
+                      "DFCloseup",
+                      "ArriveB",
+                      "Land"
+                    ],
+                    "minSurface": 9118.56511826231,
+                    "seconds": 136.5153558
+                  }
+                ],
+                "full preview equals live v10": [
+                  "2646a7f4c21772b0530351ed2e27182e7f531a49919bc355de115e7c0a104924"
+                ],
+                "birth host and moon": [
+                  {
+                    "id": 1,
+                    "type": "BlackHole",
+                    "spectr": "X",
+                    "mass": 43.97706,
+                    "luminosity": 0.005077112,
+                    "habitableRadius": 0,
+                    "acdiskRadius": 15.45086,
+                    "realRadius": 200,
+                    "theme": 1
+                  }
+                ],
+                "all planet contracts and hives": [
+                  {
+                    "bodies": 160,
+                    "hives": 11,
+                    "orbits": 160
+                  }
+                ],
+                "birth iron and copper": [
+                  {
+                    "Iron": 94,
+                    "Copper": 55,
+                    "Stone": 164,
+                    "Coal": 238,
+                    "Oil": 22,
+                    "Mag": 6
+                  }
+                ],
+                "no native abnormalities new world before fixtures": [
+                  {
+                    "ticks": 360,
+                    "ids": ""
+                  }
+                ],
+                "native building and consumption": [
+                  "1"
+                ],
+                "photovoltaic panel on connected load 103": [
+                  {
+                    "id": 103,
+                    "panel": 2,
+                    "capacityCurrentTick": 6480,
+                    "generateCurrentTick": 6480,
+                    "luminosity": 1.08,
+                    "networkId": 2,
+                    "requiredEnergy": 200000,
+                    "energy": 988120
+                  }
+                ],
+                "no native abnormalities ordinary play after build": [
+                  {
+                    "ticks": 360,
+                    "ids": ""
+                  }
+                ]
+              },
+              "saves": [
+                {
+                  "slot": "TW120-r2-black-early",
+                  "mainSha": "ab6f6152f8bc0224f76e53a467f0d6cc3f5c802e248a08daae235b095585215a",
+                  "size": 3709740,
+                  "sideSha": "0e12bd84f52649802cb0e6e0f1b97fbb7e3344b563b55e50827b41bb8fee0f98",
+                  "envelope": 1,
+                  "contract": 10,
+                  "fingerprint": "2646a7f4c21772b0530351ed2e27182e7f531a49919bc355de115e7c0a104924",
+                  "digest": "094c382cfadf4bd57d76df5f8d64db500585174ffac7522e329e32248a1b3fb2",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 12345678
+                },
+                {
+                  "slot": "TW120-r2-black",
+                  "mainSha": "83b65c1af5d7a0085fe4ff6dd98bfb7d9a28449a9cef06b3bce99b1577a500e5",
+                  "size": 3712673,
+                  "sideSha": "0181ef49bc2ae973efe66d823c6eb967ff248a83717babcd1e322b3701233a70",
+                  "envelope": 1,
+                  "contract": 10,
+                  "fingerprint": "2646a7f4c21772b0530351ed2e27182e7f531a49919bc355de115e7c0a104924",
+                  "digest": "094c382cfadf4bd57d76df5f8d64db500585174ffac7522e329e32248a1b3fb2",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 12345678
+                }
+              ],
+              "verifiedUploadGuards": 16
+            },
+            {
+              "run": "review-cold-red-both",
+              "start": "2026-12-20T03:08:21.9794943Z",
+              "end": "2026-12-20T03:09:20.1480364Z",
+              "controller": "5ab7585bd8809749543796453579ab8dafa27cb3cccb8771a63ac52e065e27c6",
+              "status": "PASS",
+              "assertions": 39,
+              "failed": [],
+              "report": "14495c7e4cbda50103bbb1975db5e7280f2cc53ff09369e1fde94e266a05907d",
+              "tags": [],
+              "logs": {
+                "Player.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "b920d6b4f168da5f7ba79973f924907e45fb4a03af842e1081713201d1b78286"
+                },
+                "BepInEx-LogOutput.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "8024e47db8336f2966838920acb9edd2482151350d92b4173e0043e81f6c6ee1"
+                }
+              },
+              "captures": [
+                {
+                  "name": "review-cold-red-both-10-cold.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "924b87d6f35f20df6894464b3b425d89bce7e474e6b37aca3421095984577411"
+                },
+                {
+                  "name": "review-cold-red-both-13-black-cold.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "db04284935b9a8e85fa7230a3935e4955b7d2d0674fd4451307873f7d8660a53"
+                }
+              ],
+              "properties": {
+                "full preview equals live v10": [
+                  "c9a16927cd63f24761e3c6f36abedd575441c644b4994b7bb4ef1bfc171b1dd3",
+                  "2646a7f4c21772b0530351ed2e27182e7f531a49919bc355de115e7c0a104924"
+                ],
+                "birth host and moon": [
+                  {
+                    "id": 1,
+                    "type": "GiantStar",
+                    "spectr": "K",
+                    "mass": 0.9013458,
+                    "luminosity": 1.39351,
+                    "habitableRadius": 8.699751,
+                    "acdiskRadius": 0,
+                    "realRadius": 200,
+                    "theme": 1
+                  },
+                  {
+                    "id": 1,
+                    "type": "BlackHole",
+                    "spectr": "X",
+                    "mass": 43.97706,
+                    "luminosity": 0.005077112,
+                    "habitableRadius": 0,
+                    "acdiskRadius": 15.45086,
+                    "realRadius": 200,
+                    "theme": 1
+                  }
+                ],
+                "all planet contracts and hives": [
+                  {
+                    "bodies": 160,
+                    "hives": 0,
+                    "orbits": 0
+                  },
+                  {
+                    "bodies": 160,
+                    "hives": 11,
+                    "orbits": 160
+                  }
+                ],
+                "birth iron and copper": [
+                  {
+                    "Iron": 94,
+                    "Copper": 55,
+                    "Stone": 187,
+                    "Coal": 223,
+                    "Oil": 20
+                  }
+                ],
+                "preserved home entity": [
+                  "1"
+                ],
+                "no native abnormalities red cold check": [
+                  {
+                    "ticks": 360,
+                    "ids": ""
+                  }
+                ],
+                "no native abnormalities cold no fast travel": [
+                  {
+                    "ticks": 360,
+                    "ids": ""
+                  }
+                ]
+              },
+              "saves": [
+                {
+                  "slot": "TW120-r2-red-resaved",
+                  "mainSha": "5e312f6557e0fdd880f814de197fd904c9d47af3ddfa56c45849cbf7baec595f",
+                  "size": 2778226,
+                  "sideSha": "1d0b36bdf74c451b24058d4433fb1fe756ffc0e060781f1f77bd7540e3d6daf9",
+                  "envelope": 1,
+                  "contract": 10,
+                  "fingerprint": "c9a16927cd63f24761e3c6f36abedd575441c644b4994b7bb4ef1bfc171b1dd3",
+                  "digest": "ecbdf6ce0c9ae9e5f93d5634c04c8d121d2b4e446f01ce921aaaa039a808a049",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 12345678
+                },
+                {
+                  "slot": "TW120-r2-black-resaved",
+                  "mainSha": "d0fed3bd5a5271b0cf2c1cb8a4033e39142a25abdb49b950710fd9f43da54933",
+                  "size": 3710138,
+                  "sideSha": "aab2073a34bc667490748bc60efe22039aa804b7f460694e1000bfa3f27b4804",
+                  "envelope": 1,
+                  "contract": 10,
+                  "fingerprint": "2646a7f4c21772b0530351ed2e27182e7f531a49919bc355de115e7c0a104924",
+                  "digest": "094c382cfadf4bd57d76df5f8d64db500585174ffac7522e329e32248a1b3fb2",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 12345678
+                }
+              ],
+              "verifiedUploadGuards": 16
+            },
+            {
+              "run": "capacity-review",
+              "start": "2026-12-20T03:09:26.3235615Z",
+              "end": "2026-12-20T03:10:13.2446309Z",
+              "controller": "5ab7585bd8809749543796453579ab8dafa27cb3cccb8771a63ac52e065e27c6",
+              "status": "PASS",
+              "assertions": 49,
+              "failed": [],
+              "report": "78cc712148f1c7762b21c02772a9534bdb4d17b0d65ebc894bd7833985bd325c",
+              "tags": [],
+              "logs": {
+                "Player.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "749db54b730c211c31d7499d6516cac6e0ecc231ba194573f262e73dde3fc218"
+                },
+                "BepInEx-LogOutput.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": false,
+                  "sha": "2b68c2c7fe6e5bfce9e3d5b9dc3ef7eae497cc05c3c09b8600ec136d9fa33f79"
+                }
+              },
+              "captures": [
+                {
+                  "name": "capacity-review-dense-80.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "04ccd685b85a8f7d57e6f125e832bafe3469d430e2599ef1b02f1a247d923318"
+                },
+                {
+                  "name": "capacity-review-dense-32.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "8bae70696cfb1729faf03356bd37112698db1269f4979b9778324cfea22a1fd5"
+                },
+                {
+                  "name": "capacity-review-ordinary.png",
+                  "width": 3840,
+                  "height": 2160,
+                  "sha": "eae58d93687c11f98d61366810aedce04d24999ed1b24daba0b47d2f9a64b0f0"
+                }
+              ],
+              "properties": {
+                "dense verified preview 20": [
+                  {
+                    "StarCount": 20,
+                    "TotalBodies": 640,
+                    "elapsed": 0.333080200000005,
+                    "max": 0.083742799999996,
+                    "managed": 1318084608
+                  }
+                ],
+                "dense verified preview 64": [
+                  {
+                    "StarCount": 64,
+                    "TotalBodies": 2048,
+                    "elapsed": 0.389133700000002,
+                    "max": 0.140856100000001,
+                    "managed": 1349922816
+                  }
+                ],
+                "dense verified preview 80": [
+                  {
+                    "StarCount": 80,
+                    "TotalBodies": 2560,
+                    "elapsed": 0.425324199999999,
+                    "max": 0.176650500000001,
+                    "managed": 1369841664
+                  }
+                ],
+                "host 80 override": [
+                  true
+                ],
+                "32 body limit in GUI": [
+                  true
+                ],
+                "map retained preview": [
+                  true
+                ],
+                "ordinary save without sidecar": [
+                  true
+                ],
+                "ordinary reload without edits": [
+                  true
+                ]
+              },
+              "saves": [],
+              "verifiedUploadGuards": 16
+            }
+          ],
+          "optionsUnchanged": true,
+          "remainingProcesses": 0
+        },
+        {
+          "name": "verify",
+          "start": "2026-12-20T03:12:48.6297833Z",
+          "end": "2026-12-20T03:13:37.3635976Z",
+          "guardStart": "2026-12-20T03:13:41.2727559Z",
+          "guardSeconds": 121.0080267,
+          "trials": [
+            {
+              "run": "verify-fault",
+              "start": "2026-12-20T03:12:48.6297833Z",
+              "end": "2026-12-20T03:13:37.3635976Z",
+              "controller": "4c1b0c02e177715467622d9cf72a009ced64d97aa1e0738294d57494f3a65a63",
+              "status": "PASS",
+              "assertions": 34,
+              "failed": [],
+              "report": "35b0cce23849de926b641e21769670ffc9460a218aecd523282f4846962459c6",
+              "tags": [],
+              "logs": {
+                "Player.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "b1bfe0253bb1ea094b293f8fcb85d0485cbcb42ba1b9ef12362de26d4a60eb05"
+                },
+                "BepInEx-LogOutput.log": {
+                  "installed": 7,
+                  "removed": 7,
+                  "marker": true,
+                  "sha": "24da1373e6f551aa4e9aaf69a1873d66e860ff1726628f88bd0f82f8ffa8ca48"
+                }
+              },
+              "captures": [],
+              "properties": {
+                "real single black hole reports flyby protection": [
+                  "出生主星飞越保护 Central physics protects the guide flyby at the chosen starting star."
+                ],
+                "denied faulty overwrite restores original pair": [
+                  "eef1b37cb5554fdeea70784ab8c015cbf87c84d56573ba47472509e326aee7e0/0fd426e841dab6c122aa6c212c74060920794e59514c1dd5c99635bd5a36b0b4"
+                ],
+                "failed temporary sidecar leaves four slots unchanged": [
+                  "de4bbc463261c35c2172c8b1ea518d2794b0850935038236b9c8032db3d5045e/eb209a407c218855bf89cf205c3443119311c52aba5e7dae337871f8bccc57ac e494f8d394a81e0c64366d3002d4cbca60be5a0d5b20c5a1e2b41fc85b212c44/b975ff62ea6d805e8f366944203b91e89000f1a8dd40b444ea10776e40087cd7 absent/absent absent/absent"
+                ],
+                "no pending failed transaction backups": [
+                  true
+                ],
+                "successful save after controlled fault": [
+                  true
+                ]
+              },
+              "saves": [
+                {
+                  "slot": "TW120-rollback-check-verify-fault",
+                  "mainSha": "eef1b37cb5554fdeea70784ab8c015cbf87c84d56573ba47472509e326aee7e0",
+                  "size": 4091287,
+                  "sideSha": "0fd426e841dab6c122aa6c212c74060920794e59514c1dd5c99635bd5a36b0b4",
+                  "envelope": 1,
+                  "contract": 10,
+                  "fingerprint": "ee01f453049a2cb683805d5ad17b74b7586a8c860ff96462dec313d51f3e4270",
+                  "digest": "09ddb96e8dd18878a146e6e3099d96174f6f40ce563f7b9da0aaee15c3194a36",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 20,
+                  "period": "21431.013139400002"
+                },
+                {
+                  "slot": "TW120-after-verify-fault",
+                  "mainSha": "1fdb8329a7a9cd91d769535bd52300c39e13524d864ded66af0e784426cf3f19",
+                  "size": 4091107,
+                  "sideSha": "a18875b29d640d92c9563b662e523b15249ed0da8e5e1d95739cf6b2bbff9d3e",
+                  "envelope": 1,
+                  "contract": 10,
+                  "fingerprint": "ee01f453049a2cb683805d5ad17b74b7586a8c860ff96462dec313d51f3e4270",
+                  "digest": "09ddb96e8dd18878a146e6e3099d96174f6f40ce563f7b9da0aaee15c3194a36",
+                  "marker": "titanworlds-designer-dyson-1",
+                  "seed": 20,
+                  "period": "21431.013139400002"
+                }
+              ],
+              "injectedFailuresPerLog": 2,
+              "verifiedUploadGuards": 16
+            }
+          ],
+          "optionsUnchanged": true,
+          "remainingProcesses": 0
+        }
+      ],
+      "archives": [
+        {
+          "slot": "tw120-v9-input",
+          "mainSha": "bf3a5b7a71dd21e11d160ec33804b8f02aa41debc588c8d10a1400ce050b3700",
+          "size": 28051094,
+          "sideSha": "73b3adc91aead672c9b71dc7828c6d6fd6b0c378f717032f80ee05dedb7c5f2d",
+          "envelope": 2,
+          "contract": 9,
+          "fingerprint": "5cbd7700fcae43f876e5473ee1f53a7e9dbe2d69c27752014564c3313011b886",
+          "digest": "ed080189245f7b361ba9151a9b9b44d10a8b5289e2722d0440f30b0940c207b3",
+          "marker": null,
+          "seed": 24681357
+        },
+        {
+          "slot": "TW120-prior-v10",
+          "mainSha": "304b2b71c7c4fb42af047b5c5199be1643dd6804f6822b3974ca1173f329a43f",
+          "size": 6996031,
+          "sideSha": "78c7fcc9554d923bf007402070debef6f19387cec9dea20a6a88d1caeecc2686",
+          "envelope": 2,
+          "contract": 10,
+          "fingerprint": "f95b60ad79b94d8a8c3bdf18f2d7a1cf802e41f47bda88fde969963bb55072e5",
+          "digest": "35e9a40ad39bb848a9e11893f970064883b734910aa8ba6347f9890cebfa1ee4",
+          "marker": null,
+          "seed": 12345678
+        }
+      ],
+      "profiles": [
+        {
+          "profile": "seed20",
+          "sha": "56344ea8f2da064920a2c46f6e62c18e10e18349dde6bb926112df84d5a364a1"
+        },
+        {
+          "profile": "edges",
+          "sha": "828e4ee5d7de35088d98559819256328772cceaa1b1dedf07dd840bfbd442aac"
+        }
+      ],
+      "automaticPairs": [
+        {
+          "slot": "_autosave_0",
+          "mainSha": "de4bbc463261c35c2172c8b1ea518d2794b0850935038236b9c8032db3d5045e",
+          "size": 4093046,
+          "sideSha": "eb209a407c218855bf89cf205c3443119311c52aba5e7dae337871f8bccc57ac",
+          "envelope": 1,
+          "contract": 10,
+          "fingerprint": "ee01f453049a2cb683805d5ad17b74b7586a8c860ff96462dec313d51f3e4270",
+          "digest": "09ddb96e8dd18878a146e6e3099d96174f6f40ce563f7b9da0aaee15c3194a36",
+          "marker": "titanworlds-designer-dyson-1",
+          "seed": 20,
+          "period": "21431.013139400002"
+        },
+        {
+          "slot": "_autosave_1",
+          "mainSha": "e494f8d394a81e0c64366d3002d4cbca60be5a0d5b20c5a1e2b41fc85b212c44",
+          "size": 4092623,
+          "sideSha": "b975ff62ea6d805e8f366944203b91e89000f1a8dd40b444ea10776e40087cd7",
+          "envelope": 1,
+          "contract": 10,
+          "fingerprint": "ee01f453049a2cb683805d5ad17b74b7586a8c860ff96462dec313d51f3e4270",
+          "digest": "09ddb96e8dd18878a146e6e3099d96174f6f40ce563f7b9da0aaee15c3194a36",
+          "marker": "titanworlds-designer-dyson-1",
+          "seed": 20,
+          "period": "21431.013139400002"
+        }
+      ],
+      "faultTestUnchangedFiles": 41,
+      "originalFileListDigest": "5059131518c0d79a4245013e29e8aa3fb03e95fd970fe14887f0fc0b62b86649",
+      "checks": 592,
+      "validProcesses": 11,
+      "frames": 33,
+      "fileLogMissingEnd": [
+        "review-seed20-en-us",
+        "review-cold-seed20",
+        "review-cold-edges",
+        "review-main-en-us",
+        "review-black-guide-en-us",
+        "capacity-review"
+      ],
+      "sameInventoryAfterEveryExit": true,
+      "unity": "2022.3.62f3c1",
+      "loader": "5.4.17.0"
+    }
+  ]
+}

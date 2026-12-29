@@ -1618,6 +1618,18 @@ namespace TitanWorlds.ValidationTests
                 Assert(!message.Contains("DemoUser") && !message.Contains("private test path") &&
                     !message.Contains("Details:"), "no diagnostic or save path in the dialog");
             }
+
+            attempt.FailureStage = "Compatibility";
+            attempt.FailurePath = "master.central";
+            attempt.FailureReason = "Central multi-star worlds are blocked.";
+            string report = (string)build.Invoke(null, new object[]
+                { attempt, @"C:\Users\DemoUser\BepInEx\TitanWorlds\diagnostics\latest-failure.json", false });
+            Assert(report.Contains(attempt.FailureReason) &&
+                report.Contains("BepInEx/TitanWorlds/diagnostics/latest-failure.json") &&
+                !report.Contains("DemoUser") && !report.Contains(@":\"), "compatibility refusal shows a relative report path");
+            string fallback = (string)build.Invoke(null, new object[] { attempt, null, true });
+            Assert(fallback.Contains("BepInEx/LogOutput.log") && !fallback.Contains(@":\"),
+                "no installation path when writing the diagnostic fails");
         }
 
         private static string PatchProbe()

@@ -42,7 +42,7 @@ namespace TitanWorlds.GameIntegration
 
         internal static void Register(PlanetData planet) => Register(planet, allowMoon: false);
 
-        internal static void Register(PlanetData planet, bool allowMoon)
+        internal static void Register(PlanetData planet, bool allowMoon, bool validateOnly = false)
         {
             if (planet == null || planet.type == EPlanetType.Gas || planet.orbitAround != 0 && !allowMoon ||
                 planet.radius != MinimumRadius || planet.realRadius == MinimumRadius)
@@ -51,7 +51,8 @@ namespace TitanWorlds.GameIntegration
             float radius = planet.realRadius;
             if (!(radius > MinimumRadius && radius <= MaximumRadius) || radius % RadiusStep != 0f)
                 throw Failure(planet, "An expanded rocky build grid requires an exact supported effective radius.");
-            GridDimensions dimensions = Refined.GetValue(planet, _ => new GridDimensions(radius));
+            if (validateOnly) return;
+            GridDimensions dimensions = Refined.GetValue(planet, p => new GridDimensions(p.realRadius));
             if (dimensions.EffectiveRadius != radius)
                 throw Failure(planet, "The planet's settled building grid radius changed.");
         }

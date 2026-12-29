@@ -78,6 +78,9 @@ namespace TitanWorlds.GameIntegration
             BodyContract body = _body;
             if (body == null) return candidates[nativeIndex];
             if (_restoring) return body.ThemeId;
+            if (body.ThemeOverride > 0)
+                return ThemeCatalog.ValidateOverride(body.ThemeOverride, body.Gas, body.Birth, themeIds,
+                    $"star {planet.star.id}, planet {planet.id}");
             if (body.Gas)
             {
                 int selected = candidates[nativeIndex];

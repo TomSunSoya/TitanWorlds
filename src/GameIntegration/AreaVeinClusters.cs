@@ -82,13 +82,16 @@ namespace TitanWorlds.GameIntegration
 
         internal static void AfterNative(PlanetData planet, Vector3[] centers, EVeinType[] types, int count)
         {
+            uint excluded = DesignedVeinRules.ExcludeMask(planet);
             if (!ScaledVeinClusters.UsesAreaVeins(planet))
             {
-                CompanionRareVeinEnricher.Append(planet, centers, count);
+                int combined = CompanionRareVeinEnricher.Append(planet, centers, count);
+                DesignedVeinRules.EnsureIncluded(planet, centers, combined);
                 return;
             }
-            var timer = Stopwatch.StartNew();
             PlanetRawData data = planet.data;
+            if (data?.veinPool == null) return;
+            var timer = Stopwatch.StartNew();
             int nativeCursor = data.veinCursor;
             var native = new VeinData[nativeCursor];
             Array.Copy(data.veinPool, native, nativeCursor);
@@ -98,13 +101,14 @@ namespace TitanWorlds.GameIntegration
             // solid placement. Algorithm 7 tests Bamboo against world units and
             // can admit different centers at scale, even on the same raw terrain.
             ReferenceCounts? reference = planet.algoId == 7 && Array.IndexOf(types, EVeinType.Bamboo, 0, count) >= 0
-                ? ReplaySolidReference(planet, expandMag) : null;
+                ? ReplaySolidReference(planet, expandMag, excluded) : null;
 
             ScaledVeinClusters.CompactNativePool(planet);
             int combinedCenters = CompanionRareVeinEnricher.Append(planet, centers, count);
+            combinedCenters = DesignedVeinRules.EnsureIncluded(planet, centers, combinedCenters);
             Func<Vector3, float> queryNativeHeight = planet.algoId == 7 ? data.QueryHeight :
                 direction => GeometryCompatibilityPatches.QueryBaseVeinHeight(data, direction);
-            Plan plan = Build(planet, native, data.veinPool, centers, combinedCenters, queryNativeHeight, reference, expandMag);
+            Plan plan = Build(planet, native, data.veinPool, centers, combinedCenters, queryNativeHeight, reference, expandMag, excluded);
             foreach (VeinData vein in plan.Deposits)
             {
                 data.AddVeinData(vein);
@@ -114,7 +118,7 @@ namespace TitanWorlds.GameIntegration
                 $"TW_AREA_VEINS planet={planet.id} seed={planet.seed} theme={planet.theme} scale={planet.scale} nativeSolid={plan.NativeSolid} referenceSolid={plan.ReferenceSolid} targetSolid={plan.TargetSolid} actualSolid={plan.NativeSolid + plan.AddedClusters} nativeCenterSlots={count} reservedCenters={combinedCenters} cap={CenterCapacity} addedNodes={plan.Deposits.Count} limit={plan.Limit} appendMs={timer.Elapsed.TotalMilliseconds:F2}"));
         }
 
-        private static ReferenceCounts ReplaySolidReference(PlanetData planet, bool expandMag)
+        private static ReferenceCounts ReplaySolidReference(PlanetData planet, bool expandMag, uint excludedVeins)
         {
             PlanetData reference = PlanetData.GetUnloadedCopy(planet);
             try
@@ -132,7 +136,7 @@ namespace TitanWorlds.GameIntegration
                 reference.aux = new PlanetAuxData(reference);
                 PlanetModelingManager.Algorithm(reference).GenerateVeins();
                 PlanetRawData result = reference.data;
-                return CountGroups(result.veinPool, SolidGroupIndices(result.veinPool, result.veinCursor), expandMag);
+                return CountGroups(result.veinPool, SolidGroupIndices(result.veinPool, result.veinCursor), expandMag, excludedVeins);
             }
             finally
             {
@@ -142,11 +146,11 @@ namespace TitanWorlds.GameIntegration
 
         internal static Plan Build(PlanetData planet, VeinData[] native, VeinData[] compacted,
             Vector3[] centers, int reservedCenters, Func<Vector3, float> queryNativeHeight, ReferenceCounts? reference = null,
-            bool expandMag = true)
+            bool expandMag = true, uint excludedVeins = 0)
         {
             float radius = planet.realRadius;
             var groups = SolidGroupIndices(native, native.Length);
-            ReferenceCounts grown = CountGroups(native, groups, expandMag);
+            ReferenceCounts grown = CountGroups(native, groups, expandMag, excludedVeins);
             ReferenceCounts baseline = reference ?? grown;
             int nativeSolid = grown.Solid;
             int referenceSolid = baseline.Solid;
@@ -181,8 +185,8 @@ namespace TitanWorlds.GameIntegration
                         extent = Math.Max(extent, (compacted[slot].pos.normalized - center).magnitude * radius);
                     EVeinType type = native[slots[0]].type;
                     int typeBit = 1 << (int)type;
-                    if ((expandMag || type != EVeinType.Mag) && (baseline.Types & typeBit) != 0 &&
-                        (id > 2 || (normalTypes & typeBit) == 0))
+                    if ((expandMag || type != EVeinType.Mag) && (excludedVeins & (uint)typeBit) == 0 &&
+                        (baseline.Types & typeBit) != 0 && (id > 2 || (normalTypes & typeBit) == 0))
                         templates.Add(new ClusterTemplate(slots, native, center, planet.scale, radius));
                 }
                 sites.Add(new OccupiedSite(center, extent));
@@ -331,7 +335,7 @@ namespace TitanWorlds.GameIntegration
             return groups;
         }
 
-        private static ReferenceCounts CountGroups(VeinData[] pool, List<int>[] groups, bool expandMag)
+        private static ReferenceCounts CountGroups(VeinData[] pool, List<int>[] groups, bool expandMag, uint excludedVeins)
         {
             int count = 0;
             int types = 0;
@@ -340,6 +344,7 @@ namespace TitanWorlds.GameIntegration
                 if (slots == null) continue;
                 EVeinType type = pool[slots[0]].type;
                 if (!expandMag && type == EVeinType.Mag) continue;
+                if ((excludedVeins & (1u << (int)type)) != 0) continue;
                 count++;
                 types |= 1 << (int)type;
             }

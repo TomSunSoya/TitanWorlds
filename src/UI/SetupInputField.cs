@@ -10,6 +10,17 @@ namespace TitanWorlds.UI
         internal static readonly Color IdleFill = new Color(0.069f, 0.130f, 0.173f);
         private static readonly Color EditingFill = new Color(0.089f, 0.212f, 0.281f);
         private SetupInputRim _focusEdge;
+        private bool _designer;
+
+        internal void UseDesignerPalette()
+        {
+            _designer = true;
+            caretColor = DesignerInk.Amber;
+            textComponent.color = DesignerInk.Text;
+            placeholder.color = DesignerInk.Dim;
+            selectionColor = DesignerInk.Selection;
+            ShowFocus(isFocused);
+        }
 
         internal void Prepare(RectTransform rect)
         {
@@ -57,6 +68,12 @@ namespace TitanWorlds.UI
 
         private void ShowFocus(bool focused)
         {
+            if (_designer)
+            {
+                if (targetGraphic != null) targetGraphic.color = focused ? DesignerInk.Control : DesignerInk.Recess;
+                if (_focusEdge != null) _focusEdge.color = focused ? DesignerInk.Amber : DesignerInk.Edge;
+                return;
+            }
             if (targetGraphic != null) targetGraphic.color = focused ? EditingFill : IdleFill;
             if (_focusEdge != null) _focusEdge.color = focused ? DspTheme.ActiveBorder : DspTheme.CardBorder;
         }

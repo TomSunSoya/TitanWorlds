@@ -10,6 +10,7 @@ using TitanWorlds.Generation;
 using TitanWorlds.Models;
 using TitanWorlds.Persistence;
 using TitanWorlds.Plugin;
+using TitanWorlds.Preview;
 using TitanWorlds.Validation;
 
 namespace TitanWorlds.GameIntegration
@@ -177,8 +178,9 @@ namespace TitanWorlds.GameIntegration
             P2Profile.Validate(profile);
             if (!virtualAnchor)
                 RequireNoResidualBlock();
-            if (P2Contract.DesignNeedsCentralMultiStar(_selectedMaster))
-                RequireCentralCompatibility();
+            RequireDesignerBuild(_selectedSettings?.HasEdits == true);
+            if (P2Contract.DesignNeedsCentralMultiStar(_selectedMaster) || _selectedSettings?.RequiresDesignedPhysics == true)
+                RequireCentralCompatibility(_selectedSettings?.RequiresBirthFlyby == true);
             if (!profile.UsesSizeMultipliers)
                 throw new TitanWorldsGenerationException("Profile", "profile.generatorVersion",
                     "For a new game, choose an effective-radius multiplier profile. " +
@@ -208,23 +210,33 @@ namespace TitanWorlds.GameIntegration
                 OptionalPatchGroups.ResidualReason ?? "optional patch cleanup could not be verified.");
         }
 
-        private static void RequireCentralCompatibility()
+        private static void RequireDesignerBuild(bool designed)
+        {
+            if (designed && TitanWorldsPlugin.Identity?.StaticVerified != true)
+                throw new TitanWorldsGenerationException("Compatibility", "assembly",
+                    "the original assembly identity is not verified.");
+        }
+
+        private static void RequireCentralCompatibility(bool birthFlyby)
         {
             if (TitanWorldsPlugin.CentralPhysicsAvailable) return;
             string reason = TitanWorldsPlugin.CentralUnavailableReason;
             if (string.IsNullOrEmpty(reason))
                 reason = "the central multi-star physical dependency group matched no audited profile.";
+            string blocked = birthFlyby
+                ? "The chosen starting star is blocked because its guide flyby protection could not be verified for this DSP build ("
+                : "Central multi-star worlds are blocked because their physical behaviour could not be verified for this DSP build (";
             throw new TitanWorldsGenerationException("Compatibility", "master.central",
-                "Central multi-star worlds are blocked because their physical behaviour could not be verified for this DSP build (" +
-                reason + "). Existing single-star and virtual-anchor worlds remain available.");
+                blocked + reason + "). Ordinary single-star and virtual-anchor worlds remain available.");
         }
 
         internal static void RequireCompatibilityForWorld(P2Contract contract)
         {
             if (contract == null) return;
+            RequireDesignerBuild(contract.Edits != null);
             RequireNoResidualBlock();
-            if (contract.NeedsCentralMultiStar)
-                RequireCentralCompatibility();
+            if (contract.RequiresCentralPhysics)
+                RequireCentralCompatibility(contract.Edits?.RequiresBirthFlyby == true);
         }
 
         /// <summary>The suns a new census may hold: the lobby host's budget when joining, else this install's (0: no provider).</summary>
@@ -264,6 +276,7 @@ namespace TitanWorlds.GameIntegration
                     "the expanded descriptor has no selected profile to build from.");
             }
             var contract = PrepareNewSurfaceContract(SelectedProfile, master, settings?.UsesAstrophysicalRules == true);
+            contract.AttachEdits(settings?.CopyEdits());
             SelectedProfile = contract.Profile;
             contract.Input = input;
             contract.UsesCombatLayout = !input.IsPeaceMode;
@@ -351,6 +364,28 @@ namespace TitanWorlds.GameIntegration
                 throw new TitanWorldsGenerationException("Persistence", "save", loaded.Error);
             }
             AdoptContract(input, loaded.Contract, loaded.LegacyBuildPlane);
+        }
+
+        /// <summary>
+        /// Pre-checks a Nebula host's previewed settings before a client adopts them, so an install lacking
+        /// central physics, a sun provider or clean optional patches refuses before the host pauses for it.
+        /// </summary>
+        internal static void RequireAdoptableSettings(FrozenNewGameSettings settings)
+        {
+            if (settings == null || settings.VirtualAnchor) return;
+            MasterDesign master = settings.CopyMaster();
+            if (!settings.Expanded && master == null) return;
+            if (TitanWorldsPlugin.Identity == null || !TitanWorldsPlugin.Identity.StaticVerified)
+            {
+                throw new TitanWorldsGenerationException("Compatibility", "assembly",
+                    "the original assembly identity is not verified.");
+            }
+            RequireNoResidualBlock();
+            RequireDesignerBuild(settings.HasEdits);
+            if (P2Contract.DesignNeedsCentralMultiStar(master) || settings.RequiresDesignedPhysics)
+                RequireCentralCompatibility(settings.RequiresBirthFlyby);
+            if (WideSystems.NewGameBlockReason(master?.UsesWideSystems == true) is string wideReason)
+                throw new TitanWorldsGenerationException("Sun provider", "master.wide", wideReason);
         }
 
         /// <summary>
@@ -488,6 +523,23 @@ namespace TitanWorlds.GameIntegration
         }
 
         /// <summary>Contract for one star during CreateStarPlanets, or null for vanilla.</summary>
+        internal static void ApplyContractBirthIds(GalaxyData galaxy)
+        {
+            if (!IsExpanded || galaxy == null) return;
+            P2Contract world = LoadedContract ?? BuildingContract;
+            if (world?.Edits?.For(1)?.Planets is PlanetTree tree && tree.Nodes.Any(n => n.ThemeId > 0))
+            {
+                StarContract star0 = Mode == ModeExpandedLoad
+                    ? LoadedContract?.Stars?[0]
+                    : (_buildingStars != null && _buildingStars.Count > 0 ? _buildingStars[0] : null);
+                if (star0 != null)
+                {
+                    galaxy.birthStarId = 1;
+                    galaxy.birthPlanetId = ContractFactory.BirthPlanetId(star0);
+                }
+            }
+        }
+
         internal static StarContract StarContractFor(int starIndex, int starSeed)
         {
             if (Mode == ModeExpandedLoad)
@@ -505,8 +557,7 @@ namespace TitanWorlds.GameIntegration
             {
                 if (BuildingContract == null) throw new TitanWorldsGenerationException("Persistence", "contract",
                     "the expanded contract was not initialized.");
-                StarContract star = ContractFactory.CreateStar(starIndex, starSeed, BuildingContract.LayoutFor(starIndex),
-                    BuildingContract.Input.Seed);
+                StarContract star = ContractFactory.CreateForWorld(BuildingContract, starIndex, starSeed);
                 _buildingStars.Add(star);
                 return star;
             }
@@ -514,7 +565,8 @@ namespace TitanWorlds.GameIntegration
         }
 
         /// <summary>Finalize the new contract or verify the restored one.</summary>
-        internal static P2Contract FinishGeneration(GalaxyData galaxy, bool fastProbe)
+        internal static P2Contract FinishGeneration(GalaxyData galaxy, bool fastProbe,
+            GalaxySetupHooks.Selection panel = null)
         {
             if (!IsExpanded) return null;
             if (Mode == ModeExpandedLoad)
@@ -536,6 +588,12 @@ namespace TitanWorlds.GameIntegration
             CentralMultiStarRuntime.ValidateGalaxy(galaxy, BuildingContract);
             ExpandedSystemGenerator.ValidateCombatNeighbors(galaxy, BuildingContract);
             if (fastProbe) return BuildingContract;
+            if (PreviewAnalysis.ShouldDefer(BuildingContract, panel?.AllowDeferredAnalysis == true,
+                Mode == ModeExpandedPreview))
+            {
+                panel.DeferredContract = BuildingContract;
+                return BuildingContract;
+            }
             BuildingContract.InputFingerprint = P2ContractJson.ComputeInputFingerprint(BuildingContract);
             BuildingContract.ContractSha256 = P2ContractJson.ComputeNewWorldHash(BuildingContract);
             if ((BuildingContract.HasCentralMultiStar || BuildingContract.HasGalacticMultiplicity ||

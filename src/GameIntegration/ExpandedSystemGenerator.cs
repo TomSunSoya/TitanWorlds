@@ -23,6 +23,7 @@ namespace TitanWorlds.GameIntegration
             P2Contract world, bool restoring, CentralMultiStarContract central = null)
         {
             bool wide = central?.IsWide == true;
+            ContractFactory.HydrateDesignOverrides(world, contract);
             if (contract == null) throw new TitanWorlds.Validation.TitanWorldsGenerationException(
                 "Generation", "stars[" + star.index + "]", "expanded star contract is missing.");
             if (star.seed != contract.Seed)
@@ -41,6 +42,7 @@ namespace TitanWorlds.GameIntegration
             P2Profile layout = world.LayoutFor(star.index);
             StellarEvolution evolution = world.UsesAstrophysicalRules
                 ? StellarEvolutionRules.ForHost(star.type, central) : StellarEvolution.None;
+            bool snapshotOnly = !restoring && world.UsesNaturalLayout && CanSkipRegistration(gameDesc, evolution);
             for (int i = 0; i < count; i++)
             {
                 BodyContract body = contract.Bodies[i];
@@ -57,6 +59,8 @@ namespace TitanWorlds.GameIntegration
                 if (planet == null)
                     throw new TitanWorlds.Validation.TitanWorldsGenerationException("Generation",
                         "stars[" + star.index + "].bodies[" + i + "]", "the vanilla planet factory returned no planet.");
+                if (body.Rotation != BodyRotationChoice.Auto)
+                    PlanetRotationRules.Apply(planet, body.IsMoon ? star.planets[body.ParentIndex] : planet, body);
 
                 // CreatePlanet has already selected the theme and resources. Sizing
                 // here consumes no additional random numbers. Set the parent's size
@@ -67,15 +71,18 @@ namespace TitanWorlds.GameIntegration
                 {
                     if (!restoring) body.Surface = AstrophysicalThemeRules.FreezeSurface(body, planet.windStrength);
                     planet.windStrength = body.Surface.WindStrength;
-                    ScaledTerrainReliefPatches.Register(planet, body.Surface, screenVeins: world.UsesUndampedVeinScreening);
+                    if (!snapshotOnly)
+                        ScaledTerrainReliefPatches.Register(planet, body.Surface, screenVeins: world.UsesUndampedVeinScreening);
                 }
                 if (world.UsesRefinedSurface && body.SizeCategory == PlanetSizeCategory.Rocky &&
                     (!body.IsMoon || layout.PlanetaryLayout?.RandomizeAllSizes == true) &&
                     body.ActualRadius > SizeChoices.RockyBaselineRadius)
                 {
-                    RockyBuildGridPatches.Register(planet, allowMoon: body.IsMoon);
-                    ScaledVeinClusters.Register(planet, world.UsesAreaVeins);
+                    RockyBuildGridPatches.Register(planet, allowMoon: body.IsMoon, validateOnly: snapshotOnly);
+                    if (!snapshotOnly) ScaledVeinClusters.Register(planet, world.UsesAreaVeins);
                 }
+                if (!snapshotOnly && !body.Gas && (body.IncludeVeins != 0 || body.ExcludeVeins != 0))
+                    DesignedVeinRules.Register(planet, body, world);
                 star.planets[i] = planet;
             }
 
@@ -85,7 +92,11 @@ namespace TitanWorlds.GameIntegration
 
             if (useSizeMultipliers)
             {
-                double stellarBoundary = central == null ? star.physicsRadius :
+                double singleBoundary = world.Edits?.For(star.id)?.HasPrimary == true
+                    ? Math.Max(star.physicsRadius, (double)star.acdiskRadius * 800) : star.physicsRadius;
+                bool designedSingle = central == null && world.UsesDesignerDysonLimitsFor(star.id);
+                if (designedSingle) singleBoundary = CentralDysonIntegration.SinglePlanetBoundary(star);
+                double stellarBoundary = central == null ? singleBoundary :
                     central.PlanetaryBoundaryAu * SizeOrbitPlanner.UnitsPerAu;
                 double outerLimit = world.UsesNaturalLayout
                     ? PlanetaryOuterLimit(galaxy, star, world.UsesCombatLayout && !wide) : double.PositiveInfinity;
@@ -97,6 +108,8 @@ namespace TitanWorlds.GameIntegration
                 {
                     throw CentralMultiStarContract.WideRefusal(HostName(star), error.Reason, StarPath(star));
                 }
+                // Reject an impossible design in the preview, before Init needs a default layer.
+                if (designedSingle) CentralDysonIntegration.SingleOrbitLimits(star, contract);
             }
             if (wide)
             {
@@ -148,19 +161,26 @@ namespace TitanWorlds.GameIntegration
         internal static bool FitsEnvelope(double reachAu) =>
             reachAu + SizeOrbitPlanner.SurfaceGap / SizeOrbitPlanner.UnitsPerAu < CombatHiveOrbitPlanner.NativeLocalReachAu;
 
+        // Only the setup panel discards its generated galaxy immediately. Keep
+        // registration for evolved hosts: even a preview can generate an unloaded
+        // terrain copy to test dry ground when choosing a rare vein reserve.
+        internal static bool CanSkipRegistration(GameDesc descriptor, StellarEvolution evolution) =>
+            evolution == StellarEvolution.None && P2Runtime.Mode == P2Runtime.ModeExpandedPreview &&
+            GalaxySetupHooks.PanelPreviewFor(descriptor, GenerationContext.Current)?.AllowDeferredAnalysis == true;
+
         private static void ResolveSize(StarData star, PlanetData planet, BodyContract body, P2Profile layout,
             bool restoring)
         {
-            string path = $"star {star.id}, planet {planet.id}, theme {planet.theme}";
+            string BodyPath() => $"star {star.id}, planet {planet.id}, theme {planet.theme}";
             bool gas = planet.type == EPlanetType.Gas;
             if (gas != body.Gas)
-                throw new TitanWorldsGenerationException("Size", path,
+                throw new TitanWorldsGenerationException("Size", BodyPath(),
                     "The native theme selection did not return the required planet type. Try another seed or theme set.");
             PlanetSizeCategory category = SizeChoices.Classify(gas, planet.gasItems);
             if (restoring)
             {
                 if (body.SizeCategory != category || body.ThemeId != planet.theme)
-                    throw new TitanWorldsGenerationException("Persistence", path,
+                    throw new TitanWorldsGenerationException("Persistence", BodyPath(),
                         "The native theme or its size category differs from the frozen contract.");
                 return;
             }

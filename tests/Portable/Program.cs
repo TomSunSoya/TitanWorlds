@@ -16,6 +16,8 @@ Run("portable finder falls back to stellar luminosity for missing or nonpositive
 Run("portable layout-4 round-trips all birth sizes and generator stamps", BirthSizes);
 Run("portable layout-4 enforces strict versioned birth size fields", BirthSizeFields);
 Run("portable JSON keeps canonical R and verifies exact storage numbers", MonoMissDoubleRoundTrip);
+Run("JSON checks decoded duplicate names per retained object and keeps input order", JsonMemberNames);
+Run("JSON root member limits apply before reading excess values and stay local to the root", JsonRootLimits);
 Console.WriteLine($"{passed} portable regression tests passed.");
 
 void Run(string name, Action test)
@@ -85,6 +87,44 @@ void BirthSizeFields()
         Reject(() => PlanetaryLayout.FromJson(legacy.ToJson().Add("birthSizeSteps", JsonValue.Number(2))));
         restored.BirthSizeSteps = 3;
         Reject(() => restored.Validate(false));
+    }
+}
+
+void JsonMemberNames()
+{
+    const string json = "{\"A\":{\"key\":1},\"a\":{\"key\":2},\"last\":[{\"key\":3}]}";
+    if (JsonValue.Parse(json).ToJson() != json || JsonValue.ParseShallow(json, 4).Members[1].Key != "a")
+        throw new InvalidOperationException("Member order, scope or case changed.");
+    const string duplicate = "{\"name\":1,\"n\\u0061me\":2}";
+    foreach (Func<JsonValue> parse in new Func<JsonValue>[]
+    {
+        () => JsonValue.Parse(duplicate), () => JsonValue.ParseShallow(duplicate, 4),
+        () => JsonValue.Parse("{\"nested\":" + duplicate + "}")
+    })
+    {
+        try { parse(); }
+        catch (FormatException e) when (e.Message == "duplicate JSON member: name") { continue; }
+        throw new InvalidOperationException("A duplicate escaped name was accepted.");
+    }
+}
+
+void JsonRootLimits()
+{
+    const string atLimit = "{\"one\":{\"a\":1,\"b\":2,\"c\":3},\"two\":2}";
+    if (JsonValue.Parse(atLimit, 4, 2).Get("one").Members.Count != 3 ||
+        JsonValue.ParseShallow(atLimit, 4, 2).Members.Count != 2 ||
+        JsonValue.Parse("{}", 4, 0).Members.Count != 0)
+        throw new InvalidOperationException("The root limit changed a valid or nested object.");
+    // A malformed excess value must never be visited.
+    const string over = "{\"one\":1,\"two\":2,\"three\":";
+    foreach (Func<JsonValue> parse in new Func<JsonValue>[]
+    {
+        () => JsonValue.Parse(over, 4, 2), () => JsonValue.ParseShallow(over, 4, 2)
+    })
+    {
+        try { parse(); }
+        catch (JsonValue.RootMemberLimitException) { continue; }
+        throw new InvalidOperationException("The parser read past the root budget.");
     }
 }
 

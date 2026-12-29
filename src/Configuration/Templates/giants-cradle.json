@@ -1,0 +1,280 @@
+{
+  "schema": "titanworlds-user-profile",
+  "schemaVersion": 14,
+  "mode": "master",
+  "expanded": true,
+  "seed": 4645,
+  "starCount": 20,
+  "layout": {
+    "schema": "titanworlds-p2-profile",
+    "schemaVersion": 4,
+    "layoutVersion": 1,
+    "generatorVersion": "titanworlds-gen-4",
+    "name": "default",
+    "planetaryLayout": {
+      "version": "titanworlds-planetary-layout-4",
+      "primaries": {
+        "minimum": 2,
+        "maximum": 12,
+        "weights": [
+          2,
+          4,
+          7,
+          10,
+          12,
+          12,
+          10,
+          7,
+          4,
+          2,
+          1
+        ]
+      },
+      "giants": {
+        "minimum": 0,
+        "maximum": 4,
+        "weights": [
+          14,
+          28,
+          14,
+          4,
+          1
+        ]
+      },
+      "moons": {
+        "minimum": 0,
+        "maximum": 12,
+        "weights": [
+          4,
+          6,
+          9,
+          11,
+          13,
+          12,
+          10,
+          8,
+          6,
+          4,
+          3,
+          2,
+          1
+        ]
+      },
+      "rockySizes": {
+        "minimum": 2,
+        "maximum": 10,
+        "weights": [
+          38,
+          30,
+          20,
+          12,
+          7,
+          4,
+          2,
+          1,
+          1
+        ]
+      },
+      "giantSizes": {
+        "minimum": 2,
+        "maximum": 10,
+        "weights": [
+          42,
+          28,
+          18,
+          10,
+          6,
+          3,
+          2,
+          1,
+          1
+        ]
+      },
+      "rockyMoons": {
+        "capacity": 3,
+        "affinity": 1
+      },
+      "giantMoons": {
+        "capacity": 6,
+        "affinity": 3
+      },
+      "birthSizeSteps": 2
+    }
+  },
+  "master": {
+    "stars": [
+      {
+        "id": 1,
+        "massWeight": 1,
+        "spectrum": "Vanilla",
+        "layout": {
+          "schema": "titanworlds-p2-profile",
+          "schemaVersion": 4,
+          "layoutVersion": 1,
+          "generatorVersion": "titanworlds-gen-4",
+          "name": "default",
+          "planetaryLayout": {
+            "version": "titanworlds-planetary-layout-4",
+            "primaries": {
+              "minimum": 4,
+              "maximum": 4,
+              "weights": null
+            },
+            "giants": {
+              "minimum": 1,
+              "maximum": 1,
+              "weights": null
+            },
+            "moons": {
+              "minimum": 5,
+              "maximum": 5,
+              "weights": null
+            },
+            "rockySizes": {
+              "minimum": 2,
+              "maximum": 10,
+              "weights": [
+                38,
+                30,
+                20,
+                12,
+                7,
+                4,
+                2,
+                1,
+                1
+              ]
+            },
+            "giantSizes": {
+              "minimum": 2,
+              "maximum": 10,
+              "weights": [
+                42,
+                28,
+                18,
+                10,
+                6,
+                3,
+                2,
+                1,
+                1
+              ]
+            },
+            "rockyMoons": {
+              "capacity": 3,
+              "affinity": 1
+            },
+            "giantMoons": {
+              "capacity": 6,
+              "affinity": 3
+            },
+            "birthSizeSteps": 2
+          }
+        }
+      }
+    ],
+    "orbits": [],
+    "galactic": true,
+    "autoFitOrbits": false
+  },
+  "astrophysicalRules": true,
+  "designer": {
+    "version": "titanworlds-designer-1",
+    "seed": 4645,
+    "starCount": 20,
+    "hosts": [
+      {
+        "host": 1,
+        "nativeSeed": 766308778,
+        "members": [],
+        "planets": {
+          "next": 10,
+          "birth": 3,
+          "bodies": [
+            {
+              "key": 1,
+              "parent": 0,
+              "giant": false,
+              "steps": 2,
+              "roll": 0,
+              "fixed": false,
+              "locked": false
+            },
+            {
+              "key": 2,
+              "parent": 0,
+              "giant": true,
+              "steps": 6,
+              "roll": 0,
+              "fixed": false,
+              "locked": false
+            },
+            {
+              "key": 3,
+              "parent": 2,
+              "giant": false,
+              "steps": 2,
+              "roll": 0,
+              "fixed": false,
+              "locked": false
+            },
+            {
+              "key": 4,
+              "parent": 2,
+              "giant": false,
+              "steps": 3,
+              "roll": 0,
+              "fixed": false,
+              "locked": false
+            },
+            {
+              "key": 5,
+              "parent": 2,
+              "giant": false,
+              "steps": 4,
+              "roll": 0,
+              "fixed": false,
+              "locked": false
+            },
+            {
+              "key": 6,
+              "parent": 2,
+              "giant": false,
+              "steps": 2,
+              "roll": 0,
+              "fixed": false,
+              "locked": false
+            },
+            {
+              "key": 7,
+              "parent": 2,
+              "giant": false,
+              "steps": 3,
+              "roll": 0,
+              "fixed": false,
+              "locked": false
+            },
+            {
+              "key": 8,
+              "parent": 0,
+              "giant": false,
+              "steps": 4,
+              "roll": 0,
+              "fixed": false,
+              "locked": false
+            },
+            {
+              "key": 9,
+              "parent": 0,
+              "giant": false,
+              "steps": 3,
+              "roll": 0,
+              "fixed": false,
+              "locked": false
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

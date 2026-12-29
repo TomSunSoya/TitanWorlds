@@ -408,6 +408,32 @@ namespace TitanWorlds.ValidationTests
                     multiRow.StateZh == "已启用" && multiRow.ReasonEn.Contains("Central member physics active"),
                     "genuine multi-star row is enabled after recovery: " + multiRow.StateKey + " " + multiRow.ReasonEn);
 
+                foreach (var variant in new[] { (1, StarChoice.BlackHole), (1, StarChoice.K),
+                    (17, StarChoice.BlackHole), (1, StarChoice.Auto) })
+                {
+                    var edited = new P2Contract { Master = MasterDesign.CreateGalacticTemplate(1),
+                        Edits = new GalaxyEdits(1, 20) };
+                    edited.Edits.Hosts.Add(variant.Item1, new HostEdit { HostId = variant.Item1,
+                        Members = new[] { variant.Item2 }, Rolls = new int[1] });
+                    var galaxy = new GalaxyData();
+                    galaxies.Add(galaxy);
+                    P2Runtime.RegisterWorld(galaxy, edited);
+                    P2Runtime.PublishWorld(galaxy);
+                    bool flyby = variant.Item1 == 1 && variant.Item2 != StarChoice.Auto;
+                    Assert(!edited.NeedsCentralMultiStar && edited.RequiresCentralPhysics == flyby, "flyby applicability");
+                    SetCentral(false, "", "central profile mismatch fixture");
+                    var off = Row(CompatibilityReport.BuildSnapshot());
+                    Assert(off.StateKey == (flyby ? "blocked" : "not-applicable"), "flyby unavailable");
+                    if (flyby)
+                        Assert(off.ReasonEn.Contains("flyby") && off.ReasonZh.Contains("飞越保护") &&
+                            CompatibilityReport.BuildDiagnosticSummary(false).Contains(
+                                "CentralMultiStarPhysics | state=blocked | reason=central-unverified"), "flyby diagnostic");
+                    SetCentral(true, "environment-damage", "");
+                    var on = Row(CompatibilityReport.BuildSnapshot());
+                    Assert(on.StateKey == (flyby ? "enabled" : "not-applicable") &&
+                        (!flyby || on.ReasonZh.Contains("飞越保护")), "flyby protection recovery");
+                }
+
                 // Switching back to single-star with capability disabled refreshes the row.
                 P2Runtime.PublishWorld(singleGalaxy);
                 SetCentral(false, "", "central profile mismatch fixture");

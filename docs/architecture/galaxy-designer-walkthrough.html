@@ -1,0 +1,938 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Titan Worlds · Galaxy designer · Interaction study</title>
+<style>
+*{box-sizing:border-box}
+:root{
+    color-scheme:dark;
+    font-family:"Segoe UI","Microsoft YaHei",sans-serif;
+    --page:#10100f;--surface:#22221f;--edge:#746f65;
+    --text:#f3eee3;--soft:#c8c1b2;--dim:#afa89c;
+    --accent:#ffb261;--selected:#3c2e20;
+    color:var(--text);background:var(--page);
+}
+::selection{color:#161614;background:var(--accent)}
+body{margin:0;accent-color:var(--accent);-webkit-tap-highlight-color:rgba(255,178,97,.18)}
+main{max-width:1560px;margin:auto;padding:14px 20px}
+header,nav,footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header{justify-content:space-between;margin:0 0 12px}
+strong{font-size:14px;font-weight:600;color:var(--soft);letter-spacing:.055em}
+button{font:inherit;font-size:14px;border:1px solid var(--edge);background:var(--surface);color:var(--text);padding:8px 13px;border-radius:2px;cursor:pointer}
+button:hover{background:#38352e;border-color:#9f917c}
+button[aria-pressed=true]{color:var(--accent);background:var(--selected);border-color:#997044;box-shadow:inset 0 -2px var(--accent)}
+button:focus-visible{outline:2px solid #ffe6b6;outline-offset:2px}
+nav span{height:22px;border-left:1px solid var(--edge);margin:0 6px}
+#canvas{margin:auto;max-width:1480px}
+#stage{width:100%;height:auto;display:block;user-select:none;-webkit-user-select:none;touch-action:manipulation;font-variant-numeric:tabular-nums}
+#stage [data-drag]{touch-action:none;cursor:grab}
+#stage [data-drag]:active{cursor:grabbing}
+#stage [data-act]{cursor:pointer;outline:none}
+#stage [data-act]:hover>.hover{fill:#ffdc98;fill-opacity:.09;stroke:#e2c59b;stroke-opacity:.62}
+#stage [data-act]:focus-visible>.hover{stroke:#ffe5bc;stroke-width:2.5}
+footer{align-items:baseline;margin-top:12px;gap:12px;font-size:15px;color:var(--text);line-height:1.6}
+footer b{font-weight:600;color:var(--accent);letter-spacing:.04em}
+#help{margin:5px 0;font-size:14px;color:var(--dim);line-height:1.65}
+#live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:940px){main{padding:10px}#scroll{overflow-x:auto}#canvas{min-width:940px}nav span{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header><strong id="scope">Titan Worlds · Interaction study</strong>
+<nav aria-label="Example controls">
+<button data-command="lang:en">English</button><button data-command="lang:zh">简体中文</button><span></span>
+<button id="guided" data-command="start"></button><button id="example" data-command="example"></button><button id="compact" data-command="compact"></button>
+</nav></header>
+<div id="scroll"><div id="canvas" tabindex="-1"></div></div>
+<footer><b id="goal"></b><span id="hint"></span></footer>
+<p id="help"></p><div id="live" aria-live="polite"></div>
+<noscript>This local illustration needs JavaScript. See the adjacent Markdown proposal for the same task.</noscript>
+</main>
+<script>
+"use strict";
+// Self-contained planning aid. Coordinates and readings are illustrative.
+// No game data, account, storage, network, clipboard or file access.
+// Neutral instrument surfaces. Hue is reserved for decisions and the celestial bodies.
+const C = {
+    bg:"#161614",pane:"#20201e",card:"#2e2e2a",dark:"#191917",line:"#44433e",
+    ink:"#f3eee3",mid:"#ccc6ba",dim:"#ada89c",faint:"#88847b",control:"#34332f",edge:"#746f65",
+    accent:"#ffb261",active:"#422f20",selectedEdge:"#a97744",primaryInk:"#231b11",
+    good:"#b7d39b",available:"#2b3729",availableEdge:"#7b9966",
+    gold:"#f2d389",warn:"#f2c77e",red:"#ffa093",alert:"#412927",alertEdge:"#a66557",
+    sky:"#11110f",axis:"#46443c",orbit:"#757064",track:"#d09859",leader:"#d1b27a"
+};
+const names = [
+    ["Haven","栖港"],["Altair","河鼓二"],["Fjord","霜峡"],["Tern","白翎"],["Oris","奥里斯"],
+    ["Aster","紫菀"],["Dusk","暮光"],["Lyric","流音"],["Deneb","天津四"],["Nova","新辉"],
+    ["Pine","苍松"],["Swift","雨燕"],["Rime","霜华"],["Echo","回声"],["Seren","澄海"],
+    ["Lumen","流明"],["Delta","三角洲"],["Iris","鸢尾"],["Vale","星谷"],["Kite","风筝"]];
+const coords = [[0,0],[-.6,.63],[-.51,-.67],[-.24,.68],[.22,-.68],
+  [.47,.1],[.91,.13],[.42,.63],[-.74,-.21],[.19,.24],[-.31,.3],[.32,-.24],
+  [-.25,-.4],[-.03,-.84],[.66,-.46],[.67,-.45],[.02,.86],[-.83,.24],[.76,.52],[-.42,-.03]];
+const roman = ["I","II","III","IV"];
+const tint = {A:"#ffc065",B:"#fff3ca",I:"#df865b",II:"#e4b375",III:"#a2b699",IV:"#d9be9c",moon:"#e1dcd1"};
+const scales = {I:1,II:2,III:3,IV:4};
+const au = {I:0.64,II:1.32,III:2.26,IV:3.85};
+const clamp=(a,min,max)=>Math.max(min,Math.min(max,a));
+const fmt=n=>Number(n.toFixed(1))+"×";
+const copy=x=>JSON.parse(JSON.stringify(x));
+const camera=()=>({zoom:1,x:0,y:0,angle:0});
+function initial(example,zh=false,compact=false) {
+    return {zh,compact,host:example?15:1,screen:example?"system":"rules",
+        selection:example?"moon":"A",layout:example,moon:example?{parent:"III",size:2,ti:1}:null,
+        previous:[],future:[],scale:"schematic",filter:"all",page:0,drawer:example,
+        modal:"",target:"",narrow:compact,pending:false,version:0,
+        saved:null,resolved:example?{parent:"III",size:2,ti:1}:null,galaxy:camera(),system:camera(),overlap:"",last:""};
+}
+const L=(s,en,zh)=>s.zh?zh:en;
+const starName=(s,id)=>"#"+id+"  "+names[id-1][+s.zh];
+const address=s=>s.moon?s.moon.parent+"-1":"";
+const isStar=k=>k==="A"||k==="B";
+const isGiant=k=>k==="II"||k==="IV";
+function group(s,id=s.host) {
+    if(id===15) return ["A","B",...roman.flatMap(k=>s.moon&&s.moon.parent===k?[k,"moon"]:[k])];
+    if(id===1) return ["A","I","II","home","III"];
+    return ["A","I","II","III"];
+}
+function bodyName(s,k) {
+    if(k==="home") return L(s,"II-1  Home","II-1  出生星");
+    if(k==="moon") return address(s)+L(s,"  Moon","  卫星");
+    if(k==="A") return L(s,"A   Primary","A   主星");
+    if(k==="B") return L(s,"B   Companion","B   伴星");
+    return k+(isGiant(k)?L(s,"   Giant","   巨行星"):L(s,"   Rocky","   岩质行星"));
+}
+const moonOf=(s,p)=>s.host===1&&p==="II"?"home":s.host===15&&s.moon?.parent===p?"moon":null;
+const parentOf=(s,k)=>k==="home"?"II":k==="moon"?s.moon?.parent:null;
+const limit=p=>isGiant(p)?5:scales[p];
+const hosts=s=>s.filter==="home"?[1]:s.filter==="edited"?(s.layout?[15]:[]):names.map((_,i)=>i+1);
+const snap=s=>({layout:s.layout,moon:copy(s.moon),selection:s.selection});
+const editable=s=>s.host===15&&s.screen==="system";
+function change(s,kind,func) {
+    s.previous.push(snap(s)); if(s.previous.length>30)s.previous.shift();
+    s.future=[];func();s.modal="";s.pending=true;s.version++;s.last=kind;s.drawer=true;
+}
+function travel(s,redo) {
+    let from=redo?s.future:s.previous,to=redo?s.previous:s.future;
+    if(!editable(s)||!from.length)return;
+    to.push(snap(s));Object.assign(s,from.pop());
+    s.pending=true;s.version++;s.drawer=true;s.last=redo?"redo":"undo";
+}
+function chooseHost(s,id) {
+    if(!Number.isInteger(id)||id<1||id>20)return;
+    if(id!==s.host){s.selection="A";s.system=camera();}
+    s.host=id;s.page=Math.max(0,Math.floor(hosts(s).indexOf(id)/10));
+}
+function openSystem(s,id) {
+    chooseHost(s,id);s.screen="system";s.drawer=true;
+}
+function chooseBody(s,k) {
+    if(group(s).includes(k)){s.selection=k;s.drawer=true;}
+}
+function canMove(s,p) {
+    return editable(s)&&s.moon&&roman.includes(p)&&s.moon.parent!==p&&s.moon.size<=limit(p);
+}
+const matchDraft=s=>s.saved!==null&&JSON.stringify([s.layout,s.moon])===s.saved;
+function act(s,cmd) {
+    const [a,v]=cmd.split(":"), k=s.selection;
+    if(a==="lang"){s.zh=v==="zh";return;}
+    if(a==="compact"){s.compact=!s.compact;return;}
+    if(a==="start"||a==="example"){
+        const version=s.version+1;
+        Object.assign(s,initial(a==="example",s.zh,s.compact),{version});return;
+    }
+    if(a==="ready"){
+        if(s.pending&&Number(v)===s.version){s.resolved=copy(s.moon);s.pending=false;}
+        return;
+    }
+    if(a==="escape"){
+        if(s.pending)return;
+        if(s.modal==="confirm"){s.modal="parent";s.target="";}
+        else if(s.modal){s.modal="";s.target="";}
+        else if(s.screen!=="rules"&&s.narrow&&s.drawer)s.drawer=false;
+        else if(s.screen==="system")s.screen="galaxy";
+        else if(s.screen==="galaxy")s.screen="rules";
+        return;
+    }
+    if(s.modal){
+        if(a==="cancel"){s.modal="";s.target="";return;}
+        if(a==="dest"&&s.modal==="parent"&&canMove(s,v)){s.target=v;s.modal="confirm";return;}
+        if(a==="back"&&s.modal==="confirm"){s.modal="parent";s.target="";return;}
+        if(a==="accept"&&!s.pending) {
+            if(s.modal==="confirm"&&canMove(s,s.target))change(s,"move",()=>{s.moon.parent=s.target;s.target="";});
+            else if(s.modal==="remove"&&s.moon)change(s,"remove",()=>{s.selection=s.moon.parent;s.moon=null;});
+            else if(s.modal==="reset"&&s.layout)change(s,"reset",()=>{s.selection="III";s.layout=false;s.moon=null;});
+            else if(s.modal==="switch"){s.modal="";openSystem(s,1);}
+        }
+        return;
+    }
+    if(s.screen==="galaxy"&&!hosts(s).length&&!["filter","rules","escape","drawer"].includes(a))return;
+    if(s.pending&&!["undo","redo","body","drawer","size","ti"].includes(a))return;
+    switch(a){
+    case "rules":s.screen="rules";s.drawer=false;break;
+    case "open":openSystem(s,s.host);break;
+    case "simple":s.modal="switch";break;
+    case "galaxy":s.screen="galaxy";s.drawer=false;s.overlap="";
+        if(!hosts(s).includes(s.host))s.filter="all";
+        s.page=Math.max(0,Math.floor(hosts(s).indexOf(s.host)/10));break;
+    case "filter":if(["all","home","edited"].includes(v)){
+        s.filter=v;s.page=0;s.overlap="";
+        const list=hosts(s);
+        if(list.length&&!list.includes(s.host))chooseHost(s,list[0]);
+    }break;
+    case "page":s.page=clamp(s.page+Number(v),0,Math.max(0,Math.ceil(hosts(s).length/10)-1));break;
+    case "host":if(hosts(s).includes(Number(v)))chooseHost(s,Number(v));s.overlap="";break;
+    case "enter":openSystem(s,Number(v));break;
+    case "demo":openSystem(s,15);chooseBody(s,"III");break;
+    case "body":chooseBody(s,v);break;
+    case "drawer":s.drawer=!s.drawer;break;
+    case "adopt":if(editable(s)&&!s.layout)change(s,"adopt",()=>{s.layout=true;});break;
+    case "add":if(editable(s)&&s.layout&&roman.includes(k)&&!s.moon)
+        change(s,"add",()=>{s.moon={parent:k,size:1,ti:0};s.selection="moon";});break;
+    case "size":if(editable(s)&&s.moon&&k==="moon"){
+        const size=s.moon.size+Number(v);
+        if(size>=1&&size<=limit(s.moon.parent)&&Math.abs(Number(v))===.5)
+            change(s,"size",()=>{s.moon.size=size;});
+    }break;
+    case "ti":if(editable(s)&&s.moon&&k==="moon"&&["0","1","2"].includes(v)&&s.moon.ti!==Number(v))
+        change(s,"ti",()=>{s.moon.ti=Number(v);});break;
+    case "parent":if(editable(s)&&k==="moon"&&s.moon)s.modal="parent";break;
+    case "remove":if(editable(s)&&k==="moon"&&s.moon)s.modal="remove";break;
+    case "reset":if(editable(s)&&s.layout)s.modal="reset";break;
+    case "undo":case "redo":travel(s,a==="redo");break;
+    case "scale":s.scale=s.scale==="au"?"schematic":"au";s.system=camera();break;
+    case "fit":s[s.screen]=camera();break;
+    case "zoom":{const c=s[s.screen];if(c)c.zoom=clamp(c.zoom*Number(v),.65,3.5);}break;
+    case "focus":s[s.screen]=camera();s[s.screen].zoom=1.5;s[s.screen].focus=true;break;
+    case "save":s.saved=JSON.stringify([s.layout,s.moon]);break;
+    case "finish":s.modal="finish";break;
+    }
+}
+
+// One vector scene powers both the walkthrough and the static illustrations.
+const esc=x=>String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+const tx=(x,y,str,size=16,fill=C.ink,weight=400,anchor="start",tracking=0)=>
+    `<text x="${x}" y="${y}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}" letter-spacing="${tracking}">${esc(str)}</text>`;
+const rect=(x,y,w,h,fill=C.pane,stroke="none",r=2,extra="")=>
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" ${extra}/>`;
+const ln=(x,y,a,b,color=C.line,extra="")=>`<path d="M${x} ${y}L${a} ${b}" stroke="${color}" fill="none" ${extra}/>`;
+const dot=(x,y,r,fill,stroke="none",extra="")=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke}" ${extra}/>`;
+const diamond=(x,y,c)=>`<path d="M${x} ${y-5}l5 5 -5 5 -5 -5Z" fill="${c}"/>`;
+const gid=(x,y,items,attrs="")=>`<g transform="translate(${x} ${y})" ${attrs}>${items}</g>`;
+function hit(x,y,w,h,cmd,title,content,reason="") {
+    const attr=cmd?`data-act="${cmd}" tabindex="0" role="button" aria-label="${esc(title)}"`:'aria-disabled="true"';
+    return `<g ${attr}><title>${esc(reason||title)}</title>${content}${rect(x,y,w,h,"transparent","none",2,'class="hover" pointer-events="all"')}</g>`;
+}
+// Flat instrument keys and open tabs use the same hit rectangles as the original study.
+function plate(x,y,w,h,fill,stroke="none",cut=6) {
+    return `<path d="M${x} ${y}h${w}v${h-cut}l-${cut} ${cut}H${x}Z" fill="${fill}" stroke="${stroke}"/>`;
+}
+function brackets(x,y,r,color,size=6){
+    return gid(x,y,`<path d="M-${r} -${r-size}v-${size}h${size} M${r-size} -${r}h${size}v${size} M${r} ${r-size}v${size}h-${size} M-${r-size} ${r}h-${size}v-${size}" stroke="${color}" stroke-width="1.8" fill="none"/>`,'pointer-events="none"');
+}
+function icon(x,y,type,color) {
+    const paths={
+        yes:"M-6 0l4 4 8-9",more:"M-2 -5l5 5 -5 5",arrow:"M-7 0H6M1 -5l5 5 -5 5",
+        remove:"M-7 0H7",caution:"M0 -8l8 14h-16ZM0 -3v4M0 3v.5",
+        undo:"M-7 -2h8a5 5 0 010 10h-3M-3 -6l-4 4 4 4",
+        redo:"M7 -2h-8a5 5 0 000 10h3M3 -6l4 4 -4 4",
+        focus:"M-7 -2v-5h5M2 -7h5v5M7 2v5h-5M-2 7h-5v-5M-2 0h4M0 -2v4"
+    };
+    return gid(x,y,`<path d="${paths[type]}" stroke="${color}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,'pointer-events="none"');
+}
+function btn(x,y,w,t,cmd,mode="",h=36,size=15,reason="") {
+    const tab=h<=35&&["galaxy","open","filter:all","filter:home","filter:edited"].includes(cmd);
+    let [bg,st,fg]=!cmd?[C.dark,C.line,C.faint]:({
+        active:[C.active,C.selectedEdge,C.accent],main:[C.accent,C.accent,C.primaryInk],
+        quiet:[C.pane,"none",C.mid],danger:[C.alert,C.alertEdge,C.red],
+        warn:["#352e21","#947044",C.warn],good:[C.available,C.availableEdge,C.good]
+    }[mode]||[C.control,C.edge,C.ink]);
+    let key="",mark="",offset=0;
+    if(tab){
+        const active=mode==="active";
+        key=ln(x+2,y+h-1,x+w-2,y+h-1,active?C.accent:C.edge,active?'stroke-width="2.8"':'');
+        fg=active?C.accent:C.mid;
+    } else if(mode==="main"&&cmd) {
+        key=plate(x,y,w,h,bg,st,7);
+        mark=icon(x+w-19,y+h/2,"arrow",fg);offset=-9;
+    } else {
+        key=rect(x,y,w,h,bg,st,2);
+        if(cmd&&cmd.startsWith("ti:")&&mode){
+            key+=rect(x,y+h-3,w,3,fg,"none",0);
+        }
+        if(cmd==="undo"||cmd==="redo"){
+            mark=icon(x+16,y+h/2-1,cmd,fg);offset=9;
+        }
+        if(cmd==="parent"||cmd==="remove"){
+            mark=icon(x+w-21,y+h/2,cmd==="parent"?"more":"remove",fg);
+        }
+    }
+    const font=(cmd==="undo"||cmd==="redo")?14:size;
+    key+=mark+tx(x+w/2+offset,y+h/2+font*.34-(tab?1:0),t,font,fg,mode==="main"?700:mode?600:500,"middle");
+    return hit(x,y,w,h,cmd,t,key,reason);
+}
+function defs() {
+    let q=`<defs>
+    <radialGradient id="sky" cx=".46" cy=".47" r=".79">
+      <stop stop-color="#20201d"/><stop offset=".58" stop-color="#151513"/><stop offset="1" stop-color="#10100e"/>
+    </radialGradient>
+    <radialGradient id="warmHalo"><stop stop-color="#ffb359" stop-opacity=".46"/><stop offset=".44" stop-color="#df8f3b" stop-opacity=".14"/><stop offset="1" stop-color="#ce7b2a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="softHalo"><stop stop-color="#fff0ce" stop-opacity=".28"/><stop offset="1" stop-color="#e6c88c" stop-opacity="0"/></radialGradient>
+    <radialGradient id="shadow" cx=".21" cy=".22" r=".88">
+      <stop stop-color="#fff4d9" stop-opacity=".21"/><stop offset=".46" stop-color="#ffeed7" stop-opacity="0"/>
+      <stop offset=".78" stop-color="#211b15" stop-opacity=".25"/><stop offset="1" stop-color="#141411" stop-opacity=".76"/>
+    </radialGradient>
+    <clipPath id="disk"><circle r="10"/></clipPath>
+    <pattern id="register" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M1 3H5M3 1V5" fill="none" stroke="#827762" stroke-width=".7" opacity=".33"/>
+    </pattern>`;
+    for (const k of ["A","B"]){
+        q+=`<radialGradient id="g${k}" cx=".41" cy=".39" r=".63"><stop stop-color="#fff9e5"/><stop offset=".61" stop-color="${tint[k]}"/><stop offset="1" stop-color="${k==="A"?"#de732e":"#d3ab6d"}"/></radialGradient>`;
+    }
+    return q+"</defs>";
+}
+// Planet symbols are drawn at a common radius and scaled into the map and tree.
+function orb(x,y,k,r) {
+    const m=k==="home"?"moon":k,color=tint[m],giant=isGiant(m);
+    let p="";
+    if(isStar(m)){
+        p+=dot(0,0,Math.min(m==="A"?32:26,410/r),m==="A"?"url(#warmHalo)":"url(#softHalo)");
+        p+=dot(0,0,10,"url(#g"+m+")","#fbe4b5",'stroke-width=".55"');
+        if(r>11)p+=dot(0,0,12.5,"none",color,'opacity=".62" stroke-width=".42" stroke-dasharray=".55 1.8"');
+    } else {
+        const ring=giant&&r>7;
+        if(ring)p+=`<ellipse rx="15" ry="3.5" transform="rotate(-20)" fill="none" stroke="${color}" stroke-width="1.5" opacity=".72"/>`;
+        p+=dot(0,0,10,color);
+        if(giant){
+            p+=`<g clip-path="url(#disk)"><g transform="rotate(-20)">
+                <path d="M-13 -6Q0 -3 13 -6M-13 4Q0 7 13 4" fill="none" stroke="#fff0c8" stroke-width="2.2" opacity=".62"/>
+                <path d="M-12 -3Q0 0 12 -3M-12 7Q0 9 12 7" fill="none" stroke="#75472d" stroke-width="1" opacity=".68"/>
+                <path d="M-12 -1Q0 1.4 12 -1" fill="none" stroke="#9b6243" stroke-width="2" opacity=".64"/>
+            </g></g>`;
+        } else if(m==="III"){
+            p+=`<g clip-path="url(#disk)" fill="#526750">
+              <path d="M-11 -4l6 -5 4 3 -2 2 6 4 -3 2 -1 5 -4 -2 -1 -4 -5 -2Z"/>
+              <path d="M3 -10l7 2 2 7 -4 6 -2 -4 -3 -2 2 -4 -4 -2Z"/>
+              <path d="M-7 -8q5 -4 14 0l-3 .7 -3 -.3 -4 1Z" fill="#f7ebbc"/>
+            </g>`;
+        } else if(m==="I"){
+            p+=`<path d="M-8 -5Q-6 -2 -1 -4T7 -4L4 -1 -3 1 -7 -1Z" fill="#8e4933" opacity=".8"/>`;
+            p+=dot(2,4,2.5,"#ac4d31");
+        } else {
+            p+=dot(-3,-4.4,2.35,"#aa9d89")+dot(3.7,-1,1.7,"#978e7f")+dot(-.7,5.6,1.5,"#baaf9d");
+        }
+        p+=dot(0,0,10,"url(#shadow)",color,'stroke-width=".45"');
+        if(ring)p+=`<path d="M-15 0C-15 4.7 15 4.7 15 0" transform="rotate(-20)" fill="none" stroke="#f0d7aa" stroke-width="1.5"/>`;
+    }
+    return gid(x,y,`<g transform="scale(${r/10})">${p}</g>`,'pointer-events="none"');
+}
+function dust(w,h) {
+    let field=rect(0,0,w,h,"url(#sky)","none",2)+rect(0,0,w,h,"url(#register)","none",2);
+    // Fixed coordinates keep the backdrop stable across redraws.
+    for(let i=1;i<=146;i++){
+        const x=((Math.sin(i*241.37)+1)*188.34%1)*w,y=((Math.cos(i*63.2)+1)*378.64%1)*h;
+        field+=dot(x.toFixed(1),y.toFixed(1),i%13===0?1.05:.62,i%5?"#e5dcca":"#edb677","none",'opacity="'+(.12+i%6*.067).toFixed(2)+'"');
+    }
+    return field;
+}
+function layout(width){
+    const w=width>=1440?1480:width>=1180?1180:1024,wide=w===1480,narrow=w===1024;
+    const h=wide?920:760,l=wide?280:narrow?220:232,r=wide?384:336;
+    return {w,h,wide,narrow,l,r,c:w-l-44-(narrow?0:r+12),top:88,body:h-168};
+}
+function panel(w,h,title,extra=""){
+    return plate(0,0,w,h,C.pane,C.line,9)+
+        rect(17,20,3,18,C.accent,"none",0)+tx(31,36,title,19,C.ink,600)+
+        tx(w-18,35,extra,14,C.dim,500,"end") + ln(16,55,w-16,55);
+}
+function header(s,u){
+    const {w,narrow}=u,T=(a,b)=>L(s,a,b);
+    let p=rect(0,0,w,u.h,C.bg,C.line,3);
+    p+=gid(37,39,`<circle r="17" fill="none" stroke="${C.mid}" stroke-width="1.25"/>
+        <path d="M-16 4L-1 -12L16 4H9L-1 -5L-10 4Z" fill="${C.accent}"/>
+        <path d="M-10 6H10M-6 10H6" stroke="${C.mid}" stroke-width="1.5"/>
+        <circle cx="15" cy="-9" r="3.5" fill="${C.accent}" stroke="${C.bg}" stroke-width="1.2"/>`);
+    p+=tx(68,31,"TITAN WORLDS",13,C.accent,700,"start",2)+tx(68,56,T("Galaxy designer","星系设计器"),21,C.ink,600);
+    p+=ln(249,18,249,61);
+    let path=s.screen==="rules"?T("Master rules","大师规则"):s.screen==="galaxy"?T("Galaxy","银河总览"):starName(s,s.host)+"   /   "+bodyName(s,s.selection);
+    p+=tx(270,30,T("DEMO  /  20 SYSTEMS","设计样例  /  20 个星系"),13,C.dim,500,"start",.7);
+    p+=tx(270,56,path,17,C.ink,600);
+    let x=w-18;
+    function action(t,cmd,size,mode){x-=size;p+=btn(x,20,size,t,cmd,mode,37,15);x-=9;}
+    if(narrow&&s.screen!=="rules")action(s.drawer?T("Hide panel","收起属性"):T("Inspector","属性栏"),"drawer",96,"active");
+    action(T("Rules","返回规则"),s.screen!=="rules"&&!s.pending?"rules":"",88);
+    action(T("Redo","重做"),s.future.length&&editable(s)?"redo":"",72);
+    action(T("Undo","撤销"),s.previous.length&&editable(s)?"undo":"",72);
+    return p+ln(16,76,w-16,76);
+}
+function footer(s,u) {
+    const {w,h}=u,T=(a,b)=>L(s,a,b),y=h-68;
+    let col=s.pending?C.gold:C.good;
+    const ready=s.pending?T("Updating preview…","正在更新预览…"):T("Preview ready","预览就绪");
+    const caption=matchDraft(s)?T("Saved in this example","已在样例内暂存"):s.layout?T("1 edited system   /   Unsaved","已编辑 1 系   /   草稿未保存"):T("Inherited layout","沿用默认规则");
+    let p=ln(16,y,w-16,y)+dot(34,y+33,11,"none",col,'stroke-width="1.35"'+(s.pending?' stroke-dasharray="6 4"':''));
+    p+=s.pending?dot(34,y+33,3.5,col):icon(34,y+33,"yes",col);
+    p+=tx(56,y+39,ready,16,col,600);
+    p+=tx(238,y+39,caption,15,C.mid);
+    p+=btn(w-344,y+13,160,T("Save in demo","暂存样例"),s.pending?"":"save",matchDraft(s)?"good":"",40,16);
+    p+=btn(w-174,y+13,158,T("Review setup","检查开局设置"),s.pending?"":"finish",s.screen==="system"?"main":"",40,16);
+    return p;
+}
+function tree(s,u){
+    const {l:w,body:h,wide}=u,T=(a,b)=>L(s,a,b);
+    let p=panel(w,h,T("System tree","天体树"),"#"+s.host),row=wide?51:43;
+    p+=tx(17,86,starName(s,s.host),19,C.ink,600);
+    p+=tx(w-18,86,s.host===1?T("Home","出生系"):s.host===15&&s.layout?T("Edited","已编辑"):T("Inherited","继承"),14,s.host===1?C.gold:s.host===15&&s.layout?C.good:C.dim,500,"end");
+    let y=111;
+    for(const k of group(s)){
+        if(k==="A"||k==="I"){
+            if(k==="I")y+=10;
+            p+=tx(18,y+13,k==="A"?T("STARS","中心恒星"):T("PLANETS & MOONS","行星与卫星"),13,C.dim,600,"start",.8);
+            y+=25;
+        }
+        const child=!!parentOf(s,k),x=child?56:31,selected=k===s.selection,cy=y+row/2;
+        const choice=s.modal==="parent",possible=choice&&canMove(s,k);
+        const value=isStar(k)?(k==="A"?"G":"K"):fmt(k==="moon"?s.moon.size:k==="home"?1:scales[k]);
+        let b=rect(10,y+2,w-20,row-4,possible?C.available:selected?C.active:"transparent",possible?C.availableEdge:"none",2);
+        if(selected)b+=rect(10,y+2,3,row-4,C.accent,"none",0);
+        if(possible)b+=icon(w-65,cy,"yes",C.good);
+        if(child)b+=ln(31,y-4,31,cy,C.edge)+ln(31,cy,42,cy,C.edge);
+        b+=orb(x,cy,k,child?6:isGiant(k)?9:7);
+        b+=tx(x+16,cy+5,bodyName(s,k),wide?16:14,selected?C.accent:C.ink,selected?600:400);
+        b+=tx(w-21,cy+5,value,15,selected?C.accent:C.mid,500,"end");
+        if(k==="moon"&&s.moon.ti)b+=diamond(w-61,cy,s.moon.ti===1?C.good:C.red);
+        const cmd=choice?(possible?"dest:"+k:""):"body:"+k;
+        p+=hit(10,y+2,w-20,row-4,cmd,bodyName(s,k)+" "+value,b);
+        y+=row;
+    }
+    p+=ln(16,h-87,w-16,h-87);
+    p+=tx(18,h-60,T("EDITED SYSTEMS","已编辑星系"),13,C.dim,600,"start",.8);
+    if(s.layout){
+        const row=rect(14,h-48,w-28,34,C.dark,C.line,2)+diamond(28,h-31,C.good)+
+            tx(43,h-26,starName(s,15),15,C.ink,500)+icon(w-30,h-31,"more",C.mid);
+        p+=hit(14,h-48,w-28,34,s.pending||s.modal?"":"enter:15",starName(s,15),row);
+    }
+    else p+=tx(18,h-26,T("No edits yet","尚无逐系编辑"),15,C.mid);
+    return p;
+}
+
+function galaxyList(s,u) {
+    const {l:w,body:h,wide}=u,T=(a,b)=>L(s,a,b);
+    const ids=hosts(s), step=wide?51:40;
+    let p=panel(w,h,T("Systems","星系列表"),String(ids.length));
+    const labels=[T("All","全部"),T("Home","出生"),T("Edited","已编辑")], bw=(w-32)/3;
+    ["all","home","edited"].forEach((key,i)=>{
+        p+=btn(10+i*(bw+6),70,bw,labels[i],"filter:"+key,s.filter===key?"active":"",33,14);
+    });
+    ids.slice(s.page*10,s.page*10+10).forEach((id,i)=>{
+        const y=119+i*step,h=step-3,sel=s.host===id;
+        const row=rect(10,y,w-20,h,sel?C.active:"transparent","none",2)+
+            (sel?rect(10,y,3,h,C.accent,"none",0):"")+
+            (id===15&&s.layout?diamond(26,y+h/2,C.good):dot(26,y+h/2,id===1?6:3.5,id===1?"none":C.dim,id===1?C.gold:"none"))+
+            tx(42,y+h/2+5,starName(s,id),16,sel?C.accent:C.ink,sel?600:400)+
+            tx(w-20,y+h/2+5,id===15?"A + B":"A",14,C.dim,400,"end");
+        p+=hit(10,y,w-20,h,"host:"+id,starName(s,id),row);
+    });
+    if(ids.length===0)p+=tx(18,149,T("No edited systems","尚无已编辑星系"),15,C.mid);
+    p+=btn(14,h-51,55,"‹",s.page>0?"page:-1":"","",35,22)+
+       tx(w/2,h-27,(s.page+1)+" / "+Math.max(1,Math.ceil(ids.length/10)),15,C.mid,500,"middle")+
+       btn(w-69,h-51,55,"›",ids.length>(s.page+1)*10?"page:1":"","",35,22);
+    return p;
+}
+function galaxyPoints(s,w,h) {
+    const cam=s.galaxy,cs=Math.cos(cam.angle),sn=Math.sin(cam.angle);
+    const pts=coords.map(([a,b],i)=>({id:i+1,x:(cs*a-sn*b)*w*.47,y:(sn*a+cs*b)*h*.46}));
+    const f=cam.focus?pts[s.host-1]:{x:0,y:0},visible=hosts(s);
+    return pts.filter(p=>visible.includes(p.id)).map(p=>({id:p.id,
+        x:w/2+cam.x+(p.x-f.x)*cam.zoom,y:h/2+cam.y+(p.y-f.y)*cam.zoom}));
+}
+function galaxyPick(s,w,h,x,y) {
+    const near=galaxyPoints(s,w,h).map(p=>({...p,d:Math.hypot(p.x-x,p.y-y)}))
+        .filter(p=>p.d<=15).sort((a,b)=>a.d-b.d||a.id-b.id);
+    if(!near.length||s.pending)return;
+    let slot=(near.findIndex(p=>p.id===s.host)+1)%near.length;
+    chooseHost(s,near[slot].id);
+    s.overlap=near.length>1?(slot+1)+" / "+near.length:"";
+}
+function galaxyPlot(s,w,h) {
+    const T=(a,b)=>L(s,a,b);
+    let p=dust(w,h);
+    const all=galaxyPoints(s,w,h);
+    const origin=all.find(a=>a.id===1);
+    if(origin){
+        for(let i=1;i<=4;i++)p+=dot(origin.x,origin.y,i*60*s.galaxy.zoom,"none",C.axis,'stroke-dasharray="4 6"');
+    }
+    for(const {id,x,y} of all) {
+        const sel=id===s.host;
+        if(sel)p+=brackets(x,y,21,C.accent,8);
+        if(id===1)p+=dot(x,y,15,"none",C.gold,'stroke-width="2"');
+        if(id===15&&s.layout)p+=diamond(x+12,y-12,C.good);
+        p+=dot(x,y,id===15?23:15,id%4===0?"url(#warmHalo)":"url(#softHalo)")+
+            dot(x,y,id===15?6:3.6+(id%3)*.75,[C.mid,C.gold,C.ink,"#ce9466"][id%4]);
+    }
+    // Prefer the selected name, then home. Never put a nameplate over a star.
+    const occupied=all.map(q=>({x:q.x,y:q.y,w:13,h:13}));
+    for(const id of new Set([s.host,1,s.host===16?16:15])){
+        const point=all.find(a=>a.id===id);
+        if(!point||point.x<0||point.x>w||point.y<0||point.y>h)continue;
+        const {x,y}=point,hw=54,hh=13;
+        const positions=[[0,40],[0,-40],[86,0],[-86,0],[-42,40],[42,40],[-42,-40],[42,-40]];
+        const place=positions.map(([dx,dy])=>({x:clamp(x+dx,hw+3,w-hw-3),y:y+dy,w:hw,h:hh}))
+            .find(q=>q.y>hh+2&&q.y<h-hh-2&&!occupied.some(a=>Math.abs(a.x-q.x)<a.w+hw+3&&Math.abs(a.y-q.y)<a.h+hh+3));
+        if(!place)continue;
+        occupied.push(place);
+        p+=rect(place.x-hw,place.y-hh,hw*2,hh*2,C.dark,id===s.host?C.selectedEdge:C.line,2);
+        p+=tx(place.x,place.y+5,starName(s,id),15,id===s.host?C.accent:C.ink,500,"middle");
+    }
+    if(!all.length)p+=tx(w/2,h/2,T("Select All to see the galaxy","切换到「全部」查看银河"),16,C.dim,400,"middle");
+    return p+rect(0,0,w,h,"transparent","none",0,'data-drag="galaxy" pointer-events="all"');
+}
+function systemPlot(s,w,h) {
+    const T=(a,b)=>L(s,a,b), cam=s.system, k=s.selection, selected=parentOf(s,k)||k;
+    const narrow=w<610, ids=group(s).filter(a=>roman.includes(a)),binary=s.host===15;
+    const R=Math.min(h*.427,w*.384),inner=binary?46:24;
+    const points=ids.map((id,i)=>{
+        const r=s.scale==="au"?R*au[id]/au[ids.at(-1)]:inner+(R-inner)*(i+1)/ids.length;
+        const a=[2.41,-2.40,-.69,1.82][i]+cam.angle;
+        return {id,r,x:r*Math.cos(a),y:r*Math.sin(a)};
+    });
+    const f=cam.focus?points.find(a=>a.id===selected):null;
+    const X=w*.47+cam.x-(f?.x||0)*cam.zoom,Y=h*.485+cam.y-(f?.y||0)*cam.zoom;
+    let p=dust(w,h)+rect(0,0,w,h,"transparent","none",0,'data-drag="system" pointer-events="all"');
+    let rings=ln(0,Y,w,Y,C.axis,'stroke-dasharray="3 8"')+ln(X,0,X,h,C.axis,'stroke-dasharray="3 8"');
+    for(const v of points){
+        const sel=selected===v.id;
+        rings+=dot(X,Y,v.r*cam.zoom,"none",sel?C.track:C.orbit,sel?'stroke-width="1.7"':'stroke-width="1.1"');
+    }
+    // A restrained set of index marks follows the outer orbit, not the zoom level.
+    const rim=points.at(-1).r*cam.zoom;
+    for(let i=0;i<72;i++){
+        const a=i*Math.PI/36,dx=Math.cos(a),dy=Math.sin(a),r0=rim+3,r1=r0+(i%6===0?6:2);
+        rings+=ln(X+r0*dx,Y+r0*dy,X+r1*dx,Y+r1*dy,i%6===0?C.faint:C.axis);
+    }
+    if(binary&&s.scale!=="au")rings+=dot(X,Y,20,"none",C.edge,'stroke-dasharray="3 4"');
+    p+=gid(0,0,rings,'pointer-events="none"');
+    // Keep star and planet labels outside other markers and the inset.
+    const scaled=s.scale==="au";
+    const markers=[];
+    if(scaled&&binary){
+        markers.push({id:"A",x:X-12,y:Y,r:5,cap:""});
+        markers.push({id:"B",x:X+12,y:Y,r:4,cap:""});
+    } else {
+        markers.push({id:"A",x:X-(binary?17:0),y:Y+(binary?7:0),r:binary?13:16,cap:"A"});
+        if(binary)markers.push({id:"B",x:X+20,y:Y-8,r:9,cap:"B"});
+    }
+    for(const v of points){
+        const x=X+v.x*cam.zoom,y=Y+v.y*cam.zoom;
+        const moon=moonOf(s,v.id);
+        const cap=scaled?v.id+"  "+au[v.id].toFixed(2)+" AU":v.id+"  "+fmt(scales[v.id]);
+        if(moon)p+=dot(x,y,29,"none",C.orbit,'stroke-dasharray="3 4" pointer-events="none"');
+        markers.push({id:v.id,x,y,r:scaled?8:isGiant(v.id)?13:10,cap});
+        if(moon){
+            const angle=Math.atan2(y-Y,x-X)+.88;
+            markers.push({id:moon,x:x+29*Math.cos(angle),y:y+29*Math.sin(angle),r:5,cap:""});
+        }
+    }
+    const occupied=[{x:0,y:0,w:214,h:33},{x:0,y:h-43,w:180,h:43}];
+    const within=(a,b)=>a.x<b.x+b.w+3&&b.x<a.x+a.w+3&&a.y<b.y+b.h+3&&b.y<a.y+a.h+3;
+    const bounds=m=>({x:m.x-m.r-5,y:m.y-m.r-5,w:m.r*2+10,h:m.r*2+10});
+    for(const m of markers)occupied.push(bounds(m));
+    const child=moonOf(s,selected);
+    let inset="";
+    if(child&&!s.modal){
+        const a=markers.find(v=>v.id===child);
+        const iw=narrow?150:184,ih=narrow?124:144;
+        const spots=[[w-iw-13,h-ih-15],[w-iw-13,35],[12,h-ih-48],[12,40]]
+            .map(([x,y])=>({x,y,w:iw,h:ih}));
+        const place=spots.find(b=>!occupied.some(a=>within(a,b)));
+        if(place){
+            occupied.push(place);
+            const {x,y}=place,px=x+iw/2-10,py=y+ih*.57;
+            p+=ln(a.x,a.y,x+iw/2,y+ih/2,C.leader,'stroke-dasharray="4 5" pointer-events="none"');
+            inset=rect(x,y,iw,ih,C.pane,C.selectedEdge,3)+tx(x+12,y+22,T("MOON DETAIL","卫星局部图"),13,C.accent,600);
+            inset+=dot(px,py,33,"none",C.faint)+orb(px,py,selected,10)+orb(px+31,py-11,child,6);
+            inset+=tx(px-39,py+5,selected,13,C.mid,600,"end")+tx(px+48,py-7,"1",13,C.ink,600);
+            if(k===child)inset+=brackets(px+31,py-11,11,C.accent,5);
+            inset+=hit(px+16,py-26,30,30,s.pending?"":"body:"+child,bodyName(s,child),"");
+            inset+=hit(px-14,py-14,28,28,s.pending?"":"body:"+selected,bodyName(s,selected),"");
+            inset+=tx(x+iw/2,y+ih-10,T("Independent scale","距母体 · 独立比例"),12,C.mid,400,"middle");
+        }
+    }
+    const labels=[];
+    for(const {id,x,y,r,cap} of markers) {
+        const sel=selected===id||id===k, moving=s.modal==="parent", possible=moving&&canMove(s,id);
+        const cmd=s.pending?"":moving?(possible?"dest:"+id:""):"body:"+id;
+        let item=orb(x,y,id,r);
+        if(sel)item+=id===k?brackets(x,y,r+6,C.accent,Math.min(6,r)):dot(x,y,r+5,"none",C.track,'stroke-width="1.5"');
+        if(possible)item+=dot(x,y,r+9,"none",C.good,'stroke-width="2" stroke-dasharray="8 3"');
+        if(moving&&!possible&&!sel)item+=dot(x,y,r+4,C.dark,"none",'opacity=".55"');
+        const size=Math.max(24,2*r+6);
+        p+=hit(x-size/2,y-size/2,size,size,cmd,bodyName(s,id),item);
+        if(!cap||x<0||x>w||y<0||y>h)continue;
+        if(!sel&&!possible&&cam.zoom<.88)continue;
+        const len=Math.max(28,cap.length*8+14);
+        const offset=r+10+len/2,sign=x<X?-1:1;
+        const options=[[sign*offset,-14],[sign*offset,10],[0,-r-24],[0,r+24],
+            [-sign*offset,-14],[-sign*offset,10],[sign*offset,-40],[sign*offset,40]];
+        if(isStar(id))options.unshift([id==="A"?-15:13,id==="A"?r+24:-r-22]);
+        const where=options.map(([dx,dy])=>({x:x+dx-len/2,y:y+dy-12,w:len,h:24}))
+            .find(b=>b.x>=5&&b.x+b.w<w-5&&b.y>=5&&b.y+b.h<h-5&&!occupied.some(a=>within(a,b)));
+        if(!where)continue;
+        occupied.push(where);
+        const tag=rect(where.x,where.y,len,24,possible?C.available:sel?C.active:C.dark,
+            possible?C.availableEdge:sel?C.selectedEdge:C.line,2)+
+            tx(where.x+len/2,where.y+17,cap,14,possible?C.good:sel?C.accent:C.ink,600,"middle");
+        labels.push(hit(where.x,where.y,len,24,cmd,bodyName(s,id),tag).replace('tabindex="0"','tabindex="-1"'));
+    }
+    p+=labels.join("")+inset;
+    let note=s.scale==="au"?T("Orbit radii · AU","轨道半径 · AU"):T("Schematic · icons enlarged","结构示意 · 图标放大");
+    p+=tx(14,23,note,13,C.mid,500);
+    if(s.scale==="au"){
+        const pixels=R*cam.zoom/au[ids.at(-1)],q=pixels>90?.5:1,y=h-25;
+        p+=ln(15,y,15+pixels*q,y,C.mid,'stroke-width="2"')+ln(15,y-4,15,y+4,C.mid)+ln(15+pixels*q,y-4,15+pixels*q,y+4,C.mid)+tx(20+pixels*q,y+5,q+" AU",13,C.ink);
+    } else p+=tx(14,h-16,T("Illustrative angles","角位置仅作示意"),13,C.dim);
+    return p;
+}
+
+function center(s,u,w) {
+    const T=(a,b)=>L(s,a,b), galaxy=s.screen==="galaxy",h=u.body,small=w<520;
+    const y=58,ph=h-163,pw=w-16;
+    let p=plate(0,0,w,h,C.pane,C.line,9);
+    const tab=small?72:83;
+    p+=btn(10,11,tab,T("Galaxy","银河"),s.pending?"":"galaxy",galaxy?"active":"",35);
+    p+=btn(15+tab,11,tab,T("System","星系"),s.pending?"":"open",galaxy?"":"active",35);
+    p+=btn(w-174,11,72,T("Focus","聚焦"),s.pending?"":"focus","",35,14);
+    p+=btn(w-97,11,36,"−",s.pending?"":"zoom:0.8","",35,21);
+    p+=btn(w-56,11,46,"+",s.pending?"":"zoom:1.25","",35,20);
+    p+=btn(w-235,11,56,T("Fit","复位"),s.pending?"":"fit","",35,14);
+    p+=`<defs><clipPath id="plotclip">${rect(0,0,pw,ph,"#fff","none",1)}</clipPath></defs>`;
+    // A provisional tree must not move the last resolved diagram.
+    const view=s.pending?{...s,moon:s.resolved,selection:s.selection==="moon"&&!s.resolved?s.moon.parent:s.selection}:s;
+    let q=galaxy?galaxyPlot(view,pw,ph):systemPlot(view,pw,ph);
+    if(s.pending)q+=rect(0,0,pw,ph,C.sky,"none",1,'opacity=".73"')+
+        plate(pw/2-153,ph/2-26,306,46,C.dark,C.selectedEdge,7)+tx(pw/2,ph/2+3,T("Previous preview · updating","上次预览 · 更新中"),18,C.accent,600,"middle");
+    p+=gid(8,y,q,`clip-path="url(#plotclip)" data-plot="${s.screen}"`);
+    let value="";
+    if(galaxy&&!hosts(s).length)return p.replace(/data-act="[^"]+" tabindex="0" role="button"/g,'aria-disabled="true" opacity=".48"');
+    if(galaxy) {
+        p+=dot(23,h-78,6,"none",C.gold,'stroke-width="1.5"')+tx(36,h-73,T("Home","出生系"),14,C.gold,500);
+        p+=diamond(120,h-78,C.good)+tx(134,h-73,T("Edited","已编辑"),14,C.good,500);
+        p+=brackets(219,h-78,6,C.accent,3)+tx(233,h-73,T("Selected","已选中"),14,C.accent,500);
+        p+=tx(16,h-29,s.overlap?T("Overlap  ","重叠点  ")+s.overlap:T("Click a star to inspect it","选中星点后进入该星系"),15,C.mid);
+        p+=btn(w-166,h-53,148,T("Enter system","进入星系"),"open",u.narrow&&!s.drawer?"main":"active",38);
+    } else {
+        const k=s.selection, parent=parentOf(s,k);
+        if(!s.pending){
+            if(parent)value="0.015 AU "+T("from ","距 ")+parent;
+            else if(roman.includes(k))value=au[k]+" AU "+(s.host===15?T("from barycenter","距重心"):T("from star","距恒星"));
+            else value= k==="A"?T("G type   /   5,800 K","G 型   /   5,800 K"):T("K type   /   4,500 K","K 型   /   4,500 K");
+        }
+        p+=brackets(23,h-78,6,C.accent,3)+tx(39,h-73,bodyName(s,k),16,C.accent,600);
+        p+=tx(w-18,h-73,value,small?14:16,C.mid,500,"end")+ln(16,h-57,w-16,h-57);
+        let change={
+            add:T("Added 1 moon","新增卫星 1 颗"),move:T("Moon moved","卫星已更换母体"),
+            undo:T("Undid last edit","已撤销上次编辑"),redo:T("Restored edit","已重做上次编辑"),
+            remove:T("Removed 1 moon","移除卫星 1 颗"),size:T("Moon size changed","卫星尺寸已变化"),
+            ti:T("Titanium rule changed","钛矿设置已变化"),adopt:T("Layout editable","布局已可编辑"),
+            reset:T("Layout reset","布局已恢复")
+        }[s.last]||T("1 moon added","新增卫星 1 颗");
+        if(!editable(s)||(!s.layout&&!s.last))change=T("Inherited layout","尚未编辑");
+        if(s.pending)change=T("Waiting for preview","等待新预览");
+        p+=tx(16,h-23,change,15,C.mid);
+        p+=btn(w-181,h-45,166,s.scale==="au"?T("Use schematic","切换至示意图"):T("Show AU scale","查看 AU 比例"),s.pending?"":"scale","",34,14);
+    }
+    return p;
+}
+function inspector(s,u){
+    const {r:w,body:h,wide}=u,T=(a,b)=>L(s,a,b),k=s.selection;
+    const pad=18,v=w-pad*2;
+    let p=panel(w,h,T("Inspector","天体属性"),s.screen==="galaxy"?"#"+s.host:T("SYSTEM ","星系 ")+s.host);
+    if(s.modal==="parent"){
+        p=panel(w,h,T("Choose a parent","更换母体"),address(s));
+        p+=tx(18,91,T("Moon size  ","卫星尺寸  ")+fmt(s.moon.size),18,C.ink,600);
+        p+=tx(18,125,T("Pick a highlighted primary.","在图、树或列表中选择高亮母体。"),15,C.mid);
+        roman.forEach((id,i)=>{
+            const y=150+i*79,ok=canMove(s,id),current=id===s.moon.parent;
+            const hint=current?T("Current parent","当前母体"):!ok?T("Too small · ","母体过小 · ")+fmt(scales[id])+" < "+fmt(s.moon.size):T("Available","可选择");
+            let b=plate(15,y,w-30,67,ok?C.available:C.dark,ok?C.availableEdge:C.line,5)+orb(45,y+33,id,10);
+            b+=icon(w-40,y+33,ok?"yes":current?"focus":"caution",ok?C.good:current?C.dim:C.warn);
+            b+=tx(72,y+26,bodyName(s,id)+"  "+fmt(scales[id]),16,C.ink,500);
+            b+=tx(72,y+50,hint,14,ok?C.good:current?C.dim:C.warn);
+            p+=hit(15,y,w-30,67,ok?"dest:"+id:"",bodyName(s,id)+" "+hint,b);
+        });
+        return p+btn(18,h-65,w-36,T("Cancel move","取消迁移"),"cancel","",40);
+    }
+    if(s.screen==="galaxy"){
+        if(!hosts(s).length)return panel(w,h,T("Inspector","天体属性"))+
+            tx(18,103,T("No edited systems","尚无已编辑星系"),16,C.mid)+
+            btn(18,134,w-36,T("Show all systems","显示全部星系"),"filter:all","active");
+        p+=orb(56,121,"A",23)+(s.host===15?orb(87,133,"B",13):"");
+        p+=tx(120,118,starName(s,s.host),22,C.ink,600)+tx(120,145,s.host===15?T("Binary","双星系统"):T("Single star","单星系统"),16,C.mid);
+        p+=ln(pad,180,w-pad,180);
+        p+=tx(pad,216,T("Planetary bodies","行星天体"),16,C.mid)+tx(w-pad,216,group(s).filter(a=>!isStar(a)).length,18,C.ink,600,"end");
+        p+=tx(pad,256,T("Layout","布局"),16,C.mid)+tx(w-pad,256,s.host===15&&s.layout?T("Edited","已编辑"):T("Inherited","继承"),16,s.host===15&&s.layout?C.good:C.mid,600,"end");
+        p+=btn(pad,290,v,T("Enter system","进入星系"),"open","main",40,16);
+        p+=tx(pad,370,T("Try the overlapping pair #15 / #16.","试着点选重叠的 #15 和 #16。"),15,C.mid);
+        p+=tx(pad,397,T("Click again to cycle between them.","重复点选可切换，列表可直接定位。"),15,C.mid);
+        return p;
+    }
+    const moon=k==="moon",home=k==="home",star=isStar(k);
+    const editableHere=editable(s);
+    p+=orb(45,103,k,18)+tx(84,100,bodyName(s,k),21,C.ink,600);
+    const meta=moon?T("Orbits planet ","绕行主行星 ")+s.moon.parent+"  ·  "+T("Rocky","岩质"):
+        home?T("Birth moon · protected","出生卫星 · 已保护"):star?T("Inherited star","继承的恒星"):
+        s.layout&&editableHere?T("Editable layout","手工布局"):T("Inherited layout","继承布局");
+    p+=tx(84,127,meta,15,C.mid,500)+ln(pad,152,w-pad,152);
+    if(!editableHere||star){
+        const expl=star?(k==="A"?"G   ·   5,800 K":"K   ·   4,500 K"):home?"1×   ·   200 m":fmt(scales[k])+"   ·   "+au[k]+" AU";
+        p+=tx(pad,191,expl,19,C.accent,500)+tx(pad,241,T("Read-only in this study","本样例中只读"),17,C.ink,600);
+        p+=tx(pad,273,T("Try planet III in system #15.","请选择第 15 星系的主行星 III。"),16,C.mid);
+        p+=btn(pad,302,v,T("Go to #15   /   III","前往 #15   /   III"),s.pending?"":"demo","active",40);
+        if(home)p+=tx(pad,385,T("Home 103 stays with planet II.","出生星 103 不能更换母体。"),15,C.warn);
+        return p;
+    }
+    if(!moon){
+        p+=tx(pad,190,T("Size","尺寸"),16,C.mid)+tx(w-pad,190,fmt(scales[k])+"   ·   "+(scales[k]*(isGiant(k)?800:200))+" m",17,C.ink,600,"end");
+        p+=tx(pad,230,T("Moons","直属卫星"),16,C.mid)+tx(w-pad,230,(moonOf(s,k)?1:0)+" / 8",17,C.ink,600,"end");
+        p+=ln(pad,255,w-pad,255);
+        if(!s.layout) {
+            p+=tx(pad,290,T("Editing fixes this planet tree.","编辑后，本系将采用手工行星树。"),16,C.ink);
+            p+=tx(pad,318,T("Reordering may change terrain.","调序可能改变种子、地形和矿点。"),15,C.mid);
+            p+=btn(pad,350,v,T("Edit these planets","编辑当前行星布局"),s.pending?"":"adopt","main",42,16);
+        } else if(!s.moon) {
+            p+=tx(pad,293,T("New moon starts at 1×.","新卫星的初始尺寸为 1×。"),16,C.mid);
+            p+=btn(pad,320,v,T("+ Add moon to ","+ 添加卫星至 ")+k,s.pending?"":"add","main",42,16);
+        } else {
+            p+=tx(pad,295,T("One editable moon in this study.","此演示只跟踪一颗可编辑卫星。"),15,C.mid);
+            p+=btn(pad,320,v,T("Select moon ","选中卫星 ")+address(s),"body:moon","active",42,16);
+        }
+        if(s.layout)p+=btn(pad,h-60,v,T("Reset planets","恢复行星布局"),s.pending?"":"reset","warn",38);
+        return p;
+    }
+    const m=s.moon;
+    const row=wide?48:41;
+    p+=tx(pad,187,T("Size","尺寸"),16,C.mid)+tx(w-pad,187,(m.size*200)+" m",16,C.mid,500,"end");
+    p+=btn(pad,201,54,"−",m.size>1?"size:-0.5":"","",row,22)+
+        tx(w/2,201+row/2+7,fmt(m.size),24,C.accent,600,"middle")+
+        btn(w-pad-54,201,54,"+",m.size<limit(m.parent)?"size:0.5":"","",row,22);
+    const y=wide?292:274;
+    p+=tx(pad,y,T("Planet theme","行星主题"),16,C.mid);
+    p+=tx(w-pad,y,s.pending?T("Auto","自动"):T("Auto · Desert","自动 · 荒漠"),16,C.ink,500,"end");
+    p+=tx(pad,y+35,T("Rotation","旋转特性"),16,C.mid)+tx(w-pad,y+35,T("Normal","普通自转"),16,C.ink,500,"end");
+    p+=ln(pad,y+57,w-pad,y+57);
+    let vy=y+90;
+    p+=tx(pad,vy,T("Veins   /   Titanium","矿脉   /   钛矿"),17,C.ink,600);
+    const labels=[T("Default","默认"),T("Include","必出"),T("Exclude","禁用")],bw=(v-12)/3;
+    labels.forEach((name,i)=>p+=btn(pad+(bw+6)*i,vy+16,bw,name,"ti:"+i,i===m.ti?["active","good","danger"][i]:"",36));
+    p+=tx(pad,vy+80,T("Placement resolves on scan or landing.","实际矿点由扫描或着陆时的生成结果决定。"),14,C.mid);
+    if(wide){
+        p+=ln(pad,vy+112,w-pad,vy+112);
+        p+=tx(pad,vy+152,T("Current parent","当前母体"),16,C.mid)+tx(w-pad,vy+152,bodyName(s,m.parent),16,C.ink,500,"end");
+    }
+    const by=wide?h-151:h-117;
+    p+=btn(pad,by,v,T("Change parent","更换母体"),s.pending?"":"parent","active",40,16);
+    p+=btn(pad,by+55,v,T("Remove moon","删除卫星"),s.pending?"":"remove","danger",36);
+    return p;
+}
+
+function modal(s,u) {
+    const T=(a,b)=>L(s,a,b);
+    const w=560,h=300;
+    let p=plate(0,0,w,h,C.pane,C.edge,10)+rect(0,0,w,3,["remove","reset"].includes(s.modal)?C.red:C.accent,"none",0);
+    const texts={
+        confirm:[T("Confirm move","确认更换母体"),T("Move moon ","将卫星 ")+address(s)+T(" to primary "," 移至主行星 ")+s.target+"?",
+            T("Keep the size and titanium rule. Recheck the orbit.","保留卫星大小和钛矿设置，重新检查轨道。"),T("Move moon","移动卫星")],
+        remove:[T("Remove moon?","删除卫星？"),T("This removes moon ","本次仅删除卫星 ")+address(s)+T(".","。"),
+            T("The primary stays in this system. You can undo.","母行星保留在本系。删除后可撤销。"),T("Remove","删除")],
+        reset:[T("Reset planets in #15?","恢复 #15 的行星布局？"),T("Discard this system’s planet and moon edits.","将移除本系所有行星与卫星的手工设置。"),
+            T("Stellar choices are unaffected.","恒星设置不变。"),T("Reset planets","恢复行星")],
+        finish:[T("Review setup","检查开局设置"),s.moon?T("Moon ","卫星 ")+address(s)+"   ·   "+fmt(s.moon.size)+"   ·   "+
+            [T("Default titanium","钛矿默认"),T("Include titanium","钛矿必出"),T("Exclude titanium","钛矿禁用")][s.moon.ti]:
+            T("No custom moon in the example.","示例中没有新增的卫星。"),
+            T("This study cannot start DSP or validate a real world.","本样例不会启动游戏，也不验证真实世界。"),""],
+        switch:[T("Switch to Master?","切换到大师模式？"),T("The designer opens in the Master ruleset.","设计器使用大师模式的生成规则。"),
+            T("Cancel to keep the original rules.","取消将保留当前规则。"),T("Continue","继续")]
+    }[s.modal];
+    p+=tx(28,50,texts[0],23,C.ink,600)+ln(28,75,w-28,75);
+    p+=tx(28,120,texts[1],18,C.ink,500)+tx(28,158,texts[2],16,C.mid);
+    if(s.modal==="finish")p+=btn(w-180,h-73,150,T("Return","返回"),"cancel","main",42,16);
+    else{
+        if(s.modal==="confirm")p+=btn(26,h-73,120,T("Go back","重选母体"),"back","quiet",42);
+        p+=btn(w-308,h-73,114,T("Cancel","取消"),"cancel","",42,16);
+        p+=btn(w-180,h-73,152,texts[3],"accept",["remove","reset"].includes(s.modal)?"danger":"main",42,16);
+    }
+    return rect(0,0,u.w,u.h,"#0e0d0a","none",0,'opacity=".76" pointer-events="all"')+gid((u.w-w)/2,(u.h-h)/2,p,'role="group"');
+}
+function landing(s,u) {
+    const T=(a,b)=>L(s,a,b),w=u.w-32,h=u.body,x=40;
+    let p=plate(0,0,w,h,C.pane,C.line,9);
+    const half=Math.round(w*.49);
+    const shot=systemPlot({...s,host:15,selection:"III"},w-half-16,h-32);
+    p+=gid(half,16,shot,'pointer-events="none" opacity=".88"');
+    p+=tx(x,72,T("TITAN WORLDS    /    NEW GAME","TITAN WORLDS    /    新游戏"),15,C.good,600);
+    p+=tx(x,139,T("Design a star system","设计自己的星系"),u.w<1180?29:35,C.ink,600);
+    p+=tx(x,189,T("Pick a system. Add a moon. Choose its resources.","选中星系，给一颗行星添加卫星，再选择矿种。"),17,C.mid);
+    p+=btn(x,245,half-2*x,T("Galaxy designer","星系设计器"),s.pending?"":"open","main",50,18);
+    p+=tx(x,334,T("Master   /   Current natural layout","大师模式   /   当前自然布局"),15,C.mid);
+    p+=tx(x,364,T("First visit opens the home system.","首次进入将打开出生星系。"),15,C.mid);
+    p+=ln(x,h-162,half-x,h-162);
+    if(!s.layout)p+=btn(x,h-138,half-2*x,T("Try entry from Simple","演示从简单模式进入"),"simple","",39);
+    else p+=tx(x,h-111,T("Your draft is still open.","已保留当前草稿。"),16,C.good);
+    p+=tx(x,h-53,T("Illustration only. No game data is read.","此处仅展示入口，不读取任何游戏数据。"),14,C.dim);
+    return p;
+}
+function scene(s,width) {
+    const u=layout(width),T=(a,b)=>L(s,a,b);
+    s.narrow=u.narrow;
+    const w=u.w,h=u.h,drawer=!u.narrow||s.drawer;
+    const cw=u.c-(u.narrow&&drawer?u.r+12:0);
+    let ui=header(s,u);
+    if(s.screen==="rules")ui+=gid(16,u.top,landing(s,u));
+    else{
+        ui+=gid(16,u.top,s.screen==="galaxy"?galaxyList(s,u):tree(s,u));
+        ui+=gid(28+u.l,u.top,center(s,u,cw));
+        if(drawer)ui+=gid(w-16-u.r,u.top,inspector(s,u));
+    }
+    ui+=footer(s,u);
+    if(s.screen==="galaxy"&&!hosts(s).length)
+        ui=ui.replace(/data-act="(?!filter:|rules|drawer)[^"]+" tabindex="0" role="button"/g,'aria-disabled="true" opacity=".48"');
+    if(s.modal==="parent"){
+        ui=ui.replace(/data-act="(?!dest:|cancel)[^"]+" tabindex="(?:0|-1)" role="button"/g,'aria-disabled="true" opacity=".48"');
+    } else if(s.modal)ui=gid(0,0,ui.replaceAll('tabindex="0"','tabindex="-1"'),'aria-hidden="true" pointer-events="none"')+modal(s,u);
+    return `<svg id="stage" xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="Segoe UI, Microsoft YaHei, sans-serif" aria-label="${T("Galaxy designer concept","星系设计器概念稿")}" role="group">${defs()}${ui}</svg>`;
+}
+function guidance(s){
+    const T=(a,b)=>L(s,a,b);
+    if(s.modal==="parent")return T("Compare the highlighted options with the size limit on I.","对比高亮的可选母体与 I 号行星的尺寸上限。");
+    if(s.modal==="confirm")return T("Confirm to move the moon. You can undo in one step.","确认更换母体，之后可以一步撤销。");
+    if(s.pending)return T("A new example preview is pending. Earlier results cannot enable Start.","样例正在等待新预览，旧结果不能用于开局。");
+    if(s.screen==="rules")return T("Choose Galaxy designer to open the current Master draft.","点「星系设计器」打开当前大师草稿。");
+    if(s.screen==="galaxy"&&!hosts(s).length)return T("No matches. Switch back to All.","当前没有匹配项，请切换至「全部」。");
+    if(s.screen==="galaxy")return T("Choose #15 on the map or on page 2. Click the overlapping pair twice to cycle. Enter the system.","在图上或列表第 2 页选择 #15，点「进入星系」。在重叠点上重复点击可轮换。");
+    if(s.narrow&&!s.drawer)return T("Select a body or open Inspector for editing controls.","选中天体或展开「属性栏」，即可看到编辑命令。");
+    if(s.host!==15)return T("Select Galaxy, then find #15. The other systems are read-only examples.","切换至「银河」并选择 #15，其余星系为只读示例。");
+    if(!s.moon&&s.selection!=="III")return T("Select primary III on the map or in the tree.","在天体树或轨道图中选择主行星 III。");
+    if(!s.layout)return T("Choose Edit these planets to begin editing.","点「编辑当前行星布局」接管本系行星树。");
+    if(!s.moon)return T("Add one moon to III. Its new row will be selected automatically.","给 III 添加一颗卫星，观察树自动选中新行。");
+    if(s.selection!=="moon")return T("Select the moon in the tree or diagram.","在树或图中选中这颗卫星。");
+    if(s.moon.parent==="I")return T("Move this moon to a larger planet before setting 2×.","先把卫星移至更大的行星，再设为 2×。");
+    if(s.moon.size!==2||s.moon.ti!==1)return T("Set 2× and Include titanium. Check the inspector and tree.","把尺寸设为 2×，钛矿设为「必出」，核对属性和树。");
+    if(matchDraft(s))return T("Saved in memory. Review the example setup or reset it to begin again.","样例已暂存到内存。可检查开局设置或重新开始。");
+    if(s.moon.parent==="IV")return T("Undo and check the moon moves back with its size and titanium rule intact.","点「撤销」，确认卫星回到原母体，尺寸和钛矿设置保留。");
+    if(s.last==="undo"&&s.future.at(-1)?.moon?.parent==="IV")return T("Move undone. Check the path, then save a temporary copy in this example.","已撤销迁移。核对路径，再点「暂存样例」。");
+    return T("Change parent. Check why I is unavailable, then move the moon to IV.","点「更换母体」，查看 I 不可选的原因，再移到 IV。");
+}
+
+function installWalkthrough(){
+    const el=id=>document.getElementById(id), canvas=el("canvas");
+    const s=initial(true,location.hash==="#zh-CN"||location.hash==="#zh");
+    let timer=0,drag=null,lastPick=null;
+    const width=()=>s.compact?1024:document.querySelector("main").clientWidth-40;
+    const T=(a,b)=>L(s,a,b);
+    function draw(restore=false){
+        const token=restore?document.activeElement?.dataset?.act:null;
+        const view=width(),u=layout(view);
+        canvas.style.maxWidth=u.w+"px";
+        canvas.innerHTML=scene(s,view);
+        document.documentElement.lang=s.zh?"zh-CN":"en";
+        el("scope").textContent=T("DESIGN STUDY  /  Sample data only","交互概念稿  /  仅使用样例数据");
+        el("guided").textContent=T("Start walkthrough","从入口开始");
+        el("example").textContent=T("Edited example","已编辑示例");
+        el("compact").textContent=T("Compact view","紧凑布局");
+        el("compact").setAttribute("aria-pressed",String(s.compact));
+        document.querySelectorAll("[data-command^='lang:']").forEach(node=>node.setAttribute("aria-pressed",String(node.dataset.command===(s.zh?"lang:zh":"lang:en"))));
+        el("goal").textContent=T("TRY IT","试一试");
+        el("hint").textContent=guidance(s);
+        el("help").textContent=T("Edit the sample moon in #15. Wheel to zoom, drag to rotate, Shift + drag to pan. Escape goes back. The two sample buttons reset all changes. Nothing is sent, saved to disk or run in DSP.",
+          "仅 #15 的示例卫星可编辑。滚轮缩放，拖动旋转，Shift + 拖动平移，Esc 返回。「从入口开始」和「已编辑示例」会重置样例。不会联网、写入磁盘或启动游戏。");
+        let nodes=canvas.querySelectorAll('[data-act][tabindex="0"]');
+        const focus=[...nodes].find(n=>n.dataset.act===token);
+        if(focus)focus.focus({preventScroll:true});
+        else if(s.modal&&nodes.length)nodes[0].focus({preventScroll:true});
+        else if(restore&&token)canvas.focus({preventScroll:true});
+    }
+    function send(cmd,keyboard=false){
+        const version=s.version;
+        act(s,cmd);
+        if(!s.pending)clearTimeout(timer);
+        if(s.pending&&s.version!==version){
+            clearTimeout(timer);
+            const stamp=s.version;
+            timer=setTimeout(()=>{act(s,"ready:"+stamp);draw(true);},380);
+        }
+        draw(keyboard);
+        el("live").textContent=starName(s,s.host)+" "+bodyName(s,s.selection)+". "+guidance(s);
+    }
+    document.querySelector("nav").addEventListener("click",e=>{
+        const cmd=e.target.closest("button")?.dataset.command;
+        if(cmd)send(cmd);
+    });
+    canvas.addEventListener("click",e=>{
+        const action=e.target.closest("[data-act]")?.dataset.act;
+        if(action)send(action);
+    });
+    document.addEventListener("keydown",e=>{
+        if(e.key==="Escape"){e.preventDefault();send("escape",true);}
+        else if((e.key==="Enter"||e.key===" ")&&e.target.dataset.act){
+            e.preventDefault();if(!e.repeat)send(e.target.dataset.act,true);
+        } else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"&&!s.modal){
+            e.preventDefault();send(e.shiftKey?"redo":"undo",true);
+        }
+    });
+    function localPoint(event) {
+        const p=new DOMPoint(event.clientX,event.clientY).matrixTransform(el("stage").getScreenCTM().inverse());
+        const u=layout(width());
+        return {x:p.x-u.l-36,y:p.y-u.top-58,w:u.c-16-(u.narrow&&s.drawer?u.r+12:0),h:u.body-163};
+    }
+    canvas.addEventListener("pointerdown",e=>{
+        if(e.button!==0||s.modal||s.pending||s.screen==="rules"||!e.target.closest("[data-drag]"))return;
+        const pt=localPoint(e);
+        drag={start:pt,cam:copy(s[s.screen]),screen:s.screen,pan:e.shiftKey,moved:false};
+        canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener("pointermove",e=>{
+        if(!drag||drag.screen!==s.screen)return;
+        const pt=localPoint(e),dx=pt.x-drag.start.x,dy=pt.y-drag.start.y;
+        if(!drag.moved&&Math.hypot(dx,dy)<4)return;
+        drag.moved=true;
+        const c=s[drag.screen];
+        if(drag.pan){c.x=clamp(drag.cam.x+dx,-pt.w,pt.w);c.y=clamp(drag.cam.y+dy,-pt.h,pt.h);}
+        else c.angle=drag.cam.angle+(dx+dy*.4)*.009;
+        draw();
+    });
+    canvas.addEventListener("pointercancel",()=>{drag=null;});
+    canvas.addEventListener("pointerup",e=>{
+        if(!drag)return;
+        const prev=drag;drag=null;
+        if(prev.screen!==s.screen||prev.moved||s.screen!=="galaxy")return;
+        const {x,y,w,h}=prev.start;
+        const hits=galaxyPoints(s,w,h).filter(p=>Math.hypot(p.x-x,p.y-y)<=15);
+        if(!hits.length)return;
+        const now=performance.now();
+        if(hits.length===1&&lastPick?.id===hits[0].id&&now-lastPick.time<420){
+            lastPick=null;send("enter:"+hits[0].id);return;
+        }
+        lastPick=hits.length===1?{id:hits[0].id,time:now}:null;
+        galaxyPick(s,w,h,x,y);draw();
+    });
+    canvas.addEventListener("wheel",e=>{
+        if(!e.target.closest("[data-plot]")||s.screen==="rules"||s.pending||s.modal)return;
+        e.preventDefault();
+        const p=localPoint(e),cam=s[s.screen],z=cam.zoom;
+        cam.zoom=clamp(z*Math.exp(-e.deltaY*.001),.65,3.5);
+        const cx=p.w*(s.screen==="system"?.47:.5),cy=p.h*(s.screen==="system"?.485:.5);
+        cam.x=(p.x-cx)-(p.x-cx-cam.x)*cam.zoom/z;
+        cam.y=(p.y-cy)-(p.y-cy-cam.y)*cam.zoom/z;
+        draw();
+    },{passive:false});
+    window.addEventListener("resize",()=>{drag=null;draw(true);});
+    window.addEventListener("hashchange",()=>send(location.hash==="#zh-CN"?"lang:zh":"lang:en"));
+    draw();
+}
+if(typeof document!=="undefined")installWalkthrough();
+</script>
+</body>
+</html>

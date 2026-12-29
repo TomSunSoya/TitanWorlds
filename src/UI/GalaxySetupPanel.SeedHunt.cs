@@ -24,7 +24,7 @@ namespace TitanWorlds.UI
         private Text _huntStatusLabel;
         private Button _huntActionButton;
 
-        private bool CanHunt => !_draft.VirtualAnchor && !_showProfiles && !_pendingHuntJump.HasValue && _confirmedAction == null &&
+        private bool CanHunt => _draft.Edits == null && !_designing && !_draft.VirtualAnchor && !_showProfiles && !_pendingHuntJump.HasValue && _confirmedAction == null &&
             _huntCriteria.HasAnyCondition && ActiveInputError() == null;
 
         private void RenderSeedHunter(Transform parent)

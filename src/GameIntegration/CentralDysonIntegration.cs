@@ -55,11 +55,60 @@ namespace TitanWorlds.GameIntegration
 
         internal static void FinishInitialization(DysonSphere __instance)
         {
-            CentralMultiStarSystem system = SphereSystem(__instance);
-            if (system == null) return;
+            if (!CentralMultiStarRuntime.TryGet(__instance.starData, out CentralMultiStarSystem system))
+            {
+                ApplyDesignedSingle(__instance, P2Runtime.ContractFor(__instance.starData?.galaxy));
+                return;
+            }
+            if (!system.SharesSphere || system.TakenOver) return;
             ModeConfig mode = Configs.freeMode;
             ApplySystem(__instance, system.Contract, mode.solarSailEnergyPerTick, mode.dysonNodeEnergyPerTick,
                 mode.dysonFrameEnergyPerTick, mode.dysonShellEnergyPerTick);
+        }
+
+        // Both new games and imports call DysonSphere.Init before the first
+        // layer/swarm is created or read. Never resize an imported layer or sail orbit.
+        internal static void ApplyDesignedSingle(DysonSphere sphere, P2Contract world)
+        {
+            var star = sphere.starData;
+            if (star == null || world?.UsesDesignerDysonLimitsFor(star.id) != true) return;
+            P2Contract.Require(world.Galactic?.ForHost(star.id)?.Count == 1,
+                "designer.dyson", "The edited host is missing its central Dyson system.");
+            var radii = SingleOrbitLimits(star, world.Stars[star.index]);
+            sphere.minOrbitRadius = radii.Minimum;
+            sphere.maxOrbitRadius = radii.Maximum;
+            sphere.defOrbitRadius = radii.Default;
+        }
+
+        private static double SingleMinimum(StarData star)
+        {
+            float native = Math.Max(4000f, star.physicsRadius * 1.5f);
+            if (star.type == EStarType.GiantStar) native *= 0.6f;
+            double surface = Math.Max(star.physicsRadius, (double)star.acdiskRadius * 800);
+            return Math.Ceiling(Math.Max(Math.Max(4000f, native), surface + SizeOrbitPlanner.SurfaceGap) / 100) * 100;
+        }
+
+        // Settle adds SurfaceGap outside this boundary. Reserve the same 1,000
+        // units of usable orbit width as the central planner, plus native avoidance.
+        internal static double SinglePlanetBoundary(StarData star) =>
+            SingleMinimum(star) + CentralMultiStarContract.RequiredDysonInterval +
+                PlanetOrbitClearance - SizeOrbitPlanner.SurfaceGap;
+
+        internal static (float Minimum, float Maximum, float Default) SingleOrbitLimits(StarData star, StarContract planets)
+        {
+            CentralMultiStarContract.ReadPlanetLimits(planets, true, out double orbitAu, out double edgeAu);
+            float avoid = (float)(orbitAu * SizeOrbitPlanner.UnitsPerAu);
+            float native = (float)(star.dysonRadius * SizeOrbitPlanner.UnitsPerAu);
+            double nativeMax = Math.Round(native * 2f / 100f) * 100;
+            double maximum = Math.Floor(Math.Min(nativeMax, Math.Min(avoid - PlanetOrbitClearance,
+                edgeAu * SizeOrbitPlanner.UnitsPerAu - SizeOrbitPlanner.SurfaceGap)));
+            double minimum = SingleMinimum(star);
+            if (!(minimum >= 4000 && maximum - minimum >= InitialSwarmClearance))
+                throw new TitanWorldsGenerationException("Designer", $"host {star.id} dyson.radius",
+                    "The starting Dyson layer and swarm do not fit between the star and its first planet group.");
+            double preferred = Math.Round(native / 100f) * 100;
+            return ((float)minimum, (float)maximum,
+                (float)Math.Max(minimum + InitialSwarmClearance, Math.Min(maximum, preferred)));
         }
 
         internal static void ApplySystem(DysonSphere sphere, CentralMultiStarContract contract,

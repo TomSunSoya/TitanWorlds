@@ -188,7 +188,11 @@ namespace TitanWorlds.GameIntegration
         internal static float FlybyRadius(StarData star)
         {
             if (!CentralMultiStarRuntime.TryGet(star, out CentralMultiStarSystem system))
+            {
+                if (star.id == 1 && star.galaxy != null && P2Runtime.ContractFor(star.galaxy)?.Edits?.For(1)?.HasPrimary == true)
+                    return (float)((Math.Max(star.physicsRadius, star.acdiskRadius * 800.0) + FlybyClearance) / 0.8);
                 return star.physicsRadius;
+            }
             double edge = system.Contract.StellarEdgeAu * CentralStarKinematics.UnitsPerAu + FlybyClearance;
             return Math.Max(star.physicsRadius, (float)(edge / 0.8));
         }

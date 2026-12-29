@@ -4,9 +4,46 @@
 
 Design your galaxy, choose a 1×–5× birth world, and hunt for a seed before landing. After landing, find planets and set waypoints from the starmap. Master supports central binaries, triples and quadruples. Dark Fog follows the new-game difficulty settings.
 
+## 1.2.0 · Design a star system before you land
+
+Try a binary sunrise or build a family of moons around a giant. Open **New game → Titan Worlds → Master → Open galaxy designer**. In Simple or Expert, click **Designer** to open your current draft directly in Master. Your saved profile stays unchanged.
+
+### Start with a template
+
+Select **Templates** and preview **Twin Suns** for a G and K binary, or **Giant’s Cradle** to start on **#103**, the innermost of five moons orbiting a 3× giant. Both templates use 20 systems. **Cancel** returns to your draft. **Replace entire draft** changes the seed and rules, discards system edits and clears undo history. Save your draft first if you want to keep it.
+
+![Twin Suns preview with both stars and the birth moon highlighted](https://raw.githubusercontent.com/TomSunSoya/TitanWorlds/v1.2.0/docs/images/v1.2.0/template-en.png)
+
+### Manage planet orbits
+
+Select a star and open **Planet orbits** in the inspector, or click **+ Orbit** above the body tree. **+ Add orbit** adds a rocky planet to the outermost orbit. Select a row to manage the planet and its moons. Removable planets and moons can also be removed directly from the inspector without capturing first. **Remove** lists any moons that will be removed with the planet. You can undo the entire change in one step. The generator calculates the spacing. Each system supports up to 16 primary orbits and 32 bodies in total.
+
+### Give a planet a moon with titanium
+
+1. In **Galaxy**, select a system on the map or find it by number. The gold ring marks home. A diamond marks an edited system.
+2. In **System**, choose a planet in the tree. Click **+ Moon** under **Moons**. The parent stays selected so you can add up to eight moons in a row. Click a moon in the list to edit it, then use **← Parent** to return. Adding or removing a body captures the inherited layout for this system.
+3. Open **Edit vein types** on the moon and cycle titanium to include (`+`). Each ore type, including crude oil, can be left at its default, required or excluded (`×`). The game determines the deposit locations.
+4. Check the orbit and parent in **Moons** or **AU scale**. **Changes** compares adjacent successful previews. Undo a change or reset a system if needed. Wait for the current preview before starting.
+
+![A four-star system with planet III selected in the tree, diagram and inspector](https://raw.githubusercontent.com/TomSunSoya/TitanWorlds/v1.2.0/docs/images/v1.2.0/workspace-en.png)
+
+### Copy a design inside the same galaxy
+
+Choose an outer system and open **Copy inherited layout** or **Copy system design** in its inspector. Compare **Before** and **After** and confirm the destination number. The destination keeps its own seed. A copied layout can have different terrain, automatic themes or deposits. One **Undo** reverses the copy.
+
+Home, wide layouts and destinations with existing edits are excluded. [See exactly what gets copied](https://github.com/TomSunSoya/TitanWorlds/blob/v1.2.0/docs/architecture/galaxy-designer-templates.md).
+
+You can choose one to four stars per system, including the birth primary. Rocky planets and moons support tidal locking and orbital resonance. The birth world retains its starter iron and copper even if you exclude extra deposits. Waterworld is unavailable there. Once in game, the starmap can follow an individual star in a multi-star system.
+
+**Before upgrading**, back up the matching `.dsv`, `.dsv.twmeta` and any `.moddsv` together. The designer is for new Master games with the current natural layout. Existing saves keep their generation rules. Older plugins cannot load worlds created with designer edits. The plugin checks the DSP 0.10.x build before enabling custom designs. Multiple stars and a custom starting primary also require verified central star physics.
+
+1.2.0 also lets a separate capacity mod raise the star limit through `TitanWorlds.Api.StarCapacity`. Without one, the limits remain 80 systems and 255 native stars, including any extra suns, and Vanilla-equivalent starts always keep the 80-system limit. Keep the required capacity and sun provider mods installed when loading a larger save. The Nebula bridge now uses sync protocol v5; update both host and clients to **1.2.0** together.
+
+## Other features and compatibility
+
 **1.1.7** fixes blueprint foundation placement on uneven terrain and preview errors near Dark Fog bases and ruins when using HarmonyX 2.6–2.11. The standard Thunderstore BepInEx 5.4.17 package is unaffected. Existing saves keep their format.
 
-**1.1.6** adds the public `CentralSystems` API, opt-in wide multi-star system support (`WideSystems` / `ISunProvider` with `.dsv.twmeta` `sunProvider` validation), and the optional `TitanWorlds.Nebula.dll` multiplayer sync bridge (see [CHANGELOG](https://github.com/TomSunSoya/TitanWorlds/blob/main/CHANGELOG.md)). Without Nebula, single-player behavior is unchanged (BepInEx logs once that the bridge is skipped for its missing dependency); with Nebula installed, both host and client must have Titan Worlds. Without a registered `ISunProvider` mod, single-star and compact multi-star worlds remain unchanged.
+**1.1.6** added the public `CentralSystems` API, opt-in wide multi-star system support (`WideSystems` / `ISunProvider` with `.dsv.twmeta` `sunProvider` validation), and the optional `TitanWorlds.Nebula.dll` multiplayer sync bridge (see [CHANGELOG](https://github.com/TomSunSoya/TitanWorlds/blob/main/CHANGELOG.md)). Without Nebula, single-player behavior is unchanged (BepInEx logs once that the bridge is skipped for its missing dependency); with Nebula installed, both host and client must have Titan Worlds. Without a registered `ISunProvider` mod, single-star and compact multi-star worlds remain unchanged.
 
 **1.1.5** targets single-input smelting in expanded worlds. If a method or layout differs, UXAssist is present, or another mod patches the relevant smelting or power methods, this group falls back to native updates. Existing saves keep their generation contract. Back up the main save and all companion files together, test a copy, and save to a new slot. Do not open saves written by 29659 in an older build. Check the compatibility panel for fallback reasons.
 
@@ -14,7 +51,7 @@ Design your galaxy, choose a 1×–5× birth world, and hunt for a seed before l
 
 While a background scan is running, expanded saves can write the completed planet data in one pass. The game still waits for the current scan and checks each planet. Idle scans, unrecognized code or conflicting patches keep native saving.
 
-## Screenshots
+## More gameplay screenshots
 
 [Interactive preview](https://tomsunsoya.github.io/TitanWorlds/) · Try the split-pane galaxy setup panel and planet badge workbench in your browser.
 
@@ -53,7 +90,7 @@ In the same Master galaxy, the gold 3★ and 2★ badges identify a triple and a
 
 ## Install & explore
 
-Install **TitanWorlds** and **xiaoye97-BepInEx 5.4.17** in r2modman and select **Start modded**. This release is tested on Windows DSP **0.10.35.29659**. Recognition and fallback for **0.10.35.29151** remain available without a new test run on that build. Other `0.10.x` / Unity `2022.x` builds show a compatibility notice.
+Install **TitanWorlds** and **xiaoye97-BepInEx 5.4.17** in r2modman and select **Start modded**. The plugin was tested on Windows DSP **0.10.35.29659**. Recognition and fallback for **0.10.35.29151** remain available without a new test run on that build. Other `0.10.x` / Unity `2022.x` builds show a compatibility notice.
 
 On the new-game star map, open **Titan Worlds** and choose a preset. Birth world size defaults to 1× and goes up to 5× in half steps. In Simple, Expert or Master, expand **Seed Hunter** to combine size, moon, theme, rotation and star filters. The preview jumps to the match. Press `Esc` to stop a hunt. In game, press `V`, then `Ctrl+F`. Use **Focus** for details or **Nav** to toggle a waypoint. Resource searches follow Universe Exploration and can scan observed systems in the background.
 
@@ -65,6 +102,6 @@ Back up each `.dsv` with its matching `.dsv.twmeta` and, for DSPModSave mods, th
 
 If the log reports `TW_PLUGIN_DISABLED`, restore the supported game, plugin and theme set before opening an expanded save. Changing creation-time settings such as resource multiplier blocks overwriting the slot. Older wide-orbit saves need peaceful mode and `EnableMovingStarSystems=true`. Version 1.0.0 realigns legacy belts. Restore a pre-upgrade backup before reverting to an earlier development build. Early `gen-1` saves with rocky primaries of radius other than 200 m require the original plugin.
 
-Compatibility testing covers CommonAPI 1.6.7, LDBTool 3.0.2, DSPModSave 1.2.2, BlueprintTweaks, LogisticsBotsTweaks 1.1.0, CheatEnabler 2.4.8 and UXAssist 1.6.4. With UXAssist, turn off peace-to-combat conversion for expanded peaceful saves and use manual or blueprint miner placement on resized rocky worlds. Other galaxy generators are incompatible. With Nebula installed, the bundled `TitanWorlds.Nebula.dll` bridge syncs host worlds and lobby previews (both host and client must have Titan Worlds; native Windows multiplayer acceptance is pending).
+Compatibility testing covers CommonAPI 1.6.7, LDBTool 3.0.2, DSPModSave 1.2.2, BlueprintTweaks, LogisticsBotsTweaks 1.1.0, CheatEnabler 2.4.8 and UXAssist 1.6.4. With UXAssist, turn off peace-to-combat conversion for expanded peaceful saves and use manual or blueprint miner placement on resized rocky worlds. Other galaxy generators are incompatible. With Nebula installed, the bundled `TitanWorlds.Nebula.dll` bridge syncs host worlds and lobby previews when both sides have Titan Worlds. If the host changes the galaxy, check the refreshed preview and press Start again. Windows testing covers two local instances on one PC. Connections between separate machines remain unverified.
 
 Titan Worlds is an independent community mod distributed under the MIT License. [Source and full documentation](https://github.com/TomSunSoya/TitanWorlds)

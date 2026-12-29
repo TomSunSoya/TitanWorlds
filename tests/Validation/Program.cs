@@ -38,6 +38,16 @@ namespace TitanWorlds.ValidationTests
             bool galacticCentral = args.Length > 0 && args[0] == "--galactic-central";
             bool darkFog = args.Length > 0 && args[0] == "--dark-fog";
             bool masterSurface = args.Length > 0 && args[0] == "--master-varied-surface";
+            if (args.Length == 1 && args[0] == "--preview-performance")
+            {
+                RegisterPreviewPerformance();
+                return Report();
+            }
+            if (args.Length == 1 && args[0] == "--designer")
+            {
+                DesignerTests.Register(Run);
+                return Report();
+            }
             if (args.Length == 1 && args[0] == "--ui-redesign")
             {
                 UiRedesignTests.Register(Run);
@@ -298,6 +308,7 @@ namespace TitanWorlds.ValidationTests
             RaisedCapacityTests.Register(Run);
             SunMappingTests.Register(Run);
             SunProviderRunTests.Register(Run);
+            RegisterPreviewPerformance();
             P4NavigationTests.Register(Run);
             P4RuntimeTests.Register(Run);
             GameMainTeardownTests.Register(Run);
@@ -335,10 +346,13 @@ namespace TitanWorlds.ValidationTests
             GalacticMultiplicityTests.Register(Run);
             GalacticCentralContractTests.Register(Run);
             CensusSpreadTests.Register(Run);
+            CensusReservationTests.Register(Run);
             SunSpanPreflightTests.Register(Run);
             LobbyBudgetTests.Register(Run);
+            DesignCapacityTests.Register(Run);
             RegisterSizeReview();
             RegisterSizeProductionFix();
+            PlanetCloudPatchesTests.Register(Run);
 
             return Report();
         }

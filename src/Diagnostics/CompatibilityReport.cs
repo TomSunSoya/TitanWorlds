@@ -176,21 +176,42 @@ namespace TitanWorlds.Diagnostics
             BuildIdentity identity, CompatibilityEvaluation evaluation, RuntimeWorldKind worldKind)
         {
             var row = new CompatibilityRow { Feature = feature, LabelEn = en, LabelZh = zh };
+            bool flybyOnly = false;
+            if (feature == FeatureId.CentralMultiStarPhysics && worldKind == RuntimeWorldKind.Expanded)
+            {
+                var world = WorldFeatureState.Published?.Contract;
+                if (world?.RequiresCentralPhysics != true)
+                {
+                    Set(row, "not-applicable", "Not applicable here", "本次不适用",
+                        "the current world is not a central multi-star world.",
+                        "当前世界不是中心多星世界。");
+                    return row;
+                }
+                flybyOnly = !world.NeedsCentralMultiStar;
+            }
+            row = ApplyFeatureState(row, identity, evaluation, worldKind);
+            if (flybyOnly)
+            {
+                row.LabelEn = "Starting star flyby protection";
+                row.LabelZh = "出生主星飞越保护";
+                if (row.StateKey == "enabled")
+                    Set(row, "enabled", "Enabled", "已启用",
+                        "Central physics protects the guide flyby at the chosen starting star.",
+                        "中心恒星物理已为手工指定的出生主星启用开场飞越保护。");
+                else if (row.StateKey == "blocked" || identity == null)
+                    Set(row, "blocked", "Blocked", "已拦截",
+                        "The chosen starting star requires guide flyby protection from the unavailable central physics group.",
+                        "手工指定的出生主星需要开场飞越保护，当前中心恒星物理不可用。");
+            }
+            return row;
+        }
+
+        private static CompatibilityRow ApplyFeatureState(CompatibilityRow row, BuildIdentity identity,
+            CompatibilityEvaluation evaluation, RuntimeWorldKind worldKind)
+        {
+            FeatureId feature = row.Feature;
             FeatureDecision decision = evaluation?.Get(feature) ??
                 new FeatureDecision { Feature = feature, State = FeatureState.Pending, Reason = "compatibility evaluation is pending." };
-
-            // A confirmed expanded single-star world never depends on central
-            // multi-star physics. Its scene state takes priority over global
-            // capability status; global unavailability is reported separately.
-            if (feature == FeatureId.CentralMultiStarPhysics &&
-                worldKind == RuntimeWorldKind.Expanded &&
-                !WorldFeatureState.IsCentralWorld)
-            {
-                Set(row, "not-applicable", "Not applicable here", "本次不适用",
-                    "the current world is not a central multi-star world.",
-                    "当前世界不是中心多星世界。");
-                return row;
-            }
             if (identity == null)
             {
                 Native(row, "Titan Worlds could not read the original assembly identity.",
@@ -263,7 +284,7 @@ namespace TitanWorlds.Diagnostics
                 }
                 string variant = SafeVariant(string.IsNullOrEmpty(TitanWorldsPlugin.CentralPhysicsVariant)
                     ? decision.Variant : TitanWorldsPlugin.CentralPhysicsVariant);
-                if (worldKind == RuntimeWorldKind.Expanded && WorldFeatureState.IsCentralWorld)
+                if (worldKind == RuntimeWorldKind.Expanded)
                     Set(row, "enabled", "Enabled", "已启用",
                         "Central member physics active (" + variant + ").",
                         "中心成员物理已启用（" + variant + "）。");

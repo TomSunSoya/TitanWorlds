@@ -1,0 +1,158 @@
+{
+  "version": "1.2.0",
+  "date": "2026-12-24",
+  "scope": "Two separate designer-only runs, one per ZIP. These are independent of the earlier 65-process matrix.",
+  "checksPassedInBoth": [
+    "Titan Worlds setup button present and interactable",
+    "preview reports requested system count",
+    "Open galaxy designer button present and interactable",
+    "designer mode active after opening",
+    "DesignerStarMap type loaded",
+    "designer star map component is active",
+    "host 15 selector button present",
+    "host selection switched to 15",
+    "member B tab present",
+    "stellar M/K choice buttons present",
+    "clicking M edits host 15 member B",
+    "Undo becomes available after edit",
+    "Undo reverts member B edit",
+    "Redo becomes available after undo",
+    "Redo restores member B edit",
+    "undo history is capped at 30 entries",
+    "undo exhausts all 30 entries and fills redo",
+    "Redo remains available after undo storm",
+    "Planets & moons tab present",
+    "+ Primary button available",
+    "adding a primary changes the designer tree",
+    "undo restores tree body count",
+    "theme picker toggle present",
+    "theme picker adds theme override to designer JSON",
+    "vein type button adds vein override to designer JSON",
+    "role switch rocky -> giant -> rocky clears theme, vein and tidal overrides",
+    "Back to rules button present",
+    "weight bar handles visible in rules tab",
+    "dragging weight handle edits the weight value",
+    "weight scale is not rescaled dynamically by the edit",
+    "weight scale is not written into the profile",
+    "scale + button expands the chart scale",
+    "expanded scale does not enter profile data",
+    "external profile change triggers conflict protection",
+    "Close panel button present",
+    "panel closes cleanly"
+  ],
+  "guardNote": "The designer scenario does not call the identity-only VerifyUploadGuard assertion. Its raw uploadGuardOk flag is false. Both patcher receipts list 16 entries.",
+  "runs": [
+    {
+      "zipSha256": "3e45637a4091f7c59c6f21d4f21de42f535ca285ea1e9b42e0af61c8d52c9d41",
+      "pluginSha256": "d2feebf436e5171142faf74b93689fac4711b8f2d6703eb814407ee678702940",
+      "nebulaSha256": "1b2a57b57f158382971f1b0993c143ed77af072ada34c91cf295076d9f4b1a90",
+      "probeSha256": "1569681d193dc2fad01b2d82a17beddf255d26d2f1e0e20c1680e094fc4b8d86",
+      "profileSha256": "56344ea8f2da064920a2c46f6e62c18e10e18349dde6bb926112df84d5a364a1",
+      "game": "0.10.35.29659",
+      "unity": "2022.3.62f3c1",
+      "scenario": "designer-ui",
+      "screen": [
+        3840,
+        2160
+      ],
+      "lcid": 2052,
+      "exitCode": 0,
+      "durationSeconds": 69.81,
+      "probePass": 36,
+      "probeFail": 0,
+      "exceptionLogCount": 0,
+      "featureGroups": [
+        "LoadingWaitDraw",
+        "ModelingAdvance",
+        "MinimapUpload",
+        "FirstLandingUpload",
+        "FlattenLocalization",
+        "SingleInputSmelt",
+        "ProliferatorGoalRead",
+        "GalaxySaveLock"
+      ],
+      "reverseUninstall": true,
+      "patches": 271,
+      "uploadGuardEntries": 16,
+      "probeUploadGuardOk": false,
+      "screenshotSha256": {
+        "zh-designer-planets.png": "3e1650bbff17b516e82d95a75c46976c960764283e8ef83b7e328e932fc61c2f",
+        "zh-designer-stars.png": "32a61304a28ddbfaa0b74f018075d2c55e4c2f5888361e105d8bc4bd60d42df6",
+        "zh-setup-rules.png": "d23bd8ff46787011c2675b5ab7af8ec3688f352fae27e89bf8889dd0e9ad068b",
+        "zh-weight-scale.png": "c56e25ae255489e58a05456579df631af5573c960654990a8f70d74843707a74"
+      },
+      "integrity": {
+        "secondsProtectedAfterExit": 122.452318,
+        "originalAttributesRestored": true,
+        "timestampMatches": true,
+        "optionsHashMatches": true,
+        "steam": {
+          "before": 606,
+          "after": 606,
+          "changed": 0
+        },
+        "docs": {
+          "before": 676,
+          "after": 676,
+          "changed": 0
+        }
+      }
+    },
+    {
+      "zipSha256": "645beb800b9ed4fa2e029c666c617f5670f7f398897b8b96392b051159301259",
+      "pluginSha256": "b6c7cdd4f7004ecb16587dece941a3ae7b4b40d1dd95315aa0291c3d1a7700dc",
+      "nebulaSha256": "1b2a57b57f158382971f1b0993c143ed77af072ada34c91cf295076d9f4b1a90",
+      "probeSha256": "1569681d193dc2fad01b2d82a17beddf255d26d2f1e0e20c1680e094fc4b8d86",
+      "profileSha256": "56344ea8f2da064920a2c46f6e62c18e10e18349dde6bb926112df84d5a364a1",
+      "game": "0.10.35.29659",
+      "unity": "2022.3.62f3c1",
+      "scenario": "designer-ui",
+      "screen": [
+        3840,
+        2160
+      ],
+      "lcid": 2052,
+      "exitCode": 0,
+      "durationSeconds": 69.72,
+      "probePass": 36,
+      "probeFail": 0,
+      "exceptionLogCount": 0,
+      "featureGroups": [
+        "LoadingWaitDraw",
+        "ModelingAdvance",
+        "MinimapUpload",
+        "FirstLandingUpload",
+        "FlattenLocalization",
+        "SingleInputSmelt",
+        "ProliferatorGoalRead",
+        "GalaxySaveLock"
+      ],
+      "reverseUninstall": true,
+      "patches": 271,
+      "uploadGuardEntries": 16,
+      "probeUploadGuardOk": false,
+      "screenshotSha256": {
+        "zh-designer-planets.png": "06c8faa545df524c39f14a964d0daddd8a36d0b7669e406d009ed1a90d30014a",
+        "zh-designer-stars.png": "ecce3649134de705316f5924ef703f3cf35f5208517e5b1f2902862d1194b92d",
+        "zh-setup-rules.png": "c49925738d565def62dcc086038a00a3ee9ec322b06345f67706b5d2d7a9760e",
+        "zh-weight-scale.png": "c26392ac1251aa2d9864f31149305ee39e704d8b87a6c5c7ccf9e3a32a2c6235"
+      },
+      "integrity": {
+        "secondsProtectedAfterExit": 122.431686,
+        "originalAttributesRestored": true,
+        "timestampMatches": true,
+        "optionsHashMatches": true,
+        "steam": {
+          "before": 606,
+          "after": 606,
+          "changed": 0
+        },
+        "docs": {
+          "before": 676,
+          "after": 676,
+          "changed": 0
+        }
+      }
+    }
+  ]
+}

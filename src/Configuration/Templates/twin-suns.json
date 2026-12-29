@@ -1,0 +1,202 @@
+{
+  "schema": "titanworlds-user-profile",
+  "schemaVersion": 14,
+  "mode": "master",
+  "expanded": true,
+  "seed": 20,
+  "starCount": 20,
+  "layout": {
+    "schema": "titanworlds-p2-profile",
+    "schemaVersion": 4,
+    "layoutVersion": 1,
+    "generatorVersion": "titanworlds-gen-4",
+    "name": "default",
+    "planetaryLayout": {
+      "version": "titanworlds-planetary-layout-4",
+      "primaries": {
+        "minimum": 2,
+        "maximum": 12,
+        "weights": [
+          2,
+          4,
+          7,
+          10,
+          12,
+          12,
+          10,
+          7,
+          4,
+          2,
+          1
+        ]
+      },
+      "giants": {
+        "minimum": 0,
+        "maximum": 4,
+        "weights": [
+          14,
+          28,
+          14,
+          4,
+          1
+        ]
+      },
+      "moons": {
+        "minimum": 0,
+        "maximum": 12,
+        "weights": [
+          4,
+          6,
+          9,
+          11,
+          13,
+          12,
+          10,
+          8,
+          6,
+          4,
+          3,
+          2,
+          1
+        ]
+      },
+      "rockySizes": {
+        "minimum": 2,
+        "maximum": 10,
+        "weights": [
+          38,
+          30,
+          20,
+          12,
+          7,
+          4,
+          2,
+          1,
+          1
+        ]
+      },
+      "giantSizes": {
+        "minimum": 2,
+        "maximum": 10,
+        "weights": [
+          42,
+          28,
+          18,
+          10,
+          6,
+          3,
+          2,
+          1,
+          1
+        ]
+      },
+      "rockyMoons": {
+        "capacity": 3,
+        "affinity": 1
+      },
+      "giantMoons": {
+        "capacity": 6,
+        "affinity": 3
+      },
+      "birthSizeSteps": 2
+    }
+  },
+  "master": {
+    "stars": [
+      {
+        "id": 1,
+        "massWeight": 1,
+        "spectrum": "Vanilla",
+        "layout": {
+          "schema": "titanworlds-p2-profile",
+          "schemaVersion": 4,
+          "layoutVersion": 1,
+          "generatorVersion": "titanworlds-gen-4",
+          "name": "default",
+          "planetaryLayout": {
+            "version": "titanworlds-planetary-layout-4",
+            "primaries": {
+              "minimum": 9,
+              "maximum": 9,
+              "weights": null
+            },
+            "giants": {
+              "minimum": 1,
+              "maximum": 1,
+              "weights": null
+            },
+            "moons": {
+              "minimum": 6,
+              "maximum": 6,
+              "weights": null
+            },
+            "rockySizes": {
+              "minimum": 2,
+              "maximum": 10,
+              "weights": [
+                38,
+                30,
+                20,
+                12,
+                7,
+                4,
+                2,
+                1,
+                1
+              ]
+            },
+            "giantSizes": {
+              "minimum": 2,
+              "maximum": 10,
+              "weights": [
+                42,
+                28,
+                18,
+                10,
+                6,
+                3,
+                2,
+                1,
+                1
+              ]
+            },
+            "rockyMoons": {
+              "capacity": 3,
+              "affinity": 1
+            },
+            "giantMoons": {
+              "capacity": 6,
+              "affinity": 3
+            },
+            "birthSizeSteps": 2
+          }
+        }
+      }
+    ],
+    "orbits": [],
+    "galactic": true,
+    "autoFitOrbits": false
+  },
+  "astrophysicalRules": true,
+  "designer": {
+    "version": "titanworlds-designer-1",
+    "seed": 20,
+    "starCount": 20,
+    "hosts": [
+      {
+        "host": 1,
+        "nativeSeed": 1001027804,
+        "members": [
+          {
+            "choice": "Auto",
+            "roll": 0
+          },
+          {
+            "choice": "K",
+            "roll": 0
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -74,11 +74,54 @@ namespace TitanWorlds.Configuration
         {
             string path = ProfilePath(name);
             RequireRegularFile(path);
-            var characters = new char[UserProfileJson.MaximumLength + 1];
+            // A file never holds more characters than bytes, so small profiles do not pay for the ceiling bound.
+            int limit = UserProfileJson.DesignLengthFor(NewGameSettings.CeilingStarCount) + 1;
+            var characters = new char[(int)Math.Min(limit, new FileInfo(path).Length + 1)];
             using (var reader = new StreamReader(path, Utf8, detectEncodingFromByteOrderMarks: false))
             {
                 int count = reader.ReadBlock(characters, 0, characters.Length);
                 return UserProfileJson.Parse(new string(characters, 0, count));
+            }
+        }
+
+        // A preview, its confirmation and the next write must refer to the same file.
+        // Checking only when the overwrite prompt opens would adopt a concurrent edit.
+        internal NewGameSettings LoadVersioned(string name, out UserProfileRevision revision)
+        {
+            revision = GetRevision(name);
+            NewGameSettings settings = Load(name);
+            CheckVersion(name, revision);
+            return settings;
+        }
+
+        internal void CheckVersion(string name, UserProfileRevision revision)
+        {
+            if (revision == null) throw new UserProfileChangedException();
+            RequireRevision(ProfilePath(name), revision);
+        }
+
+        internal UserProfileRevision SaveVersioned(string name, NewGameSettings settings, UserProfileRevision revision)
+        {
+            lock (MutationLock)
+            {
+                Save(name, settings, revision);
+                var saved = GetRevision(name);
+                using (SHA256 sha = SHA256.Create())
+                    if (saved.Hash != Convert.ToBase64String(sha.ComputeHash(Utf8.GetBytes(UserProfileJson.Serialize(settings)))))
+                        throw new UserProfileChangedException();
+                return saved;
+            }
+        }
+
+        internal UserProfileRevision RenameVersioned(string name, string newName, UserProfileRevision revision)
+        {
+            lock (MutationLock)
+            {
+                CheckVersion(name, revision);
+                Rename(name, newName);
+                var renamed = GetRevision(newName);
+                if (renamed.Hash != revision.Hash) throw new UserProfileChangedException();
+                return renamed;
             }
         }
 
@@ -169,7 +212,7 @@ namespace TitanWorlds.Configuration
             using (SHA256 sha = SHA256.Create())
             {
                 // Normal profiles are small. Bound fingerprinting even for a corrupt file.
-                if (stream.Length > Utf8.GetMaxByteCount(UserProfileJson.MaximumLength))
+                if (stream.Length > Utf8.GetMaxByteCount(UserProfileJson.DesignLengthFor(NewGameSettings.CeilingStarCount)))
                     throw new UserProfileFormatException(UserProfileFormatError.TooLarge,
                         "The profile file is too large. Remove it from the user-profiles folder or replace it with a valid export.");
                 return new UserProfileRevision(path, File.GetCreationTimeUtc(path), File.GetLastWriteTimeUtc(path),

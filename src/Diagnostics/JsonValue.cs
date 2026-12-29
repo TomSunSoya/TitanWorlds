@@ -9,8 +9,8 @@ namespace TitanWorlds.Diagnostics
     /// Minimal strict JSON reader/writer used for the versioned P2 profile and save
     /// contract. It is deliberately independent of Unity JSON helpers so the same
     /// parser is exercised by the pure unit tests. Only the JSON subset needed by
-    /// the documented schemas is accepted; unknown or duplicate members are
-    /// preserved for strict schema checks by the callers.
+    /// the documented schemas is accepted. Retained objects reject duplicate
+    /// names and preserve member order for schema checks and serialization.
     /// </summary>
     public sealed class JsonValue
     {
@@ -28,6 +28,7 @@ namespace TitanWorlds.Diagnostics
         public static JsonValue Number(double value) { return new JsonValue { Type = Kind.Number, NumberValue = value }; }
         public static JsonValue String(string value) { return new JsonValue { Type = Kind.String, StringValue = value ?? "" }; }
         public static JsonValue Array(List<JsonValue> items) { return new JsonValue { Type = Kind.Array, Items = items ?? new List<JsonValue>() }; }
+        internal static JsonValue Object(int capacity) => Object(new List<KeyValuePair<string, JsonValue>>(capacity));
         public static JsonValue Object(List<KeyValuePair<string, JsonValue>> members)
         {
             return new JsonValue { Type = Kind.Object, Members = members ?? new List<KeyValuePair<string, JsonValue>>() };
@@ -123,17 +124,35 @@ namespace TitanWorlds.Diagnostics
             return Parse(text, 64);
         }
 
-        public static JsonValue Parse(string text, int maximumDepth)
+        public static JsonValue Parse(string text, int maximumDepth) => Parse(text, maximumDepth, int.MaxValue);
+
+        internal static JsonValue Parse(string text, int maximumDepth, int maximumRootMembers) =>
+            ParseDocument(text, maximumDepth, Retain.All, maximumRootMembers);
+
+        /// <summary>Keep root members and check nested syntax without building nested containers.</summary>
+        internal static JsonValue ParseShallow(string text, int maximumDepth, int maximumRootMembers = int.MaxValue) =>
+            ParseDocument(text, maximumDepth, Retain.Root, maximumRootMembers);
+
+        internal sealed class RootMemberLimitException : FormatException
+        {
+            internal RootMemberLimitException() : base("Too many root JSON members.") { }
+        }
+
+        // What a parse keeps: everything, the root and its scalar members, a root member, or nothing.
+        private enum Retain { All, Root, Member, None }
+
+        private static JsonValue ParseDocument(string text, int maximumDepth, Retain retain, int maximumRootMembers)
         {
             if (text == null) throw new FormatException("JSON document is missing");
             int index = 0;
-            JsonValue value = ParseValue(text, ref index, maximumDepth);
+            JsonValue value = ParseValue(text, ref index, maximumDepth, retain, maximumRootMembers);
             SkipWhitespace(text, ref index);
             if (index != text.Length) throw new FormatException("trailing JSON data at offset " + index);
             return value;
         }
 
-        private static JsonValue ParseValue(string text, ref int index, int remainingDepth)
+        private static JsonValue ParseValue(string text, ref int index, int remainingDepth, Retain retain,
+            int maximumRootMembers = int.MaxValue)
         {
             SkipWhitespace(text, ref index);
             if (index >= text.Length) throw new FormatException("unexpected end of JSON");
@@ -144,64 +163,83 @@ namespace TitanWorlds.Diagnostics
                 case '[':
                     if (remainingDepth <= 0) throw new FormatException("JSON nesting is too deep.");
                     return c == '{'
-                        ? ParseObject(text, ref index, remainingDepth - 1)
-                        : ParseArray(text, ref index, remainingDepth - 1);
-                case '"': return JsonValue.String(ParseString(text, ref index));
-                case 't': Expect(text, ref index, "true"); return JsonValue.Bool(true);
-                case 'f': Expect(text, ref index, "false"); return JsonValue.Bool(false);
-                case 'n': Expect(text, ref index, "null"); return JsonValue.Null();
+                        ? ParseObject(text, ref index, remainingDepth - 1, retain, maximumRootMembers)
+                        : ParseArray(text, ref index, remainingDepth - 1, retain);
+                case '"':
+                    string str = ParseString(text, ref index, retain != Retain.None);
+                    return str == null ? null : JsonValue.String(str);
+                case 't': Expect(text, ref index, "true"); return retain == Retain.None ? null : JsonValue.Bool(true);
+                case 'f': Expect(text, ref index, "false"); return retain == Retain.None ? null : JsonValue.Bool(false);
+                case 'n': Expect(text, ref index, "null"); return retain == Retain.None ? null : JsonValue.Null();
                 default:
-                    if (c == '-' || (c >= '0' && c <= '9')) return JsonValue.Number(ParseNumber(text, ref index));
+                    if (c == '-' || (c >= '0' && c <= '9'))
+                    {
+                        double number = ParseNumber(text, ref index);
+                        return retain == Retain.None ? null : JsonValue.Number(number);
+                    }
                     throw new FormatException("unexpected JSON character '" + c + "' at offset " + index);
             }
         }
 
-        private static JsonValue ParseObject(string text, ref int index, int remainingDepth)
+        // Only the document root gets the caller's limit. Nested layouts and save contracts
+        // have independent schemas. Discarded containers need no member list or name index.
+        private static JsonValue ParseObject(string text, ref int index, int remainingDepth, Retain retain, int maximumMembers)
         {
-            var members = new List<KeyValuePair<string, JsonValue>>();
+            bool keep = retain == Retain.All || retain == Retain.Root;
+            Retain child = retain == Retain.All ? Retain.All : retain == Retain.Root ? Retain.Member : Retain.None;
+            var members = keep ? new List<KeyValuePair<string, JsonValue>>() : null;
+            var names = keep ? new HashSet<string>(StringComparer.Ordinal) : null;
             index++; // {
             SkipWhitespace(text, ref index);
-            if (index < text.Length && text[index] == '}') { index++; return JsonValue.Object(members); }
+            if (index < text.Length && text[index] == '}') { index++; return Container(members, retain); }
             while (true)
             {
                 SkipWhitespace(text, ref index);
                 if (index >= text.Length || text[index] != '"') throw new FormatException("JSON object key expected at offset " + index);
-                string key = ParseString(text, ref index);
+                if (keep && members.Count >= maximumMembers) throw new RootMemberLimitException();
+                string key = ParseString(text, ref index, keep);
+                if (keep && !names.Add(key)) throw new FormatException("duplicate JSON member: " + key);
                 SkipWhitespace(text, ref index);
                 if (index >= text.Length || text[index] != ':') throw new FormatException("JSON ':' expected at offset " + index);
                 index++;
-                JsonValue value = ParseValue(text, ref index, remainingDepth);
-                foreach (var existing in members)
-                {
-                    if (existing.Key == key) throw new FormatException("duplicate JSON member: " + key);
-                }
-                members.Add(new KeyValuePair<string, JsonValue>(key, value));
+                JsonValue value = ParseValue(text, ref index, remainingDepth, child);
+                if (keep) members.Add(new KeyValuePair<string, JsonValue>(key, value));
                 SkipWhitespace(text, ref index);
                 if (index >= text.Length) throw new FormatException("unterminated JSON object");
                 if (text[index] == ',') { index++; continue; }
-                if (text[index] == '}') { index++; return JsonValue.Object(members); }
+                if (text[index] == '}') { index++; return Container(members, retain); }
                 throw new FormatException("JSON ',' or '}' expected at offset " + index);
             }
         }
 
-        private static JsonValue ParseArray(string text, ref int index, int remainingDepth)
+        private static JsonValue ParseArray(string text, ref int index, int remainingDepth, Retain retain)
         {
-            var items = new List<JsonValue>();
+            var items = retain == Retain.All ? new List<JsonValue>() : null;
+            Retain child = retain == Retain.All ? Retain.All : Retain.None;
             index++; // [
             SkipWhitespace(text, ref index);
-            if (index < text.Length && text[index] == ']') { index++; return JsonValue.Array(items); }
+            if (index < text.Length && text[index] == ']') { index++; return Container(items, retain); }
             while (true)
             {
-                items.Add(ParseValue(text, ref index, remainingDepth));
+                JsonValue item = ParseValue(text, ref index, remainingDepth, child);
+                if (retain == Retain.All) items.Add(item);
                 SkipWhitespace(text, ref index);
                 if (index >= text.Length) throw new FormatException("unterminated JSON array");
                 if (text[index] == ',') { index++; continue; }
-                if (text[index] == ']') { index++; return JsonValue.Array(items); }
+                if (text[index] == ']') { index++; return Container(items, retain); }
                 throw new FormatException("JSON ',' or ']' expected at offset " + index);
             }
         }
 
-        private static string ParseString(string text, ref int index)
+        // The finished object: whole at All and Root, empty at Member, nothing at None.
+        private static JsonValue Container(List<KeyValuePair<string, JsonValue>> members, Retain retain) =>
+            retain == Retain.None ? null : JsonValue.Object(retain == Retain.Member ? null : members);
+
+        private static JsonValue Container(List<JsonValue> items, Retain retain) =>
+            retain == Retain.None ? null : JsonValue.Array(retain == Retain.All ? items : null);
+
+        // Without keep the string is only validated: nothing is built and null is returned.
+        private static string ParseString(string text, ref int index, bool keep)
         {
             int start = ++index; // skip opening quote
             StringBuilder sb = null;
@@ -211,6 +249,7 @@ namespace TitanWorlds.Diagnostics
                 if (c == '"')
                 {
                     int end = index - 1;
+                    if (!keep) return null;
                     if (sb == null) return text.Substring(start, end - start);
                     return sb.ToString();
                 }
@@ -220,7 +259,7 @@ namespace TitanWorlds.Diagnostics
                     sb?.Append(c);
                     continue;
                 }
-                if (sb == null)
+                if (keep && sb == null)
                 {
                     sb = new StringBuilder();
                     int prefix = index - 1 - start;
@@ -230,18 +269,25 @@ namespace TitanWorlds.Diagnostics
                 char escape = text[index++];
                 switch (escape)
                 {
-                    case '"': sb.Append('"'); break;
-                    case '\\': sb.Append('\\'); break;
-                    case '/': sb.Append('/'); break;
-                    case 'b': sb.Append('\b'); break;
-                    case 'f': sb.Append('\f'); break;
-                    case 'n': sb.Append('\n'); break;
-                    case 'r': sb.Append('\r'); break;
-                    case 't': sb.Append('\t'); break;
+                    case '"': sb?.Append('"'); break;
+                    case '\\': sb?.Append('\\'); break;
+                    case '/': sb?.Append('/'); break;
+                    case 'b': sb?.Append('\b'); break;
+                    case 'f': sb?.Append('\f'); break;
+                    case 'n': sb?.Append('\n'); break;
+                    case 'r': sb?.Append('\r'); break;
+                    case 't': sb?.Append('\t'); break;
                     case 'u':
                         if (index + 4 > text.Length) throw new FormatException("truncated JSON unicode escape");
-                        sb.Append((char)ushort.Parse(text.Substring(index, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture));
-                        index += 4;
+                        // Exactly four hex digits, as JSON requires.
+                        int code = 0;
+                        for (int i = 0; i < 4; i++)
+                        {
+                            char digit = text[index++];
+                            if (!Uri.IsHexDigit(digit)) throw new FormatException("invalid JSON unicode escape");
+                            code = code * 16 + Uri.FromHex(digit);
+                        }
+                        sb?.Append((char)code);
                         break;
                     default: throw new FormatException("invalid JSON escape '\\" + escape + "'");
                 }
@@ -312,6 +358,24 @@ namespace TitanWorlds.Diagnostics
         // persisted numbers need a spelling verified against this runtime's parser.
         internal string ToStorageJson(bool indented = false) => Encode(indented, Numbers.Storage);
         internal string ToVerifiedCanonicalJson() => Encode(false, Numbers.VerifiedCanonical);
+        // Owned by a single preview. Only a successful exact round trip can add
+        // a spelling. Never reuse this cache in the storage or legacy hash writers.
+        internal sealed class VerifiedNumbers
+        {
+            private const int Limit = 256;
+            private readonly Dictionary<double, string> _text = new Dictionary<double, string>(Limit);
+
+            internal string Format(double value)
+            {
+                if (_text.TryGetValue(value, out string formatted)) return formatted;
+                formatted = FormatNumber(value, Numbers.VerifiedCanonical);
+                if (_text.Count < Limit) _text.Add(value, formatted);
+                return formatted;
+            }
+        }
+
+        internal void AppendVerifiedCanonical(StringBuilder target, VerifiedNumbers verified) =>
+            Write(target, false, 0, Numbers.VerifiedCanonical, verified);
 
         // Encode the last member first, at its normal nesting depth. The header
         // is only available after an independent I/O operation completes.
@@ -369,35 +433,38 @@ namespace TitanWorlds.Diagnostics
             return sb.ToString();
         }
 
-        private void Write(StringBuilder sb, bool indented, int depth, Numbers numbers)
+        private void Write(StringBuilder sb, bool indented, int depth, Numbers numbers, VerifiedNumbers verified = null)
         {
             switch (Type)
             {
                 case Kind.Null: sb.Append("null"); return;
                 case Kind.Bool: sb.Append(BoolValue ? "true" : "false"); return;
                 case Kind.String: WriteString(sb, StringValue); return;
-                case Kind.Number: sb.Append(FormatNumber(NumberValue, numbers)); return;
+                case Kind.Number:
+                    sb.Append(verified != null && numbers == Numbers.VerifiedCanonical
+                        ? verified.Format(NumberValue) : FormatNumber(NumberValue, numbers));
+                    return;
                 case Kind.Array:
                     sb.Append('[');
                     for (int i = 0; i < Items.Count; i++)
                     {
                         if (i > 0) sb.Append(',');
                         NewLine(sb, indented, depth + 1);
-                        Items[i].Write(sb, indented, depth + 1, numbers);
+                        Items[i].Write(sb, indented, depth + 1, numbers, verified);
                     }
                     if (Items.Count > 0) NewLine(sb, indented, depth);
                     sb.Append(']');
                     return;
                 default:
                     sb.Append('{');
-                    WriteMembers(sb, indented, depth, numbers);
+                    WriteMembers(sb, indented, depth, numbers, verified);
                     if (Members.Count > 0) NewLine(sb, indented, depth);
                     sb.Append('}');
                     return;
             }
         }
 
-        private void WriteMembers(StringBuilder sb, bool indented, int depth, Numbers numbers)
+        private void WriteMembers(StringBuilder sb, bool indented, int depth, Numbers numbers, VerifiedNumbers verified = null)
         {
             for (int i = 0; i < Members.Count; i++)
             {
@@ -406,7 +473,7 @@ namespace TitanWorlds.Diagnostics
                 WriteString(sb, Members[i].Key);
                 sb.Append(':');
                 if (indented) sb.Append(' ');
-                Members[i].Value.Write(sb, indented, depth + 1, numbers);
+                Members[i].Value.Write(sb, indented, depth + 1, numbers, verified);
             }
         }
 

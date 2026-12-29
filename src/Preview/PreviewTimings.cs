@@ -37,7 +37,13 @@ namespace TitanWorlds.Preview
 
         public static PreviewTimings Measure(long scheduledAt, long dequeuedAt, long startedAt,
             long topologyTicks, long validationTicks, long displayModelTicks, long controlsTicks,
-            long finishedAt, long frequency, double? unityFrameMilliseconds = null)
+            long finishedAt, long frequency, double? unityFrameMilliseconds = null) =>
+            MeasurePhases(scheduledAt, dequeuedAt, startedAt, topologyTicks, validationTicks, displayModelTicks,
+                controlsTicks, finishedAt, frequency, 0, unityFrameMilliseconds);
+
+        internal static PreviewTimings MeasurePhases(long scheduledAt, long dequeuedAt, long startedAt,
+            long topologyTicks, long validationTicks, long displayModelTicks, long controlsTicks,
+            long finishedAt, long frequency, long suspendedTicks, double? unityFrameMilliseconds = null)
         {
             if (frequency <= 0) throw new ArgumentOutOfRangeException(nameof(frequency));
             if (scheduledAt > dequeuedAt || dequeuedAt > startedAt || startedAt > finishedAt)
@@ -46,6 +52,8 @@ namespace TitanWorlds.Preview
             if (validationTicks < 0) throw new ArgumentOutOfRangeException(nameof(validationTicks));
             if (displayModelTicks < 0) throw new ArgumentOutOfRangeException(nameof(displayModelTicks));
             if (controlsTicks < 0) throw new ArgumentOutOfRangeException(nameof(controlsTicks));
+            if (suspendedTicks < 0 || suspendedTicks > Elapsed(startedAt, finishedAt))
+                throw new ArgumentOutOfRangeException(nameof(suspendedTicks));
             ValidateFrame(unityFrameMilliseconds);
 
             double scale = 1000.0 / frequency;
@@ -56,7 +64,7 @@ namespace TitanWorlds.Preview
                 validationTicks * scale,
                 displayModelTicks * scale,
                 controlsTicks * scale,
-                Elapsed(startedAt, finishedAt) * scale,
+                (Elapsed(startedAt, finishedAt) - suspendedTicks) * scale,
                 Elapsed(scheduledAt, finishedAt) * scale,
                 unityFrameMilliseconds);
         }

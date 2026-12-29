@@ -24,6 +24,7 @@ namespace TitanWorlds.ValidationTests
             run("nebula sync consumes exactly its own bytes in every branch", ConsumesOwnBytes);
             run("nebula sync exports an oversized world as unsupported", OversizedExport);
             run("nebula lobby export needs a current preview", LobbyExport);
+            run("nebula lobby display never feeds a clamped count back into the host galaxy", LobbySlider);
             run("nebula client never starts its own game", ClientNeverStarts);
             run("nebula client descriptor follows the host contract and refuses a mismatch", ClientDescriptor);
             run("nebula lobby client takes the descriptor fields of the host's preview", LobbyDescriptor);
@@ -44,6 +45,7 @@ namespace TitanWorlds.ValidationTests
             run("nebula settings payload carries the census budget and its identity", CensusBudgetPayload);
             run("nebula settings of more systems than the client's capacity read as unsupported with the capacity wording", TooManySystems);
             run("nebula settings accept only a census budget a host can send", BudgetRange);
+            run("nebula settings apply profile size and depth limits before capacity checks", BoundedLobbySettings);
             run("nebula previous sync format is refused clearly", () =>
                 Check(ReadBlob(Blob(4, 0, 0, 0, 2, 0)).Reason == "unsupported sync format 4", "format 4"));
             run("nebula sync version is inactive without the plugin", () => Check(Sync.Version == "inactive", "version"));
@@ -60,6 +62,31 @@ namespace TitanWorlds.ValidationTests
                 test();
             }
             finally { TitanWorlds.Plugin.TitanWorldsPlugin.Identity = previous; }
+        }
+
+        private static void LobbySlider()
+        {
+            foreach (var kind in new[] { Sync.Kind.Settings, Sync.Kind.Contract })
+            {
+                int scope = GenerationContext.Push(GenerationContext.Preview);
+                try
+                {
+                    foreach (int host in new[] { 20, 64, 256 })
+                    {
+                        int descriptor = host;
+                        int slider = Math.Clamp(host, 32, 80);
+                        if (Nebula.LobbyStarCount.AllowChange(true, kind)) descriptor = slider;
+                        Check(descriptor == host, $"host count {host} changed to {descriptor} for {kind}");
+                    }
+                    Check(!Nebula.LobbyStarCount.AllowChange(true, kind), "ignore client display callbacks");
+                    Check(Nebula.LobbyStarCount.AllowChange(false, kind), "host and single player keep control");
+                    Check(Nebula.LobbyStarCount.AllowChange(true, Sync.Kind.None) &&
+                        Nebula.LobbyStarCount.AllowChange(true, Sync.Kind.Unsupported) &&
+                        Nebula.LobbyStarCount.AllowChange(true, null), "no imported Titan Worlds preview");
+                }
+                finally { GenerationContext.Pop(scope); }
+                Check(Nebula.LobbyStarCount.AllowChange(true, kind), "outside starmap refresh");
+            }
         }
 
         internal static Sync.HostWorld RoundTrip(Sync.HostWorld world)
@@ -85,6 +112,30 @@ namespace TitanWorlds.ValidationTests
             Check(RoundTrip(Preview(1)).CensusBudget == 0, "no provider, no budget");
             StarCapacityTests.With(1024, () => CensusSpreadTests.WithProvider(true, () =>
                 Check(RoundTrip(Preview(1)).CensusBudget == 1024, "the host's own budget")));
+        }
+
+        private static void BoundedLobbySettings()
+        {
+            Sync.HostWorld host = Preview(1);
+            string tooMany = NewGameSettings.TooManySystemsReason(100);
+            Check(tooMany != null, "default system cap");
+            foreach (var (invalid, error) in new[]
+            {
+                ("{\"starCount\":100}".PadRight(UserProfileJson.MaximumLength + 1), UserProfileFormatError.TooLarge),
+                ("{\"starCount\":100,\"extra\":" + new string('[', 10) + "0" + new string(']', 10) + "}", UserProfileFormatError.MalformedJson)
+            })
+            {
+                try
+                {
+                    UserProfileJson.ParseLobby(invalid, out _);
+                    throw new InvalidOperationException("expected " + error);
+                }
+                catch (UserProfileFormatException ex) { Check(ex.Error == error, "profile limit " + error); }
+                host.SettingsJson = invalid;
+                Sync.HostWorld read = RoundTrip(host);
+                Check(read.Kind == Sync.Kind.Unsupported && read.Reason != null && read.Reason != tooMany &&
+                    read.Reason.Contains(nameof(UserProfileFormatException)), "bounded profile rejected before capacity");
+            }
         }
 
         private static void BudgetRange()
@@ -327,7 +378,7 @@ namespace TitanWorlds.ValidationTests
         }
 
         // The galaxy screen sets the player's language for star names; Nebula's lobby leaves a client at 0.
-        private static GameDesc HostPreview() =>
+        internal static GameDesc HostPreview() =>
             new GameDesc { starNameLCID = 1033, playerProto = 1, creationVersion = new global::Version(0, 10, 35) { Build = 29659 } };
 
         private static void LobbyDescriptor()

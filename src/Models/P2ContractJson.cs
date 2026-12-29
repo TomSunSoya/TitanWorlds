@@ -1,7 +1,10 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
 using System.Text;
+using System.Threading;
 using TitanWorlds.Diagnostics;
 using TitanWorlds.Generation;
 using TitanWorlds.Persistence;
@@ -14,6 +17,7 @@ namespace TitanWorlds.Models
     {
         private const string MotionVersion = "titanworlds-master-motion-1";
         private const string HiveLayoutVersion = CombatHiveOrbitPlanner.Version;
+        private const string DesignerDysonVersion = "titanworlds-designer-dyson-1";
         private const string VeinScreeningVersion = "titanworlds-vein-screening-1";
         private const string WideLayoutVersion = "titanworlds-wide-1";
         private static readonly HashSet<string> MasterFields = new HashSet<string>(StringComparer.Ordinal)
@@ -69,13 +73,8 @@ namespace TitanWorlds.Models
             return Sha256(doc.ToJson());
         }
 
-        private static JsonValue InputHeader(P2Contract contract)
-        {
-            var doc = JsonValue.Object(null);
-            doc.Add("input", InputJson(contract.Input));
-            doc.Add("profile", contract.Profile.ToJson());
-            return doc;
-        }
+        private static JsonValue InputHeader(P2Contract contract) => JsonValue.Object(2)
+            .Add("input", InputJson(contract.Input)).Add("profile", contract.Profile.ToJson());
 
         // Both canonical objects end with the same ordered star and generation
         // fields. Render that large portion once per check. This never uses raw
@@ -89,8 +88,96 @@ namespace TitanWorlds.Models
             contractHash = Sha256("{" + ContractHeader(world).CanonicalMembers() + "," + shared + "}");
         }
 
+        // The input and contract headers differ, but both end in exactly the
+        // same stars and generation fields. Keep UTF-8 blocks for the two hashes
+        // instead of materializing the entire galaxy as another UTF-16 string.
+        internal static void ComputePreviewDigests(P2Contract world, CancellationToken cancellation)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            var blocks = new ArraySegment<byte>[world.Stars.Length + 1];
+            try
+            {
+                var verified = new JsonValue.VerifiedNumbers();
+                var text = new StringBuilder(",\"stars\":[", 20 * 1024);
+                for (int i = 0; i < world.Stars.Length; i++)
+                {
+                    cancellation.ThrowIfCancellationRequested();
+                    if (i != 0) text.Append(',');
+                    StarJson(world.Stars[i], world).AppendVerifiedCanonical(text, verified);
+                    blocks[i] = EncodeBlock(text);
+                    text.Clear();
+                }
+                cancellation.ThrowIfCancellationRequested();
+                text.Append(']');
+                var fields = JsonValue.Object(null);
+                AddGenerationFields(fields, world);
+                if (fields.Members.Count > 0)
+                {
+                    string rest = fields.ToVerifiedCanonicalJson();
+                    text.Append(',').Append(rest, 1, rest.Length - 2);
+                }
+                text.Append('}');
+                blocks[blocks.Length - 1] = EncodeBlock(text);
+                string input = HashWithSuffix(InputHeader(world), blocks, cancellation);
+                string digest = HashWithSuffix(ContractHeader(world, input), blocks, cancellation);
+                cancellation.ThrowIfCancellationRequested();
+                world.InputFingerprint = input;
+                world.ContractSha256 = digest;
+            }
+            catch (FormatException error)
+            {
+                throw new TitanWorldsGenerationException("Persistence", "contract.numbers",
+                    "A generated quantity cannot be saved and restored exactly.", error);
+            }
+            finally
+            {
+                foreach (var block in blocks)
+                    if (block.Array != null) ArrayPool<byte>.Shared.Return(block.Array, clearArray: true);
+            }
+        }
+
+        private static ArraySegment<byte> EncodeBlock(StringBuilder text)
+        {
+            char[] chars = ArrayPool<char>.Shared.Rent(text.Length);
+            try
+            {
+                text.CopyTo(0, chars, 0, text.Length);
+                var utf8 = SnapshotJson.Utf8NoBom;
+                byte[] bytes = ArrayPool<byte>.Shared.Rent(utf8.GetByteCount(chars, 0, text.Length));
+                try
+                {
+                    int written = utf8.GetBytes(chars, 0, text.Length, bytes, 0);
+                    return new ArraySegment<byte>(bytes, 0, written);
+                }
+                catch
+                {
+                    ArrayPool<byte>.Shared.Return(bytes, clearArray: true);
+                    throw;
+                }
+            }
+            finally { ArrayPool<char>.Shared.Return(chars, clearArray: true); }
+        }
+
+        private static string HashWithSuffix(JsonValue header, ArraySegment<byte>[] blocks, CancellationToken cancellation)
+        {
+            // Omit just the closing brace. The first block supplies the comma.
+            byte[] prefix = SnapshotJson.Utf8NoBom.GetBytes(header.ToVerifiedCanonicalJson());
+            using (var sha = SHA256.Create())
+            {
+                sha.TransformBlock(prefix, 0, prefix.Length - 1, null, 0);
+                foreach (var block in blocks)
+                {
+                    cancellation.ThrowIfCancellationRequested();
+                    sha.TransformBlock(block.Array, block.Offset, block.Count, null, 0);
+                }
+                sha.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
+                return SnapshotJson.ToHex(sha.Hash);
+            }
+        }
+
         private static int SchemaVersionOf(P2Contract c)
         {
+            if (c.Edits != null) return P2Contract.DesignerSchemaVersion;
             if (c.UsesNaturalLayout)
                 return c.Master == null ? P2Contract.NaturalLayoutSchemaVersion : P2Contract.NaturalMasterLayoutSchemaVersion;
             if (c.UsesAstrophysicalRules)
@@ -112,17 +199,11 @@ namespace TitanWorlds.Models
             return JsonValue.Array(stars);
         }
 
-        private static JsonValue ToJson(P2Contract c, bool includeContractHash)
-        {
-            JsonValue doc = ContractHeader(c);
-            AddWorld(doc, c);
-            if (includeContractHash) doc.Add("contractSha256", JsonValue.String(c.ContractSha256 ?? ""));
-            return doc;
-        }
+        private static JsonValue ContractHeader(P2Contract c) => ContractHeader(c, c.InputFingerprint);
 
-        private static JsonValue ContractHeader(P2Contract c)
+        private static JsonValue ContractHeader(P2Contract c, string fingerprint)
         {
-            var doc = JsonValue.Object(null);
+            var doc = JsonValue.Object(16);
             doc.Add("schema", JsonValue.String(c.Master == null ? P2Contract.SchemaName : P2Contract.MasterSchemaName));
             doc.Add("schemaVersion", JsonValue.Number(SchemaVersionOf(c)));
             doc.Add("generatorVersion", JsonValue.String(c.GeneratorVersion));
@@ -134,15 +215,30 @@ namespace TitanWorlds.Models
             doc.Add("birthPlanetId", JsonValue.Number(c.BirthPlanetId));
             doc.Add("assemblySha256", JsonValue.String(c.AssemblySha256 ?? ""));
             doc.Add("gameVersion", JsonValue.String(c.GameVersion ?? ""));
-            doc.Add("inputFingerprint", JsonValue.String(c.InputFingerprint ?? ""));
+            doc.Add("inputFingerprint", JsonValue.String(fingerprint ?? ""));
+            return doc;
+        }
+
+        private static JsonValue ToJson(P2Contract c, bool includeContractHash)
+        {
+            JsonValue doc = ContractHeader(c, c.InputFingerprint);
+            AddWorld(doc, c);
+            if (includeContractHash) doc.Add("contractSha256", JsonValue.String(c.ContractSha256 ?? ""));
             return doc;
         }
 
         private static void AddWorld(JsonValue doc, P2Contract contract)
         {
             doc.Add("stars", StarsArrayJson(contract));
+            AddGenerationFields(doc, contract);
+        }
+
+        private static void AddGenerationFields(JsonValue doc, P2Contract contract)
+        {
             // Omit the field for old saves so both canonical hashes stay unchanged.
             if (contract.UsesUndampedVeinScreening) doc.Add("veinScreening", JsonValue.String(VeinScreeningVersion));
+            if (contract.Edits != null) doc.Add("designer", contract.Edits.ToJson());
+            if (contract.UsesDesignerDysonLimits) doc.Add("dysonClearance", JsonValue.String(DesignerDysonVersion));
             if (contract.NaturalBirthProfile != null)
                 doc.Add("birthLayout", contract.NaturalBirthProfile.ToJson());
             if (contract.UsesCombatLayout) doc.Add("hiveLayout", JsonValue.String(HiveLayoutVersion));
@@ -164,7 +260,9 @@ namespace TitanWorlds.Models
             int schemaVersion = doc.Get("schemaVersion").AsInt();
             if (isMaster && schemaVersion == 4)
                 throw Invalid("schemaVersion", "The unpublished shared Dyson design has been retired.");
-            bool natural = schemaVersion == (isMaster ? P2Contract.NaturalMasterLayoutSchemaVersion : P2Contract.NaturalLayoutSchemaVersion);
+            bool designer = isMaster && schemaVersion == P2Contract.DesignerSchemaVersion;
+            if (doc.Has("designer") != designer) throw Invalid("designer", "The design and Master revision must match.");
+            bool natural = designer || schemaVersion == (isMaster ? P2Contract.NaturalMasterLayoutSchemaVersion : P2Contract.NaturalLayoutSchemaVersion);
             bool astrophysicalSchema = schemaVersion == (isMaster ? P2Contract.AstrophysicalMasterSchemaVersion : P2Contract.AstrophysicalSchemaVersion);
             bool combat = schemaVersion == (isMaster ? P2Contract.CombatMasterSchemaVersion : P2Contract.CombatSchemaVersion) ||
                 (astrophysicalSchema || natural) && doc.Has("hiveLayout");
@@ -195,8 +293,19 @@ namespace TitanWorlds.Models
                 doc.Has("central") || doc.Has("galactic") || doc.Has("wideLayout")))
                 throw Invalid("master", "the P2 contract schema cannot contain a Master hierarchy or motion version.");
             var c = new P2Contract { UsesCombatLayout = combat, GeneratorVersion = generator };
+            var designFields = designer ? new HashSet<string>(StringComparer.Ordinal) : null;
             foreach (var field in doc.Members)
             {
+                if (designFields != null && !designFields.Add(field.Key))
+                    throw Invalid(field.Key, "Duplicate field in a designer contract.");
+                if (field.Key == "dysonClearance")
+                {
+                    if (!designer || field.Value.Type != JsonValue.Kind.String ||
+                        field.Value.StringValue != DesignerDysonVersion)
+                        throw Invalid("dysonClearance", "Duplicate, unsupported or unexpected designer Dyson rule.");
+                    c.UsesDesignerDysonLimits = true;
+                    continue;
+                }
                 if (field.Key != "veinScreening") continue;
                 if (c.UsesUndampedVeinScreening || generator != P2Profile.BirthSizeAstrophysicalGeneratorVersion ||
                     field.Value.Type != JsonValue.Kind.String || field.Value.StringValue != VeinScreeningVersion)
@@ -210,9 +319,10 @@ namespace TitanWorlds.Models
             if (isMaster)
             {
                 foreach (var field in doc.Members)
-                    if (!MasterFields.Contains(field.Key) && !(central && field.Key == "central") &&
+                    if (!MasterFields.Contains(field.Key) && !(designer && field.Key == "designer") && !(central && field.Key == "central") &&
                         !(galactic && field.Key == "galactic") && !(combat && field.Key == "hiveLayout") &&
                         !((central || galactic) && field.Key == "wideLayout") &&
+                        !(c.UsesDesignerDysonLimits && field.Key == "dysonClearance") &&
                         !(c.UsesUndampedVeinScreening && field.Key == "veinScreening"))
                         throw Invalid(field.Key, "the Master contract contains an unknown field.");
                 c.Master = MasterDesignJson.FromJson(master, central, galactic, variedSurface);
@@ -239,6 +349,14 @@ namespace TitanWorlds.Models
             c.LayoutVersion = doc.Get("layoutVersion").AsInt();
             c.Profile = P2Profile.FromJson(doc.Get("profile"));
             c.Input = InputFromJson(doc.Get("input"));
+            if (designer)
+            {
+                // Capacity first: a raised-capacity design must not fail as a designer error.
+                if (NewGameSettings.TooManySystemsReason(c.Input.RequestedStarCount) is string capacity)
+                    throw Invalid("input.starCount", capacity);
+                c.Edits = GalaxyEdits.Read(doc.Get("designer"));
+                c.Edits.Validate(c.Input.Seed, c.Input.RequestedStarCount, c.Master, c.Profile);
+            }
             c.EffectiveThemeIds = IntArrayFrom(doc.Get("effectiveThemeIds"));
             c.Input.EffectiveThemeIds = c.EffectiveThemeIds;
             c.BirthStarId = doc.Get("birthStarId").AsInt();
@@ -284,10 +402,12 @@ namespace TitanWorlds.Models
         {
             var json = JsonValue.Object(null).Add("index", JsonValue.Number(star.Index)).Add("seed", JsonValue.Number(star.Seed));
             var bodies = new List<JsonValue>(star.Bodies.Length);
+            bool multiplier = world.UsesSizeMultipliers;
+            bool astrophysical = world.UsesAstrophysicalRules;
             foreach (BodyContract body in star.Bodies)
-                bodies.Add(BodyJson(body, world.UsesSizeMultipliers, world.UsesAstrophysicalRules));
+                bodies.Add(BodyJson(body, multiplier, astrophysical));
             json.Add("bodies", JsonValue.Array(bodies));
-            if (world.UsesAstrophysicalRules)
+            if (astrophysical)
             {
                 json.Add("evolution", JsonValue.Number((int)star.Evolution));
                 json.Add("unavailableReserves", JsonValue.Number((int)star.UnavailableReserves));
@@ -390,7 +510,7 @@ namespace TitanWorlds.Models
 
         private static JsonValue BodyJson(BodyContract b, bool multiplier, bool astrophysical)
         {
-            var o = JsonValue.Object(null);
+            var o = JsonValue.Object(astrophysical ? 20 : multiplier ? 18 : 13);
             o.Add("index", JsonValue.Number(b.Index));
             o.Add("isMoon", JsonValue.Bool(b.IsMoon));
             o.Add("gas", JsonValue.Bool(b.Gas));
@@ -428,7 +548,7 @@ namespace TitanWorlds.Models
             o.Add("evolutionVeins", goals);
         }
 
-        private static JsonValue SurfaceJson(AstrophysicalSurface surface) => JsonValue.Object(null)
+        private static JsonValue SurfaceJson(AstrophysicalSurface surface) => JsonValue.Object(5)
             .Add("windStrength", JsonValue.Number(surface.WindStrength))
             .Add("geothermalFactor", JsonValue.Number(surface.GeothermalFactor))
             .Add("terrainFrequency", JsonValue.Number(surface.TerrainFrequency))

@@ -43,6 +43,18 @@ namespace TitanWorlds.UI
             _birthGiantHint = null;
             PlanetaryLayout layout = ActiveBirthLayout(_draft);
             if (layout == null) return;
+            if (_draft.Edits?.For(1)?.Planets is PlanetTree tree)
+            {
+                Paragraph(parent, L("Designer birth size · ", "设计器出生尺寸 · ") + BirthSizeValue(tree.Find(tree.BirthKey).Steps));
+                _controls.StyledButton(parent, L("Edit birth world 103", "编辑出生星 103"), () =>
+                {
+                    EnterDesigner();
+                    if (!InDesigner) return;
+                    SelectDesignHost(1);
+                    SelectDesignerObject(DesignerTarget.Body(1, tree.BirthKey));
+                });
+                return;
+            }
             if (!layout.UsesBirthSize)
             {
                 _controls.Label(parent, L("Birth world size · 1× (legacy layout)", "出生行星尺寸 · 1×（旧版布局配置）"), 14, DspTheme.Muted);

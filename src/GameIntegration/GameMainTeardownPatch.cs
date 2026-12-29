@@ -3,13 +3,15 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
+using TitanWorlds.Compatibility;
+using TitanWorlds.Plugin;
 
 namespace TitanWorlds.GameIntegration
 {
     /// <summary>Retain native teardown when a refused load fails before the player and history are initialized.</summary>
     internal static class GameMainTeardownPatch
     {
-        internal static void Install(Harmony harmony)
+        internal static int Install(Harmony harmony)
         {
             var teardown = typeof(GameMainTeardownPatch);
             MethodInfo gameMain = AccessTools.DeclaredMethod(typeof(GameMain), "OnDestroy", Type.EmptyTypes);
@@ -20,7 +22,28 @@ namespace TitanWorlds.GameIntegration
             harmony.Patch(gameMain, transpiler: new HarmonyMethod(teardown, nameof(GuardPlayerController)));
             harmony.Patch(gameData, transpiler: new HarmonyMethod(teardown, nameof(GuardHistoryUnregister)),
                 postfix: new HarmonyMethod(teardown, nameof(AfterGameDataDestroy)));
+
+            // On 29659, the menu demo can be destroyed one frame before the
+            // sector renderer unsubscribes from MainCamera.onPostRenderLate.
+            if (!SupportsSectorGuard(TitanWorldsPlugin.Identity)) return 2;
+            var render = AccessTools.DeclaredMethod(typeof(SectorModel), "OnCameraPostRender",
+                new[] { typeof(UnityEngine.Camera) });
+            if (render == null || render.IsStatic || render.ReturnType != typeof(void))
+                throw new InvalidOperationException("Missing verified sector post-render callback.");
+            harmony.Patch(render, prefix: new HarmonyMethod(teardown, nameof(BeforeSectorPostRender))
+                { priority = Priority.Last });
+            return 3;
         }
+
+        internal static bool SupportsSectorGuard(BuildIdentity identity) =>
+            identity != null && identity.StaticVerified && identity.ExactAssemblyMatched && identity.AssemblyBuild == 29659;
+
+        // Only skip the player-dependent callback in the gap between worlds.
+        // Never suppress an exception from a live world's rendering path.
+        internal static bool BeforeSectorPostRender() =>
+            AllowSectorPostRender(TitanWorldsPlugin.ExactBuildMatched, GameMain.data);
+
+        internal static bool AllowSectorPostRender(bool verified, GameData data) => !verified || data != null;
 
         internal static void AfterGameDataDestroy(GameData __instance)
         {
