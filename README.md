@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-**1.3.0 development · Galaxy Reforged** · [Guide](docs/architecture/galaxy-upgrade.md) · [Iteration 6](docs/release/1.3.0-upgrade-iteration-6.md)
+**1.3.0 release candidate · Galaxy Reforged** · [Guide](docs/architecture/galaxy-upgrade.md) · [Iteration 6](docs/release/1.3.0-upgrade-iteration-6.md)
 
 - **Find a destination.** Open the starmap with `V`, press `Ctrl+F` and choose **Insights**. Compare known resources, estimated land area and Dyson luminosity, then focus a planet or set a waypoint.
 - **Plan a change.** In Load Game choose **Upgrade a copy** on a supported manual save. Try six local presets, customize a batch or paste a shared layout. Save and compare drafts before committing.

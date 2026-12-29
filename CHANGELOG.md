@@ -2,10 +2,11 @@
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
-## 1.3.0 (unreleased) · Galaxy Reforged
+## 1.3.0
 
 - Added **Galaxy insights** to the starmap finder. Compare known minerals, land estimates, Dyson light, logistics distances, scenery and factories. Explore the map, rank systems, set waypoints and shortlist hosts.
 - Added [Galaxy upgrade](docs/architecture/galaxy-upgrade.md) for eligible expanded Simple, Expert and Master single-player saves. Edit stars, planets and moons where permitted. Older fixed multiplier worlds retain their structure and allow mineral and rotation edits.
+- Reject incomplete star, planet, combat, vein and ship data before migration can omit a dependency or a progress record.
 - Distinguished remote scans from visits. Protect existing construction, logistics and Dark Fog dependencies. Inspect links and all eight frozen hive orbits on restricted hosts.
 - Added six local presets and custom regeneration. Set ranges for planet counts and sizes, giant frequency, stellar groups, theme and rotation probabilities under the saved generator.
 - Added named plans, local autosaves, A/B comparison, shared layouts, 30 steps of undo and redo, per-system reviews and post-restart mineral coverage.

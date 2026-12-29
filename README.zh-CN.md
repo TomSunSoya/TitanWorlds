@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文**
 
-**1.3.0 开发版 · 银河再造** · [操作说明](docs/architecture/galaxy-upgrade.zh-CN.md) · [第六轮验证记录](docs/release/1.3.0-upgrade-iteration-6.md)
+**1.3.0 候选版 · 银河再造** · [操作说明](docs/architecture/galaxy-upgrade.zh-CN.md) · [第六轮验证记录](docs/release/1.3.0-upgrade-iteration-6.md)
 
 - **找目的地。** 按 `V` 打开星图，按 `Ctrl+F` 选择「银河洞察」。比较已知矿藏、估算陆地面积和戴森光度，可定位天体或切换导航。
 - **规划改造。** 在「读取游戏」选择符合条件的手动存档，点「升级副本」。试用六套局部模板、自定义批量布局或导入共享设计。可保存方案并对比。
