@@ -147,7 +147,8 @@ namespace TitanWorlds.Migration
             Require(output.Position == total && output.Length == total, "Unexpected result size.");
         }
 
-        internal static string Create(SourcePair source, MigrationPlan plan, P2Contract target, byte[] scans, string folder)
+        internal static string Create(SourcePair source, MigrationPlan plan, P2Contract target, byte[] scans, string folder,
+            string label = null, GalaxySurvey survey = null)
         {
             RequireSeparate(folder, Path.GetDirectoryName(source.Path));
             Directory.CreateDirectory(folder);
@@ -167,6 +168,7 @@ namespace TitanWorlds.Migration
             Require(SourcePair.Digest(input) == source.MainHash && SourcePair.Digest(side) == source.SideHash,
                 "Source changed after analysis. Load the original again.");
             long tick = SourcePair.CheckHeader(input, source.World.Input.IsPeaceMode);
+            var description = label == null ? null : UpgradeDescription.Create(source, plan, target, tick, label, survey);
             ScanSection.Parse(scans, ScanSection.Ids(target)).VerifyReplacement(input, source, plan, target);
             Require(!File.Exists(stage) && !File.Exists(meta) && !File.Exists(candidate) &&
                 !File.Exists(SaveMetadataStore.SidecarPath(candidate)) && !File.Exists(candidate + Receipt) &&
@@ -199,8 +201,10 @@ namespace TitanWorlds.Migration
                 using (var marker = new FileStream(candidate + Receipt, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 {
                     receipt = true;
-                    using var writer = new BinaryWriter(marker);
-                    if (source.CompanionHash != null) writer.Write(CompanionReceipt);
+                    using var buffer = new MemoryStream();
+                    using var writer = new BinaryWriter(buffer);
+                    if (description != null) writer.Write(source.CompanionHash == null ? NamedReceipt : NamedCompanionReceipt);
+                    else if (source.CompanionHash != null) writer.Write(CompanionReceipt);
                     writer.Write(name.Substring(CheckPrefix.Length));
                     writer.Write(SessionId);
                     writer.Write(digest);
@@ -211,9 +215,22 @@ namespace TitanWorlds.Migration
                     writer.Write(source.Start);
                     writer.Write(source.Start + scans.Length);
                     if (source.CompanionHash != null) writer.Write(source.CompanionHash);
+                    description?.Write(writer);
                     writer.Flush();
+                    byte[] record = buffer.ToArray();
+                    marker.Write(record, 0, record.Length);
+                    if (description != null)
+                    {
+                        byte[] checksum = SaveFileHash.Compute(record);
+                        marker.Write(checksum, 0, checksum.Length);
+                    }
                     marker.Flush(true);
                 }
+                var verified = ReadJob(candidate);
+                Require(verified.Main == digest && verified.PublicSide == publicHash && verified.Contract == target.ContractSha256 &&
+                    verified.CompanionHash == source.CompanionHash && verified.Details?.Label == description?.Label &&
+                    verified.Side == SaveMetadataStore.HashFile(meta), "Verification record mismatch.");
+                verified.Details?.Verify(target, tick);
                 // Both files remain outside the game save tree until an independent
                 // import and a separate player confirmation.
                 File.Move(meta, SaveMetadataStore.SidecarPath(candidate));

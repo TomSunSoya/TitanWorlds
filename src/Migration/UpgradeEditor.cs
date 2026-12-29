@@ -116,6 +116,29 @@ namespace TitanWorlds.Migration
             if (Plan.ApplyBatch(batch) > 0) Record(old);
         }
 
+        internal void ApplyProposal(MigrationPlan.Proposal preview)
+        {
+            var old = new Entry(this);
+            Plan.ApplyProposal(preview);
+            Pick(preview.Edits.Any(e => e.HostId == Host) ? Host : preview.Edits[0].HostId);
+            Record(old);
+        }
+
+        internal void Restore(MigrationPlan.Snapshot data, int host, int key)
+        {
+            Plan.Index.Get(host);
+            var old = new Entry(this);
+            Plan.Restore(data);
+            try { Pick(host, key); }
+            catch
+            {
+                Plan.Restore(old.Snapshot);
+                Pick(old.Before.Host, old.Before.Key);
+                throw;
+            }
+            Record(old);
+        }
+
         internal void Lock()
         {
             var old = new Entry(this);

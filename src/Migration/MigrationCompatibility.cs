@@ -12,7 +12,7 @@ namespace TitanWorlds.Migration
     // narrower than normal load support. No cross-build inference for a writer.
     internal static class MigrationCompatibility
     {
-        internal const string Baseline29659 = "5c2c59c7f9ab760faa89b5653fa9051d23dd19efd19eabe79a502a219341b0ce";
+        internal const string Baseline29659 = "d86023399afab8a02ce05f5f9c25ffb430c7a782e4979c6a5bbb773de4f33f00";
         internal static MethodInfo ScanMethod => PatchHelpers.DeclaredMethod(typeof(GalaxyData),
             nameof(GalaxyData.ImportRuntimeData), new[] { typeof(BinaryReader) });
         internal static MethodInfo SaveMethod => PatchHelpers.DeclaredMethod(typeof(GameSave),
@@ -31,6 +31,14 @@ namespace TitanWorlds.Migration
             yield return PatchHelpers.DeclaredMethod(typeof(GalaxyData), nameof(GalaxyData.SetVegetationCollectionActive), Type.EmptyTypes);
             yield return PatchHelpers.DeclaredMethod(typeof(GameMain), "Start", Type.EmptyTypes);
             yield return PatchHelpers.DeclaredMethod(typeof(GameMain), "OnDestroy", Type.EmptyTypes);
+            yield return PatchHelpers.DeclaredMethod(typeof(GameData), nameof(GameData.Destroy), Type.EmptyTypes);
+            yield return PatchHelpers.DeclaredMethod(typeof(Player), nameof(Player.Create), typeof(GameData), typeof(int));
+            yield return PatchHelpers.DeclaredGetter(typeof(Player), nameof(Player.effect));
+            yield return PatchHelpers.DeclaredMethod(typeof(Player), nameof(Player.Free), Type.EmptyTypes);
+            yield return PatchHelpers.DeclaredMethod(typeof(PlayerEffect), "Start", Type.EmptyTypes);
+            yield return PatchHelpers.DeclaredMethod(typeof(PlayerEffect), "OnDestroy", Type.EmptyTypes);
+            yield return PatchHelpers.DeclaredMethod(typeof(VFSailEffect), "Update", Type.EmptyTypes);
+            yield return PatchHelpers.DeclaredMethod(typeof(VFWarpEffect), "Update", Type.EmptyTypes);
             yield return PatchHelpers.DeclaredMethod(typeof(GameMain), nameof(GameMain.Begin), Type.EmptyTypes);
             yield return PatchHelpers.DeclaredMethod(typeof(GameLoader), "FixedUpdate", Type.EmptyTypes);
             yield return PatchHelpers.DeclaredMethod(typeof(GameLoader), "LoadFailed", Type.EmptyTypes);
@@ -77,6 +85,9 @@ namespace TitanWorlds.Migration
             Fields(typeof(PlanetData), "id", "factoryIndex", "scanned", "scanning", "landPercent",
                 "birthPoint", "birthResourcePoint0", "birthResourcePoint1", "veinBiasVector", "veinGroups", "vegeCollectionActive");
             Fields(typeof(VeinGroup), "pos", "type", "count", "amount");
+            Fields(typeof(PlayerEffect), "player", "sailEffect", "warpEffect");
+            Fields(typeof(VFSailEffect), "gameData", "player", "univsim");
+            Fields(typeof(VFWarpEffect), "gameData", "player", "univsim");
             Fields(typeof(SpaceSector), "dfHives", "dfHivesByAstro", "enemyPool", "enemyCursor");
             Fields(typeof(EnemyDFHiveSystem), "hiveAstroId", "hiveOrbitIndex", "nextSibling", "tindersArrivingInTransit",
                 "units", "hatredAstros", "tinders", "relays");

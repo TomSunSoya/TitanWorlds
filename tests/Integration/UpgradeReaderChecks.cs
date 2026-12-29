@@ -37,12 +37,13 @@ namespace TitanWorlds.ValidationTests
                     "unexpected assembly path for " + loaded[i].GetName().Name);
         }
 
-        internal static void ComparePairs(string folder, string version)
+        internal static void ComparePairs(string folder, string version, bool plans)
         {
             Require(Type.GetType("Mono.Runtime") != null && (version == "1.2.0" || version == "1.3.0"),
                 "unexpected reader mode");
             bool legacy = version == "1.2.0";
-            int originals = 0, upgraded = 0;
+            Require(!plans || !legacy, "unexpected legacy planner");
+            int originals = 0, upgraded = 0, prepared = 0, selected = 0;
             foreach (string main in Directory.GetFiles(folder, "*.dsv").OrderBy(f => f, StringComparer.Ordinal))
             {
                 if (Path.GetFileName(main).StartsWith("_", StringComparison.Ordinal)) continue;
@@ -59,12 +60,54 @@ namespace TitanWorlds.ValidationTests
                     Require(result.Contract == null && result.Error?.Contains("designer") == true,
                         "expected an explicit old-reader rejection");
                 else Require(result.Error == null && result.Contract != null, "unexpected valid-pair rejection");
+                if (plans) CheckProposals(result.Contract, ref prepared, ref selected);
                 Require(mainHash == SaveMetadataStore.HashFile(main) && sideHash == SaveMetadataStore.HashFile(side),
                     "reading changed a file");
                 if (copy) upgraded++; else originals++;
             }
             Require(originals > 0 && upgraded > 0, "need both original and upgraded fixtures");
             Console.WriteLine($"PASS reader={version} originals={originals} copies={upgraded} acceptedCopies={!legacy}");
+            if (plans)
+            {
+                Require(prepared > 0 && selected >= prepared, "empty template matrix");
+                Console.WriteLine($"PASS synthetic protection on real contracts drafts={prepared} hostSelections={selected}");
+            }
+        }
+
+        // The dependency index below is synthetic. Never use it for a real
+        // import or write. Test only reversible, detached layout proposals.
+        private static void CheckProposals(Models.P2Contract world, ref int prepared, ref int selected)
+        {
+            Require(Models.SystemUpgrades.Supports(world), "out-of-scope planning fixture");
+            string original = Models.P2ContractJson.ToCanonicalJson(world);
+            var ids = Enumerable.Range(1, world.Stars.Length).ToArray();
+            var plan = new MigrationPlan(world,
+                new GalaxyDependencyIndex(world.Stars.Select(s => s.Bodies.Length).ToArray()));
+            plan.Index.Get(2).Reasons |= Protection.Factory;
+            plan.Index.Get(3).Reasons |= Protection.Transit;
+            plan.Lock(4, true);
+            var editor = new UpgradeEditor(plan);
+            foreach (RecipeKind kind in Enum.GetValues(typeof(RecipeKind)))
+            {
+                if (kind == RecipeKind.Layout) continue;
+                var request = new SystemRecipe { Kind = kind, ChangeStars = plan.AllowStellarEdits,
+                    Primary = kind == RecipeKind.Dyson ? Models.StarChoice.O : Models.StarChoice.G };
+                var proposal = plan.Propose(ids, request);
+                Require(proposal.Skipped.Count + proposal.Edits.Count == ids.Length &&
+                    proposal.Edits.All(e => e.HostId > 4 && world.Edits?.For(e.HostId) == null),
+                    "invalid template scope");
+                if (proposal.Edits.Count == 0) continue;
+                editor.ApplyProposal(proposal);
+                var target = plan.Prepare();
+                Require(target.BirthPlanetId == world.BirthPlanetId && target.GeneratorVersion == world.GeneratorVersion &&
+                    proposal.Edits.All(e => target.Upgrades.Hosts.ContainsKey(e.HostId) &&
+                    target.Stars[e.HostId - 1].Bodies.Length == e.Planets.Nodes.Count), "missing prepared edit");
+                selected += proposal.Edits.Count;
+                prepared++;
+                editor.Travel(false);
+                Require(plan.Changes.Count == 0 && plan.Index.Get(4).Classify() == Eligibility.Protected, "undo leaked changes");
+            }
+            Require(Models.P2ContractJson.ToCanonicalJson(world) == original, "original contract mutated");
         }
 
         private static void Set(string name, object value) =>
@@ -144,6 +187,19 @@ namespace TitanWorlds.ValidationTests
             var fail = (Instruction)test.Next.Operand;
             var scan = Call("GameMain", "Start", "GalaxyData", "StartAutoScanning");
             var simulator = Call("GameMain", "Start", "GameMain", "CreateUniverseSimulator");
+            Require(Call("GameData", "Import", "Player", "Create").Next.Operand is MethodReference setter &&
+                setter.Name == "set_mainPlayer", "player import changed");
+            var effect = Call("Player", "Create", "Player", "set_effect");
+            Require(effect.Next.Next.Operand is MethodReference getter && getter.Name == "get_effect" &&
+                effect.Next.Next.Next.Next.Operand is FieldReference backref && backref.DeclaringType.Name == "PlayerEffect" &&
+                backref.Name == "player", "private effect identity changed");
+            var visual = module.GetType("PlayerEffect").Methods.Single(m => m.Name == "Start").Body.Instructions;
+            var bindings = visual.Where(i => i.OpCode == OpCodes.Stfld && i.Operand is FieldReference f && f.Name == "univsim").ToArray();
+            Require(bindings.Select(i => ((FieldReference)i.Operand).DeclaringType.Name).SequenceEqual(new[] { "VFSailEffect", "VFWarpEffect" }) &&
+                bindings.All(i => i.Previous.Operand is MethodReference m && m.Name == "get_universeSimulator"),
+                "visual binding changed");
+            Require(Call("GameData", "Destroy", "Player", "Free") != null, "missing player teardown");
+            Console.WriteLine("PASS private player ownership, sail and warp simulator bindings and native teardown");
             var destroy = Call("GameMain", "Start", "UnityEngine.Object", "Destroy");
             var tail = module.GetType("GameMain").Methods.Single(m => m.Name == "Start")
                 .Body.Instructions.SkipWhile(i => i != fail).ToArray();

@@ -22,7 +22,7 @@ namespace TitanWorlds.Migration
         private static string expectedMain, expectedMeta, expectedCompanion;
         private static bool menuReturned, drained;
         private static bool reopen;
-        private static FileStream heldMain, heldMeta, heldCompanion;
+        private static FileStream heldMain, heldMeta, heldCompanion, heldReceipt;
         internal static string Vault => Path.Combine(BepInEx.Paths.ConfigPath, "TitanWorlds", "UpgradeJobs");
         internal static MigrationFiles.Inventory Jobs { get; private set; } = new MigrationFiles.Inventory();
         // The callback can run before our next UI update. Retain the veto until
@@ -70,6 +70,11 @@ namespace TitanWorlds.Migration
                 heldMain = File.OpenRead(file);
                 heldMeta = File.OpenRead(SaveMetadataStore.SidecarPath(file));
                 heldCompanion = UpgradeCompanion.Open(file);
+                if (job != null)
+                {
+                    heldReceipt = File.OpenRead(file + MigrationFiles.Receipt);
+                    Require(SourcePair.Digest(heldReceipt) == job.ReceiptHash, "Verification record changed.");
+                }
                 expectedCompanion = UpgradeCompanion.Hash(UpgradeCompanion.Read(heldCompanion));
                 expectedMain = SourcePair.Digest(heldMain);
                 expectedMeta = SourcePair.Digest(heldMeta);
@@ -219,7 +224,16 @@ namespace TitanWorlds.Migration
                 }
                 catch (Exception error) { drained = false; Error(error); }
                 Disarm();
-                if (!drained || Blocked) { Verified = null; Plan = null; source = null; }
+                if (!drained || Blocked)
+                {
+                    Verified = null;
+                    CheckedCopy = null;
+                    Survey = null;
+                    Systems = null;
+                    Plan = null;
+                    source = null;
+                    descriptor = null;
+                }
                 reopen = true;
             }
             if (!mainMenuVisible || !reopen) return false;
@@ -295,7 +309,9 @@ namespace TitanWorlds.Migration
                 catch { Blocked = true; }
                 try { heldCompanion?.Dispose(); }
                 catch { Blocked = true; }
-                heldMain = heldMeta = heldCompanion = null;
+                try { heldReceipt?.Dispose(); }
+                catch { Blocked = true; }
+                heldMain = heldMeta = heldCompanion = heldReceipt = null;
                 expectedMain = expectedMeta = expectedCompanion = null;
                 menuReturned = false;
                 reader = null;

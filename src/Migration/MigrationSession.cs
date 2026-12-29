@@ -36,6 +36,7 @@ namespace TitanWorlds.Migration
         internal static bool Blocked { get => readerBlocked || UpgradeScanPatches.Blocked; private set => readerBlocked = value; }
         internal static bool Busy => writing != null;
         internal static MigrationPlan Plan { get; private set; }
+        internal static GalaxySurvey Survey { get; private set; }
         internal static Preview.SystemPreview[] Systems { get; private set; }
         internal static P2Contract PreviewWorld { get; private set; }
         internal static long SavedTick { get; private set; }
@@ -44,8 +45,17 @@ namespace TitanWorlds.Migration
         internal static int Total { get; private set; }
         internal static string Candidate { get; private set; }
         internal static string Verified { get; private set; }
+        internal static MigrationFiles.Job CheckedCopy { get; private set; }
         internal static string Slot => source == null ? null : Path.GetFileNameWithoutExtension(source.Path);
         internal static bool HasCompanion => source?.CompanionHash != null;
+        internal static string[] ActiveModBlockers() => UpgradeModReport.Blockers(Chainloader.PluginInfos.Keys);
+        internal static UpgradePlanStore Plans(bool verifySource)
+        {
+            Require(source != null && Plan != null && !Busy && !Reading && Candidate == null && Verified == null,
+                "No active draft.");
+            if (verifySource) source.RequireOriginal();
+            return new UpgradePlanStore(Path.Combine(BepInEx.Paths.ConfigPath, "TitanWorlds", "UpgradePlans"), source);
+        }
 
         private static MethodInfo ScanMethod => MigrationCompatibility.ScanMethod;
 
@@ -57,7 +67,7 @@ namespace TitanWorlds.Migration
                 string.Equals(build.AssemblySha256, GameBuildIdentity.ExpectedAssemblySha256, StringComparison.OrdinalIgnoreCase) &&
                 !OptionalPatchGroups.ResidualPatchesBlockWorlds && !HostWorldSync.IsClient,
                 "Galaxy upgrade requires verified standalone DSP 29659.");
-            Require(Chainloader.PluginInfos.Keys.All(id => id == TitanWorldsPlugin.Guid),
+            Require(ActiveModBlockers().Length == 0,
                 "Use a standalone profile with Titan Worlds as the only loaded plugin.");
             MigrationCompatibility.Verify(Armed);
             Require(Armed ? IsInstalled() : CoreGuards(false), "Missing or conflicting save and load guards.");
@@ -94,13 +104,37 @@ namespace TitanWorlds.Migration
             catch { rejected = true; }
         }
 
+        // Player.Create has already attached the effects component. The
+        // private load deliberately returns false to GameMain.Start, which
+        // bypasses CreateUniverseSimulator. Unity can still run PlayerEffect.Start
+        // before deferred destruction, spawning sail/warp objects with no simulator.
+        // Only the newly imported, non-playable player belongs to this reader.
+        internal static bool OwnsEffects(GameData data, GalaxyData captured, PlayerEffect effect, bool running, bool demo) =>
+            !running && !demo && captured != null && ReferenceEquals(data?.galaxy, captured) &&
+            data.mainPlayer != null && !ReferenceEquals(effect, null) && ReferenceEquals(data.mainPlayer.effect, effect) &&
+            ReferenceEquals(effect.player, data.mainPlayer);
+
+        private static void StopPrivateEffects(GameData data, bool success)
+        {
+            var effect = data?.mainPlayer?.effect;
+            if (!OwnsEffects(data, imported, effect, GameMain.isRunning, DSPGame.IsMenuDemo))
+            {
+                Require(!success, "Missing private player effect ownership.");
+                return;
+            }
+            effect.enabled = false;
+            Require(!effect.enabled && effect.sailEffect == null && effect.warpEffect == null,
+                "Unexpected visual startup during private import.");
+        }
+
         internal static void End(P2Runtime.LoadScope scope, bool success)
         {
             if (owner == null || owner != scope) return;
             try
             {
-                CheckEnvironment();
                 GameData data = GameMain.data;
+                StopPrivateEffects(data, success);
+                CheckEnvironment();
                 Require(success && !rejected && data?.galaxy != null && imported == data.galaxy &&
                     verifiedHash == expectedMain && start > 0 && end > start, "No supported save was captured.");
                 string path = Path.GetFullPath(scope.Path);
@@ -115,7 +149,11 @@ namespace TitanWorlds.Migration
                 Require(pair.CompanionHash == expectedCompanion, "The mod companion changed during import.");
                 if (MigrationFiles.Pending(path))
                 {
-                    Verified = MigrationFiles.VerifyCold(pair);
+                    CheckedCopy = MigrationFiles.VerifiedJob(pair);
+                    Require(heldReceipt != null && CheckedCopy.ReceiptHash == SourcePair.Digest(heldReceipt),
+                        "Verification record changed.");
+                    Verified = CheckedCopy.Output;
+                    CaptureSurvey(data, index);
                     source = pair;
                     return;
                 }
@@ -129,6 +167,9 @@ namespace TitanWorlds.Migration
                     (star.id == 1 ? world.Central?.Members.Length ?? 1 : 1)));
                 descriptor = MigrationGeneration.Copy(data.gameDesc);
                 Plan = new MigrationPlan(pair.World, index);
+                // A read-only report is optional. It must never change the
+                // verified import or open additional migration permissions.
+                CaptureSurvey(data, index);
                 source = pair;
             }
             catch (Exception e) { rejected = true; Error(e); }
@@ -138,6 +179,12 @@ namespace TitanWorlds.Migration
                 owner = null;
                 imported = null;
             }
+        }
+
+        private static void CaptureSurvey(GameData data, GalaxyDependencyIndex index)
+        {
+            try { Survey = GalaxySurveySource.Capture(data, index); }
+            catch (Exception e) { TitanWorldsPlugin.SafeLogWarning("TW_SURVEY " + e.GetType().Name); }
         }
 
         internal static void ClearNotice() => Notice = null;
@@ -188,7 +235,9 @@ namespace TitanWorlds.Migration
             PreviewWorld = result;
         }
 
-        internal static void Start()
+        internal static void Start() => StartNamed("");
+
+        internal static void StartNamed(string label)
         {
             RequireTitle();
             Require(Plan != null && !Busy && !Armed && Candidate == null && Verified == null, "Upgrade unavailable.");
@@ -196,10 +245,10 @@ namespace TitanWorlds.Migration
             Notice = null;
             Require(drained && PreviewWorld != null && reviewed == Plan.Intent(), "Review the latest plan first.");
             Done = Total = 0;
-            writing = Run().GetEnumerator();
+            writing = Run(UpgradeDescription.CheckLabel(label)).GetEnumerator();
         }
 
-        private static IEnumerable<int> Run()
+        private static IEnumerable<int> Run(string label)
         {
             ScanSection scans = source.Read();
             yield return 0;
@@ -231,7 +280,7 @@ namespace TitanWorlds.Migration
                 yield return Done;
                 CheckEnvironment();
                 Require(reviewed == Plan.Intent(), "The plan changed while rebuilding scans.");
-                Candidate = MigrationFiles.Create(source, Plan, target, payload, Vault);
+                Candidate = MigrationFiles.Create(source, Plan, target, payload, Vault, label, Survey);
             }
             finally { replay.Free(); }
         }
@@ -260,8 +309,8 @@ namespace TitanWorlds.Migration
         {
             RequireTitle();
             CheckEnvironment();
-            Require(drained && Verified != null && !Busy, "Cold verification required.");
-            Candidate = MigrationFiles.PublishVerified(source, GameConfig.gameSaveFolder);
+            Require(drained && Verified != null && Verified == CheckedCopy?.Output && !Busy, "Cold verification required.");
+            Candidate = MigrationFiles.PublishVerified(source, GameConfig.gameSaveFolder, CheckedCopy.ReceiptHash);
             Verified = null;
             source = null;
             Notice = null;
@@ -279,8 +328,10 @@ namespace TitanWorlds.Migration
             drained = reopen = false;
             reviewed = null;
             Plan = null;
+            Survey = null;
             PreviewWorld = null;
             Systems = null;
+            CheckedCopy = null;
             Candidate = Verified = Notice = null;
             source = null;
             descriptor = null;

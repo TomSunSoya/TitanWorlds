@@ -51,6 +51,12 @@ namespace TitanWorlds.ValidationTests
             if (args.Length == 1 && args[0] == "--galaxy-upgrade")
             {
                 DesignerTests.RegisterUpgrade(Run);
+                DesignerTests.RegisterPlanning(Run);
+                return Report();
+            }
+            if (args.Length == 1 && args[0] == "--galaxy-planning")
+            {
+                DesignerTests.RegisterPlanning(Run);
                 return Report();
             }
             if (args.Length == 1 && args[0] == "--designer")
@@ -341,6 +347,7 @@ namespace TitanWorlds.ValidationTests
             StarmapFinderTests.Register(Run);
             StarmapFinderIntegrationTests.Register(Run);
             StarmapFinderDataTests.Register(Run);
+            DesignerTests.RegisterSurvey(Run);
             AstrophysicalTerrainTests.Register(Run);
             CentralPhotovoltaicTests.Register(Run);
             AreaVeinClusterTests.Register(Run);

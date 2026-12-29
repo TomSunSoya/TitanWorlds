@@ -110,19 +110,22 @@ namespace TitanWorlds.UI
             else
                 Button(row, L("Change save", "更换存档"), 135, () =>
                 {
+                    FlushDraft();
                     Session.RefreshJobs();
                     page = Page.Source;
                 });
             int count = Plan.Changes.Count;
-            Line(row, count + L(" edited  ·  Draft", " 个星系已修改 · 草稿"), 36, DspTheme.Muted, 15);
+            draftStatus = Line(row, count + L(" edited  ·  ", " 个星系已修改 · ") + DraftStatus(),
+                36, draftFailed ? DspTheme.Amber : DspTheme.Muted, 15);
             if (count > 0 && window.sizeDelta.x > 850)
                 Button(row, L("Clear plan", "清空计划"), 128, () => Ask(L("Clear all edits?", "清除全部变更？"),
-                    string.Join("  ·  ", Plan.Changes.Keys.Select(Name)), () => { editor.Discard(true); Session.ForgetPreview(); }));
+                    string.Join("\n", Plan.Changes.Keys.Select(Name)), () => { editor.Discard(true); Session.ForgetPreview(); }));
             Button(row, L("Review changes", "核对差异"), 172, () =>
             {
+                FlushDraft();
                 Session.PreviewChanges();
                 page = Page.Review;
-                reviewHost = Plan.Changes.ContainsKey(Selected) ? Selected : Plan.Changes.Keys.First();
+                reviewHost = 0;
             }, true, count > 0);
         }
 
@@ -138,6 +141,8 @@ namespace TitanWorlds.UI
             var switches = SetupControls.Row(left);
             Button(switches, L("All", "全部"), 0, () => { search = ""; filter = -1; }, filter == -1);
             Button(switches, L("Edited", "已改"), 0, () => filter = -2, filter == -2);
+            if (SurveyShortlist.Current.For(Plan.Source.ContractSha256).Length > 0)
+                Button(switches, L("List", "候选"), 0, () => filter = -3, filter == -3);
             var scroll = SetupControls.Scroll(left);
             RectTransform focus = null;
             int found = 0;
@@ -145,7 +150,8 @@ namespace TitanWorlds.UI
             {
                 int id = item.Id;
                 bool edited = Plan.Changes.ContainsKey(id);
-                if (filter == -2 && !edited || filter >= 0 && (int)State(id) != filter) continue;
+                if (filter == -2 && !edited || filter == -3 && !SurveyShortlist.Current.Contains(Plan.Source.ContractSha256, id) ||
+                    filter >= 0 && (int)State(id) != filter) continue;
                 if (search.Length > 0 && id.ToString() != search.TrimStart('#') &&
                     Session.Systems[id - 1].Name.IndexOf(search, StringComparison.OrdinalIgnoreCase) < 0) continue;
                 found++;

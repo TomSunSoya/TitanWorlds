@@ -88,6 +88,14 @@ namespace TitanWorlds.UI
             if (selectedRow != null) SetupControls.ScrollToChild(list, selectedRow);
             if (full)
             {
+                Button(items, L("Share this layout", "复制本系布局"), 0, () =>
+                {
+                    BeginPlanner();
+                    ChooseRecipe(RecipeKind.Layout);
+                    layoutText = recipe.Layout = SystemRecipe.ExportLayout(editor.Current);
+                    scope.Remove(Selected);
+                    plannerNote = L("Choose destination systems or export.", "请选择目标星系或导出。");
+                });
                 var row = SetupControls.Row(left);
                 bool canAddPrimary = UpgradeEditor.CanAddPrimary(tree);
                 Button(row, L("+ Rocky", "+ 岩质"), 0, () => Change(e => e.Planets.Add(0, false, 2)), enabled: canAddPrimary);

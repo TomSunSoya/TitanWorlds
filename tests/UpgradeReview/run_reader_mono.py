@@ -17,9 +17,12 @@ def main():
     parser.add_argument("game_copy", type=Path, help="isolated DSP 29659 with BepInEx 5.4.17.0")
     parser.add_argument("--fixture-root", type=Path, help="isolated Player test root with paired fixtures")
     parser.add_argument("--reader-120", type=Path, help="frozen 283164a DLL, only for the fixture comparison")
+    parser.add_argument("--check-plans", action="store_true", help="prepare local drafts against the isolated 1.3.0 fixture corpus")
     args = parser.parse_args()
     if args.reader_120 and not args.fixture_root:
         parser.error("--reader-120 requires --fixture-root.")
+    if args.check_plans and (not args.fixture_root or args.reader_120):
+        parser.error("--check-plans requires --fixture-root and the current reader.")
     if os.name != "nt" or c.sizeof(c.c_void_p) != 8:
         parser.error("Use 64-bit Windows Python.")
     repo = Path(__file__).resolve().parents[2]
@@ -75,6 +78,8 @@ def main():
                 raise SystemExit("Could not load the managed test host.")
             inputs = [managed / "Assembly-CSharp.dll", core / "0Harmony.dll", plugin, host]
             mode = "--upgrade-pairs" if args.fixture_root else "--upgrade-reader"
+            if args.check_plans:
+                mode = "--upgrade-plans"
             values = [str(host), mode, *(str(p) for p in inputs)]
             if args.fixture_root:
                 values.extend([str(saves), "1.2.0" if args.reader_120 else "1.3.0"])

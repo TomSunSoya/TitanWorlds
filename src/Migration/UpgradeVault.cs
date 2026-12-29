@@ -23,6 +23,7 @@ namespace TitanWorlds.Migration
         // receipts up front so truncating the final digest can never look like
         // a complete no-companion job, even during cleanup without a private pair.
         private const byte CompanionReceipt = 2;
+        private const byte NamedReceipt = 3, NamedCompanionReceipt = 4;
 
         internal static void SealMetadata(string path, byte[] companion)
         {
@@ -122,6 +123,9 @@ namespace TitanWorlds.Migration
         internal sealed class Job
         {
             internal string Name, Process, Main, Side, Contract, Progress, PublicSide, CompanionHash;
+            internal UpgradeDescription Details;
+            internal string ReceiptHash;
+            internal string Output => Details?.Output(Name) ?? Destination(Name);
             internal long Tick;
             internal long Start, End;
             internal bool FreshProcess => Process != SessionId;
@@ -130,12 +134,13 @@ namespace TitanWorlds.Migration
         internal sealed class Inventory
         {
             internal readonly List<Job> Jobs = new List<Job>();
+            internal readonly List<Job> History = new List<Job>();
             internal int Recovered, Quarantined, Completed;
         }
 
         private static string ReadHex(BinaryReader reader, int length)
         {
-            // Receipts contain only fixed-length ASCII hex fields. Bound lengths
+            // Hashes and IDs use fixed-length ASCII hex fields. Bound lengths
             // before decoding, including when a write stopped halfway.
             Require(reader.ReadByte() == length, "Invalid verification field.");
             byte[] bytes = reader.ReadBytes(length);
@@ -147,11 +152,27 @@ namespace TitanWorlds.Migration
         {
             string name = Path.GetFileNameWithoutExtension(file);
             Require(file.EndsWith(Extension, StringComparison.OrdinalIgnoreCase) && Reserved(name), "Not a private candidate.");
-            using var input = File.OpenRead(file + Receipt);
+            return ReadRecord(file + Receipt, name);
+        }
+
+        private static Job ReadRecord(string path, string name)
+        {
+            using var file = File.OpenRead(path);
+            Require(Reserved(name) && file.Length > 32 && file.Length < 4096 &&
+                (File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0, "Invalid verification record.");
+            using var raw = new BinaryReader(file);
+            byte[] bytes = raw.ReadBytes((int)file.Length);
+            Require(bytes.Length == file.Length, "Incomplete verification record.");
+            bool described = bytes[0] == NamedReceipt || bytes[0] == NamedCompanionReceipt;
+            bool companion = bytes[0] == CompanionReceipt || bytes[0] == NamedCompanionReceipt;
+            int end = bytes.Length - (described ? 32 : 0);
+            if (described)
+                Require(SaveFileHash.Compute(bytes.Take(end).ToArray()).SequenceEqual(bytes.Skip(end)),
+                    "Verification record checksum mismatch.");
+            using var input = new MemoryStream(bytes, 0, end, false);
             using var reader = new BinaryReader(input);
-            bool companion = reader.ReadByte() == CompanionReceipt;
-            if (!companion) input.Position = 0;
-            Require(input.Length < 512 && ReadHex(reader, 32) == name.Substring(CheckPrefix.Length), "Mismatched job ID.");
+            if (described || companion) input.Position = 1;
+            Require(ReadHex(reader, 32) == name.Substring(CheckPrefix.Length), "Mismatched job ID.");
             var job = new Job
             {
                 Name = name, Process = ReadHex(reader, 32), Main = ReadHex(reader, 64), Side = ReadHex(reader, 64),
@@ -159,6 +180,8 @@ namespace TitanWorlds.Migration
                 Start = reader.ReadInt64(), End = reader.ReadInt64()
             };
             if (companion) job.CompanionHash = ReadHex(reader, 64);
+            if (described) job.Details = UpgradeDescription.Read(reader);
+            job.ReceiptHash = SnapshotJson.ToHex(SaveFileHash.Compute(bytes));
             Require(input.Position == input.Length && job.Start > 53 && job.End > job.Start &&
                 job.End - job.Start <= ScanSection.MaximumBytes, "Invalid verification record.");
             return job;
@@ -175,6 +198,7 @@ namespace TitanWorlds.Migration
             Require(result.Error == null && result.Contract?.Upgrades != null &&
                 result.Contract.ContractSha256 == job.Contract, "Invalid verification contract.");
             job.Tick = SourcePair.CheckHeader(main, result.Contract.Input.IsPeaceMode);
+            job.Details?.Verify(result.Contract, job.Tick);
             return job;
         }
 
@@ -206,6 +230,7 @@ namespace TitanWorlds.Migration
                 using (var receipt = File.OpenRead(file + Receipt))
                 {
                     var job = ReadJob(file);
+                    Require(Path.GetFileNameWithoutExtension(final) == job.Output, "Destination changed.");
                     using var heldCompanion = UpgradeCompanion.Open(final);
                     CheckCompanions(file, final, job);
                     Require(SourcePair.Digest(main) == job.Main && SourcePair.Digest(metadata) == job.PublicSide,
@@ -215,6 +240,7 @@ namespace TitanWorlds.Migration
                     Hold(SaveMetadataStore.SidecarPath(file), job.Side);
                     Hold(file, job.Main);
                     CheckCompanions(file, final, job);
+                    RecordHistory(file, job);
                     foreach (var stream in leftovers)
                     {
                         string path = stream.Name;
@@ -227,13 +253,15 @@ namespace TitanWorlds.Migration
             finally { foreach (var stream in leftovers) stream.Dispose(); }
         }
 
-        // Inventory is per job. No untrusted path is ever read from a receipt.
+        // The source label is display-only. The destination is synthesized
+        // from a bounded, validated label and an ID tied to the file name.
         internal static Inventory Discover(string folder, string saves = null)
         {
             var result = new Inventory();
             if (!Directory.Exists(folder)) return result;
             if (saves != null) RequireSeparate(folder, saves);
             CheckDirectory(folder);
+            ReadHistory(folder, result.History);
             var names = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (string entry in Directory.EnumerateFiles(folder, CheckPrefix + "*"))
             {
@@ -246,9 +274,10 @@ namespace TitanWorlds.Migration
                 try
                 {
                     string file = JobPath(folder, name);
+                    var job = ReadJob(file);
                     if (saves != null)
                     {
-                        string final = Path.Combine(saves, Destination(name) + ".dsv");
+                        string final = Path.Combine(saves, job.Output + ".dsv");
                         if (File.Exists(final))
                         {
                             RetryCleanup(file, final);
@@ -256,7 +285,6 @@ namespace TitanWorlds.Migration
                             continue;
                         }
                     }
-                    var job = ReadJob(file);
                     if (!File.Exists(file))
                     {
                         string stage = file + Stage;
@@ -279,6 +307,7 @@ namespace TitanWorlds.Migration
                         int peace = stream.ReadByte();
                         Require(peace == 0 || peace == 1, "Invalid save header.");
                         job.Tick = SourcePair.CheckHeader(stream, peace == 1);
+                        Require(job.Details == null || job.Details.Tick == job.Tick, "Job tick changed.");
                     }
                     result.Jobs.Add(job);
                 }
@@ -294,7 +323,9 @@ namespace TitanWorlds.Migration
 
         internal static int Recover(string folder) => Discover(folder).Recovered;
 
-        internal static string VerifyCold(SourcePair pair)
+        internal static string VerifyCold(SourcePair pair) => VerifiedJob(pair).Output;
+
+        internal static Job VerifiedJob(SourcePair pair)
         {
             Job job = ReadJob(pair.Path);
             Require(job.FreshProcess, "Restart DSP to verify the new slot.");
@@ -304,7 +335,10 @@ namespace TitanWorlds.Migration
             pair.CheckCompanion();
             pair.Read();
             Require(SaveMetadataStore.HashFile(SaveMetadataStore.SidecarPath(pair.Path)) == job.Side, "Metadata changed.");
-            return Destination(job.Name);
+            using var main = File.OpenRead(pair.Path);
+            job.Tick = SourcePair.CheckHeader(main, pair.World.Input.IsPeaceMode);
+            job.Details?.Verify(pair.World, job.Tick);
+            return job;
         }
 
         // Unique temporary files prevent a partial copy from poisoning the
@@ -333,7 +367,7 @@ namespace TitanWorlds.Migration
             else Require(SaveMetadataStore.HashFile(path) == expected, "The destination contains different data.");
         }
 
-        internal static string PublishVerified(SourcePair pair, string folder)
+        internal static string PublishVerified(SourcePair pair, string folder, string expectedReceipt = null)
         {
             RequireSeparate(Path.GetDirectoryName(pair.Path), folder);
             string side = SaveMetadataStore.SidecarPath(pair.Path);
@@ -344,12 +378,13 @@ namespace TitanWorlds.Migration
             using (var metadata = File.OpenRead(side))
             using (var record = File.OpenRead(pair.Path + Receipt))
             {
-                name = VerifyCold(pair);
+                var job = VerifiedJob(pair);
+                Require(expectedReceipt == null || job.ReceiptHash == expectedReceipt, "Verification record changed after review.");
+                name = job.Output;
                 string destination = Path.Combine(folder, name + ".dsv");
                 string finalMeta = SaveMetadataStore.SidecarPath(destination);
                 string stage = destination + Stage;
                 Require(!File.Exists(destination), "A save already occupies this slot.");
-                var job = ReadJob(pair.Path);
                 byte[] ready = Payload(pair.Path, job, out byte[] companion);
                 string readyHash = SnapshotJson.ToHex(SaveFileHash.Compute(ready));
                 Require(readyHash == job.PublicSide, "Invalid verified metadata.");
@@ -368,6 +403,7 @@ namespace TitanWorlds.Migration
                 CheckCompanions(pair.Path, destination, job);
                 File.Move(stage, destination);
                 Require(SaveMetadataStore.HashFile(destination) == pair.MainHash, "Published main file changed.");
+                RecordHistory(pair.Path, job);
                 // Keep the verified handles until each deletion. If an unexpected
                 // stage exists, leave the complete set for inventory to inspect.
                 try

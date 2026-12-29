@@ -21,10 +21,10 @@ namespace TitanWorlds.ValidationTests
         {
             try
             {
-                if (args.Length == 7 && args[0] == "--upgrade-pairs")
+                if (args.Length == 7 && (args[0] == "--upgrade-pairs" || args[0] == "--upgrade-plans"))
                 {
                     UpgradeReaderChecks.CheckInputs(args);
-                    UpgradeReaderChecks.ComparePairs(args[5], args[6]);
+                    UpgradeReaderChecks.ComparePairs(args[5], args[6], args[0] == "--upgrade-plans");
                     return 0;
                 }
                 if (args.Length == 5 && args[0] == "--upgrade-reader")

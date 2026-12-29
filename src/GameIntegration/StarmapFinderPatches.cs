@@ -58,7 +58,7 @@ namespace TitanWorlds.GameIntegration
             }
             else if (VFInput.escape)
             {
-                drawer.Close();
+                if (!drawer.HideInsights()) drawer.Close();
                 VFInput.UseEscape();
             }
             else drawer.Tick();

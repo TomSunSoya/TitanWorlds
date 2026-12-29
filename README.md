@@ -2,9 +2,13 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-**1.3.0 development · Galaxy upgrade, iteration 5** · [Workflow](docs/architecture/galaxy-upgrade.md) · [Study](docs/architecture/galaxy-upgrade-walkthrough.html) · [Test record](docs/release/1.3.0-upgrade-iteration-5.md)
+**1.3.0 development · Galaxy Reforged** · [Guide](docs/architecture/galaxy-upgrade.md) · [Iteration 6](docs/release/1.3.0-upgrade-iteration-6.md)
 
-Upgrade an expanded Simple, Expert or Master save. Edit eligible planets and moons in natural layouts, or adjust minerals and rotation in older fixed multiplier layouts. In Load Game select a manual slot and choose **Upgrade a copy**. After restarting, resume from **Galaxy upgrade** at the main menu. **Use disposable copies only. Release acceptance is pending.**
+- **Find a destination.** Open the starmap with `V`, press `Ctrl+F` and choose **Insights**. Compare known resources, estimated land area and Dyson luminosity, then focus a planet or set a waypoint.
+- **Plan a change.** In Load Game choose **Upgrade a copy** on a supported manual save. Try six local presets, customize a batch or paste a shared layout. Save and compare drafts before committing.
+- **Keep both worlds.** After restarting DSP, resume verification in **Galaxy upgrade** at the main menu. Only the final confirmation adds a playable slot.
+
+**Use disposable test saves only. Release acceptance is pending.** Single-player expanded Simple, Expert and Master saves are supported subject to layout and progress checks. Older plugins cannot read upgraded copies.
 
 [Product tasks](docs/architecture/galaxy-upgrade-requirements.md) · [Initial architecture review](docs/architecture/galaxy-upgrade-review.md)
 

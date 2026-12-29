@@ -12,6 +12,8 @@ namespace TitanWorlds.UI
 {
     internal static partial class GalaxyUpgradePanel
     {
+        private static string copyLabel = "";
+
         private static string Theme(int id) => id == 0 ? L("Auto", "自动") : ThemeCatalog.DisplayName(id, zh);
 
         private static IEnumerable<string> DescribeRules(DesignBody a, DesignBody b)
@@ -94,7 +96,7 @@ namespace TitanWorlds.UI
                 Scope();
                 return;
             }
-            if (!Plan.Changes.ContainsKey(reviewHost)) reviewHost = Plan.Changes.Keys.First();
+            if (!Plan.Changes.ContainsKey(reviewHost)) reviewHost = 0;
             int count = Plan.Changes.Count;
             int scans = Plan.Changes.Keys.Sum(id => target.Stars[id - 1].Bodies.Length);
             string summary = count + L(" systems changed   ·   ", " 个星系有变更   ·   ") + scans +
@@ -102,25 +104,41 @@ namespace TitanWorlds.UI
                 L(" systems retained", " 个星系保留");
             Line(window, summary, 38, DspTheme.Success, 19);
             if (Session.HasCompanion)
-                Line(window, L("UXAssist v2 · The original companion will be copied byte for byte.",
-                    "UXAssist v2 · 将逐字节复制原伴随档。"), 36, DspTheme.Cyan);
+                Line(window, L("DSPModSave · The original companion will be copied byte for byte.",
+                    "DSPModSave · 将逐字节复制原伴随档。"), 36, DspTheme.Cyan);
             Line(window, L("A mineral edit can also change other deposits on that planet. Quantities are known only after rescanning.",
                 "调整一种矿物也可能改变同一星球上其他矿物的数量和位置。实际数量需重扫后确认。"), 48, DspTheme.Amber);
             var columns = SetupControls.Row(window);
             columns.GetComponent<LayoutElement>().flexibleHeight = 1;
             var left = SetupControls.Scroll(Pane(columns, "Changed hosts", compact ? 200 : 270));
+            Button(left.content, L("Whole galaxy", "全银河对比"), 0, () => reviewHost = 0, reviewHost == 0);
+            Line(left.content, L("Edited systems", "已修改的星系"), 32, DspTheme.Cyan);
             foreach (int id in Plan.Changes.Keys)
             {
                 var item = Button(left.content, Name(id), 0, () => reviewHost = id, id == reviewHost);
                 if (id == reviewHost) SetupControls.ScrollToChild(left, (RectTransform)item.transform);
             }
-            DescribeHost(SetupControls.Scroll(Pane(columns, "Before and after", 0)).content, reviewHost, target);
+            var comparison = SetupControls.Scroll(Pane(columns, "Before and after", 0)).content;
+            if (reviewHost == 0)
+            {
+                Line(comparison, L("Original   →   Proposed copy", "原档   →   计划副本"), 42, DspTheme.Cyan, 19);
+                Totals(comparison, UpgradeTotals.Measure(Plan.Source), UpgradeTotals.Measure(target));
+                Line(comparison, L("These are design counts. Check known mineral coverage after restart.",
+                    "此处统计设计规则，重启验证后可查看已知矿物覆盖情况。"), 52, DspTheme.Muted);
+            }
+            else DescribeHost(comparison, reviewHost, target);
             var footer = SetupControls.Row(window);
             Button(footer, L("Back to plan", "返回计划"), 158, Back);
-            Button(footer, L("Create isolated copy", "创建隔离副本"), 238, () =>
-                Ask(L("Prepare a separate copy?", "确认创建独立副本？"), Session.Slot + "\n" + summary + "\n" +
+            ui.Input(footer, copyLabel, L("Optional copy label · 16 characters", "副本名（可选，最多 16 字）"),
+                UpgradeDescription.LabelLength, value => copyLabel = value);
+            Button(footer, L("Prepare copy", "准备副本"), 180, () =>
+            {
+                string label = UpgradeDescription.CheckLabel(copyLabel);
+                string named = label.Length == 0 ? L("Automatic name", "自动命名") : MigrationFiles.FinalPrefix + label + "-…";
+                Ask(L("Prepare a separate copy?", "确认创建独立副本？"), Session.Slot + "   →   " + named + "\n" + summary + "\n" +
                     L("Restart DSP to verify. The original stays playable. Older plugins cannot read upgraded saves.",
-                    "需要重启游戏以验证副本。原档仍可独立读取，旧插件不能读取升级格式。"), Session.Start), true);
+                    "需要重启游戏以验证副本。原档仍可独立读取，旧插件不能读取升级格式。"), () => Session.StartNamed(label));
+            }, true);
         }
     }
 }

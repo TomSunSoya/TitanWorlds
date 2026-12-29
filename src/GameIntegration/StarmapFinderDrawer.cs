@@ -25,6 +25,7 @@ namespace TitanWorlds.GameIntegration
         }
 
         private void OnAstroNameChange(int astroId) => namesDirty = true;
+        internal void Invalidate() => namesDirty = true;
         private void OnEnable() => Watch(GameMain.galaxy);
         internal void Detach() => Watch(null);
         internal void OnDisable() => Detach();
@@ -100,6 +101,9 @@ namespace TitanWorlds.GameIntegration
         private Text countText, pageText, noticeText, statusText;
         private RectTransform filterGrid;
         private ScrollRect scroll;
+        private GalaxySurveyPanel survey;
+        private StarmapFinderDataSource surveyContext;
+        private GalaxyData surveyGalaxy;
 
         internal RectTransform Toggle => (RectTransform)toggleButton.transform;
         internal RectTransform Panel { get; }
@@ -135,10 +139,12 @@ namespace TitanWorlds.GameIntegration
             Text title = controls.Label(Panel, "", 19, DspTheme.Cyan);
             title.verticalOverflow = VerticalWrapMode.Overflow;
             Translate(title, "天体检索", "Planet finder");
-            Top(title.rectTransform, 0, 0.55f, 12, 2, 8, 26);
+            Top(title.rectTransform, 0, 0, 12, -120, 8, 26);
+            var insights = Button(Panel, "Galaxy insights", "银河洞察", "Insights", ShowInsights);
+            Top((RectTransform)insights.transform, 0, 0, 124, -208, 9, 24);
             countText = controls.Label(Panel, "", 14, DspTheme.Muted);
             countText.alignment = TextAnchor.MiddleRight;
-            Top(countText.rectTransform, 0.43f, 1, 0, 81, 8, 26);
+            Top(countText.rectTransform, 0, 1, 212, 81, 8, 26);
             Button reset = Button(Panel, "Reset", "重置", "Reset", ResetFilters);
             Top((RectTransform)reset.transform, 1, 1, -72, 10, 9, 24);
 
@@ -271,6 +277,7 @@ namespace TitanWorlds.GameIntegration
 
         internal bool ContainsPointer(Vector2 screenPoint)
         {
+            if (survey != null) return true;
             Camera camera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
             return Hit(Toggle) || Hit(Panel);
             bool Hit(RectTransform rect) => rect != null && rect.gameObject.activeInHierarchy &&
@@ -279,6 +286,7 @@ namespace TitanWorlds.GameIntegration
 
         internal void OpenAndFocus()
         {
+            HideInsights();
             if (!IsOpen) Open();
             EventSystem.current?.SetSelectedGameObject(Search.gameObject);
             Search.ActivateInputField();
@@ -294,6 +302,7 @@ namespace TitanWorlds.GameIntegration
 
         internal void Close()
         {
+            HideInsights();
             refresh.Detach();
             Search.DeactivateInputField();
             EventSystem.current?.SetSelectedGameObject(null);
@@ -305,9 +314,61 @@ namespace TitanWorlds.GameIntegration
         {
             if (!IsOpen || !Panel.gameObject.activeInHierarchy) return;
             if (parentSize != parent.rect.size) Arrange();
+            if (survey != null)
+            {
+                if (surveyGalaxy != GameMain.galaxy) { HideInsights(); return; }
+                if (refresh.NeedsCapture(GameMain.galaxy, Time.unscaledTime, false, surveyContext)) ShowInsights();
+                survey?.Resize();
+                return;
+            }
             if (refresh.NeedsCapture(GameMain.galaxy, Time.unscaledTime, scanning, source)) Recapture(false);
             int indicator = GameMain.mainPlayer?.navigation?.indicatorAstroId ?? 0;
             if (lastIndicator != indicator) UpdateNavigation(indicator);
+        }
+
+        internal bool HideInsights()
+        {
+            if (survey == null) return false;
+            survey.Dispose();
+            survey = null;
+            surveyContext = null;
+            surveyGalaxy = null;
+            refresh.Invalidate();
+            return true;
+        }
+
+        private void ShowInsights()
+        {
+            if (!IsOpen || GameMain.galaxy == null || GameMain.data == null) return;
+            Search.DeactivateInputField();
+            EventSystem.current?.SetSelectedGameObject(null);
+            try
+            {
+                // Do not run the finder's active query or queue more scans.
+                refresh.BeginCapture(Time.unscaledTime);
+                surveyContext ??= new StarmapFinderDataSource();
+                surveyContext.TrackSurveyContext();
+                var snapshot = GalaxySurveySource.Capture(GameMain.data);
+                surveyGalaxy = GameMain.galaxy;
+                if (survey != null) { survey.Replace(snapshot); return; }
+                survey = new GalaxySurveyPanel(parent, controls, snapshot, () => HideInsights(), ShowInsights,
+                    id => SelectResult(id, false), id => SelectResult(id, true));
+            }
+            catch (Exception error)
+            {
+                HideInsights();
+                noticeText.text = L("暂时无法汇总，请重新打开星图。", "Survey unavailable. Reopen the starmap.");
+                Plugin.TitanWorldsPlugin.SafeLogWarning("TW_SURVEY " + error.GetType().Name);
+            }
+        }
+
+        private void SelectResult(int id, bool route)
+        {
+            if (survey == null || surveyGalaxy != GameMain.galaxy || surveyContext.ContextChanged())
+            { HideInsights(); return; }
+            var entry = new StarmapFinderEntry { PlanetId = id };
+            HideInsights();
+            if (route) Navigate(entry); else Focus(entry);
         }
 
         private void Recapture(bool resetPage)

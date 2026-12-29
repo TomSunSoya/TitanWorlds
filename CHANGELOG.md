@@ -2,13 +2,15 @@
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
-## 1.3.0 (unreleased)
+## 1.3.0 (unreleased) · Galaxy Reforged
 
-- Added [Galaxy upgrade](docs/architecture/galaxy-upgrade.md) for a separate copy of a supported solo Master save. Analyze the saved tick, review proposed edits, regenerate selected scans and verify the copy on a fresh load.
-- Preserve visited and built systems, protect incoming Dark Fog links and retain all eight orbits of eligible occupied hosts. Ordinary saves keep their formats. Player acceptance is pending.
-
-- Iteration 1 isolates candidates outside ordinary saves and preserves automatic themes during mineral changes. Added tree and orbit selection, a 30-step history, per-system differences and independent recovery. [Offline results](docs/release/1.3.0-upgrade-iteration-1.md) exclude Player acceptance.
-- Iteration 2 rebases onto the latest 1.2.0 (`d1227cb`), enforces UI edit constraints via tested helpers, invalidates stale previews across all edit actions, guards `Confirm()`/`UpgradeStarMap`, verifies Nebula v5 rejection of v11 worlds and retries cleanup of completed vault jobs. [Offline results](docs/release/1.3.0-upgrade-iteration-2.md) exclude Player acceptance.
+- Added **Galaxy insights** to the starmap finder. Compare known minerals, land estimates, Dyson light, logistics distances, scenery and factories. Explore the map, rank systems, set waypoints and shortlist hosts.
+- Added [Galaxy upgrade](docs/architecture/galaxy-upgrade.md) for eligible expanded Simple, Expert and Master single-player saves. Edit stars, planets and moons where permitted. Older fixed multiplier worlds retain their structure and allow mineral and rotation edits.
+- Distinguished remote scans from visits. Protect existing construction, logistics and Dark Fog dependencies. Inspect links and all eight frozen hive orbits on restricted hosts.
+- Added six local presets and custom regeneration. Set ranges for planet counts and sizes, giant frequency, stellar groups, theme and rotation probabilities under the saved generator.
+- Added named plans, local autosaves, A/B comparison, shared layouts, 30 steps of undo and redo, per-system reviews and post-restart mineral coverage.
+- Keep the original and name the verified copy. Carry an empty DSPModSave 1.2.2 file or a single UXAssist v2 record. Use Titan Worlds alone for migration. Older readers reject upgraded v11 and v12 saves.
+- [Migration tests](docs/release/1.3.0-upgrade-iteration-5.md) · [Planning tests](docs/release/1.3.0-upgrade-iteration-6.md). Release acceptance is pending.
 
 ## 1.2.0
 

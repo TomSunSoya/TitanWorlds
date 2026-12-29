@@ -22,7 +22,10 @@ namespace TitanWorlds.ValidationTests
             var payload = HostTwoPayload(new ScanSection(), loaded.Contract);
             var pair = new SourcePair(path, hash, 128, 128 + payload.Length, loaded.Contract, loaded.LegacyBuildPlane, new string('a', 64));
             string destination = Path.Combine(root, "saves");
-            string final = MigrationFiles.PublishVerified(pair, destination);
+            var reviewed = MigrationFiles.VerifiedJob(pair);
+            InvalidUpgrade(() => MigrationFiles.PublishVerified(pair, destination, new string('0', 64)));
+            Require(!File.Exists(Path.Combine(destination, reviewed.Output + ".dsv")));
+            string final = MigrationFiles.PublishVerified(pair, destination, reviewed.ReceiptHash);
             Require(final.StartsWith(MigrationFiles.FinalPrefix, StringComparison.Ordinal));
             return 0;
         }
@@ -69,6 +72,15 @@ namespace TitanWorlds.ValidationTests
 
         private static void UpgradeCompanionBounds()
         {
+            var empty = EmptyCompanion();
+            UpgradeCompanion.Validate(empty);
+            for (int i = 0; i < empty.Length; i++)
+            {
+                empty[i] ^= 1;
+                InvalidUpgrade(() => UpgradeCompanion.Validate(empty));
+                empty[i] ^= 1;
+            }
+            InvalidUpgrade(() => UpgradeCompanion.Validate(empty.Concat(new byte[] { 0 }).ToArray()));
             foreach (int count in new[] { 0, 1, 100 }) UpgradeCompanion.Validate(CompanionBytes(count));
             InvalidUpgrade(() => UpgradeCompanion.Validate(CompanionBytes(101)));
             foreach (int index in new[] { 0, 3, 7, 46, 47, 51, 52, 72, 80, 88, 93, 114, 118, 119 })
@@ -87,7 +99,14 @@ namespace TitanWorlds.ValidationTests
 
         private static void UpgradeCompanionCopy() => UpgradePair(UpgradeDraft(GenerationMode.Expert, 4, true), true);
 
-        private static void UpgradePair(NewGameSettings settings, bool carry = false)
+        private static byte[] EmptyCompanion()
+        {
+            var bytes = CompanionBytes().Take(51).ToArray();
+            bytes[47] = 0;
+            return bytes;
+        }
+
+        private static void UpgradePair(NewGameSettings settings, bool carry = false, string label = null, bool empty = false)
         {
             string root = Directory.CreateTempSubdirectory("tw-upgrade-").FullName;
             string dir = Directory.CreateDirectory(Path.Combine(root, "saves")).FullName;
@@ -102,7 +121,7 @@ namespace TitanWorlds.ValidationTests
                 File.WriteAllBytes(path, main);
                 Require(tx.Commit(source, "1.1.6", out _));
                 string companion = Path.ChangeExtension(path, ".moddsv");
-                var companionData = CompanionBytes();
+                var companionData = empty ? EmptyCompanion() : CompanionBytes();
                 if (carry) File.WriteAllBytes(companion, companionData);
                 var ticket = new SourcePair(path, SaveMetadataStore.HashFile(path), 128, 128 + section.Length, source, true, new string('a', 64));
                 var scans = ticket.Read();
@@ -187,15 +206,39 @@ namespace TitanWorlds.ValidationTests
                 Require(MigrationFiles.Discover(vault, dir).Jobs.Count == 0 && MigrationFiles.Pending(pending));
                 File.Delete(pending);
                 File.Delete(SaveMetadataStore.SidecarPath(pending));
-                name = MigrationFiles.Create(ticket, plan, upgraded, payload, vault);
+                name = MigrationFiles.Create(ticket, plan, upgraded, payload, vault, label);
                 pending = MigrationFiles.JobPath(vault, name);
                 var output = new SourcePair(pending, SaveMetadataStore.HashFile(pending), 128, 128 + payload.Length, upgraded, true, new string('a', 64));
                 InvalidUpgrade(() => MigrationFiles.VerifyCold(output));
                 // Simulate interruption during promotion after metadata copy.
-                File.WriteAllBytes(SaveMetadataStore.SidecarPath(Path.Combine(dir, MigrationFiles.Destination(name) + ".dsv")),
-                    MigrationFiles.Payload(pending));
+                var job = MigrationFiles.Inspect(pending);
+                string destination = Path.Combine(dir, job.Output + ".dsv");
+                if (label != null)
+                {
+                    Require(job.Details.Original == "source" && job.Details.Label == label &&
+                        job.Details.Changed.SequenceEqual(new[] { 2 }) && job.Details.Known == -1);
+                    Require(label == "" ? job.Output == MigrationFiles.Destination(name) :
+                        job.Output.StartsWith(MigrationFiles.FinalPrefix + label + "-", StringComparison.Ordinal));
+                    byte[] proof = File.ReadAllBytes(pending + MigrationFiles.Receipt);
+                    Require(proof[0] == (carry ? 4 : 3));
+                    foreach (var cut in new[] { 1, 407, proof.Length - 32, proof.Length - 1 })
+                    {
+                        File.WriteAllBytes(pending + MigrationFiles.Receipt, proof.Take(cut).ToArray());
+                        InvalidUpgrade(() => MigrationFiles.Inspect(pending));
+                        Require(MigrationFiles.Discover(vault, dir).Quarantined > 0 && !File.Exists(destination));
+                    }
+                    byte[] altered = (byte[])proof.Clone();
+                    altered[428] ^= 1;
+                    File.WriteAllBytes(pending + MigrationFiles.Receipt, altered);
+                    InvalidUpgrade(() => MigrationFiles.Inspect(pending));
+                    File.WriteAllBytes(pending + MigrationFiles.Receipt, proof);
+                    File.WriteAllBytes(destination, new byte[] { 42 });
+                    Require(MigrationFiles.Discover(vault, dir).Quarantined > 0 &&
+                        File.Exists(pending) && File.ReadAllBytes(destination).Single() == 42);
+                    File.Delete(destination);
+                }
+                File.WriteAllBytes(SaveMetadataStore.SidecarPath(destination), MigrationFiles.Payload(pending));
                 byte[] receipt = File.ReadAllBytes(pending + MigrationFiles.Receipt);
-                string destination = Path.Combine(dir, MigrationFiles.Destination(name) + ".dsv");
                 string finalMod = UpgradeCompanion.PathFor(destination);
                 if (carry) File.WriteAllBytes(finalMod, companionData);
                 var child = new ProcessStartInfo("dotnet") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardOutput = true };
@@ -207,6 +250,18 @@ namespace TitanWorlds.ValidationTests
                 if (process.ExitCode != 0)
                     throw new Exception(process.ExitCode + " " + process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd());
                 string final = Directory.GetFiles(dir, "TW-Upgraded-*.dsv").Single();
+                Require(final == destination);
+                if (label != null)
+                {
+                    var history = MigrationFiles.Discover(vault, dir).History.Single();
+                    Require(history.Output == job.Output && history.Details.Original == "source" && history.Details.Label == label);
+                    string historyPath = Directory.GetFiles(Path.Combine(vault, "History"), "*.twresult").Single();
+                    File.Copy(historyPath, pending + MigrationFiles.Receipt);
+                    Require(MigrationFiles.Discover(vault, dir).Quarantined > 0 && File.Exists(pending + MigrationFiles.Receipt));
+                    File.Delete(pending + MigrationFiles.Receipt);
+                    File.AppendAllText(historyPath, ".");
+                    Require(MigrationFiles.Discover(vault, dir).History.Count == 0);
+                }
                 Require(!File.Exists(pending) && !File.Exists(pending + MigrationFiles.Receipt));
                 File.WriteAllBytes(pending + MigrationFiles.Receipt, receipt);
                 if (carry)

@@ -63,6 +63,9 @@ namespace TitanWorlds.UI
             Vector2 center = rectTransform.rect.center;
             float scale = Scale;
             var grid = new Color(0.2f, 0.57f, 0.75f, 0.22f);
+            // Two rings and up to two badges per system. Bound the vertex
+            // count at the supported 999-system ceiling of the UI mesh.
+            int segments = _map.Systems.Count > 600 ? 8 : 20;
             for (int i = 1; i <= 4; i++) Ring(mesh, center, scale * i / 4, 1.35f, grid, 96);
             foreach (SystemPreview system in _map.Systems)
             {
@@ -70,8 +73,8 @@ namespace TitanWorlds.UI
                 Vector2 v = center + new Vector2((float)p.X, (float)p.Y) * scale;
                 Color color = _status == null ? StarColor(system) : _status(system.StarId);
                 float r = (float)(3.8 + p.Depth + Math.Min(2.1, Math.Sqrt(system.Luminosity) * 0.5));
-                Ring(mesh, v, r + 4, r + 4, new Color(color.r, color.g, color.b, 0.13f), 20);
-                Ring(mesh, v, r, r, color, 20);
+                Ring(mesh, v, r + 4, r + 4, new Color(color.r, color.g, color.b, 0.13f), segments);
+                Ring(mesh, v, r, r, color, segments);
             }
             // Draw markers above the complete star field, including stars later in the host array.
             foreach (var system in _map.Systems)

@@ -9,6 +9,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import re
 import struct
 
 
@@ -86,7 +87,79 @@ def read_section(main, begin, end, contract):
     return records, amounts, flags
 
 
-def audit(source, copy, start, old_end, new_end, body, also_host=()):
+def check_history(path, source, copy, tick, selected, a, b, amounts):
+    """Validate display-only history independently of private receipt checks."""
+    match = re.fullmatch(r"TW-Check-([a-f0-9]{32})\.twresult", path.name)
+    require(match and 32 < path.stat().st_size < 4096, "bad history identity")
+    raw = path.read_bytes()
+    payload = raw[:-32]
+    require(hashlib.sha256(payload).digest() == raw[-32:], "history checksum mismatch")
+    require(payload[:5] == b"THR1 " and payload[5:37].decode("ascii") == match[1], "history id mismatch")
+    offset = 37
+
+    def take(fmt):
+        nonlocal offset
+        result = struct.unpack_from("<" + fmt, payload, offset)
+        offset += struct.calcsize("<" + fmt)
+        return result
+
+    def string():
+        length, = take("H")
+        return take(f"{length}s")[0].decode("utf-8")
+
+    name, label = string(), string()
+    require(name == source.stem and len(label) <= 16 and label.strip() == label and
+            all(c.isalnum() or c in "-_ " for c in label), "unexpected copy label")
+    expected = label + "-" + match[1][-15:] if label else match[1]
+    require(copy.stem == "TW-Upgraded-" + expected, "wrong named destination")
+    saved, count = take("qH")
+    require(saved == tick and count == len(selected) and list(take(f"{count}H")) == sorted(selected),
+            "wrong historical selection or saved tick")
+    before, after, moons_before, moons_after, known = take("5i")
+    coverage = take("14i")
+    old_bodies = [n for i in selected for n in a["stars"][i - 1]["bodies"]]
+    new_bodies = [n for i in selected for n in b["stars"][i - 1]["bodies"]]
+    require((before, after, moons_before, moons_after) == (
+        len(old_bodies), len(new_bodies), sum(n["isMoon"] for n in old_bodies),
+        sum(n["isMoon"] for n in new_bodies)), "history totals differ from the layouts")
+    # The source survey can be narrower than the saved scan table. The
+    # independent check cannot infer a player's observation level from a scan.
+    require(-1 <= known <= sum(not n["gas"] for n in old_bodies), "impossible observation count")
+    for i, reported in enumerate(coverage, 1):
+        available = sum(v[i] > 0 for k, v in amounts.items() if k // 100 in selected)
+        require(0 <= reported <= min(max(0, known), available), "invalid mineral coverage")
+    require(offset == len(payload), "unexpected history suffix")
+    return dict(before=before, after=after, moonsBefore=moons_before, moonsAfter=moons_after,
+                known=known, mineralCoverage=coverage)
+
+
+def check_rules(contract, selected, actual):
+    edits = {h["host"]: h for h in contract["designer"]["hosts"]}
+    verified = 0
+    for host in selected:
+        star = contract["stars"][host - 1]
+        edit = edits[host]
+        require(edit["nativeSeed"] == star["seed"], "template replaced a native seed")
+        rows = edit["planets"]["bodies"]
+        order = []
+        for root in (row for row in rows if row["parent"] == 0):
+            order.append(root)
+            order.extend(row for row in rows if row["parent"] == root["key"])
+        require(len(order) == len(star["bodies"]) == len(rows), "incomplete edited layout")
+        for i, (rule, body) in enumerate(zip(order, star["bodies"])):
+            pid = host * 100 + i + 1
+            require(rule["giant"] == body["gas"] and bool(rule["parent"]) == body["isMoon"],
+                    "body role differs from plan")
+            if rule["parent"]:
+                require(order[body["parentIndex"]]["key"] == rule["parent"], "wrong moon parent")
+            present = sum(1 << mineral for mineral, value in actual[pid].items() if value > 0 and 1 <= mineral <= 14)
+            require(not (rule.get("excludeVeins", 0) & present) and
+                    not (rule.get("includeVeins", 0) & ~present), "mineral rule differs from recorded scan")
+            verified += 1
+    return verified
+
+
+def audit(source, copy, start, old_end, new_end, body, also_host=(), history=None):
     require(not source.samefile(copy), "use two separate files")
     old, a = read_pair(source)
     new, b = read_pair(copy)
@@ -107,6 +180,7 @@ def audit(source, copy, start, old_end, new_end, body, also_host=()):
             return [row for row in doc.get(key, {}).get("hosts", []) if row["host"] not in selected]
         require(retained(a) == retained(b), f"unselected {key} rule changed")
     for i in range(len(a["stars"])):
+        require(a["stars"][i]["seed"] == b["stars"][i]["seed"], "star seed changed")
         if i + 1 in selected:
             continue
         require(a["stars"][i] == b["stars"][i], f"unselected host {i + 1} changed")
@@ -127,8 +201,10 @@ def audit(source, copy, start, old_end, new_end, body, also_host=()):
     src_mod, dst_mod = source.with_suffix(".moddsv"), copy.with_suffix(".moddsv")
     require(src_mod.exists() == dst_mod.exists() and
             (not src_mod.exists() or src_mod.read_bytes() == dst_mod.read_bytes()), "mod companion mismatch")
-    return dict(oldSchema=a["schemaVersion"], newSchema=b["schemaVersion"],
-                tick=struct.unpack_from("<q", old, 37)[0], host=host, target=body,
+    tick = struct.unpack_from("<q", old, 37)[0]
+    details = check_history(history, source, copy, tick, selected, a, b, prev) if history else None
+    return dict(oldSchema=a["schemaVersion"], newSchema=b["schemaVersion"], history=details,
+                tick=tick, host=host, target=body, checkedRules=check_rules(b, selected, actual),
                 oldBytes=len(old), newBytes=len(new), protectedBytes=start - 8 + len(old) - old_end,
                 selected=sorted(selected), unchangedOutsideHost=sum(pid // 100 not in selected for pid in before),
                 changedScans=changed,
@@ -143,4 +219,5 @@ if __name__ == "__main__":
         parser.add_argument(field, type=int)
     parser.add_argument("--also-host", type=int, action="append", default=[],
                         help="another explicitly selected host in a batch (repeatable)")
+    parser.add_argument("--history", type=Path, help="corresponding isolated .twresult display record, if available")
     print(json.dumps(audit(**vars(parser.parse_args())), sort_keys=True))

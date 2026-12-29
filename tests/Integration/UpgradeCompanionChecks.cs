@@ -48,6 +48,27 @@ namespace TitanWorlds.ValidationTests
             Importer("UXAssist.Functions.UIFunctions", "ImportClusterUploadResults");
             var store = container.GetType("crecheng.DSPModSave.DSPModSavePlugin", true);
             var map = (IDictionary)store.GetField("allModData", Static).GetValue(null);
+            var current = store.GetField("currentFileStream", Static);
+            store.GetField("logger", Static).SetValue(null, BepInEx.Logging.Logger.CreateLogSource("TW-Companion"));
+            string emptyPath = Path.Combine(Path.GetTempPath(), "tw-empty-" + Guid.NewGuid().ToString("N") + ".moddsv");
+            try
+            {
+                if (map.Count != 0) throw new InvalidDataException("Expected an empty record table.");
+                using (var output = new FileStream(emptyPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    store.GetMethod("SaveData", Static).Invoke(null, new object[] { output });
+                byte[] empty = File.ReadAllBytes(emptyPath);
+                TitanWorlds.Migration.UpgradeCompanion.Validate(empty);
+                using (var input = File.OpenRead(emptyPath))
+                {
+                    current.SetValue(null, input);
+                    try { store.GetMethod("LoadData", Static).Invoke(null, null); }
+                    finally { current.SetValue(null, null); }
+                }
+                if (empty.Length != 51 || ((IDictionary)store.GetField("saveEntries", Static).GetValue(null)).Count != 0 ||
+                    !empty.SequenceEqual(File.ReadAllBytes(emptyPath))) throw new InvalidDataException("Unexpected empty companion.");
+                Console.WriteLine("PASS DSPModSave zero-entry export and import bytes=" + empty.Length);
+            }
+            finally { File.Delete(emptyPath); }
             var options = Activator.CreateInstance(container.GetType("crecheng.DSPModSave.ModSaveSettings", true), true);
             options.GetType().GetField("mod", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
                 .SetValue(options, instance);
@@ -75,10 +96,8 @@ namespace TitanWorlds.ValidationTests
                 Array.Clear(counters, 0, counters.Length);
                 Array.Clear(entries, 0, entries.Length);
                 history.GetField("_clusterUploadResultsCount", Static).SetValue(null, 0);
-                store.GetField("logger", Static).SetValue(null, BepInEx.Logging.Logger.CreateLogSource("TW-Companion"));
                 var loadOrder = options.GetType().GetField("loadOrder", BindingFlags.Instance | BindingFlags.Public |
                     BindingFlags.NonPublic).GetValue(options);
-                var current = store.GetField("currentFileStream", Static);
                 using (var input = File.OpenRead(path))
                 {
                     current.SetValue(null, input);
