@@ -2,7 +2,7 @@
 
 [Architecture review](../../docs/architecture/galaxy-upgrade-review.md) · [中文审查](../../docs/architecture/galaxy-upgrade-review.zh-CN.md) · [Interaction study](../../docs/architecture/galaxy-upgrade-walkthrough.html)
 
-**2026-12-24 · Offline only.** This directory contains two independent checks. The C# program describes the current plugin, including known defects. Node tests exercise the proposed behavior in an illustrative interface. Neither starts DSP or a browser. No personal save path is accepted.
+**2026-12-29 · Offline only.** The C# observations describe the plugin. Node tests exercise the illustrative interface. A separate Mono host checks the native reader hooks. These checks do not start DSP or a browser or accept a personal save path.
 
 **仅限离线评审。** C# 观察程序记录现有实现的行为，包含缺陷复现，不计入通过数。Node 测试针对提案样例中的状态逻辑及输出文本。两者都不能证明插件实机可用。程序使用自行创建的模拟数据，不接收玩家存档路径。
 
@@ -26,11 +26,26 @@ node --test tests/UpgradeReview/walkthrough.test.cjs
 
 仅上述命令为本次编译引入观察程序。常规 Validation、CI 和插件不引用此入口。观察程序复用已有恒星和轨道夹具，在临时目录创建合成主副档，用完清理。主档偏移 128 只属于合成样例，不能用于真实游戏。正常编译并运行 `--galaxy-upgrade` 与此程序是两条独立路径。
 
+## Reader guards on standalone Mono
+
+Use 64-bit Windows Python and the verified isolated copy with BepInEx 5.4.17.0. Run the core build above, then build the ordinary Validation host without the observation target.
+
+~~~powershell
+dotnet build tests/Validation/TitanWorlds.ValidationTests.csproj -c Release "-p:GameCopy=$game"
+if ($LASTEXITCODE) { throw 'Validation build failed' }
+python -B tests/UpgradeReview/run_reader_mono.py $game
+if ($LASTEXITCODE) { throw 'Mono reader checks failed' }
+~~~
+
+[The runner](run_reader_mono.py) checks the game assembly, Mono runtime and HarmonyX hashes before starting the opt-in [managed checks](../Integration/UpgradeReaderChecks.cs). The desktop CLR cannot install every Unity hook. The standalone Mono process can install the reader and call its guarded entry points. It has no Unity native bindings. The diagnostic about unresolved `UnityEngine.Behaviour::set_enabled` means the live menu callback remains untested. A successful run covers the printed checks only. Keep the ordinary three- and four-argument compatibility checks separate.
+
+独立 Mono 测试只在临时目录使用合成扫描数据。观察到 `Behaviour.set_enabled` 缺少 Unity 原生绑定及后续版本警告，菜单回调只核对调用顺序，未实测返回主菜单。不要将此项计入 Player 验收。
+
 ## Current iteration
 
-See [iteration 3](../../docs/release/1.3.0-upgrade-iteration-3.md) for the current working-tree DLL and observations. Repeating the command above now exercises private candidate storage. C05 and C06 check whether the normal reader accepts those bytes. The expected result for both is false. C03 demonstrates the original positional hazard. The editor regression checks stable selection separately.
+See [iteration 4](../../docs/release/1.3.0-upgrade-iteration-4.md) for the current working-tree DLL and observations. Repeating the command above now exercises private candidate storage. C05 and C06 check whether the normal reader accepts those bytes. The expected result for both is false. C03 demonstrates the original positional hazard. The editor regression checks stable selection separately.
 
-当前工作区的结果见[迭代三记录](../../docs/release/1.3.0-upgrade-iteration-3.md)。以下哈希与旧观察只用于改动前后对比。新观察应拒绝过期方案、错位换序和用普通读档入口读取候选，并保持自动主题选择。
+当前工作区的结果见[迭代四记录](../../docs/release/1.3.0-upgrade-iteration-4.md)。以下哈希与旧观察只用于改动前后对比。新观察应拒绝过期方案、错位换序和用普通读档入口读取候选，并保持自动主题选择。
 
 ## Recorded build before iteration 1
 

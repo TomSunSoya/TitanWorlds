@@ -19,6 +19,13 @@ namespace TitanWorlds.ValidationTests
         {
             try
             {
+                if (args.Length == 5 && args[0] == "--upgrade-reader")
+                {
+                    UpgradeReaderChecks.CheckInputs(args);
+                    CompatibilityReleaseChecks.EnsureSyntheticBepInExPaths();
+                    UpgradeReaderChecks.Run();
+                    return 0;
+                }
                 if (args.Length != 3 && args.Length != 4)
                     throw new ArgumentException("Expected managed directory, BepInEx core, candidate DLL and optional plugin directory.");
                 string[] pluginFiles = args.Length == 4 ? Directory.GetFiles(args[3], "*.dll", SearchOption.AllDirectories) : Array.Empty<string>();

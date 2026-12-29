@@ -16,6 +16,7 @@ namespace TitanWorlds.ValidationTests
         internal static void RegisterUpgrade(Action<string, Action> run)
         {
             run("upgrade: private imports veto play on success, error and repeated reads", UpgradeIsolation);
+            run("upgrade: save and begin remain blocked through menu handoff", P5DysonUiTests.WithReferences(UpgradeReadGuards));
             run("upgrade: orbit projection and evidence links use stable IDs", P5DysonUiTests.WithReferences(UpgradeProjection));
             run("upgrade: stable selection, thirty-step history and atomic batch", P5DysonUiTests.WithReferences(UpgradeHistory));
             run("upgrade: redo follows the edited moon after browsing other hosts", P5DysonUiTests.WithReferences(UpgradeNavigationHistory));

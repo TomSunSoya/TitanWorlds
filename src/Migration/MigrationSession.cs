@@ -58,7 +58,7 @@ namespace TitanWorlds.Migration
             Require(Chainloader.PluginInfos.Keys.All(id => id == TitanWorldsPlugin.Guid),
                 "Use a standalone profile without other plugins or mod companions.");
             MigrationCompatibility.Verify(Armed);
-            Require(!Armed || IsInstalled(), "Conflicting galaxy scan reader.");
+            Require(Armed ? IsInstalled() : CoreGuards(false), "Missing or conflicting save and load guards.");
         }
 
         internal static void Bind(string path, string digest)

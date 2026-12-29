@@ -25,7 +25,9 @@ namespace TitanWorlds.Migration
         private static FileStream heldMain, heldMeta;
         internal static string Vault => Path.Combine(BepInEx.Paths.ConfigPath, "TitanWorlds", "UpgradeJobs");
         internal static MigrationFiles.Inventory Jobs { get; private set; } = new MigrationFiles.Inventory();
-        internal static bool Reading => reader != null && !menuReturned;
+        // The callback can run before our next UI update. Retain the veto until
+        // FinishReturn has checked the private result and released the reader.
+        internal static bool Reading => reader != null;
         private static MethodInfo LoadMethod => PatchHelpers.DeclaredMethod(typeof(GameSave), nameof(GameSave.LoadCurrentGame), typeof(string));
         private static MethodInfo FailedMethod => PatchHelpers.DeclaredMethod(typeof(GameLoader), "LoadFailed", Type.EmptyTypes);
         private static MethodInfo BeginMethod => PatchHelpers.DeclaredMethod(typeof(GameMain), nameof(GameMain.Begin), Type.EmptyTypes);
@@ -94,6 +96,9 @@ namespace TitanWorlds.Migration
         internal static string BindPath(string name)
         {
             if (!Reading) return name == null ? null : GameSave.SavePath(name);
+            // The loader may run several frames after StartGame. Check the
+            // native dependencies again before it can consume the private path.
+            MigrationCompatibility.Verify(true);
             return reader.Claim(name, Armed && !Blocked && !DSPGame.IsMenuDemo &&
                 !GameMain.isRunning && P2Runtime.LoadSavePath == null && IsInstalled());
         }
@@ -172,10 +177,11 @@ namespace TitanWorlds.Migration
         private static bool ReturnToMenu(GameLoader __instance)
         {
             if (!Reading) return true;
+            if (menuReturned) return false;
             if (!reader.Returning) { reader.Reject(); rejected = true; }
-            __instance.enabled = false;
             try
             {
+                __instance.enabled = false;
                 Require(GameMain.isNull && !GameMain.isRunning, "Import did not leave the world.");
                 PatchHelpers.DeclaredMethod(typeof(GameLoader), "LoadFailedMBCallback", Type.EmptyTypes)
                     .Invoke(__instance, null);
@@ -198,6 +204,16 @@ namespace TitanWorlds.Migration
         {
             if (menuReturned)
             {
+                try
+                {
+                    if (drained && !rejected && reader?.Succeeded == true)
+                    {
+                        MigrationCompatibility.Verify(true);
+                        Require(IsInstalled(), "Missing or conflicting save and load guards.");
+                    }
+                    else drained = false;
+                }
+                catch (Exception error) { drained = false; Error(error); }
                 Disarm();
                 if (!drained || Blocked) { Verified = null; Plan = null; source = null; }
                 reopen = true;
@@ -207,29 +223,32 @@ namespace TitanWorlds.Migration
             return true;
         }
 
-        private static bool Single(MethodInfo target, string hook, HarmonyPatchType kind)
+        private static bool Matches(MethodInfo target, string ownerId, Type type, string prefix,
+            string postfix = null, string finalizer = null, string transpiler = null, bool route = false)
         {
             var patches = Harmony.GetPatchInfo(target);
-            if (patches == null || patches.Owners.Any(id => id != Owner && !(target == LoadMethod && id == TitanWorldsPlugin.Guid)))
-                return false;
-            var set = kind == HarmonyPatchType.Transpiler ? patches.Transpilers :
-                kind == HarmonyPatchType.Postfix ? patches.Postfixes : patches.Prefixes;
-            return set.Count == 1 && set[0].owner == Owner &&
-                set[0].PatchMethod == PatchHelpers.DeclaredMethod(typeof(MigrationSession), hook);
+            bool Match(IList<Patch> set, string hook, bool privateRoute = false) =>
+                hook == null ? set.Count == 0 :
+                set.Count == 1 && set[0].owner == (privateRoute ? Owner : ownerId) &&
+                set[0].PatchMethod == PatchHelpers.DeclaredMethod(privateRoute ? typeof(MigrationSession) : type, hook);
+            return patches != null && patches.ILManipulators.Count == 0 &&
+                Match(patches.Prefixes, prefix) && Match(patches.Postfixes, postfix) &&
+                Match(patches.Finalizers, finalizer) && Match(patches.Transpilers, route ? nameof(Route) : transpiler, route);
         }
 
-        private static bool IsInstalled()
-        {
-            var load = Harmony.GetPatchInfo(LoadMethod);
-            return load != null && load.Prefixes.Count == 1 && load.Finalizers.Count == 1 &&
-                load.Prefixes[0].PatchMethod == PatchHelpers.DeclaredMethod(typeof(SaveLoadScopePatch), "Prefix") &&
-                load.Finalizers[0].PatchMethod == PatchHelpers.DeclaredMethod(typeof(SaveLoadScopePatch), "Finalizer") &&
-                Single(LoadMethod, nameof(Route), HarmonyPatchType.Transpiler) &&
-                Single(ScanMethod, nameof(Before), HarmonyPatchType.Prefix) &&
-                Single(ScanMethod, nameof(After), HarmonyPatchType.Postfix) &&
-                Single(FailedMethod, nameof(ReturnToMenu), HarmonyPatchType.Prefix) &&
-                Single(BeginMethod, nameof(BlockBegin), HarmonyPatchType.Prefix);
-        }
+        private static bool CoreGuards(bool routed) =>
+            Matches(LoadMethod, TitanWorldsPlugin.Guid, typeof(SaveLoadScopePatch), nameof(SaveLoadScopePatch.Prefix),
+                finalizer: nameof(SaveLoadScopePatch.Finalizer), route: routed) &&
+            Matches(MigrationCompatibility.SaveMethod, TitanWorldsPlugin.Guid, typeof(SaveMetadataPatch),
+                nameof(SaveMetadataPatch.Prefix), finalizer: nameof(SaveMetadataPatch.Finalizer)) &&
+            Matches(MigrationCompatibility.AutoMethod, TitanWorldsPlugin.Guid, typeof(AutoSaveSidecarPatch),
+                nameof(AutoSaveSidecarPatch.Prefix), finalizer: nameof(AutoSaveSidecarPatch.Finalizer),
+                transpiler: nameof(AutoSaveSidecarPatch.ObserveRotation));
+
+        private static bool IsInstalled() => CoreGuards(true) &&
+            Matches(ScanMethod, Owner, typeof(MigrationSession), nameof(Before), nameof(After)) &&
+            Matches(FailedMethod, Owner, typeof(MigrationSession), nameof(ReturnToMenu)) &&
+            Matches(BeginMethod, Owner, typeof(MigrationSession), nameof(BlockBegin));
 
         private static void InstallReader()
         {
@@ -246,25 +265,36 @@ namespace TitanWorlds.Migration
         {
             owner = null;
             imported = null;
-            reader = null;
-            expectedMain = expectedMeta = null;
-            menuReturned = false;
-            heldMain?.Dispose();
-            heldMain = null;
-            heldMeta?.Dispose();
-            heldMeta = null;
-            if (observer == null) return;
             try
             {
+                if (observer == null) return;
                 var methods = new[] { LoadMethod, ScanMethod, FailedMethod, BeginMethod };
+                bool cleanupFailed = false;
                 foreach (var method in methods)
-                    if (Harmony.GetPatchInfo(method)?.Owners.Contains(Owner) == true)
-                        observer.Unpatch(method, HarmonyPatchType.All, Owner);
-                Blocked = methods.Any(method => Harmony.GetPatchInfo(method)?.Owners.Contains(Owner) == true);
+                {
+                    try
+                    {
+                        if (Harmony.GetPatchInfo(method)?.Owners.Contains(Owner) == true)
+                            observer.Unpatch(method, HarmonyPatchType.All, Owner);
+                    }
+                    catch { cleanupFailed = true; }
+                }
+                Blocked = methods.Any(method => Harmony.GetPatchInfo(method)?.Owners.Contains(Owner) == true) || cleanupFailed;
                 if (!Blocked) observer = null;
             }
             catch { Blocked = true; }
-            if (Blocked) TitanWorldsPlugin.SafeLogError("TW_UPGRADE_OBSERVER_CLEANUP_FAILED");
+            finally
+            {
+                try { heldMain?.Dispose(); }
+                catch { Blocked = true; }
+                try { heldMeta?.Dispose(); }
+                catch { Blocked = true; }
+                heldMain = heldMeta = null;
+                expectedMain = expectedMeta = null;
+                menuReturned = false;
+                reader = null;
+                if (Blocked) TitanWorldsPlugin.SafeLogError("TW_UPGRADE_OBSERVER_CLEANUP_FAILED");
+            }
         }
     }
 }

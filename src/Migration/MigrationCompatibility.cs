@@ -12,19 +12,28 @@ namespace TitanWorlds.Migration
     // narrower than normal load support. No cross-build inference for a writer.
     internal static class MigrationCompatibility
     {
-        internal const string Baseline29659 = "ecaeb8f1c5dae7aaf567b09d003ecde3eb8641b398d084f96a2e0087974ea4a3";
+        internal const string Baseline29659 = "c1f8ec0d7554506e29b93f54e5d7e5f35f1740042355e5c68805f8c0de5f6a6d";
         internal static MethodInfo ScanMethod => PatchHelpers.DeclaredMethod(typeof(GalaxyData),
             nameof(GalaxyData.ImportRuntimeData), new[] { typeof(BinaryReader) });
+        internal static MethodInfo SaveMethod => PatchHelpers.DeclaredMethod(typeof(GameSave),
+            nameof(GameSave.SaveCurrentGame), typeof(string));
+        internal static MethodInfo AutoMethod => PatchHelpers.DeclaredMethod(typeof(GameSave),
+            nameof(GameSave.AutoSave), Type.EmptyTypes);
 
         internal static IEnumerable<MethodInfo> Methods()
         {
             yield return PatchHelpers.DeclaredMethod(typeof(GameSave), nameof(GameSave.LoadCurrentGame), new[] { typeof(string) });
+            yield return SaveMethod;
+            yield return AutoMethod;
+            yield return PatchHelpers.DeclaredMethod(typeof(GameSave), nameof(GameSave.SaveAsLastExit), Type.EmptyTypes);
             yield return PatchHelpers.DeclaredMethod(typeof(GameData), nameof(GameData.Import), new[] { typeof(BinaryReader) });
             yield return PatchHelpers.DeclaredMethod(typeof(GameMain), "Start", Type.EmptyTypes);
+            yield return PatchHelpers.DeclaredMethod(typeof(GameMain), "OnDestroy", Type.EmptyTypes);
             yield return PatchHelpers.DeclaredMethod(typeof(GameMain), nameof(GameMain.Begin), Type.EmptyTypes);
             yield return PatchHelpers.DeclaredMethod(typeof(GameLoader), "FixedUpdate", Type.EmptyTypes);
             yield return PatchHelpers.DeclaredMethod(typeof(GameLoader), "LoadFailed", Type.EmptyTypes);
             yield return PatchHelpers.DeclaredMethod(typeof(GameLoader), "LoadFailedMBCallback", Type.EmptyTypes);
+            yield return PatchHelpers.DeclaredMethod(typeof(UIRoot), "OnGameLoadFailed", Type.EmptyTypes);
             yield return PatchHelpers.DeclaredMethod(typeof(DSPGame), nameof(DSPGame.StartGame), typeof(string));
             yield return ScanMethod;
             yield return PatchHelpers.DeclaredMethod(typeof(GalaxyData), nameof(GalaxyData.ExportRuntimeData));

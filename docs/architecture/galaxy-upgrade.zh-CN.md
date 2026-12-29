@@ -1,6 +1,6 @@
 # Titan Worlds 1.3.0 · 银河升级开发版
 
-[English](galaxy-upgrade.md) · **简体中文** · [产品任务](galaxy-upgrade-requirements.zh-CN.md) · [交互样例](galaxy-upgrade-walkthrough.html) · [审查基线](galaxy-upgrade-review.zh-CN.md) · [本轮证据](../release/1.3.0-upgrade-iteration-3.md)
+[English](galaxy-upgrade.md) · **简体中文** · [产品任务](galaxy-upgrade-requirements.zh-CN.md) · [交互样例](galaxy-upgrade-walkthrough.html) · [审查基线](galaxy-upgrade-review.zh-CN.md) · [本轮证据](../release/1.3.0-upgrade-iteration-4.md)
 
 **尚未通过 Player 验收。请勿用于真实长期存档。** 本页说明当前工作树的实现。交互样例只使用内置示例，不代表 Unity 界面的实测效果。游戏中的实际载入、退出、界面输入、地形矿点和长期战斗均为 `NOT_RUN`。
 
@@ -16,7 +16,7 @@
 
 ## 保护和实现边界
 
-- [专用读取](../../src/Migration/MigrationReader.cs)有独立 Harmony owner。检查构建、方法、字段和补丁冲突。一次性请求绑定唯一文件、只读句柄及原版扫描区间。无论校验是否通过，都不给本次 `GameMain.Start` 返回可游玩的成功结果。另拦截 `GameMain.Begin` 和保存，等待原生卸载、菜单恢复及补丁清理。实际 Unity 生命周期必须在隔离实机验证。
+- [专用读取](../../src/Migration/MigrationReader.cs)有独立 Harmony owner。检查构建、方法、字段和补丁冲突。一次性请求绑定唯一文件、只读句柄及原版扫描区间。无论校验是否通过，都不给本次 `GameMain.Start` 返回可游玩的成功结果。在返回菜单和清理期间持续拦截 `GameMain.Begin`、手动保存、自动保存及退出存档，释放读取会话前再次核对补丁所有者和方法。实际 Unity 生命周期必须在隔离实机验证。
 - [依赖分析](../../src/Migration/SavedGalaxyAnalyzer.cs)保护出生、已到访、工厂、戴森球、地表修改和其他持久化依赖。空黑雾轨道槽单独不构成占用。在途种子目标缺失或到达数量不符时，目标星系和发往该槽位的所有来源星系均标为「证据不足」。仅存在巢穴且符合条件的宿主保留成员、天体键与父键、顺序、尺寸及全部八轨。无法复算一致时拒绝。旧矿物筛选策略不能安全表达局部改动时，保守拒绝迁移。
 - [编辑模型](../../src/Migration/UpgradeEditor.cs)使用稳定键和有界历史。[计划校验](../../src/Migration/MigrationCommands.cs)绑定会话、修订、依赖及选择，重新计算批量集合。源主题的冻结结果保留在天体契约中，不写成用户的手工选项。v11 沿用原型既有内层格式，普通旧档不补标记。联机拒绝同步升级世界。
 - [扫描处理](../../src/Migration/ScanSection.cs)完整读取扫描和植被表。对选中系按新契约逐颗重扫，原版读回并核对，临时副本总是释放。写入前从锁定的原档逐条比对未选星系的扫描字节和植被状态，要求本次选中星系的每个天体都有扫描记录。曾经升级过的星系也要重新选中才能修改。保留全量 SHA-256，逐字节复核扫描区间和总长度之外的主档内容。没有实测证明所有外部引用在改结构后仍然有效。

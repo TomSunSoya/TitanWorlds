@@ -27,7 +27,13 @@ namespace TitanWorlds.GameIntegration
 
         [ThreadStatic] private static Rotation _current;
 
-        internal static void Prefix(out Rotation __state) => _current = __state = new Rotation(_current);
+        internal static bool Prefix(out Rotation __state)
+        {
+            __state = null;
+            if (Migration.MigrationSession.Reading) return false;
+            __state = _current = new Rotation(_current);
+            return true;
+        }
 
         internal static IEnumerable<CodeInstruction> ObserveRotation(IEnumerable<CodeInstruction> instructions)
         {

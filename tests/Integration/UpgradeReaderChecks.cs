@@ -1,0 +1,263 @@
+#if RELEASE_COMPAT_HOST
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using HarmonyLib;
+using Mono.Cecil;
+using Mono.Cecil.Cil;
+using TitanWorlds.Compatibility;
+using TitanWorlds.GameIntegration;
+using TitanWorlds.Migration;
+using TitanWorlds.Plugin;
+
+namespace TitanWorlds.ValidationTests
+{
+    // Standalone game Mono + HarmonyX. Never start Unity or open a save.
+    internal static class UpgradeReaderChecks
+    {
+        private static void Require(bool value, string detail)
+        {
+            if (!value) throw new InvalidOperationException("Upgrade reader: " + detail);
+        }
+
+        private static object Invoke(string name) =>
+            PatchHelpers.DeclaredMethod(typeof(MigrationSession), name).Invoke(null, null);
+
+        private static bool Installed() => (bool)Invoke("IsInstalled");
+        private static void NoOp() { }
+
+        internal static void CheckInputs(string[] args)
+        {
+            var loaded = new[] { typeof(GameSave).Assembly, typeof(Harmony).Assembly,
+                typeof(MigrationSession).Assembly, typeof(UpgradeReaderChecks).Assembly };
+            for (int i = 0; i < loaded.Length; i++)
+                Require(string.Equals(Path.GetFullPath(loaded[i].Location), args[i + 1], StringComparison.OrdinalIgnoreCase),
+                    "unexpected assembly path for " + loaded[i].GetName().Name);
+        }
+
+        private static void Set(string name, object value) =>
+            PatchHelpers.DeclaredField(typeof(MigrationSession), name).SetValue(null, value);
+
+        private static T Get<T>(string name) =>
+            (T)PatchHelpers.DeclaredField(typeof(MigrationSession), name).GetValue(null);
+
+        private static void CheckScanProfiles()
+        {
+            // Desktop CLR cannot resolve the Queue<T> locals in these two groups.
+            var source = new LoadedAssemblyCompatibilitySource(typeof(GameSave).Assembly);
+            foreach (var feature in new[] { FeatureId.ModelingAdvance, FeatureId.GalaxySaveLock })
+            {
+                var profile = VerifiedFeatureProfiles.Baselines.Single(p =>
+                    p.Build == VerifiedFeatureProfiles.Build29659 && p.Feature == feature);
+                foreach (var method in profile.Methods)
+                {
+                    var actual = MethodFingerprint.Compute(source.FindMethod(method.Key));
+                    Require(actual.Valid && actual.Digest == method.Digest, method.Key + " " + actual.Error);
+                }
+                foreach (var shape in profile.Shapes)
+                {
+                    var actual = MethodFingerprint.ComputeFieldShape(source.FindType(shape.TypeName), shape.Fields);
+                    Require(actual.Valid && actual.Digest == shape.Digest, shape.TypeName + " " + actual.Error);
+                }
+                Console.WriteLine($"PASS Mono {feature} profile ({profile.Methods.Length} methods, {profile.Shapes.Length} layouts)");
+            }
+        }
+
+        private static void ReadSyntheticScans(string path)
+        {
+            var sample = new PlanetData { id = 101, scanned = true, landPercent = .25f,
+                veinGroups = new[] { default, new VeinGroup { type = EVeinType.Oil, count = 1, amount = 100 } } };
+            using var record = new MemoryStream();
+            using var writer = new BinaryWriter(record);
+            sample.ExportScannedData(writer);
+            writer.Flush();
+            var scans = new ScanSection();
+            scans.Scans.Add(101, record.ToArray());
+            scans.Vegetation.Add(102);
+            var payload = scans.Encode(new[] { 101, 102 });
+            const int offset = 137;
+            var original = new byte[offset + payload.Length + 23];
+            payload.CopyTo(original, offset);
+            File.WriteAllBytes(path, original);
+            var a = new PlanetData { id = 101 };
+            var b = new PlanetData { id = 102 };
+            var galaxy = new GalaxyData { stars = new[] { new StarData { planets = new[] { a, b } } } };
+            using var input = File.OpenRead(path);
+            using var reader = new BinaryReader(input);
+            input.Position = offset;
+            MigrationCompatibility.ScanMethod.Invoke(galaxy, new object[] { reader });
+            Require(input.Position == offset + payload.Length && Get<long>("start") == offset &&
+                Get<long>("end") == input.Position && Get<GalaxyData>("imported") == galaxy && !Get<bool>("rejected"),
+                "wrong native scan boundaries");
+            Require(a.scanned && a.landPercent == .25f && a.veinGroups[1].amount == 100 && !a.vegeCollectionActive &&
+                !b.scanned && b.vegeCollectionActive && File.ReadAllBytes(path).SequenceEqual(original),
+                "scan, vegetation or source bytes changed");
+            Console.WriteLine("PASS upgrade reader native scan offsets, oil, unscanned vegetation and file bytes");
+        }
+
+        // Follow the actual load-result branch. A nearby brfalse for another
+        // condition does not prove that our false result bypasses simulation.
+        private static void CheckLoaderFlow()
+        {
+            using var module = ModuleDefinition.ReadModule(typeof(GameMain).Assembly.Location);
+            Instruction Call(string type, string method, string owner, string name) =>
+                module.GetType(type).Methods.Single(m => m.Name == method).Body.Instructions.Single(i =>
+                    (i.OpCode == OpCodes.Call || i.OpCode == OpCodes.Callvirt) && i.Operand is MethodReference target &&
+                    target.DeclaringType.FullName == owner && target.Name == name);
+            var load = Call("GameMain", "Start", "GameSave", "LoadCurrentGame");
+            var store = load.Next;
+            Require(store.OpCode == OpCodes.Stloc_0 && store.Next.OpCode == OpCodes.Br_S, "unexpected load result");
+            var test = (Instruction)store.Next.Operand;
+            Require(test.OpCode == OpCodes.Ldloc_0 && test.Next.OpCode == OpCodes.Brfalse_S, "unexpected load branch");
+            var fail = (Instruction)test.Next.Operand;
+            var scan = Call("GameMain", "Start", "GalaxyData", "StartAutoScanning");
+            var simulator = Call("GameMain", "Start", "GameMain", "CreateUniverseSimulator");
+            var destroy = Call("GameMain", "Start", "UnityEngine.Object", "Destroy");
+            var tail = module.GetType("GameMain").Methods.Single(m => m.Name == "Start")
+                .Body.Instructions.SkipWhile(i => i != fail).ToArray();
+            Require(test.Offset < scan.Offset && scan.Offset < simulator.Offset && simulator.Offset < fail.Offset &&
+                tail.Select(i => i.OpCode).SequenceEqual(new[] { OpCodes.Ldc_I4_1, OpCodes.Stsfld, OpCodes.Ldarg_0,
+                    OpCodes.Ldc_I4_1, OpCodes.Stfld, OpCodes.Ldarg_0, OpCodes.Call, OpCodes.Call, OpCodes.Ret }) &&
+                ((FieldReference)tail[1].Operand).Name == "errored" &&
+                ((FieldReference)tail[4].Operand).Name == "_loadErrored" &&
+                tail[6] == Call("GameMain", "Start", "UnityEngine.Component", "get_gameObject") && tail[7] == destroy,
+                "false result can escape the destroy-and-return path");
+            var missing = Call("GameLoader", "FixedUpdate", "GameMain", "get_isNull");
+            var failed = Call("GameLoader", "FixedUpdate", "GameLoader", "LoadFailed");
+            Require(missing.Next.OpCode == OpCodes.Brfalse_S && missing.Next.Next.OpCode == OpCodes.Ldarg_0 &&
+                missing.Next.Next.Next == failed && failed.Offset < Call("GameLoader", "FixedUpdate", "GameMain", "Begin").Offset,
+                "missing world no longer routes through LoadFailed");
+            var menu = Call("GameLoader", "LoadFailedMBCallback", "UIRoot", "OnGameLoadFailed");
+            Require(menu.Offset < Call("GameLoader", "LoadFailedMBCallback", "GameLoader", "SelfDestroy").Offset &&
+                Call("UIRoot", "OnGameLoadFailed", "UIRoot", "CloseLoadingUI").Offset <
+                Call("UIRoot", "OnGameLoadFailed", "UIRoot", "OpenMainMenuUI").Offset, "menu callback changed");
+            Console.WriteLine("PASS 29659 CIL load-result branch, destroy path and menu callback order");
+        }
+
+        private static void InvokeGuards(MethodInfo load, MethodInfo save, MethodInfo auto, MethodInfo begin)
+        {
+            var folder = PatchHelpers.DeclaredField(typeof(GameConfig), "gameSavePath");
+            var previous = folder.GetValue(null);
+            var root = Path.Combine(Path.GetTempPath(), "tw-upgrade-guards-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(root);
+            try
+            {
+                folder.SetValue(null, root + Path.DirectorySeparatorChar);
+                Require(GameMain.data == null && GameConfig.gameSaveFolder == root + Path.DirectorySeparatorChar,
+                    "test isolation");
+                var wrong = new PrivateImport("T", "native/T.dsv", "vault/copy");
+                Set("reader", wrong);
+                Require(!(bool)load.Invoke(null, new object[] { "unrelated" }) && wrong.Returning &&
+                    !wrong.Succeeded && P2Runtime.LoadSavePath == null, "unrelated native load was accepted");
+                var ticket = new PrivateImport("T", "native/T.dsv", Path.Combine(root, "scans.bin"));
+                Set("reader", ticket);
+                Require(SaveLoadScopePatch.Prefix("T", out var scope) && scope?.Path == ticket.Path,
+                    "matching load scope was not claimed");
+                var route = PatchHelpers.DeclaredMethod(typeof(MigrationSession), "ResolveNativePath");
+                Require((string)route.Invoke(null, new object[] { "native/T.dsv" }) == ticket.Path && ticket.Routed,
+                    "native path was not bound");
+                ReadSyntheticScans(ticket.Path);
+                File.Delete(ticket.Path);
+                Require(!SaveMetadataPatch.Prefix("guard", out var tx) && tx == null &&
+                    !AutoSaveSidecarPatch.Prefix(out var rotation) && rotation == null, "write preconditions");
+                Require(!(bool)save.Invoke(null, new object[] { "guard" }), "manual save allowed");
+                Require(!(bool)auto.Invoke(null, null), "autosave allowed");
+                Require(!(bool)PatchHelpers.DeclaredMethod(typeof(GameSave), nameof(GameSave.SaveAsLastExit))
+                    .Invoke(null, null), "last-exit save allowed");
+                Require(!ticket.Returning, "unexpected rejection before begin");
+                begin.Invoke(null, null);
+                Require(ticket.Returning && !ticket.Succeeded, "begin entered a private world");
+                bool playable = true;
+                SaveLoadScopePatch.Finalizer(scope, ref playable, null);
+                Require(!playable && P2Runtime.LoadSavePath == null, "play veto or scope restoration failed");
+                Require(Directory.GetFileSystemEntries(root).Length == 0, "native save directory changed");
+                Console.WriteLine("PASS upgrade reader token, path, scope, save, autosave, last-exit and Begin vetoes");
+            }
+            finally
+            {
+                folder.SetValue(null, previous);
+                Directory.Delete(root, true);
+            }
+        }
+
+        internal static void Run()
+        {
+            Require(Type.GetType("Mono.Runtime") != null, "use the standalone Mono runner");
+            Require(typeof(GameSave).Assembly.ManifestModule.ModuleVersionId ==
+                Guid.Parse(GameBuildIdentity.ExpectedAssemblyMvid), "unexpected game module");
+            CheckScanProfiles();
+            CheckLoaderFlow();
+            var core = new Harmony(TitanWorldsPlugin.Guid);
+            var foreign = new Harmony(MigrationSession.Owner + ".fixture");
+            var load = PatchHelpers.DeclaredMethod(typeof(GameSave), nameof(GameSave.LoadCurrentGame), typeof(string));
+            var save = PatchHelpers.DeclaredMethod(typeof(GameSave), nameof(GameSave.SaveCurrentGame), typeof(string));
+            var auto = PatchHelpers.DeclaredMethod(typeof(GameSave), nameof(GameSave.AutoSave), Type.EmptyTypes);
+            var begin = PatchHelpers.DeclaredMethod(typeof(GameMain), nameof(GameMain.Begin), Type.EmptyTypes);
+            var failed = PatchHelpers.DeclaredMethod(typeof(GameLoader), "LoadFailed", Type.EmptyTypes);
+            var targets = new[] { load, save, auto, begin, failed, MigrationCompatibility.ScanMethod };
+            void Clean()
+            {
+                MigrationSession.Reset();
+                Require(!MigrationSession.Blocked && !MigrationSession.Armed &&
+                    targets.All(m => Harmony.GetPatchInfo(m)?.Owners.Contains(MigrationSession.Owner) != true),
+                    "private hooks leaked");
+                foreach (var m in new[] { load, save, auto })
+                    Require(Harmony.GetPatchInfo(m)?.Owners.Contains(core.Id) == true, "core hook removed");
+            }
+            try
+            {
+                core.Patch(load, prefix: PatchHelpers.Hook(typeof(SaveLoadScopePatch), "Prefix"),
+                    finalizer: PatchHelpers.Hook(typeof(SaveLoadScopePatch), "Finalizer"));
+                PatchHelpers.DeclaredMethod(typeof(GenerationHooks), "InstallSaveWriteHooks")
+                    .Invoke(null, new object[] { core });
+                Invoke("InstallReader");
+                Require(Installed(), "initial installation");
+                Console.WriteLine("Upgrade reader Mono digest " + MigrationCompatibility.Fingerprint());
+                MigrationCompatibility.Verify(true);
+                Console.WriteLine("PASS upgrade reader HarmonyX installation and native profile");
+                InvokeGuards(load, save, auto, begin);
+                Clean();
+                foreach (bool conflict in new[] { false, true })
+                {
+                    Invoke("InstallReader");
+                    Require(Installed(), "reinstallation");
+                    var completed = new PrivateImport("T", "native/T.dsv", "vault/copy");
+                    completed.Claim("T", true);
+                    completed.Resolve("native/T.dsv", true);
+                    bool playable = true;
+                    Require(completed.Finish(ref playable, true, null) && !playable, "private completion");
+                    Set("reader", completed);
+                    Set("menuReturned", true);
+                    Set("drained", true);
+                    Set("rejected", false);
+                    if (conflict) foreign.Patch(save, postfix: PatchHelpers.Hook(typeof(UpgradeReaderChecks), nameof(NoOp)));
+                    Require(Installed() == !conflict, "unexpected guard state");
+                    Require(!MigrationSession.FinishReturn(false) && !MigrationSession.Armed &&
+                        Get<bool>("drained") == !conflict &&
+                        MigrationSession.FinishReturn(true) && !MigrationSession.FinishReturn(true),
+                        "wrong authorization or repeated menu handoff");
+                    Clean();
+                }
+                Require(Harmony.GetPatchInfo(save).Owners.Contains(foreign.Id), "foreign patch removed");
+                foreign.UnpatchSelf();
+                core.Unpatch(auto, HarmonyPatchType.Prefix, core.Id);
+                try
+                {
+                    Invoke("InstallReader");
+                    throw new InvalidOperationException("Upgrade reader accepted missing autosave guard.");
+                }
+                catch (TargetInvocationException e) when (e.InnerException is InvalidDataException) { }
+                Clean();
+                Console.WriteLine("PASS upgrade reader conflicts, incomplete guards, cleanup and reinstallation");
+            }
+            finally
+            {
+                MigrationSession.Reset();
+                foreign.UnpatchSelf();
+                core.UnpatchSelf();
+            }
+        }
+    }
+}
+#endif

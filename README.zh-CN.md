@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文**
 
-**1.3.0 开发迭代三 · 银河升级** · [操作说明](docs/architecture/galaxy-upgrade.zh-CN.md) · [交互样例](docs/architecture/galaxy-upgrade-walkthrough.html) · [离线记录](docs/release/1.3.0-upgrade-iteration-3.md)
+**1.3.0 开发迭代四 · 银河升级** · [操作说明](docs/architecture/galaxy-upgrade.zh-CN.md) · [交互样例](docs/architecture/galaxy-upgrade-walkthrough.html) · [离线记录](docs/release/1.3.0-upgrade-iteration-4.md)
 
 在「读取游戏」选定手动存档后，可从「升级副本」进入分析和设计。待验证任务保存在普通存档目录外。重启后从主菜单「银河升级」继续验证。旧插件不能读取 v11。**尚未实机验收，勿用于个人存档。**
 

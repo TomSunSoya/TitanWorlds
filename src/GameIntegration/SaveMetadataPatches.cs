@@ -46,9 +46,12 @@ namespace TitanWorlds.GameIntegration
         public static bool Prefix(string saveName, out SaveTransaction __state)
         {
             __state = null;
+            // The private reader also spans the frames before data creation and
+            // after teardown. Never enter native saving during either window.
+            if (Migration.MigrationSession.Reading) return false;
             GameData data = GameMain.data;
             if (data == null) return true;
-            if (Migration.MigrationSession.Reading || saveName != null &&
+            if (saveName != null &&
                 Migration.MigrationFiles.Reserved(System.IO.Path.GetFileName(saveName)))
                 return BlockSave("TW_SAVE_BLOCKED pending galaxy upgrade.",
                     "This verification slot is reserved. Save to a different slot.");

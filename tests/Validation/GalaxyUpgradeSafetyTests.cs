@@ -31,6 +31,41 @@ namespace TitanWorlds.ValidationTests
             Require(success);
         }
 
+        private static void UpgradeReadGuards()
+        {
+            var type = typeof(MigrationSession);
+            void Set(string name, object value) => PatchHelpers.DeclaredField(type, name).SetValue(null, value);
+            var begin = PatchHelpers.DeclaredMethod(type, "BlockBegin");
+            var previous = GameMain.data;
+            try
+            {
+                GameMain.data = null;
+                Require(!MigrationSession.Reading && (bool)begin.Invoke(null, null));
+                Require(SaveMetadataPatch.Prefix("ordinary", out var idle) && idle == null);
+                foreach (bool returned in new[] { false, true })
+                {
+                    var request = new PrivateImport("T", "native/T.dsv", "vault/copy");
+                    Set("reader", request);
+                    Set("menuReturned", returned);
+                    Require(MigrationSession.Reading);
+                    Require(!SaveMetadataPatch.Prefix("ordinary", out var state) && state == null);
+                    Require(!AutoSaveSidecarPatch.Prefix(out var rotation) && rotation == null);
+                    Require(!(bool)begin.Invoke(null, null) && request.Returning && !request.Succeeded);
+                }
+                Require(!MigrationSession.FinishReturn(false) && !MigrationSession.Reading);
+                Require(MigrationSession.FinishReturn(true) && !MigrationSession.FinishReturn(true));
+                Require((bool)begin.Invoke(null, null) && SaveMetadataPatch.Prefix("ordinary", out _));
+                Require(AutoSaveSidecarPatch.Prefix(out var normal) && normal != null);
+                bool saved = false;
+                AutoSaveSidecarPatch.Finalizer(ref saved, normal, null);
+            }
+            finally
+            {
+                GameMain.data = previous;
+                MigrationSession.Reset();
+            }
+        }
+
         private static void UpgradeIsolation()
         {
             PrivateImport Start() => new PrivateImport("T", "native/T.dsv", "vault/copy");
