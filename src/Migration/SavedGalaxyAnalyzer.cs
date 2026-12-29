@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using TitanWorlds.Models;
 using static TitanWorlds.Migration.GalaxyDependencyIndex;
 
@@ -13,8 +12,23 @@ namespace TitanWorlds.Migration
         // GameData.NewGame activates vegetation collection for every planet
         // before play. In older, partially activated worlds the bit can instead
         // reflect factory initialization. Never infer that a terrain edit is safe.
-        internal static bool CollectionActiveEverywhere(GalaxyData galaxy) =>
-            galaxy.stars.All(s => s.planets.All(p => p.vegeCollectionActive));
+        internal static bool CollectionActiveEverywhere(GalaxyData galaxy)
+        {
+            // Validate the entire snapshot even after the first inactive planet.
+            // StarData.systemRadius can read the last planet before the per-body pass.
+            Check(galaxy?.stars != null && galaxy.stars.Length == galaxy.starCount);
+            bool active = true;
+            foreach (var star in galaxy.stars)
+            {
+                Check(star?.planets != null && star.planets.Length == star.planetCount);
+                foreach (var planet in star.planets)
+                {
+                    Check(planet != null);
+                    active &= planet.vegeCollectionActive;
+                }
+            }
+            return active;
+        }
 
         internal static bool HasSurfaceProgress(PlanetData planet, bool activeEverywhere) =>
             (!activeEverywhere && planet.vegeCollectionActive) ||
@@ -23,15 +37,15 @@ namespace TitanWorlds.Migration
         internal static GalaxyDependencyIndex Capture(GameData data, P2Contract world)
         {
             var galaxy = data.galaxy;
-            Check(galaxy.starCount == world.Stars.Length && galaxy.stars.Length == galaxy.starCount &&
-                data.dysonSpheres.Length == galaxy.starCount && data.history != null);
+            Check(galaxy != null && galaxy.starCount == world.Stars.Length &&
+                data.dysonSpheres?.Length == galaxy.starCount && data.history != null);
             var index = new GalaxyDependencyIndex(Array.ConvertAll(world.Stars, s => s.Bodies.Length));
             bool activeEverywhere = CollectionActiveEverywhere(galaxy);
             foreach (var star in galaxy.stars)
             {
                 HostDependencies host = index.Get(star.id);
                 Check(star.index == star.id - 1 && star == galaxy.stars[star.index] &&
-                    star.planetCount == host.Bodies && star.planets.Length == host.Bodies);
+                    star.planetCount == host.Bodies);
                 if (data.history.HasFeatureKey(3000000 + star.id)) host.Reasons |= Protection.Visited;
                 if (data.history.GetStarPin(star.id) != EPin.Auto) host.Reasons |= Protection.Marked;
                 if (!string.IsNullOrEmpty(star.overrideName)) host.Reasons |= Protection.Named;
@@ -98,6 +112,7 @@ namespace TitanWorlds.Migration
                 StationComponent station = transport.stationPool[i];
                 if (station == null || station.gid == 0) continue;
                 Check(station.gid == i);
+                CheckPool(station.workShipDatas, station.workShipCount, first: 0);
                 index.Mark(station.planetId, Protection.Logistics);
                 for (int k = 0; k < station.workShipCount; k++)
                 {
@@ -180,6 +195,10 @@ namespace TitanWorlds.Migration
 
         internal static void ReadHive(GalaxyDependencyIndex index, EnemyDFHiveSystem hive, int host)
         {
+            Check(hive.relays != null && hive.tinders != null && hive.units != null);
+            CheckPool(hive.relays.buffer, hive.relays.cursor);
+            CheckPool(hive.tinders.buffer, hive.tinders.cursor);
+            CheckPool(hive.units.buffer, hive.units.cursor);
             for (int i = 1; i < hive.relays.cursor; i++)
             {
                 var relay = hive.relays.buffer[i];

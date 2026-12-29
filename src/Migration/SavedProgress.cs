@@ -1,6 +1,7 @@
 using System.IO;
 using TitanWorlds.Diagnostics;
 using TitanWorlds.Persistence;
+using static TitanWorlds.Migration.GalaxyDependencyIndex;
 
 namespace TitanWorlds.Migration
 {
@@ -31,6 +32,7 @@ namespace TitanWorlds.Migration
             {
                 PlanetFactory f = data.factories[i];
                 w.Write(f.planetId); w.Write(f.entityCount); w.Write(f.prebuildCount);
+                CheckPool(f.veinPool, f.veinCursor);
                 w.Write(f.veinCursor);
                 for (int v = 1; v < f.veinCursor; v++)
                 {
@@ -54,6 +56,7 @@ namespace TitanWorlds.Migration
             {
                 var station = transport.stationPool[i];
                 if (station == null || station.gid != i) continue;
+                CheckPool(station.workShipDatas, station.workShipCount, first: 0);
                 w.Write(i); w.Write(station.planetId); w.Write(station.workShipCount);
                 for (int k = 0; k < station.workShipCount; k++)
                 {

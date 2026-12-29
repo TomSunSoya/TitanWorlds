@@ -64,6 +64,7 @@ namespace TitanWorlds.Migration
 
         private static void Visit<T>(T[] buffer, int cursor, Action<T> visit) where T : struct, IPoolElement
         {
+            CheckPool(buffer, cursor);
             for (int i = 1; i < cursor; i++)
             {
                 T entry = buffer[i];

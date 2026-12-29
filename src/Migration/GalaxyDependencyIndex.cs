@@ -75,6 +75,14 @@ namespace TitanWorlds.Migration
             if (!valid) throw new InvalidDataException("Unresolved or inconsistent saved object reference.");
         }
 
+        // Native pool cursors are exclusive and slot zero is reserved. Ship arrays
+        // start at zero. Empty ranges may have no storage, but never truncate a
+        // nonempty range: that would hide dependencies or change the progress digest.
+        internal static void CheckPool(Array buffer, int end, int first = 1)
+        {
+            Check(end >= 0 && (end <= first || buffer != null && end <= buffer.Length));
+        }
+
         internal HostDependencies Get(int id)
         {
             Check(id > 0 && id <= Hosts.Length);

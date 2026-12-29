@@ -33,6 +33,11 @@ namespace TitanWorlds.ValidationTests
             }));
             run("upgrade: native scan v0 and oil group round trip", P5DysonUiTests.WithReferences(UpgradeNativeScan));
             run("upgrade: native relay, tinder and assault pool links", P5DysonUiTests.WithReferences(UpgradeNativeFog));
+            run("upgrade: combat pools reject incomplete live ranges before marking hosts", P5DysonUiTests.WithReferences(UpgradeCombatBounds));
+            run("upgrade: hive pools must cover every relay, tinder and unit", P5DysonUiTests.WithReferences(UpgradeHiveBounds));
+            run("upgrade: missing stars and planets reject the complete snapshot", P5DysonUiTests.WithReferences(UpgradeGalaxyBounds));
+            run("upgrade: progress digest checks the full vein range", P5DysonUiTests.WithReferences(UpgradeVeinBounds));
+            run("upgrade: traffic and progress both reject incomplete ship arrays", P5DysonUiTests.WithReferences(UpgradeShipBounds));
             run("upgrade: mixed native star draws and preserved orbital fixtures", P5DysonUiTests.WithReferences(UpgradeNativeMixed));
             run("upgrade: auto-scan is independent of visit, mark and activity", UpgradePolicy);
             run("upgrade: relay search, marker, transit and cross-host tinder", UpgradeFog);
