@@ -1,0 +1,19 @@
+# 1.3.1 Player case order
+
+Predeclared before the first performance run. Steam public 27202173, 29659. Same Windows desktop, D3D11, 3840×2160 for performance cases. The functional multiplayer pair uses two loopback-only instances at 1920×1080. Original DSP, user saves and local performance input files are never timing outputs. Case IDs are unique. Record the full hash of every input pair, writer version, actual observer and product bytes, logs, error counts and termination. No overlapping Estuary timing or game session. Retain failures, and do not replace a slow pair.
+
+## Qualification
+
+- Confirm working directory and version, archived 1.3.0 ZIP, standalone kernel differential, full offline regression, current reference DLL, both scanner fingerprint groups, post-merge conflicts and online user absence before launch.
+- Primary scan replay uses seed 20 in a 20-system, 240-body layout-4 astrophysical combat save. Compare 14 rocky bodies. Six are 5× (103, 104, 105, 304, 314 and 1501), plus one of each radius 200–900. First body warmup marked separately. Secondary inputs cover seed 4645 (232 bodies), 416022 (234, rare resources), and 80×32 (dense layout). Compare original and candidate detached raw heights, all live and unused native vein and vegetation slots in export order, final scan data, algorithm, theme and identity. No measurements are accepted for unequal hashes.
+- Exercise verified 1.1.6 v9, 4645 v9, unmarked v10 and v13 old saves. Require frozen 311 and 1513 period when applicable. Check normal restart, save and resave. Use direct API probes only, without desktop or simulated keyboard/pointer input.
+- Dense case uses test-only placement on a 5× body with 9,216 extra ordinary smelters, 2,304 grid nodes and 144 generators. Verify actual capacity and energy, output, consumption, production state and position in the same tick. Keep the ordinary pre-existing production line. First compare both versions on the exact pair and confirm progress. This is a controlled regression, distinct from 1.1.5 S2.
+- Verify the 160,862,300-byte v10 sample at tick 62,018 before all save timing, then compare native file-write time, complete paired time and the frames until playable separately, including extra independent reloads. Log both menu scenes. Keep files and IDs separate.
+- Observe real in-flight logistics on v10 and v11, read-only v13 entry checks and Nebula profile/export/refresh/world matching on loopback. Segment simulated and manual interactions.
+
+## Timing
+
+- For each primary timed group in isolation use three pairs, ordered base/next, next/base, base/next. No resampling. For split diagnostics retain the raw logs. Quote median of the three paired changes and every raw pair. Scan main metric is the total of the six 5× production rebuild calls per process, with the total of all 14 also reported. Record warmup separately. Small 1× and non-default sizes guard against regressions. Additional seeds are qualification and functional checks unless the full three-pair sequence is explicitly scheduled here.
+- Migration elapsed time covers the original menu operation with an approved local edit, including preview, regeneration, persistence checks and replays. Record one warmup and four measurements per process. Dense 80-system case is primary, smaller cases diagnostic. Always compare the full resulting contract identity.
+- Real production snapshots take starting tick + 300, then 12 × 120 ticks per process with test-only refills and drains at recorded boundaries. Verify full workload rows and actual output, report separately from scan results; frame cap limits TPS inference.
+- Report the number of independent processes and distinguish wall time, frame samples and per-thread counters. A faster microbenchmark alone never establishes gameplay improvement. Record the large save, production, and coverage status even for adverse results.
