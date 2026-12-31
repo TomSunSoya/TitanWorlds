@@ -1,0 +1,9 @@
+<Project>
+  <!-- Explicit opt-in only. Use a separate output path, leaving regular Validation intact. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'TitanWorlds.ValidationTests'">
+    <StartupObject>TitanWorlds.ValidationTests.UpgradeReview</StartupObject>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'TitanWorlds.ValidationTests'">
+    <Compile Include="$(MSBuildThisFileDirectory)UpgradeReview.cs" />
+  </ItemGroup>
+</Project>

@@ -53,7 +53,7 @@
     <ReleaseCompatSource Include="CheatEnablerCompatTests.cs;CompatInstructionStream.cs;ScaledPlanetHeightmapTests.cs;..\Integration\ReleasePluginCompatibility.cs;..\Integration\UxAssistStationTipQuitChecks.cs;..\Integration\CompatibilityReleaseChecks.cs" />
     <ReleaseCompatReference Include="$(GameCopy)\DSPGAME_Data\Managed\mscorlib.dll;$(GameCopy)\DSPGAME_Data\Managed\netstandard.dll;$(GameCopy)\DSPGAME_Data\Managed\System.dll;$(GameCopy)\DSPGAME_Data\Managed\System.Core.dll" />
     <ReleaseCompatReference Include="$(GameCopy)\DSPGAME_Data\Managed\Assembly-CSharp.dll;$(GameCopy)\DSPGAME_Data\Managed\UnityEngine.CoreModule.dll;$(BepInExCore)\0Harmony.dll;$(TitanWorldsCandidateDll)" />
-    <ReleaseCompatSource Include="LoadingPerformanceTests.cs;CompatibilityLogChecks.cs" />
+    <ReleaseCompatSource Include="LoadingPerformanceTests.cs;CompatibilityLogChecks.cs;..\Integration\UpgradeReaderChecks.cs;..\Integration\UpgradeCompanionChecks.cs" />
     <ReleaseCompatReference Include="$(BepInExCore)\Mono.Cecil.dll;$(BepInExCore)\MonoMod.Utils.dll;$(BepInExCore)\BepInEx.dll" />
   </ItemGroup>
   <!-- Keep the friend assembly name and use DSP's framework references for the separate CLR process. -->

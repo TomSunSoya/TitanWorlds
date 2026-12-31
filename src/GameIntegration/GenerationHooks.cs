@@ -72,7 +72,7 @@ namespace TitanWorlds.GameIntegration
 
                 Patch(harmony, typeof(StarGen), "CreateStarPlanets",
                     new[] { typeof(GalaxyData), typeof(StarData), typeof(GameDesc) },
-                    typeof(ExpandedStarPatch), prefix: "Prefix");
+                    typeof(ExpandedStarPatch), prefix: "Prefix", postfix: "Postfix");
                 Patch(harmony, typeof(StarGen), "CreateStar", new[]
                 {
                     typeof(GalaxyData), typeof(VectorLF3), typeof(GameDesc), typeof(int), typeof(int),
@@ -209,6 +209,7 @@ namespace TitanWorlds.GameIntegration
         private static void Cleanup(Harmony harmony)
         {
             // Optional groups were installed after the core and are removed first.
+            TryCleanup(nameof(Migration.MigrationSession), Migration.MigrationSession.Reset);
             TryCleanup(nameof(OptionalPatchGroups), () =>
             {
                 if (!OptionalPatchGroups.UninstallAll())
@@ -407,6 +408,8 @@ namespace TitanWorlds.GameIntegration
             {
                 contract = P2Runtime.FinishGeneration(__result, fastProbe, __state.PanelPreview);
                 __state.Contract = contract;
+                if (contract == null && __state.Context == GenerationContext.Load)
+                    Migration.MigrationSession.CaptureVanilla(__result, __state.Descriptor);
                 group = MasterGalaxyAdapter.CreateGroup(__result, contract);
                 if (group != null) MasterGalaxyAdapter.Initialize(__result, group);
                 snapshot = VanillaSnapshotAdapter.CaptureResult(__result, __state.Input);
@@ -428,6 +431,12 @@ namespace TitanWorlds.GameIntegration
             finally
             {
                 if (work != null) work.ValidationTicks += System.Diagnostics.Stopwatch.GetTimestamp() - validationStart;
+            }
+            if (__state.Context == Migration.MigrationGeneration.Context)
+            {
+                Migration.MigrationGeneration.Finish(contract);
+                __state.Completed = true;
+                return;
             }
             if (__state.PanelPreview != null)
             {
@@ -483,7 +492,8 @@ namespace TitanWorlds.GameIntegration
                 {
                     Exception failure = __exception ?? new TitanWorldsGenerationException(
                         "Internal", "generation", "generation returned without completing P1 diagnostics.");
-                    if (__state.PanelPreview == null) TitanWorldsPlugin.NoteFailure(__state, failure);
+                    if (__state.PanelPreview == null && __state.Context != Migration.MigrationGeneration.Context)
+                        TitanWorldsPlugin.NoteFailure(__state, failure);
                 }
             }
             catch (Exception diagnosticsError)
@@ -508,7 +518,8 @@ namespace TitanWorlds.GameIntegration
                         }
                         if (failed || !GenerationContext.PublishesActiveWorld(__state.Context))
                             CentralMultiStarRuntime.Unregister(__result ?? CentralMultiStarRuntime.GenerationGalaxy);
-                        if (failed && __state.PanelPreview != null && __result != null)
+                        if (failed && (__state.PanelPreview != null || __state.Context == Migration.MigrationGeneration.Context) &&
+                            __result != null)
                             __result.Free();
                     }
                     catch (Exception e)
@@ -605,10 +616,36 @@ namespace TitanWorlds.GameIntegration
     {
         public static bool Prefix(GalaxyData galaxy, StarData star, GameDesc gameDesc)
         {
+            // Always consume the original native draw first for imported galaxies.
+            if (P2Runtime.LoadedContract?.IsVanillaOverlay == true) return true;
+            return Generate(galaxy, star, gameDesc);
+        }
+
+        public static void Postfix(GalaxyData galaxy, StarData star, GameDesc gameDesc)
+        {
+            var world = P2Runtime.LoadedContract;
+            if (world?.IsVanillaOverlay != true || world.RetainsNativeHost(star.id)) return;
+            // Future native hosts must see exactly the native habitable count.
+            int count = galaxy.habitableCount;
+            try
+            {
+                for (int i = 1; i <= star.planetCount; i++)
+                {
+                    ref AstroData astro = ref galaxy.astrosData[star.astroId + i];
+                    astro = default;
+                    astro.uRot.w = astro.uRotNext.w = 1;
+                }
+                Generate(galaxy, star, gameDesc);
+            }
+            finally { galaxy.habitableCount = count; }
+        }
+
+        private static bool Generate(GalaxyData galaxy, StarData star, GameDesc gameDesc)
+        {
             StarContract contract = P2Runtime.StarContractFor(star.index, star.seed);
             if (contract == null) return true;
-            bool restoring = P2Runtime.LoadedContract != null;
             P2Contract world = P2Runtime.LoadedContract ?? P2Runtime.BuildingContract;
+            bool restoring = P2Runtime.LoadedContract != null && !Migration.MigrationGeneration.Redraw(world, star.id);
             CentralMultiStarRuntime.GenerationGalaxy = galaxy;
             CentralMultiStarSystem central = CentralMultiStarRuntime.Prepare(galaxy, star, gameDesc, world, restoring);
             float mass = star.mass;
@@ -639,8 +676,3 @@ namespace TitanWorlds.GameIntegration
         }
     }
 }
-
-
-
-
-

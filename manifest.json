@@ -1,7 +1,7 @@
 {
   "name": "TitanWorlds",
-  "version_number": "1.2.0",
+  "version_number": "1.3.0",
   "website_url": "https://github.com/TomSunSoya/TitanWorlds",
-  "description": "Design star systems before launch. Try two galaxy templates, copy designs between systems, choose 1–4 stars, edit planets and moons, and start on a 1×–5× world. Includes seed search and starmap filters.",
+  "description": "Import a vanilla save as-is or customize eligible star systems. Preserve developed worlds, survey resources and verify a separate single-player copy. Supports peaceful and Dark Fog saves.",
   "dependencies": ["xiaoye97-BepInEx-5.4.17"]
 }

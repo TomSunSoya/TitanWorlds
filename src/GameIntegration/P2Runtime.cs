@@ -205,6 +205,8 @@ namespace TitanWorlds.GameIntegration
         /// <summary>Freeze the contract for a new/preview generation, or restore one for load.</summary>
         private static void RequireNoResidualBlock()
         {
+            if (Migration.MigrationSession.Blocked)
+                throw new TitanWorldsGenerationException("Compatibility", "upgrade", "Restart DSP after an incomplete scan observer removal.");
             if (!OptionalPatchGroups.ResidualPatchesBlockWorlds) return;
             throw new TitanWorldsGenerationException("Compatibility", "optionalPatches",
                 OptionalPatchGroups.ResidualReason ?? "optional patch cleanup could not be verified.");
@@ -258,6 +260,18 @@ namespace TitanWorlds.GameIntegration
             if (!P2Contract.DescriptorIsCustom(desc))
             {
                 Mode = ModeVanilla;
+                return;
+            }
+            if (context == Migration.MigrationGeneration.Context)
+            {
+                var candidate = Migration.MigrationGeneration.Claim(desc);
+                // Redrawn census rows are empty until the native stellar pass.
+                if (candidate.Edits?.HasMultiple == true)
+                {
+                    RequireCentralCompatibility(candidate.Edits.RequiresBirthFlyby);
+                    CentralMultiStarRuntime.RequireAvailable(input.IsPeaceMode, candidate.UsesCombatLayout);
+                }
+                AdoptContract(input, candidate, false);
                 return;
             }
             if (context == GenerationContext.Load)
@@ -352,7 +366,8 @@ namespace TitanWorlds.GameIntegration
             SidecarLoadResult loaded;
             try
             {
-                loaded = SaveMetadataStore.Load(path, mainHash);
+                loaded = Migration.MigrationSession.Observing(path)
+                    ? Migration.MigrationFiles.LoadPair(path, mainHash) : SaveMetadataStore.Load(path, mainHash);
             }
             catch (Exception e)
             {
@@ -363,7 +378,12 @@ namespace TitanWorlds.GameIntegration
             {
                 throw new TitanWorldsGenerationException("Persistence", "save", loaded.Error);
             }
+            if (loaded.Contract?.Upgrades != null && Migration.MigrationFiles.Pending(path) &&
+                !Migration.MigrationSession.Observing(path))
+                throw new TitanWorldsGenerationException("Persistence", "upgrade",
+                    "This older verification slot is quarantined. Keep the source and create a new copy.");
             AdoptContract(input, loaded.Contract, loaded.LegacyBuildPlane);
+            Migration.MigrationSession.Bind(path, mainHash);
         }
 
         /// <summary>
@@ -572,6 +592,7 @@ namespace TitanWorlds.GameIntegration
             if (Mode == ModeExpandedLoad)
             {
                 LoadedContract.ValidateStructure();
+                Migration.VanillaWorld.Verify(galaxy, LoadedContract);
                 CentralMultiStarRuntime.ValidateGalaxy(galaxy, LoadedContract);
                 ExpandedSystemGenerator.ValidateCombatNeighbors(galaxy, LoadedContract);
                 return LoadedContract;
@@ -655,6 +676,3 @@ namespace TitanWorlds.GameIntegration
         }
     }
 }
-
-
-

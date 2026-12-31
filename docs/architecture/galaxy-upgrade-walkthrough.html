@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Titan Worlds · 银河升级 · 1.3.0</title>
+<style>
+:root{font:16px/1.5 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;color-scheme:dark;background:#040b13;color:#e1f0f7;
+ --ink:#e1f0f7;--quiet:#a1b9cc;--line:#234256;--edge:#355b70;--pane:#0a1926;--soft:#102536;--cyan:#72dcff;
+ --mint:#78e6c1;--gold:#ffca84;--rose:#ffa396;--violet:#cdb4ff;--gap:clamp(12px,1.25vw,22px)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 48% 20%,#10304a 0%,#081724 36%,#040b13 82%);min-height:100vh}
+h1,h2,h3,p,ul,ol,dl,dt,dd,fieldset{margin:0;padding:0}h1,h2,h3{line-height:1.32;font-weight:600}h1{font-size:clamp(22px,2vw,30px)}h2{font-size:21px}h3{font-size:17px}
+strong,b{font-weight:600}button,select,input{font:inherit;color:inherit}button,select,input:not([type=checkbox]){background:#102739;border:1px solid var(--edge);border-radius:5px;min-height:38px;padding:7px 12px}
+button{cursor:pointer;line-height:1.3;font-weight:500;text-align:center}button:hover:enabled,select:hover{border-color:var(--cyan);background:#16354b}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}button:disabled{cursor:default;color:#8096a7;background:#0b1823;border-color:#253c4d}
+button.hot{background:#7addfb;color:#051926;font-weight:700;border-color:transparent;padding-inline:21px}
+button.hot:hover:enabled{background:#a1ebff;color:#061c30}button.hot:disabled{color:#8fa6b4;background:#142937;border-color:var(--line)}
+button[aria-pressed=true],button.chosen{background:#123b51;border-color:#56c6eb;color:#a2eaff}
+button.quiet{background:transparent;color:var(--quiet);border-color:transparent}
+button.caution{color:var(--rose);border-color:#714844;background:#291f25}button.small,.small{font-size:14px}button.small{min-height:34px;padding:6px 10px}
+select{max-width:100%;width:100%;min-width:0}input[type=checkbox]{width:18px;height:18px;accent-color:var(--cyan);vertical-align:middle}
+a{color:var(--cyan)}small,.subtle{font-size:14px;color:var(--quiet)}p{line-height:1.65}button,span,div,p,dd,dt{overflow-wrap:anywhere}
+#product{max-width:1536px;margin:auto;padding:12px clamp(8px,2vw,32px) 25px;container:product / inline-size}
+#product.compact{max-width:874px}
+.idbar,.row,.foot,.gapline,.stackbar,.title,.choice,.step,.smallhead,.pair,.vcenter,.steps,.slots,.statline,.pills{display:flex;align-items:center;gap:10px}
+.idbar,.row,.foot,.gapline,.stackbar,.title,.pills,.statline{flex-wrap:wrap}.gapline,.foot,.title,.idbar,.pair,.stackbar{justify-content:space-between}
+.idbar{padding:7px 0 16px;gap:12px}.wordmark{font:600 14px/1.4 "Segoe UI",sans-serif;letter-spacing:2.4px;white-space:nowrap}
+.mark{height:30px;width:34px;color:var(--cyan)}.stamp{color:#accada;font-size:13px;border-left:1px solid var(--edge);padding-left:12px}
+.shell{background:var(--pane);border:1px solid #34586d;border-radius:10px;box-shadow:0 24px 65px #01060c77;overflow:clip}
+.ribbon{background:#0c2031;padding:13px var(--gap);border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(170px,.58fr) 1.5fr;align-items:center;gap:14px}
+.eyebrow{font-size:12px;letter-spacing:1.4px;font-weight:600;color:var(--cyan);text-transform:uppercase}
+.steps{list-style:none;justify-content:space-between;gap:4px}
+.steps>li{flex:1;position:relative}.steps>li+li:before{content:'';position:absolute;left:-4px;top:50%;width:8px;border-top:1px solid var(--edge)}
+.step{justify-content:center;gap:9px;border:0;background:transparent;width:100%;padding:7px 3px;font-size:15px;color:var(--quiet)}
+.step:disabled{background:transparent;border:none;color:#879faf}.step .num{font-size:12px;border:1px solid #42657d;border-radius:50%;width:25px;height:25px;display:grid;place-items:center;flex-shrink:0;font-variant-numeric:tabular-nums}
+.step.here{background:#10374c;color:var(--cyan)}.step.here .num{background:var(--cyan);border-color:var(--cyan);color:#042234;font-weight:700}
+.source{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:10px var(--gap);background:#081623;font-size:14px;color:var(--quiet);border-bottom:1px solid var(--line)}
+.source strong{font-size:16px;color:#dbeaf3}.safe{color:var(--mint)}.gold{color:var(--gold)}.bad{color:var(--rose)}.accent{color:var(--cyan)}
+.screen{display:grid;grid-template-columns:minmax(220px, .78fr) minmax(390px,1.75fr) minmax(282px,1fr);min-height:535px}
+.screen>*{min-width:0}.pane{padding:var(--gap);display:flex;flex-direction:column;gap:14px}
+.rail{border-right:1px solid var(--line);background:#0b1c2a}.inspector{border-left:1px solid var(--line);background:linear-gradient(144deg,#102536,#0b1b29 60%);gap:16px}
+.stack{display:grid;align-content:start;gap:12px;min-width:0}.stackbar{gap:8px}.stackbar h2{font-size:18px}
+.tone{color:var(--tone)}.full{--tone:var(--mint)}.limited{--tone:var(--gold)}.protected{--tone:#a9bfdb}.busy{--tone:var(--rose)}.unknown{--tone:var(--violet)}
+.flag{display:inline-flex;align-items:center;gap:6px;color:var(--tone);font-size:14px;white-space:nowrap}
+.symbol{font:600 17px/1 "Segoe UI Symbol","Segoe UI",sans-serif;color:var(--tone)}
+.stats{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));padding-top:6px}
+.stats>span{display:grid;gap:3px;align-content:start;font-size:13px;color:var(--quiet)}.stats b{font-size:22px;font-variant-numeric:tabular-nums;line-height:1.2}
+.list{display:grid;align-content:start;gap:3px;overflow:auto;max-height:386px;padding:4px;scrollbar-width:thin;scrollbar-color:#396079 #0a1926}
+.pick{display:flex;align-items:center;width:100%;gap:9px;justify-content:flex-start;padding:10px 9px;min-height:41px;background:transparent;border-color:transparent;text-align:left}
+.pick .label{flex:1}.pick .code{font-size:13px;color:var(--quiet);min-width:29px;font-variant-numeric:tabular-nums}
+.pick[aria-pressed=true]{box-shadow:inset 3px 0 var(--cyan);border-color:#2d6a85}.pick em,.chip{font-style:normal;font-size:13px;font-weight:500;letter-spacing:.3px;color:var(--violet)}
+.pick.moon{padding-left:28px}.pick.moon:before{content:"└";color:#70b7cd}.pick .dot{width:13px;height:13px;border-radius:50%;flex-shrink:0;background:var(--planet);box-shadow:inset -4px -3px 4px #08162398}
+.chart{position:relative;display:flex;flex-direction:column;min-width:0;background-color:#071522;background-image:radial-gradient(ellipse at 52% 54%,#15344b99,transparent 68%),linear-gradient(#6ba2c00a 1px,transparent 1px),linear-gradient(90deg,#6ba2c00a 1px,transparent 1px);background-size:auto,40px 40px,40px 40px}
+.chart .charthead,.chart .chartfoot{padding:14px var(--gap);z-index:2}.charthead h2{font-size:18px}.chartfoot{margin-top:auto;border-top:1px solid #1e394c;background:#081825ce}.chartfoot p{font-size:14px;color:#b3c9d8}
+.spatial{position:relative;width:100%;isolation:isolate;overflow:hidden;margin:auto}
+.sky{display:block;width:100%;height:100%;pointer-events:none;position:absolute;inset:0;z-index:-1}
+.map{aspect-ratio:1.35;max-height:515px;min-height:355px}.orbit{aspect-ratio:1.3;max-height:505px;min-height:335px}
+button.star,button.body{border:1px solid transparent;position:absolute;transform:translate(-50%,-50%);background:transparent;display:grid;place-items:center;padding:0;width:40px;height:40px;min-height:0;border-radius:50%;overflow:visible}
+button.star:hover:enabled,button.body:hover:enabled{background:#407f9a33}
+button.star[aria-pressed=true],button.body[aria-pressed=true]{background:#3cb7d622;border-color:var(--cyan);box-shadow:0 0 0 5px #64d9ff0f,0 0 20px #3fceff3b;color:#d6f6ff}
+.star i{width:var(--size,10px);height:var(--size,10px);border-radius:50%;background:radial-gradient(circle,#fff 0%,var(--tone) 65%);box-shadow:0 0 8px var(--tone),0 0 16px var(--tone)}
+.star.limited i{border-radius:2px;transform:rotate(45deg)}.star.protected i{border-radius:2px;box-shadow:0 0 7px #9caec480}
+.star.busy i{height:4px;width:16px;transform:rotate(-35deg);border-radius:4px}.star.unknown i{background:transparent;border:2px dashed var(--tone)}
+.star.birth:after{content:"";position:absolute;width:22px;height:22px;border:1px solid var(--gold);border-radius:50%}
+.star b,.body b{position:absolute;top:33px;left:50%;transform:translateX(-50%);color:#b2cada;white-space:nowrap;letter-spacing:.3px;line-height:1.4;font-size:12px;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #000}
+.star[aria-pressed=true] b,.body[aria-pressed=true] b{top:39px;color:var(--cyan);background:#0b293c;border-radius:3px;padding:0 5px;z-index:3}
+.star .edited{right:0;top:-4px;font-size:15px;color:var(--violet);position:absolute}
+.orb{display:block;width:var(--r,20px);height:var(--r,20px);border-radius:50%;background:radial-gradient(circle at 32% 27%,#fff9,transparent 23%),radial-gradient(circle at 37% 33%,transparent 27%,#020d21c9 88%),var(--planet);box-shadow:0 0 10px #4eb4d651}
+.sun{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:32px;width:32px;border-radius:50%;background:radial-gradient(circle at 34% 32%,#fffcef,#ffe37e,#ff913d 86%);box-shadow:0 0 13px #ffbd59ad,0 0 34px #ff913d88,0 0 70px #ffae5145}
+.sun.pairA{left:48%;top:51%;width:24px;height:24px}
+.sun.smallSun{left:53%;top:45%;width:15px;height:15px;background:radial-gradient(circle at 30% 28%,#fff,#b6e8ff,#77a9d9 90%);box-shadow:0 0 17px #7cc5f9b0}
+.orbit .sun.smallSun:after{content:"B";top:-115%;left:14%;color:#b9e4ff}
+.compareShape{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.strip{padding:12px;background:#0e2435;border:1px solid var(--line);border-radius:5px}
+.strip .orb{flex-shrink:0}.strip ol{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-top:10px}
+.strip li{display:flex;flex-direction:column;align-items:center;gap:5px;position:relative;font-size:13px}
+.strip li:before{content:"";position:absolute;inset:10px 0 auto;border-top:1px solid #547187}
+.strip i{z-index:1}.strip .newMoon{padding:2px 5px;border-left:2px solid var(--mint);color:var(--mint);text-align:center;background:#173c3a}
+.strip li.impact b{color:var(--cyan)}.orbit .sun:after{content:"A";position:absolute;color:var(--gold);font-weight:600;font-size:12px;left:35%;top:105%}
+.spatial>.ref{font-size:12px;position:absolute;color:var(--quiet);top:6px;left:14px}.keyline{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.data{display:grid;gap:0}.data div{padding:8px 0;display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid var(--line);font-size:15px}
+.data dt{color:var(--quiet)}.data dd{text-align:right;font-variant-numeric:tabular-nums}
+.callout{background:#102b3c;border-left:3px solid var(--cyan);padding:11px 14px;color:#d6e8f0;font-size:15px;line-height:1.5}
+.callout.warn{background:#302921;border-color:var(--gold);color:#fce0b2}.callout.danger{background:#331e29;border-color:var(--rose);color:#ffd7d1}
+.hiveSlots{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}.hiveSlots span{font-size:13px;text-align:center;padding:4px 0;border:1px dashed var(--edge);border-radius:3px;color:var(--quiet)}
+.hiveSlots .occupied{background:#402e25;color:var(--gold);border:1px solid #c18c52}
+.foot{position:sticky;bottom:0;z-index:4;padding:15px var(--gap);border-top:1px solid var(--edge);background:#0c2231}
+.foot .quiet{padding-inline:5px}.foot .small{flex:1;min-width:140px}.push{margin-top:auto}
+.deck{max-width:1030px;width:100%;margin:auto;min-height:438px;padding:clamp(16px,3vw,38px);display:grid;gap:18px;align-content:start}
+.welcome{display:grid;grid-template-columns:1.25fr 1fr;align-items:start;gap:22px}
+.slot{display:grid;grid-template-columns:1fr auto;gap:4px 10px;text-align:left;padding:16px}.slot small{grid-column:1/-1}
+.status{display:grid;align-content:start;gap:11px;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:16px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 26px}.facts>span{font-size:15px}.facts b{color:var(--cyan);font-size:22px;margin-right:6px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}.tabs button{font-size:14px;flex:1;padding:6px 8px}
+.minerals{display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}.minerals button{font-size:14px;text-align:left;display:flex;justify-content:space-between;padding:8px;align-items:center;gap:4px}
+.minerals b{font-size:17px}.editor label{display:grid;gap:4px}.editor label span{color:var(--quiet);font-size:14px}
+.diff{padding:12px 0;border-top:1px solid var(--line)}.diff:first-child{border-top:0}.delta{display:grid;grid-template-columns:minmax(120px,1fr) minmax(80px,1fr) 25px minmax(80px,1fr);align-items:center;gap:10px;padding:9px 4px;font-size:15px}
+.delta .prev{color:#c1cada}.delta .next{color:var(--mint)}.delta .arrow{color:var(--quiet);text-align:center}
+dialog{border:1px solid #4b7792;border-radius:10px;background:#0c2030;color:var(--ink);width:min(710px,94%);max-height:88vh;padding:25px;box-shadow:0 12px 60px #010509c9}
+dialog::backdrop{background:#020a13bf}.checklist{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;max-height:290px;overflow:auto;padding:4px}
+.checklist label{display:flex;gap:6px;padding:6px 2px;align-items:center;cursor:pointer}.checklist input:disabled+span{color:var(--quiet)}
+.trail{list-style:none;display:grid;gap:6px}.trail li{display:flex;align-items:center;gap:13px;min-height:46px;padding:8px 13px;background:var(--soft);border-radius:4px;color:var(--quiet)}
+.trail .done{color:var(--mint)}.trail .now{color:var(--cyan);box-shadow:inset 3px 0 var(--cyan)}.trail b{font-variant-numeric:tabular-nums}
+.study{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:14px;color:var(--quiet);font-size:14px}.study button{padding:5px 9px;font-size:14px}
+.study .scenario{margin-right:auto;flex:1 1 400px}.study strong{color:var(--cyan)}
+.sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.star b,.body b,.edited{pointer-events:none}
+.star.right[aria-pressed=true] b{transform:translateX(-80%)}
+.star.left[aria-pressed=true] b{transform:translateX(-20%)}
+@container product (width > 1040px){
+ .screen{height:clamp(475px,calc(100svh - 256px),765px);min-height:0}
+ .rail,.inspector,.chart{overflow:auto;scrollbar-width:thin;scrollbar-color:#396079 #0a1926}
+ .list{min-height:120px;max-height:none}
+ .editor{max-height:100%}.charthead,.chartfoot{flex-shrink:0}
+ .map,.orbit{min-height:295px;max-height:100%;min-width:0}
+}
+@container product (max-width:1040px){
+ .screen{grid-template-columns:minmax(206px, .65fr) minmax(355px,1.35fr);min-height:auto}
+ .inspector{border-left:0;border-top:1px solid var(--line);grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-content:start;align-items:start}
+ .inspector>.wide{grid-column:1/-1}.ribbon{grid-template-columns:1fr;gap:8px}
+ .list{max-height:316px}.map,.orbit{min-height:314px}.minerals{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}
+}
+@container product (max-width:640px){
+ .screen,.welcome,.inspector,.checklist,.compareShape{grid-template-columns:minmax(0,1fr)}
+ .steps>li+li:before{display:none}.step{flex-direction:column;gap:3px;font-size:12px}.step .num{width:21px;height:21px}
+ .map,.orbit{min-height:305px}.list{max-height:177px}.rail{border:0;border-bottom:1px solid var(--line)}
+ .stamp{display:block;padding-left:0;border:0}.wordmark{font-size:13px}
+ .idbar .row{gap:5px}.idbar{gap:6px}.foot .row{width:100%}.foot .row button{flex:1}
+ .foot .small{flex-basis:100%}.delta{grid-template-columns:minmax(0,1fr) 15px minmax(0,1fr);gap:5px}
+ .delta>span:first-child{grid-column:1/-1}dialog{padding:15px}.star b,.body b{font-size:11px}
+ .chart .charthead,.chart .chartfoot{padding-block:10px}.pane{gap:10px}.vcenter{flex-wrap:wrap}
+}
+@container product (max-width:470px){
+ .star:not([aria-pressed=true]) b{display:none}.foot{position:static}.map{min-height:352px}
+ .orbit{min-height:320px}.body b{font-size:12px}
+}
+@media (pointer:coarse){button,button.small,input,select,.pick{min-height:44px}button.star,button.body{height:44px;width:44px}}
+</style>
+</head>
+<body>
+<main id="product" aria-label="Titan Worlds"><div id="frame"></div><div id="announce" class="sr" aria-live="polite"></div></main>
+<dialog id="modal" aria-labelledby="dialog-title"></dialog>
+<script id="model">
+'use strict';
+// A pure finite study. Inputs are illustrative. Nothing in this file touches a save.
+const UpgradeStudy = (() => {
+  const names = [
+    ['栖港','Haven'],['河鼓二','Altair'],['霜峡','Fjord'],['白翎','Tern'],['奥里斯','Oris'],
+    ['紫菀','Aster'],['暮光','Dusk'],['流音','Lyric'],['天津四','Deneb'],['新辉','Nova'],
+    ['苍松','Pine'],['雨燕','Swift'],['霜华','Rime'],['回声','Echo'],['澄海','Seren'],
+    ['流明','Lumen'],['三角洲','Delta'],['鸢尾','Iris'],['星谷','Vale'],['风筝','Kite']
+  ];
+  const roles=['birth','free','factory','free','visit','free','in','relay','surface','hive','unknown',
+    'out','dyson','logistics','free','marked','hive','hive','visit','free'];
+  const points=[[48,48],[12,22],[34,11],[62,11],[84,19],[29,31],[47,28],[67,29],[91,39],[10,47],
+    [29,50],[56,65],[87,58],[16,67],[70,48],[37,67],[73,75],[54,84],[27,84],[91,81]];
+  const hosts=names.map((n,i)=>({id:i+1,n,reason:roles[i],pos:points[i]}));
+  const classes=['full','limited','protected','busy','unknown'];
+  const ores=[['铁矿','Iron'],['铜矿','Copper'],['硅矿','Silicon'],['钛矿','Titanium'],['石矿','Stone'],
+    ['煤矿','Coal'],['原油','Crude oil'],['可燃冰','Fire ice'],['金伯利矿石','Kimberlite'],['分形硅石','Fractal silicon'],
+    ['有机晶体','Organic crystal'],['光栅石','Optical grating'],['刺笋结晶','Spiniform'],['单极磁石','Unipolar magnet']];
+  const slots=[
+    {name:['远航','Voyage'],time:'12-22  21:30',hours:'128 h 36 m',ok:true},
+    {name:['远航','Voyage'],time:'12-19  09:15',hours:'110 h 04 m',ok:true,allProtected:true},
+    {name:['旧港','Old Harbour'],time:'12-16  13:20',hours:'86 h 15 m',ok:false}
+  ];
+  const clone=x=>JSON.parse(JSON.stringify(x));
+  const isInt=x=>Number.isInteger(x);
+  const validId=x=>isInt(x)&&x>=1&&x<=hosts.length;
+  const namesOf=['I','II','III','IV'];
+  const size={I:1,II:2,III:3,IV:4};
+  const gas=k=>k==='II'||k==='IV';
+  const entry=()=>({moon:null,minerals:{},themes:{},spins:{}});
+  const fresh=()=>({edits:{},locks:[]});
+  function init(){
+    return {zh:true,compact:false,slot:0,input:0,screen:2,host:15,key:'III',q:'',filter:'all',ore:3,
+      plan:fresh(),past:[],future:[],epoch:1,version:0,request:0,proof:null,phase:'idle',
+      modal:null,note:'',problem:'',moving:false};
+  }
+  const get=(s,id=s.host)=>s.plan.edits[id]||entry();
+  const changed=s=>Object.keys(s.plan.edits).map(Number).sort((a,b)=>a-b);
+  const why=(s,id)=>slots[s.slot].allProtected?'visit':hosts[id-1].reason;
+  function kind(s,id){
+    const r=why(s,id);
+    if(r==='unknown')return 'unknown';
+    if(['in','out','relay'].includes(r))return 'busy';
+    if(s.plan.locks.includes(id))return 'protected';
+    if(r==='free')return 'full';
+    return r==='hive'?'limited':'protected';
+  }
+  const eligible=(s,id)=>validId(id)&&['full','limited'].includes(kind(s,id));
+  function bodies(ed){
+    const ids=[];
+    for(const k of namesOf){ids.push(k); if(ed.moon?.parent===k) ids.push('m');}
+    return ids;
+  }
+  const addr=(ed,key)=>key==='m'?ed.moon?.parent+'-1':key;
+  const isFixed=(id,key)=>id===20&&key==='III';
+  const original=(id,key,ore)=>id===4 && key==='I' && ore===6 ? 1 : 0;
+  const mode=(ed,id,key,ore)=>ed.minerals[key+'.'+ore]??original(id,key,ore);
+  const empty=ed=>!ed.moon&&!Object.keys(ed.minerals).length&&!Object.keys(ed.themes).length&&!Object.keys(ed.spins).length;
+  function storeEdit(s,h,ed){
+    if(empty(ed))delete s.plan.edits[h]; else s.plan.edits[h]=ed;
+  }
+  function snapshot(s){return {plan:clone(s.plan),host:s.host,key:s.key};}
+  function invalidate(s){s.version++;s.proof=null;s.phase='idle';s.problem='';s.moving=false;}
+  function apply(s,change){
+    const previous=snapshot(s);
+    change();
+    if(JSON.stringify(s.plan)===JSON.stringify(previous.plan))return;
+    s.past.push(previous);if(s.past.length>30)s.past.shift();
+    s.future=[];invalidate(s);s.note='changed';
+  }
+  function travel(s,redo){
+    const items=redo?s.future:s.past;
+    if(!items.length)return;
+    const next=items.pop();
+    (redo?s.past:s.future).push(snapshot(s));
+    s.host=next.host;s.key=next.key;s.plan=next.plan;
+    if(s.screen===3&&!eligible(s,s.host))s.screen=2;
+    invalidate(s);s.note=redo?'redone':'undone';
+  }
+  function delta(s,id){
+    const ed=get(s,id), rows=[];
+    if(ed.moon)rows.push({id,k:'m',attr:'added',from:null,to:ed.moon.parent});
+    for(const k of bodies(ed)){
+      if(ed.themes[k])rows.push({id,k,attr:'theme',from:0,to:ed.themes[k]});
+      if(ed.spins[k])rows.push({id,k,attr:'spin',from:0,to:ed.spins[k]});
+      for(let ore=0;ore<ores.length;ore++){
+        const from=original(id,k,ore),to=mode(ed,id,k,ore);
+        if(from!==to)rows.push({id,k,attr:'ore',ore,from,to});
+      }
+    }
+    return rows;
+  }
+  function effects(s){
+    const ids=changed(s);
+    return {systems:ids.length,rows:ids.flatMap(id=>delta(s,id)),scans:ids.reduce((n,id)=>n+bodies(get(s,id)).length,0)};
+  }
+  function batch(s,ids){
+    const include=[],skip={host:0,planned:0,giant:0,manual:0,locked:0};
+    for(const id of new Set(ids)){
+      if(!eligible(s,id)){skip.host++;continue;}
+      if(s.plan.edits[id]){skip.planned++;continue;}
+      for(const k of namesOf){
+        if(gas(k)){skip.giant++;continue;}
+        if(isFixed(id,k)){skip.locked++;continue;}
+        if(original(id,k,6)){skip.manual++;continue;}
+        include.push([id,k]);
+      }
+    }
+    return {include,skip};
+  }
+  const fingerprint=s=>[s.epoch,s.slot,s.version,s.request].join('/');
+  function askPreview(s){
+    if(!changed(s).length||changed(s).some(id=>!eligible(s,id)))return;
+    s.request++;s.proof=null;s.screen=4;s.phase='checking';s.problem='';s.moving=false;
+  }
+  const valid=s=>s.screen===4&&s.phase==='ready'&&s.proof===fingerprint(s)&&!s.problem&&effects(s).rows.length>0;
+  function bind(s,i){
+    const next=init();next.slot=i;next.input=i;
+    next.epoch=s.epoch+1;next.zh=s.zh;next.compact=s.compact;
+    next.host=i===1?1:15;Object.assign(s,next);
+  }
+  function decide(s,cmd,value){
+    const m=s.modal;
+    if(cmd==='dismiss'){s.modal=null;return;}
+    if(m.type==='batch'){
+      if(cmd==='range'){
+        m.ids=value==='all'?hosts.map(h=>h.id):[s.host];return;
+      }
+      if(cmd==='check'&&validId(+value)){
+        m.ids=m.ids.includes(+value)?m.ids.filter(i=>i!==+value):[...m.ids,+value];return;
+      }
+      if(cmd!=='yes'||m.token!==fingerprint(s))return;
+      const hits=batch(s,m.ids).include;
+      if(!hits.length)return;
+      apply(s,()=>{for(const [id,k] of hits){
+        const ed=clone(get(s,id));ed.minerals[k+'.6']=2;storeEdit(s,id,ed);
+      }});s.modal=null;s.note='batch';return;
+    }
+    if(m.type==='move'&&cmd==='parent'&&namesOf.includes(value)&&size[value]>=2&&value!==get(s).moon.parent){
+      m.parent=value;return;
+    }
+    if(cmd!=='yes')return;
+    if(m.type==='move'&&!m.parent)return;
+    s.modal=null;
+    if(m.type==='reset') {const zh=s.zh,compact=s.compact,epoch=s.epoch+1;Object.assign(s,init(),{zh,compact,epoch});return;}
+    if(m.type==='source'){bind(s,s.input);return;}
+    if(m.type==='discard'){
+      apply(s,()=>{delete s.plan.edits[s.host];s.key='III';});return;
+    }
+    if(m.type==='move'&&m.parent&&kind(s,s.host)==='full'){
+      apply(s,()=>{get(s).moon.parent=m.parent;s.key='m';});return;
+    }
+    if(m.type==='cancel'&&s.phase==='scanning'){s.screen=2;invalidate(s);s.note='cancelled';return;}
+    if(m.type==='write'&&valid(s)){
+      s.screen=5;s.phase='scanning';s.proof=null;return;
+    }
+    if(m.type==='quarantine'&&s.screen===5){bind(s,s.slot);s.note='isolated';}
+  }
+  function send(s,cmd,value=''){
+    if(cmd==='language'){s.zh=!s.zh;return;}
+    if(cmd==='compact'){s.compact=!s.compact;return;}
+    if(cmd==='result'){
+      if(s.screen===4&&s.phase==='checking'&&value===fingerprint(s)){s.phase='ready';s.proof=value;}
+      return;
+    }
+    if(s.modal){decide(s,cmd,value);return;}
+    if(cmd==='reset'){s.modal={type:'reset'};return;}
+    s.note='';
+    if(s.screen===5){
+      if(s.phase==='scanning'){
+        if(cmd==='advance')s.phase='committing';
+        if(cmd==='cancel'||cmd==='esc')s.modal={type:'cancel'};
+        if(cmd==='disk')s.phase='disk';
+      }else if(s.phase==='committing'){
+        if(cmd==='advance')s.phase='pending';
+        if(cmd==='interrupt')s.phase='interrupted';
+      }else if(s.phase==='interrupted'&&cmd==='recover')s.phase='pending';
+      else if(s.phase==='disk'&&cmd==='retry'){invalidate(s);askPreview(s);}
+      else if(s.phase==='pending'){
+        if(cmd==='restart')s.phase='cold';
+        if(cmd==='receipt')s.phase='receipt';
+      }else if(s.phase==='cold'){
+        if(cmd==='advance')s.phase='verified';
+        if(cmd==='mismatch')s.phase='mismatch';
+      }else if(s.phase==='verified'&&cmd==='retain')s.phase='done';
+      else if(s.phase==='done'&&cmd==='source'){bind(s,s.slot);s.screen=1;}
+      if(['mismatch','receipt','disk'].includes(s.phase)&&cmd==='original')s.modal={type:'quarantine'};
+      return;
+    }
+    if(s.screen===1){
+      if(cmd==='slot'&&isInt(+value)&&slots[+value])s.input=+value;
+      if(cmd==='esc'||cmd==='back'){s.input=s.slot;s.screen=2;return;}
+      if(cmd==='analyze'&&slots[s.input].ok){
+        if(s.past.length||s.future.length||changed(s).length)s.modal={type:'source'};
+        else bind(s,s.input);
+      }
+      return;
+    }
+    if(s.screen===4){
+      if(cmd==='expired'){s.proof=null;s.phase='expired';s.problem='expired';return;}
+      if(s.phase==='expired'){
+        if(cmd==='source'){s.input=s.slot;s.modal={type:'source'};}
+        return;
+      }
+      if(cmd==='create'&&valid(s))s.modal={type:'write'};
+      if(cmd==='esc'||cmd==='back'||cmd==='fix'||cmd==='scope'){
+        s.screen=2;s.proof=null;s.phase='idle';
+        if(cmd==='fix'&&changed(s).includes(+value)){
+          s.host=+value;s.key=delta(s,s.host)[0].k;s.screen=3;
+        }
+      }
+      return;
+    }
+    if(![2,3].includes(s.screen))return;
+    if(cmd==='source'){s.input=s.slot;s.screen=1;return;}
+    if(cmd==='undo'||cmd==='redo'){travel(s,cmd==='redo');return;}
+    if(cmd==='compare'){askPreview(s);return;}
+    if(cmd==='esc'&&s.screen===2){s.input=s.slot;s.screen=1;return;}
+    if(cmd==='scope'||cmd==='esc'){s.screen=2;return;}
+    if(cmd==='discard'&&s.plan.edits[s.host]){s.modal={type:'discard'};return;}
+    if(s.screen===2){
+      if(cmd==='filter'&&[...classes,'all','edited'].includes(value))s.filter=value;
+      if(cmd==='query')s.q=String(value).slice(0,32);
+      if(cmd==='pick'&&validId(+value)){
+        s.host=+value;s.key='III';
+        const match=(s.filter==='all'||s.filter===kind(s,s.host)||s.filter==='edited'&&changed(s).includes(s.host));
+        if(!match)s.filter='all';
+        if(s.q&&String(s.host)!==s.q.replace(/^#/,'')&&!hosts[s.host-1].n.some(n=>n.toLowerCase().includes(s.q.toLowerCase())))s.q='';
+      }
+      if(cmd==='lock'&&['free','hive'].includes(why(s,s.host))&&!s.plan.edits[s.host]){
+        apply(s,()=>{const a=s.plan.locks;s.plan.locks=a.includes(s.host)?a.filter(h=>h!==s.host):[...a,s.host];});return;
+      }
+      if(cmd==='edit'&&eligible(s,s.host))s.screen=3;
+      if(cmd==='batch'&&hosts.some(h=>eligible(s,h.id)))
+        s.modal={type:'batch',ids:[s.host],token:fingerprint(s)};
+      return;
+    }
+    if(!eligible(s,s.host))return;
+    const ed=clone(get(s)), key=s.key;
+    if(cmd==='select'&&bodies(ed).includes(value)){s.key=value;return;}
+    if(!bodies(ed).includes(key))return;
+    if(cmd==='moon'&&kind(s,s.host)==='full'&&!ed.moon&&namesOf.includes(key)&&size[key]>=2){
+      apply(s,()=>{ed.moon={parent:key};storeEdit(s,s.host,ed);s.key='m';s.ore=3;});return;
+    }
+    if(cmd==='move'&&key==='m'&&kind(s,s.host)==='full'){s.modal={type:'move',parent:''};return;}
+    if(cmd==='mineral'&&isInt(+value)&&ores[+value]){s.ore=+value;return;}
+    if(isFixed(s.host,key))return;
+    if(cmd==='mode'&&!gas(key)&&[0,1,2].includes(+value)){
+      const k=key+'.'+s.ore;
+      if(+value===original(s.host,key,s.ore))delete ed.minerals[k];else ed.minerals[k]=+value;
+    }else if((cmd==='theme'||cmd==='spin')&&[0,1,2].includes(+value)){
+      const values=cmd==='theme'?ed.themes:ed.spins;
+      if(+value===0)delete values[key];else values[key]=+value;
+    }else return;
+    apply(s,()=>storeEdit(s,s.host,ed));
+  }
+  return {hosts,classes,ores,slots,namesOf,size,gas,init,get,changed,why,kind,eligible,bodies,addr,
+    isFixed,mode,delta,effects,batch,fingerprint,valid,send};
+})();
+</script>
+<script id="views">
+const StudyViews = (() => {
+  const U=UpgradeStudy;
+  const safe=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const glyph={full:'●',limited:'◇',protected:'▪',busy:'↔',unknown:'?'};
+  const labels={full:['可编辑','Editable'],limited:['受限','Limited'],protected:['已保护','Protected'],
+    busy:['暂不可改','In transit'],unknown:['证据不足','Unresolved']};
+  const reasons={
+    birth:['这里是出生星系。出生星和已有进度全部保留。','The starting system and all its progress stay intact.'],
+    free:['已自动扫描，未记录到访。远程查看过的资源可能随规则变化。','Auto-scanned, with no recorded visit. Resources seen remotely may change.'],
+    visit:['旅行记录显示曾到访。保留这个星系的全部天体。','Travel history records a visit. The entire system is preserved.'],
+    factory:['有已保存的工厂。建筑、库存和已开采矿量需要原有地表。','A saved factory needs the original surface, storage and remaining deposits.'],
+    hive:['保留恒星、天体身份、大小和全部轨道。可提议属性修改，仍须重新校验。','Keep the stars, body identities, sizes and all orbits. Property edits still require validation.'],
+    in:['来自 #12 雨燕的黑雾种子正在接近。两端暂时保留。','A Dark Fog seed is inbound from #12 Swift. Both systems are held.'],
+    out:['黑雾种子正在前往 #7 暮光。等种子抵达后再另存分析。','A seed is heading to #7 Dusk. Analyze a fresh save after arrival.'],
+    relay:['中继站正在为 II 号行星搜索落点。即使尚无基地，也要保留地表。','A relay is searching for a site on planet II. Its surface must remain intact even before landing.'],
+    surface:['检测到地表修改。保留该星系，避免破坏已有地表。','Saved terrain modifications depend on the current surface.'],
+    logistics:['星际物流记录引用了本系。修改可能使现有订单失去目的地。','An interstellar route refers to this system. An edit could invalidate its destination.'],
+    dyson:['此处保留已有戴森工程及太阳帆轨道。','An existing Dyson project and sail orbit depend on this system.'],
+    marked:['发现手动标记。本次分析保留标记指向的天体。','A pin refers to a body in this system. This plan keeps it unchanged.'],
+    unknown:['在途数量和巢穴记录不一致。本例已定位到本系，必须排除。','Transit counts disagree with hive records. This example can isolate the issue to this system.']
+  };
+  const colors={I:'#d79661',II:'repeating-linear-gradient(165deg,#8ac7e8 4px,#80a7d2 8px,#516998 11px)',
+    III:'#62d7b6',IV:'repeating-linear-gradient(170deg,#9a85cc 3px,#d7b4e8 6px,#9976b5 9px)',m:'#afc6da'};
+  const starLogo='<svg class="mark" viewBox="0 0 36 32" aria-hidden="true"><circle cx="18" cy="16" r="9" stroke="currentColor" fill="none" stroke-width="1.5"/><ellipse cx="18" cy="16" rx="18" ry="5" transform="rotate(-31 18 16)" stroke="currentColor" fill="none"/><circle cx="26" cy="6" r="2.5" fill="currentColor"/><path d="m18 10 1.5 4.5L24 16l-4.5 1.5L18 22l-1.5-4.5L12 16l4.5-1.5z" fill="currentColor"/></svg>';
+  const starfield=Array.from({length:185},(_,i)=>`<circle cx="${(i*181+23*i*i%139)%600}" cy="${(i*137+11*i*i%151)%440}" r="${.36+i%4*.19}" fill="#b6e4fc" opacity="${.17+i%5*.09}"/>`).join('');
+  const background=`<svg class="sky" viewBox="0 0 600 440" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true">${starfield}<g fill="none" stroke="#29506a" stroke-width=".85" opacity=".65">
+    <circle cx="300" cy="220" r="58"/><circle cx="300" cy="220" r="125"/><circle cx="300" cy="220" r="196"/>
+    <path d="M300 0v440M0 220h600M70 0l460 440M530 0L70 440" stroke-dasharray="3 7"/></g></svg>`;
+  function render(s){
+    const L=(cn,en)=>s.zh?cn:en,T=pair=>L(...pair);
+    const edit=U.get(s),host=s.host,selected=U.hosts[host-1],current=U.kind(s,host);
+    const locked=s.plan.locks.includes(host), usable=U.eligible(s,host), changed=U.changed(s);
+    const slot=U.slots[s.slot];
+    const address=(h,k)=>'#'+h+' '+T(U.hosts[h-1].n)+' / '+U.addr(U.get(s,h),k);
+    const headerName=h=>'#'+h+' '+T(U.hosts[h-1].n);
+    const label=(x)=>T(labels[x]);
+    const modes=L(['默认','必出','禁用'],['Default','Required','Excluded']);
+    const phases=L(['选档','范围','设计','对比','验证'],['Save','Scope','Design','Review','Verify']);
+    const action=(cmd,v='')=>`data-cmd="${cmd}" data-val="${safe(v)}"`;
+    const B=(cmd,txt,v='',cls='',enabled=true,attrs='')=>`<button type="button" ${action(cmd,v)} class="${cls}" ${enabled?'':'disabled'} ${attrs}>${txt}</button>`;
+    const pressed=(b)=>'aria-pressed="'+!!b+'"';
+    const flag=cls=>`<span class="flag ${cls}"><span class="symbol" aria-hidden="true">${glyph[cls]}</span>${label(cls)}</span>`;
+    const data=rows=>`<dl class="data">${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+    const note=(t,c='')=>`<div class="callout ${c}" ${c==='danger'?'role="alert"':''}>${t}</div>`;
+    const options=(list,selected)=>list.map(([k,v])=>`<option value="${k}" ${k==selected?'selected':''}>${safe(v)}</option>`).join('');
+    const selector=(cmd,txt,values,selection)=>`<label><span>${txt}</span><select data-field="${cmd}" aria-label="${txt}">${options(values.map((v,i)=>[i,v]),selection)}</select></label>`;
+    const history=()=>`<div class="row">${B('undo',L('↶ 撤销','↶ Undo'),'','small',s.past.length>0)}${B('redo',L('↷ 重做','↷ Redo'),'','small',s.future.length>0)}</div>`;
+    const icon=k=>`<span class="dot" style="--planet:${colors[k]}"></span>`;
+    const scale=k=>(k==='m'?2:U.size[k])+'×';
+    const bodyName=k=>k==='m'?L('卫星 ','Moon ')+U.addr(edit,k):k+' · '+(U.gas(k)?L('巨行星','Giant'):L('岩质','Rocky'));
+    const hives=id=>U.why(s,id)==='hive'?(id===17?2:1):0;
+    const bands=id=>hives(id)?`<div class="stack wide"><div class="gapline"><strong>${L('黑雾轨道','Hive orbits')}</strong><span class="gold small">${hives(id)} ${L('个占用 · 保留 8 条','occupied · retain 8')}</span></div>
+      <div class="hiveSlots">${Array.from({length:8},(_,i)=>{const on=i===1||hives(id)>1&&i===5;return `<span class="${on?'occupied':''}" aria-label="${i+1} ${on?L('占用','occupied'):L('空闲','empty')}">${on?'◆':'·'}${i+1}</span>`}).join('')}</div>
+      <small>${L('◆ 巢穴占用    · 空槽。槽号不代表实际距离。','◆ Occupied   · Empty. Slot numbers are not distances.')}</small></div>`:'';
+    const msg={changed:L('草稿已更新','Draft updated'),undone:L('已撤销','Undone'),redone:L('已重做','Redone'),
+      batch:L('批量修改已加入，可一步撤销','Batch applied · undo in one step'),
+      cancelled:L('已取消，草稿保留','Canceled · draft retained'),isolated:L('异常副本已隔离','Copy isolated')};
+    const footer=(context,buttons)=>`<footer class="foot"><div class="small">${context}</div><div class="row">${buttons}</div></footer>`;
+    const planFooter=(previous)=>footer(`<span class="safe">${msg[s.note]||L('原档保留','Original retained')}</span>　${changed.length} ${L('个星系有变更 · 尚未写入','systems changed · no file written')}`,
+      previous+B('compare',L('核对差异','Review changes')+'　→','','hot',changed.length>0));
+    function saves(){
+      const chosen=U.slots[s.input];
+      return `<section class="deck">
+        <h1>${L('从哪份进度创建副本？','Which save should the copy start from?')}</h1>
+        <p class="subtle">${L('只有所选存档的保存时刻会进入副本。更新之后的进度请先另存。','The copy starts at the saved time. Save later progress separately first.')}</p>
+        <div class="welcome"><div class="stack">
+          ${U.slots.map((slot,i)=>B('slot',`<strong>${T(slot.name)}</strong><span>${slot.hours}</span><small>${slot.time}　·　${slot.ok?L('大师 · 手动存档','Master · manual'):L('副档缺失','Missing sidecar')}</small>`,i,'slot',true,pressed(i===s.input))).join('')}
+        </div><div class="status"><h2>${T(chosen.name)}</h2>${data([[L('保存时间','Saved'),chosen.time],[L('进度','Playtime'),chosen.hours],[L('星系','Systems'),'20'],[L('黑雾','Dark Fog'),L('开启','On')]])}
+        ${chosen.ok?note(L('本例可分析。确认原档、星系和黑雾依赖后才允许编辑。','This sample can be analyzed. Check source and dependencies before editing.')):
+        note(L('缺少与此进度配对的副档。请从同一次备份恢复整对文件，或换一份存档。','Missing matching sidecar. Restore the complete pair from one backup or choose another save.'),'danger')}</div></div>
+        </section>${footer(L('仅使用虚构的存档示例','Fictional save slots only'),B('back',L('返回','Back'))+B('analyze',L('分析这份存档','Analyze this save'),'','hot',chosen.ok))}`;
+    }
+    function scope(){
+      const counts=U.classes.map(k=>[k,U.hosts.filter(h=>U.kind(s,h.id)===k).length]);
+      const seen=U.hosts.filter(h=>{
+        const term=s.q.trim().toLowerCase().replace(/^#/,'');
+        const matches=!term||String(h.id)===term||h.n.some(n=>n.toLowerCase().includes(term));
+        return matches&&(s.filter==='all'||s.filter==='edited'&&changed.includes(h.id)||s.filter===U.kind(s,h.id));
+      });
+      const canBatch=U.hosts.some(h=>U.eligible(s,h.id));
+      const why=U.why(s,host);
+      const detail=locked?L('你锁定了本系。解除手动锁后仍须检查已有依赖。','You locked this system. Unlocking still respects every other restriction.'):T(reasons[why]);
+      const list=seen.map(h=>{
+        const k=U.kind(s,h.id);
+        return B('pick',`<span class="symbol ${k}" aria-hidden="true">${glyph[k]}</span><span class="code">#${h.id}</span>
+          <span class="label">${T(h.n)}</span>${changed.includes(h.id)?'<em>✧</em>':''}`,h.id,'pick',true,pressed(h.id===host)+` aria-label="${headerName(h.id)} · ${label(k)}"`);
+      }).join('');
+      const star=U.hosts.map(h=>{
+        const cls=U.kind(s,h.id), isSelected=h.id===host;
+        return B('pick',`<i></i><b>${isSelected?headerName(h.id):'#'+h.id}</b>${changed.includes(h.id)?'<span class="edited">✧</span>':''}`,h.id,
+          'star '+cls+(h.id===1?' birth':'')+(h.pos[0]>79?' right':h.pos[0]<21?' left':''),true,`${pressed(isSelected)} aria-label="${headerName(h.id)} · ${label(cls)}" style="left:${h.pos[0]}%;top:${h.pos[1]}%;--size:${8+h.id%5}px"`);
+      }).join('');
+      const other=why==='out'?7:why==='in'?12:null;
+      const link=other?'<svg class="sky" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M56 65L47 28" stroke="#ffa396" stroke-width=".34" fill="none" stroke-dasharray="1 1"/><path fill="#ffa396" d="M50.9 44l-.55 4.5 3.1-.9z"/></svg>':'';
+      const protectedHost=why==='visit'||why==='birth'||why==='factory';
+      return `<div class="screen">
+        <aside class="pane rail">
+          <div class="stackbar"><h2>${L('全部星系','Systems')}</h2><small>${seen.length} / 20</small></div>
+          <input data-field="search" aria-label="${L('搜索星系','Find a system')}" maxlength="32" placeholder="${L('编号或名称','ID or name')}" value="${safe(s.q)}">
+          <select data-field="filter" aria-label="${L('筛选星系','Filter systems')}">${options([['all',L('所有状态','All statuses')],['edited',L('有变更','Edited')+' · '+changed.length],...counts.map(([k,n])=>[k,label(k)+' · '+n])],s.filter)}</select>
+          <div class="list" data-scroll="hosts">${list||`<small>${L('没有匹配项。试试 #15。','No matches. Try #15.')}</small>`}</div>
+        </aside>
+        <section class="chart">
+          <div class="charthead stack"><div class="title"><h2>${L('银河范围','Galaxy scope')}</h2>${history()}</div>
+            <div class="keyline">${counts.map(([k,n])=>`<span>${flag(k)} <b class="small">${n}</b></span>`).join('')}</div>
+          </div>
+          <div class="spatial map">${background}${link}${star}</div>
+          <div class="chartfoot"><p>${L('示意 · 金环为出生系，✧ 为有变更的星系。筛选仅作用于列表。','Schematic · gold ring marks home, ✧ marks edits. Filters affect the list only.')}</p></div>
+        </section>
+        <aside class="pane inspector">
+          <div class="stack"><div class="stackbar"><h2>${headerName(host)}</h2>${flag(current)}</div>
+          ${data([[L('自动扫描','Auto-scan'),'4 / 4'],[L('到访记录','Visit recorded'),protectedHost?L('有','Yes'):L('未记录','None recorded')],[L('太空巢穴','Hives'),hives(host)],[L('本次变更','Changes'),U.delta(s,host).length]])}</div>
+          <div class="stack">${note(detail,current==='busy'||current==='limited'?'warn':current==='unknown'?'danger':'')}
+          ${other?B('pick',L('查看 ','Inspect ')+headerName(other),other):''}
+          ${['hive','free'].includes(why)?B('lock',locked?L('解除手动锁','Unlock'):L('锁定这个星系','Lock this system'),'','',!changed.includes(host)):''}
+          ${changed.includes(host)?B('discard',L('撤回本系变更','Remove system edits'),'','caution'):''}</div>
+          ${bands(host)}
+          <div class="stack push wide">${canBatch?B('edit',usable?L('编辑 ','Edit ')+headerName(host):L('此星系已排除','System excluded'),'','hot',usable):note(L('本档没有可升级星系。试试保存时间较晚的示例。','No eligible systems. Try the later save.'))}
+          ${canBatch?B('batch',L('快速方案 · 禁用原油','Quick rule · exclude oil')):B('source',L('换一份存档','Choose another save'))}</div>
+        </aside>
+      </div>${planFooter(B('source',L('换一份存档','Change save'),'','quiet'))}`;
+    }
+    function themeLabels(k){
+      if(U.gas(k))return L(['自动','气态巨星','冰巨星'],['Auto','Gas giant','Ice giant']);
+      return L(['自动','草原','熔岩'],['Auto','Prairie','Lava']);
+    }
+    const spinLabels=L(['自动','普通自转','逆向'],['Auto','Normal','Retrograde']);
+    const rockColors=['#cda66f','#73ca90','#e97659'];
+    function orbitDiagram(){
+      const coords={}, radii=[59,111,166,204],theta=[-46,145,209,29];
+      const rings=U.namesOf.map((k,i)=>{
+        const rx=radii[i]*1.25, ry=radii[i]*.84, angle=theta[i]*Math.PI/180;
+        coords[k]=[300+Math.cos(angle)*rx,220+Math.sin(angle)*ry];
+        const on=k===s.key||s.key==='m'&&edit.moon.parent===k;
+        return `<ellipse cx="300" cy="220" rx="${rx}" ry="${ry}" fill="none" stroke="${on?'#58cde9':'#365770'}" stroke-width="${on?1.8:1}"/>`;
+      }).join('');
+      let local='';
+      if(edit.moon){
+        const [x,y]=coords[edit.moon.parent], a=x<300?81:-81, b=y<220?-48:48;
+        coords.m=[x+a,y+b];
+        local=`<ellipse cx="${x}" cy="${y}" rx="95" ry="92" fill="#64dcff06" stroke="#6fcbdb" stroke-dasharray="4 6"/>
+          <path d="M${x} ${y}l${a} ${b}" stroke="#82ddfb" stroke-width="2" stroke-dasharray="4 4"/>`;
+      }
+      const pins=U.bodies(edit).map(k=>{
+        const [x,y]=coords[k],fill=edit.themes[k]&&!U.gas(k)?rockColors[edit.themes[k]]:colors[k];
+        return B('select',`<i class="orb" style="--r:${k==='m'?14:U.size[k]*4+13}px;--planet:${fill}"></i><b>${U.addr(edit,k)}</b>`,k,'body',true,
+          `${pressed(k===s.key)} aria-label="${bodyName(k)}" style="left:${x/6}%;top:${y/4.4}%"`);
+      }).join('');
+      return `<div class="spatial orbit"><svg class="sky" viewBox="0 0 600 440" preserveAspectRatio="none" aria-hidden="true">${starfield}${rings}${local}</svg>
+        <span class="sun ${host===15?'pairA':''}"></span>${host===15?'<span class="sun smallSun"></span>':''}${pins}<span class="ref">${L('示意 · 图标放大','Schematic · enlarged bodies')}</span></div>`;
+    }
+    function editor(){
+      const k=s.key,sat=k==='m',giant=U.gas(k),fixed=U.isFixed(host,k),rows=U.delta(s,host);
+      const tree=U.bodies(edit).map(b=>B('select',icon(b)+`<span class="label">${bodyName(b)}</span><small>${scale(b)}</small>${rows.some(r=>r.k===b)?'<em>✧</em>':''}`,
+        b,'pick'+(b==='m'?' moon':''),true,pressed(k===b))).join('');
+      const choice=U.mode(edit,host,k,s.ore);
+      const minerals=U.ores.map((pair,i)=>{
+        const value=U.mode(edit,host,k,i);
+        return B('mineral',`<span>${T(pair)}</span><b class="${['subtle','safe','bad'][value]}">${['·','+','−'][value]}</b>`,i,'',true,
+          pressed(s.ore===i)+` aria-label="${T(pair)} · ${modes[value]}"`);
+      }).join('');
+      const actualTheme=k==='m'?L('新增天体 · 待计算','New body · not calculated'):L('原档主题 · ','Original theme · ')+
+        ({I:L('熔岩','Lava'),II:L('气态巨星','Gas giant'),III:L('草原','Prairie'),IV:L('冰巨星','Ice giant')})[k];
+      const canAdd=current==='full'&&!sat&&U.size[k]>=2&&!edit.moon;
+      const addText=edit.moon?L('示例仅新增一颗卫星。选中卫星可更换母体。','One new moon in this study. Select it to change parent.'):
+        U.size[k]<2?L('母体太小。请选择至少 2× 的行星。','Choose a planet of at least 2×.'):L('新增的卫星立即选中。','The new moon becomes the selection.');
+      const legend=sat?L('白色虚线连接母体。卫星局部尺度独立。','Dashed line points to the parent. The moon uses a separate scale.'):
+        L('点击轨道上的天体，或直接选择天体树中的一行。','Select on the diagram or in the body tree.');
+      return `<div class="screen">
+        <aside class="pane rail">
+          <div class="title"><h2>${headerName(host)}</h2>${flag(current)}</div>
+          ${B('scope','← '+L('银河范围','All systems'),'','small')}
+          <div class="stack"><div class="eyebrow">${L('天体树','Bodies')}</div><p class="small gold">☀　A　·　${L('主恒星','Primary')}${host===15?'<br><span class="accent">☀　B　·　'+L('伴星','Companion')+'</span>':''}</p>
+          <div class="stack" style="gap:3px">${tree}</div></div>
+          ${bands(host)}
+          ${changed.includes(host)?B('discard',L('撤回本系变更','Remove system edits'),'','caution'):''}
+        </aside>
+        <section class="chart">
+          <div class="charthead title"><h2>${address(host,k)}</h2>${history()}</div>
+          ${orbitDiagram()}
+          <div class="chartfoot stack"><div class="title"><strong>${bodyName(k)}　${scale(k)}</strong><span class="small accent">${rows.length} ${L('项变更','changes')}</span></div>
+          <p>${legend}</p>
+          ${current==='limited'?note(L('巢穴轨道已冻结，无法增删或移动天体。','Occupied system. Body layout and hive slots are fixed.'),'warn'):
+            sat?`<div class="gapline"><span>${L('绕行 ','Parent ')}${edit.moon.parent}</span>${B('move',L('更换母体','Change parent'))}</div>`:
+              `<div class="gapline"><small>${addText}</small>${B('moon',L('+ 添加 2× 卫星','+ Add 2× moon'),'','hot',canAdd)}</div>`}
+          </div>
+        </section>
+        <aside class="pane inspector editor" data-scroll="properties">
+          <div class="stack"><div class="title"><h2>${L('属性','Properties')}</h2><strong class="accent">${U.addr(edit,k)}</strong></div>
+          ${fixed?note(L('示例中此天体已锁定。','This sample body is locked.'),'warn'):
+              selector('theme',L('主题设定','Theme rule'),themeLabels(k),edit.themes[k]||0)+`<small>${actualTheme}</small>`+
+              selector('spin',L('自转示例','Rotation sample'),spinLabels,edit.spins[k]||0)}</div>
+          ${fixed?'':giant?note(L('巨行星不提供地表矿种设置。','No surface minerals on giants.')):
+            `<div class="stack"><div class="gapline"><h3>${L('矿脉','Minerals')} · ${T(U.ores[s.ore])}</h3><small>${L('数量待扫描','Quantity pending')}</small></div>
+              <div class="tabs">${modes.map((m,i)=>B('mode',m,i,'',true,pressed(choice===i))).join('')}</div>
+              <div class="minerals">${minerals}</div>
+              <small>${L('· 默认　+ 必出　− 禁用','· Default　+ Required　− Excluded')}</small></div>`}
+        </aside>
+      </div>${planFooter(B('scope',L('返回银河','Back to galaxy')))}`;
+    }
+    function difference(row){
+      const e=U.get(s,row.id);
+      const values=row.attr==='ore'?modes:row.attr==='theme'?themeLabels(row.k):spinLabels;
+      const prop=row.attr==='ore'?T(U.ores[row.ore]):row.attr==='theme'?L('主题','Theme'):row.attr==='spin'?L('自转','Rotation'):L('新增卫星','New moon');
+      const a=row.attr==='added'?L('原档中没有','Absent'):values[row.from],b=row.attr==='added'?L('2× · 绕行 ','2× · around ')+row.to:values[row.to];
+      return `<div class="delta"><span>${U.addr(e,row.k)}　${prop}</span><span class="prev">${a}</span><span class="arrow">→</span><span class="next">${b}</span></div>`;
+    }
+    function anatomy(id){
+      const ed=U.get(s,id);
+      if(!ed.moon)return '';
+      function strip(proposed){
+        const parts=U.namesOf.map(k=>{
+          const sat=proposed&&ed.moon.parent===k;
+          return '<li class="'+(sat?'impact':'')+'"><i class="orb" style="--planet:'+colors[k]+'"></i><b>'+k+'</b>'+
+            (sat?'<span class="newMoon">+ '+k+'-1</span>':'')+'</li>';
+        });
+        return '<div class="strip"><strong>'+ (proposed?L('副本 · 5 颗','Copy · 5 bodies'):L('原档 · 4 颗','Original · 4 bodies'))+
+          '</strong><ol>'+parts.join('')+'</ol></div>';
+      }
+      return '<div class="compareShape">'+strip(false)+strip(true)+'</div>';
+    }
+    function review(){
+      const work=U.effects(s);
+      const invalid=s.phase==='expired',ready=U.valid(s);
+      const diffs=changed.map(id=>`<article class="diff">
+         <div class="gapline"><h3>${headerName(id)}　${flag(U.kind(s,id))}</h3>
+         ${B('fix',L('定位编辑','Edit here'),id,'small',!invalid)}</div>
+         <div class="small subtle">${L('重扫整个星系','Rescan full system')}　4 → ${U.bodies(U.get(s,id)).length} ${L('颗天体','bodies')}
+          ${hives(id)?L(' · 保留 8 条巢穴轨道',' · retain 8 hive orbits'):''}</div>
+         ${anatomy(id)}${U.delta(s,id).map(difference).join('')}</article>`).join('');
+      const message=invalid?note(L('源档已更新。这份对照已过期，请重新分析。','Source changed. This comparison is stale. Analyze again.'),'danger'):
+        !ready?note(L('正在核对最新草稿…','Checking latest draft…')):
+        note(L('仅核对提议的规则。实际矿量、地形和黑雾状态仍需写入前检查及重启验证。','This compares proposed rules. Deposits, terrain and hive state still require generation and a fresh load.'));
+      return `<section class="deck">
+        <div class="title"><h1>${L('原档与提议的副本','Original and proposed copy')}</h1>
+        <span class="${invalid?'bad':'accent'}">${invalid?L('已过期','Stale'):ready?L('演示预检完成','Study preview ready'):L('计算中','Checking')}</span></div>
+        <div class="facts">
+          <span><b>${work.systems}</b>${L('个星系有变更','systems changed')}</span>
+          <span><b>${work.rows.length}</b>${L('项差异','edits')}</span>
+          <span><b>${work.scans}</b>${L('颗需重扫','bodies to rescan')}</span>
+          <span><b>${20-work.systems}</b>${L('个星系原样保留','untouched systems')}</span>
+        </div>
+        ${message}
+        <div class="delta subtle"><span>${L('天体与属性','Body and rule')}</span><span>${L('原档','Source')}</span><span></span><span>${L('本次提议','Proposed')}</span></div>
+        <div>${diffs}</div>
+        <small>${L('仅本次保存时刻 · 无其他星系变动 · 原档独立保留','Saved progress only · other systems unchanged · original kept separately')}</small>
+        </section>${footer(L('示例不会写入任何文件','No files are written'),
+          invalid?B('source',L('重新分析','Analyze again'),'','hot'):
+          B('back',L('返回编辑','Back to plan'))+B('create',L('创建待验证副本','Create check copy'),'','hot',ready))}`;
+    }
+    function verify(){
+      const table={
+        scanning:[0,L('重建选中的星系','Rebuild selected systems'),L('正在核对源档并生成新的地表和矿物。此阶段可以取消。','Checking the source and rebuilding terrain and resources. You can cancel here.'),L('模拟重扫完成','Simulate scan completion'),'advance'],
+        committing:[1,L('正在封存副本','Sealing the copy'),L('演示不可取消的短暂提交阶段。此时还不能玩副本。','This is the non-cancellable commit window. The copy is unavailable for play.'),L('模拟封存完成','Simulate commit'),'advance'],
+        interrupted:[1,L('任务曾中断','Interrupted task'),L('只恢复同一个任务的完整文件。恢复后仍需重启验证。','Resume only the matching complete files. A fresh load is still required.'),L('模拟检查并恢复','Simulate recovery'),'recover'],
+        pending:[2,L('请重启游戏继续验证','Restart the game to verify'),L('副本已隔离。下次从主菜单选择「继续验证」，无需寻找临时存档。','The copy is isolated. Select Resume verification on the next launch. No temporary slot to find.'),L('模拟重启','Simulate restart'),'restart'],
+        cold:[3,L('继续验证 · 远航','Resume verification · Voyage'),L('新进程将核对文件配对、扫描结果、工厂、物流和黑雾进度。验证时不推进游戏。','The fresh session checks both files, scans, factories, logistics and Dark Fog without advancing play.'),L('模拟独立读回','Simulate fresh load'),'advance'],
+        verified:[4,L('演示验证通过，等待保留','Simulated checks passed'),L('确认后，新档将出现在普通读取列表中。原档名称与内容保持不变。','Confirm to expose the new slot for play. The original stays unchanged.'),L('保留新档','Keep new save'),'retain'],
+        done:[5,L('两份存档，均可选择','Both saves are available'),L('在示例列表中，两份进度彼此独立。未访问任何实际文件。','The sample slots are independent. No real files were accessed.'),L('开始下一轮示例','Start another study'),'source'],
+        disk:[1,L('可用空间不足','Insufficient space'),L('本次没有创建可用存档。草稿仍在。释放空间后重新检查源档与方案。','No playable copy was created. Keep your draft and recheck the source after freeing space.'),L('模拟释放空间并复查','Simulate retry'),'retry'],
+        receipt:[2,L('缺少验证记录','Missing verification record'),L('这份副本已隔离。其他任务可以继续。保留原档，重新创建副本。','This copy is isolated. Other tasks may continue. Use the original to create another copy.'),L('返回原档','Return to original'),'original'],
+        mismatch:[3,L('黑雾进度不一致','Dark Fog progress mismatch'),L('复读发现巢穴进度不同。副本不能启用，原档可以继续使用。','Hive progress changed during read-back. Keep this copy isolated and continue with the original.'),L('返回原档','Return to original'),'original']
+      };
+      const [at,title,summary,cta,cmd]=table[s.phase],failed=['disk','receipt','mismatch'].includes(s.phase);
+      const stages=L(['原档复核与重扫','封存独立副本','等待重启','独立读档比对','确认保留'],['Source and scans','Seal a separate copy','Restart','Independent read-back','Keep both saves']);
+      return `<section class="deck">
+        <div class="eyebrow">${L('演示 · 无实际读写','Simulation · no file access')}</div>
+        <h1>${title}</h1>
+        <div class="welcome"><ol class="trail">${stages.map((item,i)=>`<li class="${i<at?'done':i===at?'now':''}"><b>${i<at?'✓':'0'+(i+1)}</b> ${item}</li>`).join('')}</ol>
+        <div class="stack">
+          ${note(summary,failed?'danger':s.phase==='pending'||s.phase==='interrupted'?'warn':'')}
+          ${data([[L('原档','Source'),T(slot.name)+' · '+slot.hours],[L('副本','Copy'),at===5?L('远航 · 已升级','Voyage · Upgraded'):failed?L('不可用','Unavailable'):L('未开放','Isolated')],[L('涉及星系','Changed systems'),changed.length],[L('重扫天体','Bodies to scan'),U.effects(s).scans]])}
+        </div></div>
+        </section>${footer(L('原档随时可单独使用','Original available independently'),(s.phase==='scanning'?B('cancel',L('取消创建','Cancel creation')):'')+B(cmd,cta,'','hot'))}`;
+    }
+    function dialog(){
+      const m=s.modal;if(!m)return '';
+      const standard={
+        reset:[L('重置整个演示？','Reset this study?'),L('回到演示起点，清除模拟的修改和历史。','Clear simulated changes and return to the start.'),L('重置','Reset')],
+        source:[L('重新分析并清除旧草稿？','Start a new analysis?'),L('本轮计划和历史仅适用于原来的存档快照。取消可保留。','The draft belongs to the previous snapshot. Cancel to keep it.'),L('重新分析','Analyze again')],
+        discard:[L('撤回本系的变更？','Remove this system’s edits?'),headerName(host)+' · '+U.delta(s,host).length+L(' 项将还原。可以一步撤销。',' edits will be cleared. You can undo this.'),L('撤回本系','Remove edits')],
+        cancel:[L('停止创建副本？','Stop creating the copy?'),L('原档和编辑计划都会保留。','The original and your plan stay available.'),L('停止创建','Stop creation')],
+        quarantine:[L('保留原档并放弃异常副本？','Leave the failed copy isolated?'),L('原档未改变，模拟任务结束。','Keep the original and end the simulated task.'),L('返回原档','Return to original')],
+        write:[L('只创建待验证副本？','Create an isolated check copy?'),T(slot.name)+' · '+slot.time+' · '+changed.length+
+          L(' 个星系。原档保留。副本需要重启后验证，旧插件无法读取升级格式。',' systems. Keep the original. A fresh verification is required. Older plugins cannot load the new format.'),L('模拟创建','Simulate creation')]
+      };
+      let title='',content='',go='',enabled=true;
+      if(m.type==='move'){
+        title=L('更换 2× 卫星的母体','Move the 2× moon');
+        content=`<p>${L('当前绕行 ','Current parent ')}${edit.moon.parent}</p>
+          ${U.namesOf.map(k=>B('parent',k+' · '+scale(k)+(k===edit.moon.parent?L('　当前','　Current'):
+              U.size[k]<2?L('　卫星 2× 大于母体 1×','　2× moon exceeds 1× parent'):''),k,'',k!==edit.moon.parent&&U.size[k]>=2,pressed(m.parent===k))).join('')}`;
+        go=m.parent?L('移至 ','Move to ')+m.parent:L('选择新母体','Choose a parent');enabled=!!m.parent;
+      }else if(m.type==='batch'){
+        const {include,skip}=U.batch(s,m.ids);
+        title=L('快速方案 · 对岩质天体禁用原油','Quick rule · exclude oil on rocky bodies');
+        const total=new Set(include.map(x=>x[0])).size;
+        content=`<p>${L('只改默认的原油规则。巨行星、已指定矿种、锁定天体和计划内的星系会跳过。','Only default oil rules change. Skip giants, explicit oil rules, locked bodies and systems already edited.')}</p>
+          <div class="row">${B('range',L('当前星系','Current'),'one','small')+B('range',L('全部星系','All systems'),'all','small')}</div>
+          <div class="checklist" data-scroll="batch">${U.hosts.map(h=>`<label><input type="checkbox" data-toggle="${h.id}" ${m.ids.includes(h.id)?'checked':''}><span>${headerName(h.id)} · ${changed.includes(h.id)?L('已在计划中','Already edited'):label(U.kind(s,h.id))}</span></label>`).join('')}</div>
+          ${note(L('将修改 ','Will change ')+total+L(' 个星系的 ',' systems · ')+include.length+L(' 颗天体',' bodies')+'<br>'+
+            L('跳过星系 · 受保护或不可用 ','Skipped systems · excluded ')+skip.host+L('，已编辑 ', ', edited ')+skip.planned+'<br>'+
+            L('跳过天体 · 巨行星 ','Skipped bodies · giants ')+skip.giant+L('，已指定 ', ', explicit ')+skip.manual+L('，锁定 ', ', locked ')+skip.locked)}
+          <small>${include.map(([id,k])=>'#'+id+' '+k).join('  ·  ')||L('没有可变项','No matches')}</small>`;
+        go=L('应用到草稿','Apply to draft');enabled=!!include.length;
+      }else{
+        const info=standard[m.type];title=info[0];content='<p>'+info[1]+'</p>';go=info[2];
+      }
+      return `<div class="stack"><h2 id="dialog-title">${title}</h2>${content}
+        <div class="gapline">${B('dismiss',L('取消','Cancel'))}${B('yes',go,'',m.type==='discard'?'caution':'hot',enabled)}</div></div>`;
+    }
+    const screen=({1:saves,2:scope,3:editor,4:review,5:verify})[s.screen]();
+    const tests={scanning:['disk',L('模拟磁盘不足','Low disk space')],committing:['interrupt',L('模拟中断','Simulate interruption')],
+      pending:['receipt',L('模拟凭据丢失','Missing receipt')],cold:['mismatch',L('模拟进度不符','Progress mismatch')],
+      ready:['expired',L('模拟原档更新','Change source')]};
+    const fault=tests[s.phase];
+    const tip=[
+      L('选择保存时间较早的同名存档，检查无可用星系的状态。','Try the earlier save with the same name for a no-eligible-systems case.'),
+      L('比较 #15 澄海、#17 三角洲和 #7 暮光，然后选择 #15。','Compare #15 Seren, #17 Delta and #7 Dusk. Start with #15.'),
+      L('在 #15 选择 III，添加卫星并设钛矿必出。换至 IV 再撤销。','At #15, add a moon to III and require titanium. Move it to IV and undo.'),
+      L('先核对改动与重扫范围，再决定是否保留这个方案。','Compare edits and the scan scope before proceeding.'),
+      L('这是流程模拟。选择当前异常分支或继续演示。','Simulated workflow. Try the current failure path or continue.')
+    ][s.screen-1];
+    const markup=`<header class="idbar">
+      <div class="vcenter">${starLogo}<span class="wordmark">TITAN WORLDS</span><span class="stamp">${L('1.3.0　交互提案 · 虚构数据','1.3.0　Interaction study · sample data')}</span></div>
+      <div class="row">${B('compact',s.compact?L('自适应布局','Auto layout'):L('紧凑布局','Compact'),'','small',true,pressed(s.compact))}
+      ${B('language',L('English','简体中文'),'','small')+B('reset',L('重置示例','Reset sample'),'','small quiet')}</div>
+      </header>
+      <div class="shell"><div class="ribbon"><h1>${L('银河升级','Galaxy upgrade')}</h1>
+      <ol class="steps">${phases.map((n,i)=>{
+        const here=s.screen===i+1, back=i===0&&[2,3].includes(s.screen),toScope=i===1&&(s.screen===3||s.screen===4&&!s.problem),
+          correct=i===2&&s.screen===4&&!s.problem;
+        return `<li>${B(back?'source':toScope?'scope':correct?'fix':'none',`<span class="num">${i+1<s.screen?'✓':i+1}</span>${n}`,correct?(changed.includes(host)?host:changed[0]):'','step'+(here?' here':''),back||toScope||correct,here?'aria-current="step"':'')}</li>`;
+      }).join('')}</ol></div>
+      ${s.screen===1?'':`<div class="source"><span>${L('源档','Source')}　<strong>${T(slot.name)}</strong>　${slot.time}　·　${slot.hours}　·　${L('大师 / 黑雾','Master / Dark Fog')}</span>
+      <span class="safe">✓　${L('独立副本 · 原档保留','Copy only · original preserved')}</span></div>`}
+      ${screen}</div>
+      <aside class="study"><span class="scenario"><strong>${L('评审任务','Try this')}</strong>　${tip}</span>
+      ${fault?B(fault[0],fault[1],'','small caution'):''}<span>${L('离线演示 · 不读取游戏文件','Offline study · no game access')}</span></aside>`;
+    return {markup,modal:dialog(),announce:phases[s.screen-1]+' '+(s.screen===3?address(host,s.key):'')+' '+(msg[s.note]||'')};
+  }
+  return {render};
+})();
+</script>
+<script id="interaction">
+(() => {
+  const U=UpgradeStudy, s=U.init();
+  const frame=document.getElementById('frame'), product=document.getElementById('product');
+  const modal=document.getElementById('modal'), speech=document.getElementById('announce');
+  let scheduled=null;
+  function draw(reason){
+    const active=document.activeElement;
+    const focus=active&&active.dataset?{field:active.dataset.field,cmd:active.dataset.cmd,val:active.dataset.val,
+      toggle:active.dataset.toggle,search:active.dataset.field==='search'?active.selectionStart:null}:null;
+    const scrolls={};
+    document.querySelectorAll('[data-scroll]').forEach(el=>scrolls[el.dataset.scroll]=el.scrollTop);
+    const result=StudyViews.render(s);
+    document.documentElement.lang=s.zh?'zh-CN':'en';
+    product.classList.toggle('compact',s.compact);
+    if(!s.modal&&modal.open)modal.close();
+    frame.innerHTML=result.markup;
+    modal.innerHTML=result.modal;
+    if(s.modal&&!modal.open)modal.showModal();
+    document.querySelectorAll('[data-scroll]').forEach(el=>{
+      if(reason==='filter'||reason==='query')el.scrollTop=0;
+      else if(scrolls[el.dataset.scroll]!==undefined)el.scrollTop=scrolls[el.dataset.scroll];
+      if(el.dataset.scroll==='hosts'&&reason!=='query'&&reason!=='filter'){
+        const item=el.querySelector('[aria-pressed=true]');
+        if(item){
+          const a=item.getBoundingClientRect(),b=el.getBoundingClientRect();
+          if(a.top<b.top||a.bottom>b.bottom)el.scrollTop+=a.top-b.top-b.height/2+a.height/2;
+        }
+      }
+    });
+    const surface=s.modal?modal:frame;
+    if(focus){
+      const matches=Array.from(surface.querySelectorAll('input,select,button:enabled')).filter(el=>{
+        const d=el.dataset;
+        return (focus.field&&d.field===focus.field)||(focus.toggle&&d.toggle===focus.toggle)||
+          (focus.cmd&&d.cmd===focus.cmd&&d.val===focus.val);
+      });
+      const again=matches.find(el=>el.className===active.className)||matches[0];
+      if(again){
+        again.focus({preventScroll:true});
+        if(focus.search!=null)again.setSelectionRange(focus.search,focus.search);
+      }else if(s.modal)modal.querySelector('[data-cmd=dismiss]')?.focus({preventScroll:true});
+    }
+    speech.textContent=result.announce;
+    if(s.phase==='checking'&&s.screen===4){
+      const token=U.fingerprint(s);
+      if(token!==scheduled){
+        scheduled=token;
+        setTimeout(()=>{if(s.screen===4&&s.phase==='checking'&&U.fingerprint(s)===token)dispatch('result',token);},250);
+      }
+    }
+  }
+  function dispatch(cmd,val){
+    const step=s.screen;
+    U.send(s,cmd,val);draw(cmd);
+    if(step!==s.screen)product.scrollIntoView({block:'start'});
+  }
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('button[data-cmd]');
+    if(b&&!b.disabled&&e.detail<2)dispatch(b.dataset.cmd,b.dataset.val);
+  });
+  document.addEventListener('change',e=>{
+    const f=e.target;
+    if(f.dataset.toggle)dispatch('check',f.dataset.toggle);
+    else if(f.tagName==='SELECT'&&f.dataset.field)dispatch(f.dataset.field,f.value);
+  });
+  document.addEventListener('input',e=>{
+    if(!e.isComposing&&e.target.dataset.field==='search')dispatch('query',e.target.value);
+  });
+  document.addEventListener('compositionend',e=>{
+    if(e.target.dataset.field==='search')dispatch('query',e.target.value);
+  });
+  modal.addEventListener('cancel',e=>{e.preventDefault();dispatch('dismiss');});
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||e.repeat||e.isComposing||s.modal)return;
+    if(e.target.tagName==='SELECT')return;
+    e.preventDefault();
+    if(s.screen===2&&s.q)dispatch('query','');
+    else dispatch('esc');
+  });
+  draw('start');
+})();
+</script>
+</body>
+</html>

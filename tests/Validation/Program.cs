@@ -43,6 +43,22 @@ namespace TitanWorlds.ValidationTests
                 RegisterPreviewPerformance();
                 return Report();
             }
+            if (args.Length == 2 && args[0] == "--verify-upgrade-fixture")
+            {
+                Run("upgrade fixture reader", P5DysonUiTests.WithReferences(() => DesignerTests.CheckUpgradeCopy(args[1])));
+                return Report();
+            }
+            if (args.Length == 1 && args[0] == "--galaxy-upgrade")
+            {
+                DesignerTests.RegisterUpgrade(Run);
+                DesignerTests.RegisterPlanning(Run);
+                return Report();
+            }
+            if (args.Length == 1 && args[0] == "--galaxy-planning")
+            {
+                DesignerTests.RegisterPlanning(Run);
+                return Report();
+            }
             if (args.Length == 1 && args[0] == "--designer")
             {
                 DesignerTests.Register(Run);
@@ -331,6 +347,7 @@ namespace TitanWorlds.ValidationTests
             StarmapFinderTests.Register(Run);
             StarmapFinderIntegrationTests.Register(Run);
             StarmapFinderDataTests.Register(Run);
+            DesignerTests.RegisterSurvey(Run);
             AstrophysicalTerrainTests.Register(Run);
             CentralPhotovoltaicTests.Register(Run);
             AreaVeinClusterTests.Register(Run);

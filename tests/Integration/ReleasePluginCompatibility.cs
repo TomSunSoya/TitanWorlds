@@ -13,12 +13,29 @@ namespace TitanWorlds.ValidationTests
     internal static partial class CompatInstructionStream
     {
         private static readonly Dictionary<string, Assembly> Plugins = new Dictionary<string, Assembly>();
+        private static readonly ConditionalWeakTable<System.Reflection.Emit.ILGenerator, MethodBase> Originals =
+            new ConditionalWeakTable<System.Reflection.Emit.ILGenerator, MethodBase>();
 
         // A separate process runs CIL checks with the game's HarmonyX.
         private static int Main(string[] args)
         {
             try
             {
+                if (args.Length == 7 && (args[0] == "--upgrade-pairs" || args[0] == "--upgrade-plans"))
+                {
+                    UpgradeReaderChecks.CheckInputs(args);
+                    UpgradeReaderChecks.ComparePairs(args[5], args[6], args[0] == "--upgrade-plans");
+                    return 0;
+                }
+                if (args.Length == 5 && args[0] == "--upgrade-reader")
+                {
+                    UpgradeReaderChecks.CheckInputs(args);
+                    CompatibilityReleaseChecks.EnsureSyntheticBepInExPaths();
+                    UpgradeReaderChecks.Run();
+                    return 0;
+                }
+                bool companion = args.Length == 5 && args[0] == "--upgrade-companion";
+                if (companion) args = args.Skip(1).ToArray();
                 if (args.Length != 3 && args.Length != 4)
                     throw new ArgumentException("Expected managed directory, BepInEx core, candidate DLL and optional plugin directory.");
                 string[] pluginFiles = args.Length == 4 ? Directory.GetFiles(args[3], "*.dll", SearchOption.AllDirectories) : Array.Empty<string>();
@@ -43,6 +60,11 @@ namespace TitanWorlds.ValidationTests
                 };
                 Assembly.LoadFrom(Path.Combine(args[1], "0Harmony.dll"));
                 CompatibilityReleaseChecks.EnsureSyntheticBepInExPaths();
+                if (companion)
+                {
+                    UpgradeCompanionChecks.Run(PluginFile("DSPModSave"), PluginFile("UXAssist"));
+                    return 0;
+                }
                 CompatibilityReleaseChecks.CheckMetadataObservers();
                 CheckNativeVeinQueries();
                 if (args.Length == 3)
@@ -110,6 +132,7 @@ namespace TitanWorlds.ValidationTests
         {
             var code = PatchProcessor.GetOriginalInstructions(method, out var generator);
             Generators.Add(code, generator);
+            Originals.Add(generator, method);
             VerifyTargets(code);
             return code;
         }
@@ -120,7 +143,16 @@ namespace TitanWorlds.ValidationTests
             Type owner = Plugins[plugin].GetType(typeName, true);
             MethodInfo method = owner.GetMethod(methodName, BindingFlags.Static | BindingFlags.NonPublic |
                 BindingFlags.Public | BindingFlags.DeclaredOnly) ?? throw new MissingMethodException(typeName, methodName);
-            object[] args = method.GetParameters().Length == 1 ? new object[] { code } : new object[] { code, Generator(code) };
+            // UXAssist 1.6.5 also receives the original method from HarmonyX.
+            // Rewritten streams retain their generator and thus their original target.
+            object[] args = method.GetParameters().Select(p =>
+            {
+                if (p.ParameterType == typeof(System.Reflection.Emit.ILGenerator)) return (object)Generator(code);
+                if (p.ParameterType == typeof(MethodBase) && Originals.TryGetValue(Generator(code), out var original))
+                    return original;
+                if (p.ParameterType.IsInstanceOfType(code)) return code;
+                throw new InvalidOperationException("Unsupported external transpiler parameter " + p.ParameterType);
+            }).ToArray();
             var result = (IEnumerable)method.Invoke(null, args);
             object[] instructions = result.Cast<object>().ToArray();
             code.Clear();

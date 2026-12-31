@@ -436,7 +436,8 @@ namespace TitanWorlds.GameIntegration
         {
             int id = (int)EVeinType.Oil;
             float coef = EffectiveResourceCoef(planet, resourceMultiplier);
-            float oilMul = GameMain.data?.gameDesc != null ? GameMain.data.gameDesc.oilAmountMultiplier : resourceMultiplier;
+            var settings = Migration.UpgradeScanPatches.For(planet) ?? GameMain.data?.gameDesc;
+            float oilMul = settings != null ? settings.oilAmountMultiplier : resourceMultiplier;
             int baseAmount = Mathf.RoundToInt(0.7f * 100000f * Mathf.Pow(coef, 0.5f));
             if (baseAmount < 20) baseAmount = 20;
             int amount = Math.Max(1, Mathf.RoundToInt(baseAmount * 1.1f * oilMul));

@@ -91,7 +91,7 @@ namespace TitanWorlds.ValidationTests
             type = EPlanetType.Gas, gasItems = new[] { 1120 }, uPosition = new VectorLF3(distanceLy * GalaxyData.LY, 0, 0)
         };
 
-        private static GalaxyData BoundaryGalaxy(double starLy, double innerLy, double outerLy)
+        internal static GalaxyData BoundaryGalaxy(double starLy, double innerLy, double outerLy)
         {
             var galaxy = new GalaxyData { starCount = 1, birthStarId = 1 };
             var star = new StarData { id = 1, index = 0, galaxy = galaxy, planetCount = 2,

@@ -2,6 +2,10 @@
 
 **English** · [简体中文](https://github.com/TomSunSoya/TitanWorlds/blob/main/packaging/README.zh-CN.md)
 
+**1.3.0 · Galaxy Reforged** · Press `Ctrl+F` in the starmap and choose **Insights** to find resources and destinations. Try six local presets, batch planning, comparisons and restart verification on supported expanded Simple, Expert or Master single-player saves on DSP 29659. Use disposable saves only. Keep all originals and companions. Older plugins cannot read upgraded v11, v12 or v13 saves.
+
+**Vanilla saves** · Select a clean manual save in **Load Game → Upgrade a copy**. Choose **Convert as-is** or edit eligible systems, then restart DSP and verify the separate copy. Peaceful and Dark Fog single-player worlds are supported. Keep the original file. Never remove a mod file to make a save look vanilla.
+
 Design your galaxy, choose a 1×–5× birth world, and hunt for a seed before landing. After landing, find planets and set waypoints from the starmap. Master supports central binaries, triples and quadruples. Dark Fog follows the new-game difficulty settings.
 
 ## 1.2.0 · Design a star system before you land

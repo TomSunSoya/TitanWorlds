@@ -11,7 +11,7 @@ namespace TitanWorlds.GameIntegration
 {
     internal static class SaveLoadScopePatch
     {
-        public static void Prefix(string saveName, out P2Runtime.LoadScope __state)
+        public static bool Prefix(string saveName, out P2Runtime.LoadScope __state)
         {
             try { OptionalPatchGroups.RevalidateBeforeLoad(); }
             catch (Exception e)
@@ -19,10 +19,26 @@ namespace TitanWorlds.GameIntegration
                 TitanWorldsPlugin.SafeLogWarning(CompatibilityReport.FormatCompatibilityErrorLog(
                     "TW_FEATURE_REVALIDATE_FAILED", "save-load", "revalidation-exception", e));
             }
-            __state = P2Runtime.PushLoadScope(saveName == null ? null : GameSave.SavePath(saveName));
+            __state = null;
+            try
+            {
+                __state = P2Runtime.PushLoadScope(Migration.MigrationSession.BindPath(saveName));
+                Migration.MigrationSession.Begin(__state);
+                return true;
+            }
+            catch (Exception e)
+            {
+                if (!Migration.MigrationSession.Reading) throw;
+                Migration.MigrationSession.Error(e);
+                return false;
+            }
         }
 
-        public static void Finalizer(P2Runtime.LoadScope __state) => P2Runtime.PopLoadScope(__state);
+        public static void Finalizer(P2Runtime.LoadScope __state, ref bool __result, Exception __exception)
+        {
+            try { Migration.MigrationSession.FinishRead(__state, ref __result, __exception); }
+            finally { P2Runtime.PopLoadScope(__state); }
+        }
     }
 
     internal static class SaveMetadataPatch
@@ -30,8 +46,15 @@ namespace TitanWorlds.GameIntegration
         public static bool Prefix(string saveName, out SaveTransaction __state)
         {
             __state = null;
+            // The private reader also spans the frames before data creation and
+            // after teardown. Never enter native saving during either window.
+            if (Migration.MigrationSession.Reading) return false;
             GameData data = GameMain.data;
             if (data == null) return true;
+            if (saveName != null &&
+                Migration.MigrationFiles.Reserved(System.IO.Path.GetFileName(saveName)))
+                return BlockSave("TW_SAVE_BLOCKED pending galaxy upgrade.",
+                    "This verification slot is reserved. Save to a different slot.");
             // A Nebula client holds the host's contract, not a save pair; Nebula blocks its saves too.
             if (HostWorldSync.IsClient)
             {

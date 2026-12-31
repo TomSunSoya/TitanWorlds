@@ -121,7 +121,8 @@ namespace TitanWorlds.Persistence
         }
 
         /// <summary>The sidecar document of this world, with the build-plane schema the host would save it under.</summary>
-        internal static HostWorld FromContract(P2Contract contract, bool scaledFactory = false) => new HostWorld
+        internal static HostWorld FromContract(P2Contract contract, bool scaledFactory = false) =>
+            contract.Upgrades != null ? Unsupported("upgraded galaxies are single-player only") : new HostWorld
         { Kind = Kind.Contract, ContractJson = SaveMetadataStore.WorldJson(contract, TitanWorldsPlugin.PluginVersion, scaledFactory) };
 
         internal static HostWorld FromSettings(FrozenNewGameSettings frozen, GameDesc previewDescriptor)
@@ -410,7 +411,12 @@ namespace TitanWorlds.Persistence
         {
             if (world.Kind == Kind.Contract)
             {
-                try { P2Runtime.RequireAdoptable(world.Contract); }
+                try
+                {
+                    if (world.Contract.Upgrades != null)
+                        throw new TitanWorldsGenerationException("Nebula", "upgrades", "Upgraded galaxies are single-player only.");
+                    P2Runtime.RequireAdoptable(world.Contract);
+                }
                 catch (TitanWorldsGenerationException e) { world = Unsupported(e.Reason).WithFinal(world.Final); }
             }
             else if (world.Kind == Kind.Settings && world.Frozen != null)

@@ -177,6 +177,7 @@ namespace TitanWorlds.Models
 
         private static int SchemaVersionOf(P2Contract c)
         {
+            if (c.Upgrades != null) return c.Upgrades.SchemaVersion;
             if (c.Edits != null) return P2Contract.DesignerSchemaVersion;
             if (c.UsesNaturalLayout)
                 return c.Master == null ? P2Contract.NaturalLayoutSchemaVersion : P2Contract.NaturalMasterLayoutSchemaVersion;
@@ -238,6 +239,7 @@ namespace TitanWorlds.Models
             // Omit the field for old saves so both canonical hashes stay unchanged.
             if (contract.UsesUndampedVeinScreening) doc.Add("veinScreening", JsonValue.String(VeinScreeningVersion));
             if (contract.Edits != null) doc.Add("designer", contract.Edits.ToJson());
+            if (contract.Upgrades != null) doc.Add("upgrades", contract.Upgrades.ToJson());
             if (contract.UsesDesignerDysonLimits) doc.Add("dysonClearance", JsonValue.String(DesignerDysonVersion));
             if (contract.NaturalBirthProfile != null)
                 doc.Add("birthLayout", contract.NaturalBirthProfile.ToJson());
@@ -260,20 +262,28 @@ namespace TitanWorlds.Models
             int schemaVersion = doc.Get("schemaVersion").AsInt();
             if (isMaster && schemaVersion == 4)
                 throw Invalid("schemaVersion", "The unpublished shared Dyson design has been retired.");
-            bool designer = isMaster && schemaVersion == P2Contract.DesignerSchemaVersion;
+            bool vanilla = isMaster && schemaVersion == SystemUpgrades.VanillaSchema;
+            bool upgraded = vanilla || schemaVersion == SystemUpgrades.ExtendedSchema || isMaster && schemaVersion == SystemUpgrades.Schema;
+            if (doc.Has("upgrades") != upgraded) throw Invalid("upgrades", "The upgrade and contract revision must match.");
+            bool designer = upgraded || isMaster && schemaVersion == P2Contract.DesignerSchemaVersion;
             if (doc.Has("designer") != designer) throw Invalid("designer", "The design and Master revision must match.");
-            bool natural = designer || schemaVersion == (isMaster ? P2Contract.NaturalMasterLayoutSchemaVersion : P2Contract.NaturalLayoutSchemaVersion);
-            bool astrophysicalSchema = schemaVersion == (isMaster ? P2Contract.AstrophysicalMasterSchemaVersion : P2Contract.AstrophysicalSchemaVersion);
+            string generator = doc.Get("generatorVersion").AsString();
+            bool extended = vanilla || schemaVersion == SystemUpgrades.ExtendedSchema;
+            if (extended && !P2Profile.IsMultiplierGenerator(generator))
+                throw Invalid("generatorVersion", "Only multiplier worlds support this upgrade format.");
+            bool natural = extended ? P2Profile.IsNaturalGenerator(generator) :
+                designer || schemaVersion == (isMaster ? P2Contract.NaturalMasterLayoutSchemaVersion : P2Contract.NaturalLayoutSchemaVersion);
+            bool astrophysicalSchema = extended ? generator == P2Profile.AstrophysicalGeneratorVersion :
+                schemaVersion == (isMaster ? P2Contract.AstrophysicalMasterSchemaVersion : P2Contract.AstrophysicalSchemaVersion);
             bool combat = schemaVersion == (isMaster ? P2Contract.CombatMasterSchemaVersion : P2Contract.CombatSchemaVersion) ||
-                (astrophysicalSchema || natural) && doc.Has("hiveLayout");
+                (extended || astrophysicalSchema || natural) && doc.Has("hiveLayout");
             if (combat ? !doc.Has("hiveLayout") || doc.Get("hiveLayout").AsString() != HiveLayoutVersion : doc.Has("hiveLayout"))
                 throw Invalid("hiveLayout", "missing, unsupported or unexpected combat hive layout.");
             JsonValue master = isMaster ? doc.Get("master") : null;
             bool galactic = isMaster && (schemaVersion == P2Contract.GalacticMasterSchemaVersion ||
-                (combat || astrophysicalSchema || natural) && master.Has("galactic"));
+                (extended || combat || astrophysicalSchema || natural) && master.Has("galactic"));
             bool central = isMaster && (schemaVersion == P2Contract.CentralMasterSchemaVersion ||
-                (combat || astrophysicalSchema || natural) && !galactic && master.Has("central"));
-            string generator = doc.Get("generatorVersion").AsString();
+                (extended || combat || astrophysicalSchema || natural) && !galactic && master.Has("central"));
             bool astrophysical = P2Profile.IsAstrophysicalGenerator(generator);
             if (natural != P2Profile.IsNaturalGenerator(generator))
                 throw Invalid("generatorVersion", "the planetary layout requires its matching contract schema.");
@@ -282,7 +292,7 @@ namespace TitanWorlds.Models
             bool variedSurface = generator == P2Profile.MasterVariedSurfaceGeneratorVersion;
             if (variedSurface && !galactic)
                 throw Invalid("generatorVersion", "the varied surface generator requires a galaxy-wide multi-star contract.");
-            bool multiplier = astrophysical || natural || (combat ? P2Profile.IsMultiplierGenerator(generator) :
+            bool multiplier = extended || astrophysical || natural || (combat ? P2Profile.IsMultiplierGenerator(generator) :
                 galactic || central || schemaVersion == (isMaster ? P2Contract.MultiplierMasterSchemaVersion : P2Contract.MultiplierSchemaVersion));
             bool moving = isMaster && !combat && !central && !galactic && (schemaVersion == P2Contract.MovingMasterSchemaVersion ||
                 multiplier && doc.Has("motionVersion"));
@@ -298,6 +308,10 @@ namespace TitanWorlds.Models
             {
                 if (designFields != null && !designFields.Add(field.Key))
                     throw Invalid(field.Key, "Duplicate field in a designer contract.");
+                if (upgraded && !isMaster && !MasterFields.Contains(field.Key) &&
+                    field.Key != "birthLayout" && field.Key != "upgrades" && field.Key != "designer" &&
+                    field.Key != "hiveLayout" && field.Key != "veinScreening")
+                    throw Invalid(field.Key, "Unexpected field in a single-star upgrade.");
                 if (field.Key == "dysonClearance")
                 {
                     if (!designer || field.Value.Type != JsonValue.Kind.String ||
@@ -319,7 +333,7 @@ namespace TitanWorlds.Models
             if (isMaster)
             {
                 foreach (var field in doc.Members)
-                    if (!MasterFields.Contains(field.Key) && !(designer && field.Key == "designer") && !(central && field.Key == "central") &&
+                    if (!MasterFields.Contains(field.Key) && !(upgraded && field.Key == "upgrades") && !(designer && field.Key == "designer") && !(central && field.Key == "central") &&
                         !(galactic && field.Key == "galactic") && !(combat && field.Key == "hiveLayout") &&
                         !((central || galactic) && field.Key == "wideLayout") &&
                         !(c.UsesDesignerDysonLimits && field.Key == "dysonClearance") &&
@@ -354,8 +368,14 @@ namespace TitanWorlds.Models
                 // Capacity first: a raised-capacity design must not fail as a designer error.
                 if (NewGameSettings.TooManySystemsReason(c.Input.RequestedStarCount) is string capacity)
                     throw Invalid("input.starCount", capacity);
-                c.Edits = GalaxyEdits.Read(doc.Get("designer"));
-                c.Edits.Validate(c.Input.Seed, c.Input.RequestedStarCount, c.Master, c.Profile);
+                if (upgraded)
+                {
+                    c.Upgrades = SystemUpgrades.Read(doc.Get("upgrades"));
+                    if (c.Upgrades.SchemaVersion != schemaVersion)
+                        throw Invalid("upgrades", "The upgrade revision differs from its contract schema.");
+                }
+                c.Edits = GalaxyEdits.Read(doc.Get("designer"), vanilla);
+                c.Edits.Validate(c.Input.Seed, c.Input.RequestedStarCount, c.Master, c.Profile, c.Upgrades);
             }
             c.EffectiveThemeIds = IntArrayFrom(doc.Get("effectiveThemeIds"));
             c.Input.EffectiveThemeIds = c.EffectiveThemeIds;
@@ -379,7 +399,11 @@ namespace TitanWorlds.Models
                     Seed = item.Get("seed").AsInt(),
                     Bodies = bodies
                 };
-                if (combat) star.HiveOrbits = ReadHiveSlots(item.Get("hiveOrbits"), star.Index + 1);
+                bool native = c.RetainsNativeHost(i + 1);
+                if (item.Has("nativeIdentity") != native)
+                    throw Invalid("stars.nativeIdentity", "Unexpected or missing native system identity.");
+                if (native) star.NativeIdentity = item.Get("nativeIdentity").AsString();
+                if (combat) star.HiveOrbits = ReadHiveSlots(item.Get("hiveOrbits"), star.Index + 1, native);
                 else if (item.Has("hiveOrbits"))
                     throw Invalid("stars.hiveOrbits", "unexpected combat slots in an older contract.");
                 if (astrophysical)
@@ -398,7 +422,7 @@ namespace TitanWorlds.Models
             return c;
         }
 
-        private static JsonValue StarJson(StarContract star, P2Contract world)
+        internal static JsonValue StarJson(StarContract star, P2Contract world)
         {
             var json = JsonValue.Object(null).Add("index", JsonValue.Number(star.Index)).Add("seed", JsonValue.Number(star.Seed));
             var bodies = new List<JsonValue>(star.Bodies.Length);
@@ -407,6 +431,8 @@ namespace TitanWorlds.Models
             foreach (BodyContract body in star.Bodies)
                 bodies.Add(BodyJson(body, multiplier, astrophysical));
             json.Add("bodies", JsonValue.Array(bodies));
+            if (world.RetainsNativeHost(star.Index + 1))
+                json.Add("nativeIdentity", JsonValue.String(star.NativeIdentity));
             if (astrophysical)
             {
                 json.Add("evolution", JsonValue.Number((int)star.Evolution));
@@ -426,7 +452,7 @@ namespace TitanWorlds.Models
             .Add("longitudeDegrees", JsonValue.Number(orbit.LongitudeDegrees)).Add("phaseDegrees", JsonValue.Number(orbit.PhaseDegrees))
             .Add("periodSeconds", JsonValue.Number(orbit.PeriodSeconds));
 
-        private static CombatHiveOrbit[] ReadHiveSlots(JsonValue doc, int hostId)
+        private static CombatHiveOrbit[] ReadHiveSlots(JsonValue doc, int hostId, bool native)
         {
             var slots = doc.AsArray();
             if (slots.Count != 8) throw Invalid("stars.hiveOrbits", "expected all eight hive orbit slots.");
@@ -440,11 +466,11 @@ namespace TitanWorlds.Models
                 if (HiveOrbitJson(result[i]).ToJson() != orbit.ToJson())
                     throw Invalid("stars.hiveOrbits[" + i + "]", "the hive slot is not a canonical native orbit.");
             }
-            CombatHiveOrbitPlanner.ValidateFrozen(hostId, result);
+            if (!native) CombatHiveOrbitPlanner.ValidateFrozen(hostId, result);
             return result;
         }
 
-        private static JsonValue InputJson(GenerationInput input)
+        internal static JsonValue InputJson(GenerationInput input)
         {
             var o = JsonValue.Object(null);
             o.Add("algorithmVersion", JsonValue.Number(input.AlgorithmVersion));
@@ -669,4 +695,3 @@ namespace TitanWorlds.Models
         }
     }
 }
-

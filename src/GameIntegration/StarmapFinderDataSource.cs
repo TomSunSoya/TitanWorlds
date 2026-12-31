@@ -24,22 +24,40 @@ namespace TitanWorlds.GameIntegration
             sandbox || level >= 4 || (level >= 1 && (localPlanet || hasFactory)) ||
             (level >= 2 && localStar) || (level >= 3 && planetDistanceFromPlayer < 6 * GalaxyData.LY);
 
-        internal IReadOnlyList<StarmapFinderEntry> Capture()
+        private VectorLF3? BeginCapture(GalaxyData galaxy)
         {
             scanCandidates.Clear();
             observationRanges.Clear();
-            GalaxyData galaxy = GameMain.galaxy;
             capturedGalaxy = galaxy;
             capturedLocalPlanet = GameMain.localPlanet;
             capturedLocalStar = GameMain.localStar;
             capturedFactoryCount = GameMain.data?.factoryCount ?? 0;
             ObservationLevel = GameMain.history?.universeObserveLevel ?? 0;
             Sandbox = GameMain.sandboxToolsEnabled;
-            if (galaxy?.stars == null) return Array.Empty<StarmapFinderEntry>();
-
             VectorLF3? playerPosition = GameMain.mainPlayer?.uPosition;
             capturedOrigin = capturedLocalStar?.uPosition ?? playerPosition ??
-                galaxy.StarById(galaxy.birthStarId)?.uPosition ?? VectorLF3.zero;
+                (galaxy?.stars == null ? null : galaxy.StarById(galaxy.birthStarId)?.uPosition) ?? VectorLF3.zero;
+            return playerPosition;
+        }
+
+        internal void TrackSurveyContext()
+        {
+            var galaxy = GameMain.galaxy;
+            var player = BeginCapture(galaxy);
+            if (Sandbox || ObservationLevel != 3 || !player.HasValue || galaxy?.stars == null) return;
+            foreach (var s in galaxy.stars)
+            {
+                if (s?.planets == null) continue;
+                foreach (var p in s.planets)
+                    if (p != null) observationRanges.Add((p, (p.uPosition - player.Value).magnitude < 6 * GalaxyData.LY));
+            }
+        }
+
+        internal IReadOnlyList<StarmapFinderEntry> Capture()
+        {
+            GalaxyData galaxy = GameMain.galaxy;
+            VectorLF3? playerPosition = BeginCapture(galaxy);
+            if (galaxy?.stars == null) return Array.Empty<StarmapFinderEntry>();
             var entries = new List<StarmapFinderEntry>(galaxy.starCount * 8);
             foreach (StarData star in galaxy.stars)
             {
@@ -130,7 +148,7 @@ namespace TitanWorlds.GameIntegration
 
         internal static int GetMembers(StarData star, out StarData[] members) => GetMembers(star, out members, out _);
 
-        private static int GetMembers(StarData star, out StarData[] members, out CentralMultiStarSystem central)
+        internal static int GetMembers(StarData star, out StarData[] members, out CentralMultiStarSystem central)
         {
             if (CentralMultiStarRuntime.TryGet(star, out central) && !central.TakenOver)
             {

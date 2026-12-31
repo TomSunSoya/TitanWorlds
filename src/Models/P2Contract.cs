@@ -32,10 +32,16 @@ namespace TitanWorlds.Models
         public const int NaturalMasterLayoutSchemaVersion = 9;
         internal const int DesignerSchemaVersion = 10;
         internal GalaxyEdits Edits;
+        internal SystemUpgrades Upgrades;
+        internal bool IsVanillaOverlay => Upgrades?.Vanilla == true;
+        internal bool RetainsNativeHost(int id) => IsVanillaOverlay && !Upgrades.Hosts.ContainsKey(id);
+        internal bool ScreenVeinsFor(int hostId) => UsesUndampedVeinScreening ||
+            (UsesAstrophysicalRules && Upgrades?.Extended == false && Upgrades.Hosts.ContainsKey(hostId));
         // Unmarked designer saves retain their original planet and Dyson intervals.
         internal bool UsesDesignerDysonLimits;
         internal bool UsesDesignerDysonLimitsFor(int hostId) =>
-            UsesDesignerDysonLimits && Edits?.For(hostId) != null;
+            Upgrades != null && Upgrades.Hosts.TryGetValue(hostId, out SystemUpgrades.Rule rule)
+                ? rule.DesignerClearance : UsesDesignerDysonLimits && Edits?.For(hostId) != null;
 
         /// <summary>
         /// Custom identity marker stored in GameDesc.galaxyAlgo. Vanilla only range-checks
@@ -147,7 +153,7 @@ namespace TitanWorlds.Models
 
         public P2Profile LayoutFor(int starIndex)
         {
-            if (Edits?.For(starIndex + 1)?.Planets is PlanetTree tree)
+            if (UsesNaturalLayout && Edits?.For(starIndex + 1)?.Planets is PlanetTree tree)
                 return tree.Project(starIndex == 0 ? Master.Stars[0].Layout : Profile, starIndex == 0);
             if (starIndex == 0 && NaturalBirthProfile != null) return NaturalBirthProfile;
             MasterStar[] hosts = Master?.Stars;
@@ -175,7 +181,7 @@ namespace TitanWorlds.Models
             P2Contract.Require(Input != null, "input", "contract descriptor snapshot is missing.");
             P2Contract.Require(NewGameSettings.TooManySystemsReason(Input.RequestedStarCount) == null, "input.starCount",
                 NewGameSettings.TooManySystemsReason(Input.RequestedStarCount));
-            Edits?.Validate(Input.Seed, Input.RequestedStarCount, Master, Profile);
+            Edits?.Validate(Input.Seed, Input.RequestedStarCount, Master, Profile, Upgrades);
             P2Contract.Require(Input.AlgorithmVersion == CustomGalaxyAlgorithm, "input.algorithmVersion",
                 "the custom identity marker is missing.");
             P2Contract.Require(Input.Seed != int.MinValue, "input.seed", "invalid seed.");
@@ -184,13 +190,14 @@ namespace TitanWorlds.Models
                 "star count is outside the validated " + NewGameSettings.MinStarCount + ".." + NewGameSettings.MaxStarCount + " range.");
             P2Contract.Require(Stars != null && Stars.Length > 0 && Stars.Length <= Input.RequestedStarCount, "stars",
                 "the contract layout must cover 1..requested stars (vanilla may reduce the actual count).");
+            Upgrades?.Validate(this);
             Require(!UsesDesignerDysonLimits || Edits != null, "dysonClearance",
                 "The designer Dyson rule requires a system design.");
             if (Edits != null)
             {
                 Require(UsesCombatLayout == !Input.IsPeaceMode, "hiveLayout",
                     "The designer combat layout must match the saved game mode.");
-                Require(UsesUndampedVeinScreening == UsesAstrophysicalRules, "veinScreening",
+                Require(UsesUndampedVeinScreening == UsesAstrophysicalRules || Upgrades != null, "veinScreening",
                     "An astrophysical designer world requires its original vein screening rule.");
                 foreach (int id in Edits.Hosts.Keys)
                     Require(id <= Stars.Length, "designer.host", "An edited host is missing from the actual galaxy.");
@@ -273,6 +280,13 @@ namespace TitanWorlds.Models
                     if (design.Planets != null) ContractFactory.VerifyDesign(this, star);
                 }
                 P2Contract.Require(star.Seed != int.MinValue, path + ".seed", "star seed is invalid.");
+                if (RetainsNativeHost(i + 1))
+                {
+                    VanillaHost.Validate(this, star);
+                    expectedTotal += star.Bodies.Length;
+                    total += star.Bodies.Length;
+                    continue;
+                }
                 if (UsesCombatLayout && (!allowPendingSizes || star.HiveOrbits != null))
                     CombatHiveOrbitPlanner.ValidateFrozen(i + 1, star.HiveOrbits);
                 else if (!UsesCombatLayout)
@@ -505,6 +519,7 @@ namespace TitanWorlds.Models
         public int Seed;
         public BodyContract[] Bodies;
         internal CombatHiveOrbit[] HiveOrbits;
+        internal string NativeIdentity;
         internal StellarEvolution Evolution;
         internal StellarEvolution UnavailableReserves;
     }
@@ -538,4 +553,3 @@ namespace TitanWorlds.Models
         internal uint ExcludeVeins;
     }
 }
-
