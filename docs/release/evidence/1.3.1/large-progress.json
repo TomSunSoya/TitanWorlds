@@ -1,0 +1,70 @@
+{
+  "tick": 62018,
+  "preview_bytes": {
+    "bench1-base": 114199,
+    "bench1a-next": 113382,
+    "bench2-base": 114250,
+    "bench2-next": 114701,
+    "bench3-base": 111945,
+    "bench3-next": 114693
+  },
+  "payload_bytes": 160753938,
+  "payload_sha256": "2ef19dac8c6b7ac2e82b62023e6a61333d948a8740af6da603c6f5a08397667f",
+  "observer": "E41D9C2EFA40BFC90C9CF58A5DD5C9D7FC6BE0E4BA2201A52D6EB0BC0563E508",
+  "inputs": [
+    {
+      "source": "bench1-base",
+      "saved_progress": "6999a2241c35ebdc382341ee511b809571211504f3bf2af6ef321c0b20a35a68",
+      "scan_sha256": "b678cbb6ae8c82364044f89027f078d580cb7ec9889bbc41fdec167a739b73e7",
+      "scan_relative_start": 13661,
+      "scan_length": 457004,
+      "overlap": true,
+      "stamp": "51f8646be76bd5e97528c91149d75e89e84f80d55141006aae6a151497992ec9"
+    },
+    {
+      "source": "bench1a-next",
+      "saved_progress": "6999a2241c35ebdc382341ee511b809571211504f3bf2af6ef321c0b20a35a68",
+      "scan_sha256": "b678cbb6ae8c82364044f89027f078d580cb7ec9889bbc41fdec167a739b73e7",
+      "scan_relative_start": 13661,
+      "scan_length": 457004,
+      "overlap": false,
+      "stamp": "43711fb9c0e3304b5a1b26a5a86e8cf6a83bc9817110a5053b6f071e539a5fee"
+    },
+    {
+      "source": "bench2-base",
+      "saved_progress": "6999a2241c35ebdc382341ee511b809571211504f3bf2af6ef321c0b20a35a68",
+      "scan_sha256": "b678cbb6ae8c82364044f89027f078d580cb7ec9889bbc41fdec167a739b73e7",
+      "scan_relative_start": 13661,
+      "scan_length": 457004,
+      "overlap": false,
+      "stamp": "2e7f1558697e237e7ad71f411df9fe4bcafb085f2aaf3ec2a9f888a6a482bdf3"
+    },
+    {
+      "source": "bench2-next",
+      "saved_progress": "6999a2241c35ebdc382341ee511b809571211504f3bf2af6ef321c0b20a35a68",
+      "scan_sha256": "b678cbb6ae8c82364044f89027f078d580cb7ec9889bbc41fdec167a739b73e7",
+      "scan_relative_start": 13661,
+      "scan_length": 457004,
+      "overlap": false,
+      "stamp": "4a148d32e627802811cae9832fedd64407d9ff001160d33c8f00f2cef4f6a914"
+    },
+    {
+      "source": "bench3-base",
+      "saved_progress": "6999a2241c35ebdc382341ee511b809571211504f3bf2af6ef321c0b20a35a68",
+      "scan_sha256": "b678cbb6ae8c82364044f89027f078d580cb7ec9889bbc41fdec167a739b73e7",
+      "scan_relative_start": 13661,
+      "scan_length": 457004,
+      "overlap": false,
+      "stamp": "82ecc33338da2ff1f690baceda3d3e9a83a2ab13c82a817684a32c40a6dc6bdd"
+    },
+    {
+      "source": "bench3-next",
+      "saved_progress": "6999a2241c35ebdc382341ee511b809571211504f3bf2af6ef321c0b20a35a68",
+      "scan_sha256": "b678cbb6ae8c82364044f89027f078d580cb7ec9889bbc41fdec167a739b73e7",
+      "scan_relative_start": 13661,
+      "scan_length": 457004,
+      "overlap": true,
+      "stamp": "590682aab62898e5863d0e67395d7ba2a68f1ac6bdae712222095e16d9980fb7"
+    }
+  ]
+}

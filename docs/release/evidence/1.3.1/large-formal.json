@@ -1,0 +1,396 @@
+{
+  "input": {
+    "writer": 29659,
+    "tick": 61718,
+    "main": "61e6ea744b39c5327dd835aed24feef260a3732bd6e979ef1bea6ea0b8039320",
+    "side": "832818ad032ac4b33e0f26601d61425e29edb5e91c6eef10d74aa2200325ff35",
+    "bytes": 160862300,
+    "contract": "1373b3c0983d3ea3d4a64b2c2d4fee82a5168f8a54a8bc27e8e1c14e3ebe92dd",
+    "schema": 10,
+    "plane": 2,
+    "input": "afaefd1bd8f95eec8402c2ba0d2b7f4020c07f24ac9f76b699a5a60c3078d49e",
+    "plugin": "1.3.0"
+  },
+  "qualification": [
+    {
+      "case": "qualify0-base",
+      "arm": "base",
+      "mode": "qualify",
+      "overlap": false,
+      "checks": 11,
+      "start": "2026-12-31T14:22:29.8481285Z",
+      "end": "2026-12-31T14:23:19.3223974Z",
+      "input": "61e6ea744b39c5327dd835aed24feef260a3732bd6e979ef1bea6ea0b8039320",
+      "side": "832818ad032ac4b33e0f26601d61425e29edb5e91c6eef10d74aa2200325ff35",
+      "tick": 62018,
+      "workload": "0c18b2125a510388fbc15bcb0c40a1da6772742d26d2a34072fb4aa1a3ec7887",
+      "factories": 90,
+      "entities": 215
+    },
+    {
+      "case": "qualify0-next",
+      "arm": "next",
+      "mode": "qualify",
+      "overlap": false,
+      "checks": 11,
+      "start": "2026-12-31T14:23:20.0955628Z",
+      "end": "2026-12-31T14:24:09.4449347Z",
+      "input": "61e6ea744b39c5327dd835aed24feef260a3732bd6e979ef1bea6ea0b8039320",
+      "side": "832818ad032ac4b33e0f26601d61425e29edb5e91c6eef10d74aa2200325ff35",
+      "tick": 62018,
+      "workload": "0c18b2125a510388fbc15bcb0c40a1da6772742d26d2a34072fb4aa1a3ec7887",
+      "factories": 90,
+      "entities": 215
+    }
+  ],
+  "pairs": [
+    [
+      {
+        "case": "bench1-base",
+        "arm": "base",
+        "mode": "bench",
+        "overlap": false,
+        "checks": 14,
+        "start": "2026-12-31T14:24:31.2327266Z",
+        "end": "2026-12-31T14:25:21.3361318Z",
+        "input": "61e6ea744b39c5327dd835aed24feef260a3732bd6e979ef1bea6ea0b8039320",
+        "side": "832818ad032ac4b33e0f26601d61425e29edb5e91c6eef10d74aa2200325ff35",
+        "tick": 62018,
+        "workload": "0c18b2125a510388fbc15bcb0c40a1da6772742d26d2a34072fb4aa1a3ec7887",
+        "factories": 90,
+        "entities": 215,
+        "output": {
+          "writer": 29659,
+          "tick": 62018,
+          "main": "125b73542ab45bd60120eaebf25e98d4b5dbad343116dc38de30319704c34c8e",
+          "side": "ee7aa8b0a2159b52df4f939bd67a28a3579908c6a585021f0979938b27d2e53b",
+          "bytes": 160868194,
+          "contract": "1373b3c0983d3ea3d4a64b2c2d4fee82a5168f8a54a8bc27e8e1c14e3ebe92dd",
+          "schema": 10,
+          "plane": 2,
+          "input": "afaefd1bd8f95eec8402c2ba0d2b7f4020c07f24ac9f76b699a5a60c3078d49e",
+          "plugin": "1.3.0"
+        },
+        "phases": {
+          "menuStars": 64,
+          "width": 3840,
+          "height": 2160,
+          "returned_ms": 61.39,
+          "frame_ms": [
+            85.308,
+            1761.557,
+            1761.857,
+            5182.954,
+            5259.673
+          ],
+          "native_read_ms": 944.8968,
+          "game_load_ms": 5198.0,
+          "playable_ms": 5329.689,
+          "gaps_over_150_ms": [
+            1887.955
+          ],
+          "native_write_ms": 1023.6006,
+          "paired_ms": 1120.135
+        }
+      },
+      {
+        "case": "bench1a-next",
+        "arm": "next",
+        "mode": "bench",
+        "overlap": false,
+        "checks": 14,
+        "start": "2026-12-31T14:27:24.6346121Z",
+        "end": "2026-12-31T14:28:15.0045146Z",
+        "input": "61e6ea744b39c5327dd835aed24feef260a3732bd6e979ef1bea6ea0b8039320",
+        "side": "832818ad032ac4b33e0f26601d61425e29edb5e91c6eef10d74aa2200325ff35",
+        "tick": 62018,
+        "workload": "0c18b2125a510388fbc15bcb0c40a1da6772742d26d2a34072fb4aa1a3ec7887",
+        "factories": 90,
+        "entities": 215,
+        "output": {
+          "writer": 29659,
+          "tick": 62018,
+          "main": "4b57d3ff54b30c59ff0b829b7145f8ce9f6564cd148d87957c14414391161540",
+          "side": "faeb2ec59375ee2d78469d4d025a7f41f3a51b9151b86cde2bf699ddd75b4cab",
+          "bytes": 160867377,
+          "contract": "1373b3c0983d3ea3d4a64b2c2d4fee82a5168f8a54a8bc27e8e1c14e3ebe92dd",
+          "schema": 10,
+          "plane": 2,
+          "input": "afaefd1bd8f95eec8402c2ba0d2b7f4020c07f24ac9f76b699a5a60c3078d49e",
+          "plugin": "1.3.1"
+        },
+        "phases": {
+          "menuStars": 64,
+          "width": 3840,
+          "height": 2160,
+          "returned_ms": 61.532,
+          "frame_ms": [
+            84.534,
+            1739.676,
+            1739.979,
+            5196.698,
+            5271.642
+          ],
+          "native_read_ms": 937.6183,
+          "game_load_ms": 5210.0,
+          "playable_ms": 5338.005,
+          "gaps_over_150_ms": [
+            1869.226
+          ],
+          "native_write_ms": 1024.7455,
+          "paired_ms": 1127.169
+        }
+      }
+    ],
+    [
+      {
+        "case": "bench2-base",
+        "arm": "base",
+        "mode": "bench",
+        "overlap": false,
+        "checks": 14,
+        "start": "2026-12-31T14:29:07.3006303Z",
+        "end": "2026-12-31T14:29:58.0338736Z",
+        "input": "61e6ea744b39c5327dd835aed24feef260a3732bd6e979ef1bea6ea0b8039320",
+        "side": "832818ad032ac4b33e0f26601d61425e29edb5e91c6eef10d74aa2200325ff35",
+        "tick": 62018,
+        "workload": "0c18b2125a510388fbc15bcb0c40a1da6772742d26d2a34072fb4aa1a3ec7887",
+        "factories": 90,
+        "entities": 215,
+        "output": {
+          "writer": 29659,
+          "tick": 62018,
+          "main": "49d64866e7b9f51a7e59a97c7e74df247157acfb94a7805625f613d3bd200e41",
+          "side": "7d69c0dfa39738ed2b2ea077b4670353df6d5ba3ebdf3bae313c86a8fd6d18fc",
+          "bytes": 160868245,
+          "contract": "1373b3c0983d3ea3d4a64b2c2d4fee82a5168f8a54a8bc27e8e1c14e3ebe92dd",
+          "schema": 10,
+          "plane": 2,
+          "input": "afaefd1bd8f95eec8402c2ba0d2b7f4020c07f24ac9f76b699a5a60c3078d49e",
+          "plugin": "1.3.0"
+        },
+        "phases": {
+          "menuStars": 64,
+          "width": 3840,
+          "height": 2160,
+          "returned_ms": 65.222,
+          "frame_ms": [
+            90.027,
+            1819.747,
+            1820.254,
+            5411.582,
+            5482.479
+          ],
+          "native_read_ms": 963.0067,
+          "game_load_ms": 5417.0,
+          "playable_ms": 5550.684,
+          "gaps_over_150_ms": [
+            1955.231
+          ],
+          "native_write_ms": 1008.0286,
+          "paired_ms": 1104.988
+        }
+      },
+      {
+        "case": "bench2-next",
+        "arm": "next",
+        "mode": "bench",
+        "overlap": false,
+        "checks": 14,
+        "start": "2026-12-31T14:28:15.9144115Z",
+        "end": "2026-12-31T14:29:06.4315164Z",
+        "input": "61e6ea744b39c5327dd835aed24feef260a3732bd6e979ef1bea6ea0b8039320",
+        "side": "832818ad032ac4b33e0f26601d61425e29edb5e91c6eef10d74aa2200325ff35",
+        "tick": 62018,
+        "workload": "0c18b2125a510388fbc15bcb0c40a1da6772742d26d2a34072fb4aa1a3ec7887",
+        "factories": 90,
+        "entities": 215,
+        "output": {
+          "writer": 29659,
+          "tick": 62018,
+          "main": "0f76e82342037d16d2241f07b43d552e921858c81e3964ec43bf43caa2f3db76",
+          "side": "511d02fb6d003924a9b1db2d2ff336d25daeb94aa004c5aea78192695187ad27",
+          "bytes": 160868696,
+          "contract": "1373b3c0983d3ea3d4a64b2c2d4fee82a5168f8a54a8bc27e8e1c14e3ebe92dd",
+          "schema": 10,
+          "plane": 2,
+          "input": "afaefd1bd8f95eec8402c2ba0d2b7f4020c07f24ac9f76b699a5a60c3078d49e",
+          "plugin": "1.3.1"
+        },
+        "phases": {
+          "menuStars": 32,
+          "width": 3840,
+          "height": 2160,
+          "returned_ms": 63.085,
+          "frame_ms": [
+            88.893,
+            1807.239,
+            1844.897,
+            5312.169,
+            5388.911
+          ],
+          "native_read_ms": 935.6694,
+          "game_load_ms": 5326.0,
+          "playable_ms": 5453.949,
+          "gaps_over_150_ms": [
+            1940.552
+          ],
+          "native_write_ms": 984.9928,
+          "paired_ms": 1081.597
+        }
+      }
+    ],
+    [
+      {
+        "case": "bench3-base",
+        "arm": "base",
+        "mode": "bench",
+        "overlap": false,
+        "checks": 14,
+        "start": "2026-12-31T14:29:58.8929864Z",
+        "end": "2026-12-31T14:30:49.4049542Z",
+        "input": "61e6ea744b39c5327dd835aed24feef260a3732bd6e979ef1bea6ea0b8039320",
+        "side": "832818ad032ac4b33e0f26601d61425e29edb5e91c6eef10d74aa2200325ff35",
+        "tick": 62018,
+        "workload": "0c18b2125a510388fbc15bcb0c40a1da6772742d26d2a34072fb4aa1a3ec7887",
+        "factories": 90,
+        "entities": 215,
+        "output": {
+          "writer": 29659,
+          "tick": 62018,
+          "main": "005a0283103661f49c5b03d7732c96add4bfe2679cd31a7224d21be0d33c7f8c",
+          "side": "1af046acf3d97fdb40761649d15e6d62c1094cd19c5cc995ef8803454291124e",
+          "bytes": 160865940,
+          "contract": "1373b3c0983d3ea3d4a64b2c2d4fee82a5168f8a54a8bc27e8e1c14e3ebe92dd",
+          "schema": 10,
+          "plane": 2,
+          "input": "afaefd1bd8f95eec8402c2ba0d2b7f4020c07f24ac9f76b699a5a60c3078d49e",
+          "plugin": "1.3.0"
+        },
+        "phases": {
+          "menuStars": 64,
+          "width": 3840,
+          "height": 2160,
+          "returned_ms": 61.995,
+          "frame_ms": [
+            86.336,
+            1864.589,
+            1864.888,
+            5383.638,
+            5458.396
+          ],
+          "native_read_ms": 971.2055,
+          "game_load_ms": 5396.0,
+          "playable_ms": 5525.719,
+          "gaps_over_150_ms": [
+            1995.305
+          ],
+          "native_write_ms": 992.4551,
+          "paired_ms": 1086.826
+        }
+      },
+      {
+        "case": "bench3-next",
+        "arm": "next",
+        "mode": "bench",
+        "overlap": false,
+        "checks": 14,
+        "start": "2026-12-31T14:30:50.2622482Z",
+        "end": "2026-12-31T14:31:40.8854815Z",
+        "input": "61e6ea744b39c5327dd835aed24feef260a3732bd6e979ef1bea6ea0b8039320",
+        "side": "832818ad032ac4b33e0f26601d61425e29edb5e91c6eef10d74aa2200325ff35",
+        "tick": 62018,
+        "workload": "0c18b2125a510388fbc15bcb0c40a1da6772742d26d2a34072fb4aa1a3ec7887",
+        "factories": 90,
+        "entities": 215,
+        "output": {
+          "writer": 29659,
+          "tick": 62018,
+          "main": "65f2f37e4100f9eaaa2a0374e34d93fd6f80cbd03fe2a82790a39f96e9d2efbe",
+          "side": "bc1deda559d0c5b9875dd87c3ca5196d4d445be3a16b5fae3015de8f3098262c",
+          "bytes": 160868688,
+          "contract": "1373b3c0983d3ea3d4a64b2c2d4fee82a5168f8a54a8bc27e8e1c14e3ebe92dd",
+          "schema": 10,
+          "plane": 2,
+          "input": "afaefd1bd8f95eec8402c2ba0d2b7f4020c07f24ac9f76b699a5a60c3078d49e",
+          "plugin": "1.3.1"
+        },
+        "phases": {
+          "menuStars": 32,
+          "width": 3840,
+          "height": 2160,
+          "returned_ms": 62.367,
+          "frame_ms": [
+            88.007,
+            1753.026,
+            1776.928,
+            5297.266,
+            5371.134
+          ],
+          "native_read_ms": 946.7576,
+          "game_load_ms": 5309.0,
+          "playable_ms": 5431.173,
+          "gaps_over_150_ms": [
+            1882.564
+          ],
+          "native_write_ms": 990.2079,
+          "paired_ms": 1088.492
+        }
+      }
+    ]
+  ],
+  "restart": [
+    {
+      "case": "readbench1-base",
+      "arm": "base",
+      "mode": "readbench",
+      "overlap": false,
+      "checks": 11,
+      "start": "2026-12-31T14:31:53.7465263Z",
+      "end": "2026-12-31T14:32:42.6637688Z",
+      "input": "125b73542ab45bd60120eaebf25e98d4b5dbad343116dc38de30319704c34c8e",
+      "side": "ee7aa8b0a2159b52df4f939bd67a28a3579908c6a585021f0979938b27d2e53b",
+      "tick": 62318,
+      "workload": "6f9f437a80a24ee4bbc61cb1c68207a0ee5c0bd81a5f829483a111f4ac88b133",
+      "factories": 90,
+      "entities": 215
+    },
+    {
+      "case": "readbench1-next",
+      "arm": "next",
+      "mode": "readbench",
+      "overlap": false,
+      "checks": 11,
+      "start": "2026-12-31T14:32:43.4022282Z",
+      "end": "2026-12-31T14:33:33.2207552Z",
+      "input": "4b57d3ff54b30c59ff0b829b7145f8ce9f6564cd148d87957c14414391161540",
+      "side": "faeb2ec59375ee2d78469d4d025a7f41f3a51b9151b86cde2bf699ddd75b4cab",
+      "tick": 62318,
+      "workload": "6f9f437a80a24ee4bbc61cb1c68207a0ee5c0bd81a5f829483a111f4ac88b133",
+      "factories": 90,
+      "entities": 215
+    }
+  ],
+  "paired_percent": [
+    {
+      "native_write_ms": 0.11185026659812358,
+      "paired_ms": 0.6279600226758442,
+      "playable_ms": 0.1560316183552235
+    },
+    {
+      "native_write_ms": -2.285232780101676,
+      "paired_ms": -2.116855567662279,
+      "playable_ms": -1.7427581898014854
+    },
+    {
+      "native_write_ms": -0.22642837948034789,
+      "paired_ms": 0.1532904071120722,
+      "playable_ms": -1.7110171545096753
+    }
+  ],
+  "median_percent": {
+    "native_write_ms": -0.22642837948034789,
+    "paired_ms": 0.1532904071120722,
+    "playable_ms": -1.7110171545096753
+  }
+}

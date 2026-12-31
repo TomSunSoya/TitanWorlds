@@ -70,8 +70,11 @@ The [case order](PLAYER.md) is fixed. For the archived local test directory `$ru
 ```powershell
 python -B -m unittest discover -s "$lab"
 python -B "$lab/player_results.py" $run scan sc1-base:sc1-next sc2-base:sc2-next sc3-batch-base:sc3-batch-next --qualification q0-active:q1-active --out "$out/scans.json"
+python -B "$lab/verify_save_payload.py" $run
 ```
 
 Supply each pair in control/candidate order. The tool checks AB, BA, AB process chronology, the save writer in the actual VFSAVE header, full input hashes, observer and game identities, settings, guard receipts and log status. It rejects competing runs and verifies that the measured output matches the qualification output. `dense` requires 13 equal tick snapshots with production progress and full power. `upgrade-profile` uses the median of the four post-warmup previews and separate verification times, with all five results required to agree. For `scan --trial`, the two arms are `managed` and `sse2`. Each needs its own routing proof in `kernel-count.txt`. Qualification timings are never included. The final change is the median of the three individual percentage changes.
+
+The [large-save measurements](../../../docs/release/evidence/1.3.1/large-formal.json) include six new manual saves. The last command checks the VFSAVE writer, both complete hashes, size, sidecar linkage and contract before comparing the protected header fields and every byte following the length-prefixed PNG across the six outputs. The save timestamp and game-generated preview may vary. This comparison is diagnostic only. Production always verifies the entire main file, including its preview, against the paired metadata.
 
 The public [baseline](../../../docs/release/evidence/1.3.1/baseline.json), [Mono rounds](../../../docs/release/evidence/1.3.1/mono.json) and [scan receipts](../../../docs/release/evidence/1.3.1/scans.json) contain numerical samples, hashes and synthetic identities only. The guarded host, commercial game files and disposable save pairs stay local. The offline kernel study can be reproduced without those saves.

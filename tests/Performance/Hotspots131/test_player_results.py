@@ -1,11 +1,14 @@
 """Small, synthetic checks of the evidence gates. No DSP binary or save file needed."""
 import csv
+import io
 from pathlib import Path
+import struct
 import tempfile
 import unittest
 from unittest.mock import patch
 
 import player_results as results
+import verify_save_payload as payload
 
 
 class EvidenceTests(unittest.TestCase):
@@ -44,6 +47,31 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual([int(r["planet"]) for r in records], results.BIG)
         with self.assertRaisesRegex(ValueError, "placement sample"):
             results.placement_times("\n".join(lines + [lines[0]]))
+
+    def test_length_prefixed_preview_does_not_hide_game_byte_changes(self):
+        def saved(preview, body=b"progress"):
+            image = b"\x89PNG\r\n\x1a\n" + preview + b"\0\0\0\0IEND\xaeB\x60\x82"
+            header = bytearray(57)
+            header[:6] = b"VFSAVE"
+            size = 57 + len(image) + len(body)
+            struct.pack_into("<qi", header, 6, size, 8)
+            struct.pack_into("<qqi", header, 37, 62018, len(preview) + 123, len(image))
+            stream = io.BytesIO(header + image + body)
+            protected, count = payload.split(stream, size, 62018)
+            self.assertEqual(count, len(image))
+            return protected, stream
+
+        a, left = saved(b"small")
+        b, right = saved(b"larger-IEND-VFSAVE")
+        self.assertEqual(a, b)
+        self.assertEqual(payload.compare([left, right])["payload_bytes"], len(b"progress"))
+        for change in (b"progres", b"Progress", b"progress!"):
+            with self.assertRaisesRegex(ValueError, "Different payload"):
+                payload.compare([saved(b"a")[1], saved(b"b", change)[1]])
+        with self.assertRaisesRegex(ValueError, "Invalid preview size"):
+            damaged = bytearray(saved(b"img")[1].getvalue())
+            struct.pack_into("<i", damaged, 53, len(damaged))
+            payload.split(io.BytesIO(damaged), len(damaged), 62018)
 
     def test_plan_needs_all_five_contracts(self):
         def rows(last):
