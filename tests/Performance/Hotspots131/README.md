@@ -4,7 +4,7 @@ Use the [study protocol](../../../docs/architecture/1.3.1-performance.md). These
 
 ## Offline Mono
 
-Use a verified isolated DSP 0.10.35.29659 reference with BepInEx 5.4.17.0, .NET SDK 10, Python 3 x64 and a MinGW-w64 GCC compiler. Pass absolute paths to the game copy and the **extracted** 1.3.0 core. Run at the repository root. Use a new empty output directory for each comparison. Keep the same benchmark binaries for both arms.
+Use a verified isolated DSP 0.10.35.29659 reference with BepInEx 5.4.17.0, .NET SDK 10, Python 3.11+ x64 and a MinGW-w64 GCC compiler. Pass absolute paths to the game copy and the **extracted** 1.3.0 core. Run at the repository root. Use a new empty output directory for each comparison. Keep the same benchmark binaries for both arms.
 
 ```powershell
 $lab = 'tests/Performance/Hotspots131'
@@ -27,6 +27,30 @@ Repeat the last check and measurement commands with the candidate plugin and its
 - The actual placement planner runs at five radii and three seeds with 28 templates of 18 nodes and a synthetic terrain predicate. Check the exact node bit stream and terrain query count across plugins. Each case records two warmups outside the seven timed rounds. The synthetic JSON cases compare two ordered materializations of a star tree, including an explicit one-ULP mismatch.
 - For optional historical-file measurements add `-Pairs @($asIs, $custom)` to both calls to Measure.ps1. Use **v13 copies of the same source**, in the same order for each arm. Each path must be in a disposable tree with `isolated.flag`. The runner uses the existing standalone Mono `--optimize=-float32` fixture convention for this mode only. File verification, plan selection and setup are outside the timer. The timed operation is the production plan verifier on a detached synthetic protection index, so it is not a live import.
 
+## Optional full placement trial
+
+The distance microbenchmark starts from packed inputs. Test the additional cost of integration with the real placement loop separately. The builder substitutes a single source in a private MSBuild intermediate directory. It checks the source shape, leaves the shipping project alone and never stages the result in a ZIP. Use the same benchmark host, probe and paths as above.
+
+```powershell
+python -B "$lab/build_native_trial.py" $game
+if ($LASTEXITCODE) { throw 'Trial build failed' }
+$trial = (Resolve-Path "$lab/obj/NativeTrial/out/TitanWorlds.dll").Path
+$sha = (Get-FileHash $trial).Hash
+python -B "$lab/check_trial_fallback.py" $game --expected $sha
+if ($LASTEXITCODE) { throw 'Trial routing or output differs' }
+$oldTrial = $env:TW_TRIAL
+try {
+    $env:TW_TRIAL = 'sse2'
+    & "$lab/Measure.ps1" -GameCopy $game -Plugin $trial -ExpectedSha256 $sha -Name trial -Output $out
+    python -B "$lab/summarize.py" $out --candidate trial --native-trial --out "$out/comparison-trial.json"
+    if ($LASTEXITCODE) { throw 'Trial evidence mismatch' }
+} finally {
+    $env:TW_TRIAL = $oldTrial
+}
+```
+
+Supply the same optional `-Pairs` argument used for the baseline. The full trial is x64 only. It uses a C ABI, a 16-byte site record, a pinned contiguous array, an explicitly bounded count and a scalar tail. Keep the order of terrain queries, random draws and candidate scoring intact. In the guarded Player compare the **same trial assembly** with `TW_TRIAL=managed` and `TW_TRIAL=sse2` in separate processes. Verify the private `AreaVeinClusters.ProbeCalls` counter after scanning (zero vs positive). Compare raw data to both ordinary packages before timing. This diagnostic DLL never belongs in a plugin distribution.
+
 ## Isolated Player protocol
 
 [ScanObservation.cs](Player/ScanObservation.cs) is a separate observation component for a guarded `TitanWorlds.ValidationTests` test host. It is excluded from the standalone project. A private import must drain first. Clone the world, build a detached replay using `MigrationGeneration.Generate`, iterate `ScanObservation.Run` on the main thread, then release the replay in a finally block. Have the host record the actual input pair, product hash, runtime identity, exit and guard checks separately. Do not use real player files.
@@ -35,3 +59,16 @@ Repeat the last check and measurement commands with the candidate plugin and its
 2. Use three process pairs in baseline/candidate, candidate/baseline, baseline/candidate order for the primary scan and same-input large-save and factory comparisons. Record all observations, including delays and adverse changes. The unit of comparison is the process pair. Planned repeats cannot be replaced with more favorable runs. Any collision with a second game, profiler or Estuary measurement invalidates the timing window. Negative controls, qualification runs and diagnostics do not enter the timed median.
 3. Check all 90 planetary factories in the 160,862,300-byte 29659 input at tick 62,018. Use a separate seeded smelting fixture for high entity count. Bound its feed and drain, compare machine state and power at identical ticks and inspect any differences before interpreting speed. Include unselected systems, interrupted save rotation, v9/v10/v11/v12/v13 reads, resave/reload, remote cargo, a 20-system Nebula loopback pair and refusal of upgraded multiplayer worlds.
 4. Interactive acceptance is separate. No synthetic input, public rooms, cloud uploads or edits of real saves. Restore the original settings attributes only after continuous exit protection. Keep the test host and probes outside the shipping ZIP.
+
+## Recheck Player measurements
+
+The [case order](PLAYER.md) is fixed. For the archived local test directory `$run`, the following commands run without starting DSP. The output path must be new.
+
+```powershell
+python -B -m unittest discover -s "$lab"
+python -B "$lab/player_results.py" $run scan sc1-base:sc1-next sc2-base:sc2-next sc3-batch-base:sc3-batch-next --qualification q0-active:q1-active --out "$out/scans.json"
+```
+
+Supply each pair in control/candidate order. The tool checks AB, BA, AB process chronology, the save writer in the actual VFSAVE header, full input hashes, observer and game identities, settings, guard receipts and log status. It rejects competing runs and verifies that the measured output matches the qualification output. `dense` requires 13 equal tick snapshots with production progress and full power. `upgrade-profile` uses the median of the four post-warmup previews and separate verification times, with all five results required to agree. For `scan --trial`, the two arms are `managed` and `sse2`. Each needs its own routing proof in `kernel-count.txt`. Qualification timings are never included. The final change is the median of the three individual percentage changes.
+
+The public [baseline](../../../docs/release/evidence/1.3.1/baseline.json), [Mono rounds](../../../docs/release/evidence/1.3.1/mono.json) and [scan receipts](../../../docs/release/evidence/1.3.1/scans.json) contain numerical samples, hashes and synthetic identities only. The guarded host, commercial game files and disposable save pairs stay local. The offline kernel study can be reproduced without those saves.

@@ -1,0 +1,87 @@
+"""Small, synthetic checks of the evidence gates. No DSP binary or save file needed."""
+import csv
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import player_results as results
+
+
+class EvidenceTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.folder = Path(temporary.name)
+        (self.folder / "isolated.flag").touch()
+
+    def test_six_large_and_one_small_exclude_warmup(self):
+        def write(changed=False):
+            with (self.folder / "scans.tsv").open("w", newline="") as out:
+                rows = csv.writer(out, delimiter="\t")
+                rows.writerow("phase seed planet algorithm theme radius bytes ms scanHash rawHash".split())
+                for i, body in enumerate([110, 110, 111, 106, 108, 115, 401, 101, 1007] + results.BIG):
+                    marker = "b" if changed and i == 0 else "a"
+                    rows.writerow(["measurement" if i else "warmup", 20, body, 1, 3,
+                                   min(max(i, 1) * 100 + 100, 1000), 8, i or 999, marker * 64, "-"])
+        write()
+        bodies, samples, times = results.scan(self.folder, False)
+        self.assertEqual(len(bodies), 14)
+        self.assertEqual(samples["warmup"], 999)
+        self.assertEqual(times, {"total": 105, "five_x": 69, "one_x": 1})
+        with self.assertRaisesRegex(ValueError, "raw regeneration"):
+            results.scan(self.folder, True)
+        write(changed=True)
+        with self.assertRaisesRegex(ValueError, "Warmup result"):
+            results.scan(self.folder, False)
+
+    def test_plan_needs_all_five_contracts(self):
+        def rows(last):
+            return "\n".join(f"PLAN sample={i} verify={i+2} preview={i+10} result={h * 64}"
+                             for i, h in enumerate(["a"] * 4 + [last], -1))
+        self.assertEqual(results.migration(rows("a"))[2], {"verify": 3.5, "preview": 11.5})
+        with self.assertRaisesRegex(ValueError, "contract"):
+            results.migration(rows("b"))
+
+    def test_missed_tick_and_power_loss_fail(self):
+        rows = [[i, 1934 + 120 * i, 11879, 9216, 1, 1, 10, 100, 30, 30, 2, i, i, 0, 0, "af"]
+                for i in range(13)]
+
+        def read():
+            text = "\n".join("\t".join(map(str, row)) for row in rows)
+            (self.folder / "dense.tsv").write_text(text)
+            return results.dense(self.folder, True)
+
+        self.assertEqual(read()[0]["snapshots"], rows)
+        rows[3][1] += 1
+        with self.assertRaisesRegex(ValueError, "ticks"):
+            read()
+        rows[3][1] -= 1
+        rows[6][8] -= 1
+        with self.assertRaisesRegex(ValueError, "Power"):
+            read()
+
+    def test_median_uses_paired_ratios_and_enforces_order(self):
+        pairs = ["a1:b1", "a2:b2", "a3:b3"]
+        times = {"a1": 100, "b1": 90, "b2": 180, "a2": 300, "a3": 200, "b3": 210}
+        inputs = {"base": results.REFERENCE, "next": "a" * 64}
+
+        def capture(root, name, arm, action, qualify):
+            index = list(times).index(name)
+            cfg = dict(slot="fixture", writerBuild=29659, main="x", side="y", probe="p", options="o",
+                       core=inputs[arm], zip="z")
+            row = dict(start=str(index) + "0", finish=str(index) + "1", metrics_ms={"preview": times[name]})
+            return cfg, "same", row
+
+        with patch.object(results, "capture", capture), patch.object(results, "check_pair"), \
+                patch.object(results, "digest", return_value="z"):
+            report = results.summarize(self.folder, "upgrade-profile", pairs)
+            self.assertAlmostEqual(report["median_percent"]["preview"], -10)
+            with self.assertRaisesRegex(ValueError, "order"):
+                results.summarize(self.folder, "upgrade-profile", list(reversed(pairs)))
+            with self.assertRaisesRegex(ValueError, "Three pairs"):
+                results.summarize(self.folder, "upgrade-profile", pairs[:2])
+
+
+if __name__ == "__main__":
+    unittest.main()
