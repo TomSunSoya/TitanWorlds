@@ -61,16 +61,25 @@ namespace TitanWorlds.UI
                 string slot = selectedSlot;
                 string path = GameSave.SavePath(slot);
                 bool eligible = !slot.StartsWith("_", StringComparison.Ordinal) && Path.GetFileName(slot) == slot &&
-                    File.Exists(path) && File.Exists(path + ".twmeta") && !MigrationFiles.Pending(path);
+                    File.Exists(path) && !MigrationFiles.Pending(path);
+                bool vanilla = !File.Exists(path + ".twmeta");
                 DateTime timestamp = File.GetLastWriteTimeUtc(path);
                 string stamp = timestamp.ToLocalTime().ToString("yyyy-MM-dd  HH:mm:ss");
                 Line(pane, slot + "    ·    " + stamp, 44);
-                if (!eligible) Line(pane, L("Select a root-level manual save with its matching .twmeta file.",
-                    "请在根目录选择主副档配对的手动存档。"), 48, DspTheme.Amber);
+                if (!eligible) Line(pane, L("Select a root-level manual save.",
+                    "请在根目录选择手动存档。"), 48, DspTheme.Amber);
                 else
                 {
                     try
                     {
+                        if (vanilla)
+                        {
+                            VanillaHeader.RequireClean(path);
+                            using var input = File.OpenRead(path);
+                            _ = new VanillaHeader(input);
+                            Line(pane, L("Vanilla save · Convert as-is or customize eligible systems after analysis.",
+                                "原版存档 · 分析后可原样迁移，或自行改造符合条件的星系。"), 50, DspTheme.Cyan);
+                        }
                         using var companion = UpgradeCompanion.Open(path);
                         byte[] bytes = UpgradeCompanion.Read(companion);
                         if (bytes != null)
@@ -108,8 +117,8 @@ namespace TitanWorlds.UI
             }, true);
             if (Plan != null)
                 Button(pane, L("Return to plan   ·   ", "返回当前计划   ·   ") + Session.Slot, 0, () => page = Page.Scope);
-            Line(pane, L("DSP 29659 solo · Expanded Simple, Expert or Master. Natural layouts 1–4 or fixed multiplier layouts. Titan Worlds only, no wide systems. Test copies only.",
-                "DSP 29659 单机 · 简单、专家、大师扩展档，支持自然布局 1–4 和固定倍率布局。只加载 Titan Worlds，不支持宽距多星。仅用测试副本。"), 80, DspTheme.Muted);
+            Line(pane, L("DSP 29659 solo · Clean vanilla or expanded Simple, Expert or Master. Peaceful and Dark Fog saves supported. Load Titan Worlds alone. No wide systems.",
+                "DSP 29659 单机 · 纯净原版或简单、专家、大师扩展档，支持和平与黑雾。只加载 Titan Worlds，不支持宽距多星。请先备份。"), 80, DspTheme.Muted);
             Line(pane, L("Keep companion files. A DSPModSave 1.2.2 file can contain zero records or one UXAssist v2 entry.",
                 "请保留伴随档。支持 DSPModSave 1.2.2 的空记录文件或单条 UXAssist v2 数据。"), 54, DspTheme.Muted);
             if (Session.Jobs.Quarantined > 0)
@@ -136,13 +145,20 @@ namespace TitanWorlds.UI
                 Line(pane, L("Recent copies    ·    names at creation", "近期改造记录    ·    名称以创建时为准"), 44, DspTheme.Cyan, 18);
                 foreach (var item in Session.Jobs.History)
                     Line(pane, item.Details.Original + "   →   " + item.Output + "\n" +
+                        (item.Details.Changed.Length == 0 ? L("Vanilla · Converted as-is", "原版 · 原样迁移") :
                         L($"{item.Details.Changed.Length} systems   ·   {item.Details.BodiesBefore} → {item.Details.BodiesAfter} bodies",
-                          $"{item.Details.Changed.Length} 个星系   ·   天体 {item.Details.BodiesBefore} → {item.Details.BodiesAfter}"), 68);
+                          $"{item.Details.Changed.Length} 个星系   ·   天体 {item.Details.BodiesBefore} → {item.Details.BodiesAfter}")), 68);
             }
         }
 
         private static void VerifiedSummary(RectTransform pane, UpgradeDescription d)
         {
+            if (d.Changed.Length == 0)
+            {
+                Line(pane, L("Vanilla conversion verified. All original systems were retained.",
+                    "原版存档已通过原样迁移验证，全部原有星系保持不变。"), 56, DspTheme.Success);
+                return;
+            }
             Line(pane, L($"Changed {d.Changed.Length} systems   ·   Bodies {d.BodiesBefore} → {d.BodiesAfter}    Moons {d.MoonsBefore} → {d.MoonsAfter}",
                 $"改造 {d.Changed.Length} 个星系   ·   天体 {d.BodiesBefore} → {d.BodiesAfter}    卫星 {d.MoonsBefore} → {d.MoonsAfter}"),
                 44, DspTheme.Cyan);

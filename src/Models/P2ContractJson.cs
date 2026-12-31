@@ -262,12 +262,13 @@ namespace TitanWorlds.Models
             int schemaVersion = doc.Get("schemaVersion").AsInt();
             if (isMaster && schemaVersion == 4)
                 throw Invalid("schemaVersion", "The unpublished shared Dyson design has been retired.");
-            bool upgraded = schemaVersion == SystemUpgrades.ExtendedSchema || isMaster && schemaVersion == SystemUpgrades.Schema;
+            bool vanilla = isMaster && schemaVersion == SystemUpgrades.VanillaSchema;
+            bool upgraded = vanilla || schemaVersion == SystemUpgrades.ExtendedSchema || isMaster && schemaVersion == SystemUpgrades.Schema;
             if (doc.Has("upgrades") != upgraded) throw Invalid("upgrades", "The upgrade and contract revision must match.");
             bool designer = upgraded || isMaster && schemaVersion == P2Contract.DesignerSchemaVersion;
             if (doc.Has("designer") != designer) throw Invalid("designer", "The design and Master revision must match.");
             string generator = doc.Get("generatorVersion").AsString();
-            bool extended = schemaVersion == SystemUpgrades.ExtendedSchema;
+            bool extended = vanilla || schemaVersion == SystemUpgrades.ExtendedSchema;
             if (extended && !P2Profile.IsMultiplierGenerator(generator))
                 throw Invalid("generatorVersion", "Only multiplier worlds support this upgrade format.");
             bool natural = extended ? P2Profile.IsNaturalGenerator(generator) :
@@ -373,7 +374,7 @@ namespace TitanWorlds.Models
                     if (c.Upgrades.SchemaVersion != schemaVersion)
                         throw Invalid("upgrades", "The upgrade revision differs from its contract schema.");
                 }
-                c.Edits = GalaxyEdits.Read(doc.Get("designer"));
+                c.Edits = GalaxyEdits.Read(doc.Get("designer"), vanilla);
                 c.Edits.Validate(c.Input.Seed, c.Input.RequestedStarCount, c.Master, c.Profile, c.Upgrades);
             }
             c.EffectiveThemeIds = IntArrayFrom(doc.Get("effectiveThemeIds"));
@@ -398,7 +399,11 @@ namespace TitanWorlds.Models
                     Seed = item.Get("seed").AsInt(),
                     Bodies = bodies
                 };
-                if (combat) star.HiveOrbits = ReadHiveSlots(item.Get("hiveOrbits"), star.Index + 1);
+                bool native = c.RetainsNativeHost(i + 1);
+                if (item.Has("nativeIdentity") != native)
+                    throw Invalid("stars.nativeIdentity", "Unexpected or missing native system identity.");
+                if (native) star.NativeIdentity = item.Get("nativeIdentity").AsString();
+                if (combat) star.HiveOrbits = ReadHiveSlots(item.Get("hiveOrbits"), star.Index + 1, native);
                 else if (item.Has("hiveOrbits"))
                     throw Invalid("stars.hiveOrbits", "unexpected combat slots in an older contract.");
                 if (astrophysical)
@@ -426,6 +431,8 @@ namespace TitanWorlds.Models
             foreach (BodyContract body in star.Bodies)
                 bodies.Add(BodyJson(body, multiplier, astrophysical));
             json.Add("bodies", JsonValue.Array(bodies));
+            if (world.RetainsNativeHost(star.Index + 1))
+                json.Add("nativeIdentity", JsonValue.String(star.NativeIdentity));
             if (astrophysical)
             {
                 json.Add("evolution", JsonValue.Number((int)star.Evolution));
@@ -445,7 +452,7 @@ namespace TitanWorlds.Models
             .Add("longitudeDegrees", JsonValue.Number(orbit.LongitudeDegrees)).Add("phaseDegrees", JsonValue.Number(orbit.PhaseDegrees))
             .Add("periodSeconds", JsonValue.Number(orbit.PeriodSeconds));
 
-        private static CombatHiveOrbit[] ReadHiveSlots(JsonValue doc, int hostId)
+        private static CombatHiveOrbit[] ReadHiveSlots(JsonValue doc, int hostId, bool native)
         {
             var slots = doc.AsArray();
             if (slots.Count != 8) throw Invalid("stars.hiveOrbits", "expected all eight hive orbit slots.");
@@ -459,7 +466,7 @@ namespace TitanWorlds.Models
                 if (HiveOrbitJson(result[i]).ToJson() != orbit.ToJson())
                     throw Invalid("stars.hiveOrbits[" + i + "]", "the hive slot is not a canonical native orbit.");
             }
-            CombatHiveOrbitPlanner.ValidateFrozen(hostId, result);
+            if (!native) CombatHiveOrbitPlanner.ValidateFrozen(hostId, result);
             return result;
         }
 
@@ -688,4 +695,3 @@ namespace TitanWorlds.Models
         }
     }
 }
-

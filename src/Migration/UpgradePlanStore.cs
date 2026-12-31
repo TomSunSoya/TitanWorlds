@@ -37,7 +37,9 @@ namespace TitanWorlds.Migration
         }
 
         internal UpgradePlanStore(string directory, SourcePair source) :
-            this(directory, Path.GetDirectoryName(source.Path), source.MainHash, source.SideHash, source.CompanionHash)
+            this(directory, Path.GetDirectoryName(source.Path), source.MainHash,
+                source.Vanilla == null ? source.SideHash : MethodFingerprint.Sha256("native/" + source.World.ContractSha256),
+                source.CompanionHash)
         { }
 
         internal UpgradePlanStore(string directory, string saves, string main, string side, string companion)

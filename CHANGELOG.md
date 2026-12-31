@@ -4,13 +4,14 @@
 
 ## 1.3.0
 
+- Import clean vanilla DSP 29659 manual saves in peaceful or Dark Fog mode. Keep the native galaxy as-is or redesign eligible systems, including planets, moons and compact multiple stars. Verify the v13 copy after a restart. The original stays independent.
 - Added **Galaxy insights** to the starmap finder. Compare known minerals, land estimates, Dyson light, logistics distances, scenery and factories. Explore the map, rank systems, set waypoints and shortlist hosts.
 - Added [Galaxy upgrade](docs/architecture/galaxy-upgrade.md) for eligible expanded Simple, Expert and Master single-player saves. Edit stars, planets and moons where permitted. Older fixed multiplier worlds retain their structure and allow mineral and rotation edits.
 - Reject incomplete star, planet, combat, vein and ship data before migration can omit a dependency or a progress record.
 - Distinguished remote scans from visits. Protect existing construction, logistics and Dark Fog dependencies. Inspect links and all eight frozen hive orbits on restricted hosts.
 - Added six local presets and custom regeneration. Set ranges for planet counts and sizes, giant frequency, stellar groups, theme and rotation probabilities under the saved generator.
 - Added named plans, local autosaves, A/B comparison, shared layouts, 30 steps of undo and redo, per-system reviews and post-restart mineral coverage.
-- Keep the original and name the verified copy. Carry an empty DSPModSave 1.2.2 file or a single UXAssist v2 record. Use Titan Worlds alone for migration. Older readers reject upgraded v11 and v12 saves.
+- Keep the original and name the verified copy. Carry an empty DSPModSave 1.2.2 file or a single UXAssist v2 record. Use Titan Worlds alone for migration. Older readers reject upgraded v11, v12 and v13 saves.
 - [Migration tests](docs/release/1.3.0-upgrade-iteration-5.md) · [Planning tests](docs/release/1.3.0-upgrade-iteration-6.md). Release acceptance is pending.
 
 ## 1.2.0

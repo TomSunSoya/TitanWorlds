@@ -14,9 +14,10 @@ namespace TitanWorlds.Migration
         internal readonly string Path, MainHash, SideHash, ProgressHash, CompanionHash;
         internal readonly long Start, End;
         internal readonly bool Scaled;
+        internal readonly VanillaHeader Vanilla;
         internal readonly P2Contract World;
 
-        internal SourcePair(string path, string mainHash, long start, long end, P2Contract loaded, bool legacy, string progressHash)
+        internal SourcePair(string path, string mainHash, long start, long end, P2Contract loaded, bool legacy, string progressHash, VanillaHeader vanilla = null)
         {
             Path = path;
             MainHash = mainHash;
@@ -27,6 +28,16 @@ namespace TitanWorlds.Migration
             Scaled = !legacy;
             World = Clone(loaded);
             Require(start > 53 && end > start && end - start <= ScanSection.MaximumBytes, "Invalid scanner boundary.");
+            Vanilla = vanilla;
+            if (vanilla != null)
+            {
+                VanillaHeader.RequireClean(path);
+                Require(World.IsVanillaOverlay && World.Upgrades.Hosts.Count == 0 && legacy &&
+                    World.Input.Seed == vanilla.Seed && World.Stars.Length == vanilla.Count &&
+                    World.Input.IsPeaceMode == vanilla.Peace && vanilla.AlgorithmOffset + 4 < start,
+                    "Invalid native source.");
+                return;
+            }
             using var metadata = File.OpenRead(SaveMetadataStore.SidecarPath(path));
             SideHash = Digest(metadata);
             var pair = MigrationFiles.LoadPair(path, mainHash);
@@ -38,8 +49,16 @@ namespace TitanWorlds.Migration
             CompanionHash = UpgradeCompanion.Hash(UpgradeCompanion.Read(companion));
         }
 
+        internal FileStream OpenMetadata()
+        {
+            if (Vanilla == null) return File.OpenRead(SaveMetadataStore.SidecarPath(Path));
+            VanillaHeader.RequireClean(Path);
+            return null;
+        }
+
         internal void CheckCompanion()
         {
+            if (Vanilla != null) VanillaHeader.RequireClean(Path);
             using var companion = UpgradeCompanion.Open(Path);
             Require(UpgradeCompanion.Hash(UpgradeCompanion.Read(companion)) == CompanionHash,
                 "The mod companion changed. Analyze the original again.");
@@ -67,7 +86,7 @@ namespace TitanWorlds.Migration
         {
             CheckCompanion();
             Require(SaveMetadataStore.HashFile(Path) == MainHash &&
-                SaveMetadataStore.HashFile(SaveMetadataStore.SidecarPath(Path)) == SideHash,
+                (Vanilla != null || SaveMetadataStore.HashFile(SaveMetadataStore.SidecarPath(Path)) == SideHash),
                 "Source changed after analysis. Load the original again.");
         }
 
@@ -75,8 +94,8 @@ namespace TitanWorlds.Migration
         {
             CheckCompanion();
             using var input = File.OpenRead(Path);
-            using var meta = File.OpenRead(SaveMetadataStore.SidecarPath(Path));
-            Require(Digest(meta) == SideHash, "Source sidecar changed. Analyze again.");
+            using var meta = OpenMetadata();
+            Require(meta == null || Digest(meta) == SideHash, "Source sidecar changed. Analyze again.");
             CheckHeader(input, World.Input.IsPeaceMode);
             Require(End < input.Length && Digest(input) == MainHash, "Source slot changed. Analyze again.");
             input.Position = Start;
@@ -128,9 +147,9 @@ namespace TitanWorlds.Migration
             }
         }
 
-        // Copy the original file, changing only the native total length and the
-        // observed runtime block. Never reserialize/catch up combat or production.
-        internal static void Splice(Stream source, Stream output, long start, long end, byte[] scan, bool verify)
+        // The only extra write for a vanilla import is its verified GameDesc marker.
+        // Do not reserialize combat, production, accounts or factory records.
+        internal static void Splice(Stream source, Stream output, long start, long end, byte[] scan, bool verify, VanillaHeader vanilla = null)
         {
             Require(start > 53 && end > start && end < source.Length, "Unusable runtime interval.");
             long total = checked(source.Length - (end - start) + scan.Length);
@@ -139,7 +158,17 @@ namespace TitanWorlds.Migration
             using (var size = new MemoryStream(BitConverter.GetBytes(total)))
                 Transfer(size, output, 8, verify);
             source.Position = 14;
-            Transfer(source, output, start - 14, verify);
+            if (vanilla != null)
+            {
+                long offset = vanilla.AlgorithmOffset;
+                Require(offset > 53 && offset + 4 < start, "Invalid native descriptor offset.");
+                Transfer(source, output, offset - 14, verify);
+                using var reader = new BinaryReader(source, Encoding.UTF8, true);
+                Require(reader.ReadInt32() == UniverseGen.algoVersion, "Vanilla marker changed.");
+                using var marker = new MemoryStream(BitConverter.GetBytes(P2Contract.CustomGalaxyAlgorithm));
+                Transfer(marker, output, 4, verify);
+            }
+            Transfer(source, output, start - source.Position, verify);
             using (var replacement = new MemoryStream(scan, false))
                 Transfer(replacement, output, scan.Length, verify);
             source.Position = end;
@@ -155,17 +184,18 @@ namespace TitanWorlds.Migration
             CheckDirectory(folder);
             Require(plan.Source.ContractSha256 == source.World.ContractSha256 &&
                 plan.Source.InputFingerprint == source.World.InputFingerprint, "Plan belongs to another source.");
+            Require(plan.ImportingVanilla == (source.Vanilla != null), "Source type mismatch.");
             plan.Verify(target);
             string name = CheckPrefix + Guid.NewGuid().ToString("N");
             string candidate = Path.Combine(folder, name + Extension);
             string stage = candidate + Stage;
             string meta = SaveMetadataStore.SidecarPath(stage);
             using var input = File.OpenRead(source.Path);
-            using var side = File.OpenRead(SaveMetadataStore.SidecarPath(source.Path));
+            using var side = source.OpenMetadata();
             using var heldCompanion = UpgradeCompanion.Open(source.Path);
             byte[] companion = UpgradeCompanion.Read(heldCompanion);
             Require(UpgradeCompanion.Hash(companion) == source.CompanionHash, "The mod companion changed.");
-            Require(SourcePair.Digest(input) == source.MainHash && SourcePair.Digest(side) == source.SideHash,
+            Require(SourcePair.Digest(input) == source.MainHash && (side == null || SourcePair.Digest(side) == source.SideHash),
                 "Source changed after analysis. Load the original again.");
             long tick = SourcePair.CheckHeader(input, source.World.Input.IsPeaceMode);
             var description = label == null ? null : UpgradeDescription.Create(source, plan, target, tick, label, survey);
@@ -182,14 +212,15 @@ namespace TitanWorlds.Migration
                 using (var output = new FileStream(stage, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
                 {
                     created = true;
-                    Splice(input, output, source.Start, source.End, scans, false);
+                    Splice(input, output, source.Start, source.End, scans, false, source.Vanilla);
                     output.Flush(true);
                 }
                 using (var check = File.OpenRead(stage))
                 {
                     Require(SourcePair.CheckHeader(check, target.Input.IsPeaceMode) == tick, "Saved tick changed.");
-                    Splice(input, check, source.Start, source.End, scans, true);
+                    Splice(input, check, source.Start, source.End, scans, true, source.Vanilla);
                 }
+                if (source.Vanilla != null) VanillaHeader.RequireClean(source.Path);
                 Require(tx.Commit(target, TitanWorldsPlugin.PluginVersion, out _), "Sidecar transaction failed.");
                 string digest = SaveMetadataStore.HashFile(stage);
                 var loaded = SaveMetadataStore.Load(stage, digest);
@@ -233,6 +264,7 @@ namespace TitanWorlds.Migration
                 verified.Details?.Verify(target, tick);
                 // Both files remain outside the game save tree until an independent
                 // import and a separate player confirmation.
+                if (source.Vanilla != null) VanillaHeader.RequireClean(source.Path);
                 File.Move(meta, SaveMetadataStore.SidecarPath(candidate));
                 moved = true;
                 File.Move(stage, candidate);

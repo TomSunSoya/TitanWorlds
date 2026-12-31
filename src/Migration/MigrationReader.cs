@@ -20,6 +20,9 @@ namespace TitanWorlds.Migration
         internal const string Owner = TitanWorldsPlugin.Guid + ".upgrade.read";
         private static PrivateImport reader;
         private static string expectedMain, expectedMeta, expectedCompanion;
+        private static VanillaHeader nativeHeader;
+        private static Models.P2Contract nativeWorld;
+        private static GalaxyData nativeGalaxy;
         private static bool menuReturned, drained;
         private static bool reopen;
         private static FileStream heldMain, heldMeta, heldCompanion, heldReceipt;
@@ -68,7 +71,12 @@ namespace TitanWorlds.Migration
             try
             {
                 heldMain = File.OpenRead(file);
-                heldMeta = File.OpenRead(SaveMetadataStore.SidecarPath(file));
+                try { heldMeta = File.OpenRead(SaveMetadataStore.SidecarPath(file)); }
+                catch (FileNotFoundException) when (job == null)
+                {
+                    VanillaHeader.RequireClean(file);
+                    nativeHeader = new VanillaHeader(heldMain);
+                }
                 heldCompanion = UpgradeCompanion.Open(file);
                 if (job != null)
                 {
@@ -77,16 +85,25 @@ namespace TitanWorlds.Migration
                 }
                 expectedCompanion = UpgradeCompanion.Hash(UpgradeCompanion.Read(heldCompanion));
                 expectedMain = SourcePair.Digest(heldMain);
-                expectedMeta = SourcePair.Digest(heldMeta);
-                if (job != null) Require(job.Main == expectedMain && job.Side == expectedMeta,
-                    "The verification copy changed.");
-                var side = MigrationFiles.LoadPair(file, expectedMain);
-                Require(side.Error == null && side.Contract != null,
-                    "Save pair verification failed. Restore the matching .dsv and .twmeta files.");
-                Require(Models.SystemUpgrades.Supports(side.Contract),
-                    "Requires a stationary expanded multiplier layout. Wide systems and virtual anchors are unsupported.");
-                P2Runtime.RequireAdoptable(side.Contract);
-                long tick = SourcePair.CheckHeader(heldMain, side.Contract.Input.IsPeaceMode);
+                long tick;
+                if (nativeHeader != null)
+                {
+                    Require(job == null && heldMeta == null && heldCompanion == null, "Vanilla input changed.");
+                    tick = nativeHeader.Tick;
+                }
+                else
+                {
+                    expectedMeta = SourcePair.Digest(heldMeta);
+                    if (job != null) Require(job.Main == expectedMain && job.Side == expectedMeta,
+                        "The verification copy changed.");
+                    var side = MigrationFiles.LoadPair(file, expectedMain);
+                    Require(side.Error == null && side.Contract != null,
+                        "Save pair verification failed. Restore the matching .dsv and .twmeta files.");
+                    Require(Models.SystemUpgrades.Supports(side.Contract),
+                        "Requires a stationary expanded multiplier layout. Wide systems and virtual anchors are unsupported.");
+                    P2Runtime.RequireAdoptable(side.Contract);
+                    tick = SourcePair.CheckHeader(heldMain, side.Contract.Input.IsPeaceMode);
+                }
                 string token = "TW-Read-" + Guid.NewGuid().ToString("N");
                 reader = new PrivateImport(token, GameSave.SavePath(token), Path.GetFullPath(file));
                 Require(!File.Exists(GameSave.SavePath(token)), "The temporary loader name is occupied.");
@@ -100,6 +117,21 @@ namespace TitanWorlds.Migration
                 DSPGame.StartGame(token);
             }
             catch { Disarm(); throw; }
+        }
+
+        internal static void CaptureVanilla(GalaxyData galaxy, GameDesc desc)
+        {
+            if (nativeHeader == null || owner == null) return;
+            Require(nativeGalaxy == null && !rejected && Observing(P2Runtime.LoadSavePath) &&
+                ReferenceEquals(desc, GameMain.data?.gameDesc), "Unexpected vanilla generation.");
+            VanillaHeader.RequireClean(owner.Path);
+            nativeHeader.Verify(desc, heldMain);
+            var input = VanillaSnapshotAdapter.CaptureInput(desc);
+            InputValidation.Validate(input);
+            nativeWorld = VanillaWorld.Capture(galaxy, input, TitanWorldsPlugin.Identity.AssemblySha256,
+                TitanWorldsPlugin.Identity.GameVersion);
+            nativeGalaxy = galaxy;
+            Bind(owner.Path, SourcePair.Digest(heldMain));
         }
 
         internal static string BindPath(string name)
@@ -313,6 +345,9 @@ namespace TitanWorlds.Migration
                 catch { Blocked = true; }
                 heldMain = heldMeta = heldCompanion = heldReceipt = null;
                 expectedMain = expectedMeta = expectedCompanion = null;
+                nativeHeader = null;
+                nativeWorld = null;
+                nativeGalaxy = null;
                 menuReturned = false;
                 reader = null;
                 if (Blocked) TitanWorldsPlugin.SafeLogError("TW_UPGRADE_OBSERVER_CLEANUP_FAILED");

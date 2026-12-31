@@ -1,12 +1,13 @@
 """Independent, synthetic checks for the planning report reader."""
 from collections import Counter
 import hashlib
+import json
 from pathlib import Path
 import struct
 import tempfile
 import unittest
 
-from verify_player_pair import check_history, check_rules
+from verify_player_pair import check_history, check_rules, vanilla_reference
 
 
 class ResultChecks(unittest.TestCase):
@@ -36,6 +37,34 @@ class ResultChecks(unittest.TestCase):
 
     def check(self):
         return check_history(self.path, self.source, self.copy, 128, {2}, self.a, self.b, {201: self.scans[201]})
+
+    def test_vanilla_marker_is_the_only_permitted_change(self):
+        data = bytearray(57)
+        data[:6] = b"VFSAVE"
+        struct.pack_into("<i", data, 14, 8)
+        struct.pack_into("<4i", data, 21, 0, 10, 35, 29659)
+        struct.pack_into("<i", data, 53, 4)
+        data += struct.pack("<i", 20200403) + bytes(17) + struct.pack("<Qii", 0, 13, 23)
+        data += bytes(17) + b"\x01X" + struct.pack("<i", 11) + bytes(24)
+        offset = len(data)
+        data += struct.pack("<ii", 20200403, 20200403) + bytes(200)
+        struct.pack_into("<q", data, 6, len(data))
+        self.source.write_bytes(data)
+        struct.pack_into("<i", data, offset, 20260401)
+        self.copy.write_bytes(data)
+        contract = dict(schemaVersion=13, upgrades=dict(hosts=[]), designer=dict(hosts=[]),
+                        contractSha256="a", inputFingerprint="b")
+        self.copy.with_suffix(".dsv.twmeta").write_text(json.dumps(dict(
+            mainSaveBytes=len(data), mainSaveSha256=hashlib.sha256(data).hexdigest(),
+            contractSha256="a", inputFingerprint="b", contract=contract)), encoding="utf-8")
+        self.assertEqual(vanilla_reference(self.source, self.copy, offset + 50)[1], contract)
+        struct.pack_into("<i", data, offset, 20200403)
+        for changed in (57, offset + 4, len(data) - 1):
+            wrong = data.copy()
+            wrong[changed] ^= 1
+            self.source.write_bytes(wrong)
+            with self.assertRaisesRegex(ValueError, "outside"):
+                vanilla_reference(self.source, self.copy, offset + 50)
 
     def test_named_history(self):
         self.write_result()

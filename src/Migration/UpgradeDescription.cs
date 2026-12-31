@@ -70,7 +70,7 @@ namespace TitanWorlds.Migration
         {
             Require(!string.IsNullOrEmpty(Original) && Original.Length <= 255 && !Original.Any(char.IsControl) &&
                 Original.IndexOfAny(new[] { '/', '\\' }) < 0 && Label == CheckLabel(Label) && Tick >= 0, "Invalid copy description.");
-            Require(Changed.Length > 0 && Changed.Length < NewGameSettings.CeilingStarCount, "Invalid result count.");
+            Require(Changed.Length < NewGameSettings.CeilingStarCount, "Invalid result count.");
             int previous = 1;
             foreach (int id in Changed)
             {
@@ -88,6 +88,7 @@ namespace TitanWorlds.Migration
         {
             Validate();
             Require(Tick == tick && world.Upgrades != null &&
+                (Changed.Length > 0 || world.IsVanillaOverlay && world.Upgrades.Hosts.Count == 0) &&
                 Changed.All(id => id <= world.Stars.Length && world.Upgrades.Hosts.ContainsKey(id)) &&
                 Changed.Sum(id => world.Stars[id - 1].Bodies.Length) == BodiesAfter &&
                 Changed.Sum(id => world.Stars[id - 1].Bodies.Count(b => b.IsMoon)) == MoonsAfter,
@@ -106,7 +107,8 @@ namespace TitanWorlds.Migration
             Text(Original);
             Text(Label);
             writer.Write(Tick);
-            writer.Write((ushort)Changed.Length);
+            // Zero was invalid in the original receipt. Preserve that rejection.
+            writer.Write(Changed.Length == 0 ? ushort.MaxValue : (ushort)Changed.Length);
             foreach (var id in Changed) writer.Write((ushort)id);
             writer.Write(BodiesBefore);
             writer.Write(BodiesAfter);
@@ -128,7 +130,8 @@ namespace TitanWorlds.Migration
             }
             var d = new UpgradeDescription { Original = Text(1020), Label = Text(LabelLength * 4), Tick = reader.ReadInt64() };
             int count = reader.ReadUInt16();
-            Require(count > 0 && count < NewGameSettings.CeilingStarCount, "Invalid result count.");
+            if (count == ushort.MaxValue) count = 0;
+            else Require(count > 0 && count < NewGameSettings.CeilingStarCount, "Invalid result count.");
             d.Changed = new int[count];
             for (int i = 0; i < count; i++) d.Changed[i] = reader.ReadUInt16();
             d.BodiesBefore = reader.ReadInt32();

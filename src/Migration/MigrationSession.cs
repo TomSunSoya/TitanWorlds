@@ -47,6 +47,7 @@ namespace TitanWorlds.Migration
         internal static string Verified { get; private set; }
         internal static MigrationFiles.Job CheckedCopy { get; private set; }
         internal static string Slot => source == null ? null : Path.GetFileNameWithoutExtension(source.Path);
+        internal static bool ImportingVanilla => source?.Vanilla != null;
         internal static bool HasCompanion => source?.CompanionHash != null;
         internal static string[] ActiveModBlockers() => UpgradeModReport.Blockers(Chainloader.PluginInfos.Keys);
         internal static UpgradePlanStore Plans(bool verifySource)
@@ -141,10 +142,16 @@ namespace TitanWorlds.Migration
                 Require(path == reader.Path && !GameMain.isRunning && GameMain.gameTick == SavedTick,
                     "The read session advanced or selected another save.");
                 var world = P2Runtime.ContractFor(data.galaxy);
+                if (nativeHeader != null)
+                {
+                    Require(world == null && ReferenceEquals(data.galaxy, nativeGalaxy) && nativeWorld != null &&
+                        nativeHeader.AlgorithmOffset + 4 < start, "Incomplete vanilla import.");
+                    world = nativeWorld;
+                }
                 Require(SystemUpgrades.Supports(world), "Unsupported source world.");
                 var index = SavedGalaxyAnalyzer.Capture(data, world);
-                var pair = new SourcePair(path, verifiedHash, start, end, world, scope.LegacyBuildPlane == world,
-                    SavedProgress.Digest(data));
+                var pair = new SourcePair(path, verifiedHash, start, end, world, nativeHeader != null || scope.LegacyBuildPlane == world,
+                    SavedProgress.Digest(data, world.IsVanillaOverlay), nativeHeader);
                 Require(pair.SideHash == expectedMeta, "The source sidecar changed.");
                 Require(pair.CompanionHash == expectedCompanion, "The mod companion changed during import.");
                 if (MigrationFiles.Pending(path))
@@ -166,7 +173,8 @@ namespace TitanWorlds.Migration
                 }, null, new List<Preview.OrbitPreview>(), null, 0, world.Galactic?.ForHost(star.id).Count ??
                     (star.id == 1 ? world.Central?.Members.Length ?? 1 : 1)));
                 descriptor = MigrationGeneration.Copy(data.gameDesc);
-                Plan = new MigrationPlan(pair.World, index);
+                if (nativeHeader != null) descriptor.galaxyAlgo = P2Contract.CustomGalaxyAlgorithm;
+                Plan = new MigrationPlan(pair.World, index, nativeHeader != null);
                 // A read-only report is optional. It must never change the
                 // verified import or open additional migration permissions.
                 CaptureSurvey(data, index);
@@ -183,7 +191,7 @@ namespace TitanWorlds.Migration
 
         private static void CaptureSurvey(GameData data, GalaxyDependencyIndex index)
         {
-            try { Survey = GalaxySurveySource.Capture(data, index); }
+            try { Survey = GalaxySurveySource.Capture(data, index, nativeWorld); }
             catch (Exception e) { TitanWorldsPlugin.SafeLogWarning("TW_SURVEY " + e.GetType().Name); }
         }
 

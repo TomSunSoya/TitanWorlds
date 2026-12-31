@@ -33,6 +33,8 @@ namespace TitanWorlds.Models
         internal const int DesignerSchemaVersion = 10;
         internal GalaxyEdits Edits;
         internal SystemUpgrades Upgrades;
+        internal bool IsVanillaOverlay => Upgrades?.Vanilla == true;
+        internal bool RetainsNativeHost(int id) => IsVanillaOverlay && !Upgrades.Hosts.ContainsKey(id);
         internal bool ScreenVeinsFor(int hostId) => UsesUndampedVeinScreening ||
             (UsesAstrophysicalRules && Upgrades?.Extended == false && Upgrades.Hosts.ContainsKey(hostId));
         // Unmarked designer saves retain their original planet and Dyson intervals.
@@ -278,6 +280,13 @@ namespace TitanWorlds.Models
                     if (design.Planets != null) ContractFactory.VerifyDesign(this, star);
                 }
                 P2Contract.Require(star.Seed != int.MinValue, path + ".seed", "star seed is invalid.");
+                if (RetainsNativeHost(i + 1))
+                {
+                    VanillaHost.Validate(this, star);
+                    expectedTotal += star.Bodies.Length;
+                    total += star.Bodies.Length;
+                    continue;
+                }
                 if (UsesCombatLayout && (!allowPendingSizes || star.HiveOrbits != null))
                     CombatHiveOrbitPlanner.ValidateFrozen(i + 1, star.HiveOrbits);
                 else if (!UsesCombatLayout)
@@ -510,6 +519,7 @@ namespace TitanWorlds.Models
         public int Seed;
         public BodyContract[] Bodies;
         internal CombatHiveOrbit[] HiveOrbits;
+        internal string NativeIdentity;
         internal StellarEvolution Evolution;
         internal StellarEvolution UnavailableReserves;
     }
@@ -543,4 +553,3 @@ namespace TitanWorlds.Models
         internal uint ExcludeVeins;
     }
 }
-

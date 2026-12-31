@@ -120,13 +120,13 @@ namespace TitanWorlds.UI
             if (count > 0 && window.sizeDelta.x > 850)
                 Button(row, L("Clear plan", "清空计划"), 128, () => Ask(L("Clear all edits?", "清除全部变更？"),
                     string.Join("\n", Plan.Changes.Keys.Select(Name)), () => { editor.Discard(true); Session.ForgetPreview(); }));
-            Button(row, L("Review changes", "核对差异"), 172, () =>
+            Button(row, count == 0 && Plan.ImportingVanilla ? L("Convert as-is", "原样迁移") : L("Review changes", "核对差异"), 172, () =>
             {
                 FlushDraft();
                 Session.PreviewChanges();
                 page = Page.Review;
                 reviewHost = 0;
-            }, true, count > 0);
+            }, true, count > 0 || Plan.ImportingVanilla);
         }
 
         private static void Scope()
@@ -213,7 +213,7 @@ namespace TitanWorlds.UI
                 bool locked = (host.Reasons & Protection.Locked) != 0;
                 if (locked || editor.Editable && !Plan.Changes.ContainsKey(Selected))
                     Button(info, locked ? L("Unlock", "解除手动锁") : L("Lock system", "锁定本系"), 0, () => { editor.Lock(); Session.ForgetPreview(); });
-                if (Plan.Changes.Count == 0)
+                if (Plan.Changes.Count == 0 && !Plan.Source.IsVanillaOverlay)
                     Button(info, Plan.ProtectMarks ? L("Protect names & pins ✓", "保护标记及命名 ✓") :
                         L("Limit names & pins", "标记及命名仅限修改属性"), 0, () => { editor.ToggleMarks(); Session.ForgetPreview(); });
                 if (Plan.Changes.ContainsKey(Selected)) RemoveHost(info);

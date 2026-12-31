@@ -72,7 +72,7 @@ namespace TitanWorlds.GameIntegration
 
                 Patch(harmony, typeof(StarGen), "CreateStarPlanets",
                     new[] { typeof(GalaxyData), typeof(StarData), typeof(GameDesc) },
-                    typeof(ExpandedStarPatch), prefix: "Prefix");
+                    typeof(ExpandedStarPatch), prefix: "Prefix", postfix: "Postfix");
                 Patch(harmony, typeof(StarGen), "CreateStar", new[]
                 {
                     typeof(GalaxyData), typeof(VectorLF3), typeof(GameDesc), typeof(int), typeof(int),
@@ -408,6 +408,8 @@ namespace TitanWorlds.GameIntegration
             {
                 contract = P2Runtime.FinishGeneration(__result, fastProbe, __state.PanelPreview);
                 __state.Contract = contract;
+                if (contract == null && __state.Context == GenerationContext.Load)
+                    Migration.MigrationSession.CaptureVanilla(__result, __state.Descriptor);
                 group = MasterGalaxyAdapter.CreateGroup(__result, contract);
                 if (group != null) MasterGalaxyAdapter.Initialize(__result, group);
                 snapshot = VanillaSnapshotAdapter.CaptureResult(__result, __state.Input);
@@ -614,6 +616,32 @@ namespace TitanWorlds.GameIntegration
     {
         public static bool Prefix(GalaxyData galaxy, StarData star, GameDesc gameDesc)
         {
+            // Always consume the original native draw first for imported galaxies.
+            if (P2Runtime.LoadedContract?.IsVanillaOverlay == true) return true;
+            return Generate(galaxy, star, gameDesc);
+        }
+
+        public static void Postfix(GalaxyData galaxy, StarData star, GameDesc gameDesc)
+        {
+            var world = P2Runtime.LoadedContract;
+            if (world?.IsVanillaOverlay != true || world.RetainsNativeHost(star.id)) return;
+            // Future native hosts must see exactly the native habitable count.
+            int count = galaxy.habitableCount;
+            try
+            {
+                for (int i = 1; i <= star.planetCount; i++)
+                {
+                    ref AstroData astro = ref galaxy.astrosData[star.astroId + i];
+                    astro = default;
+                    astro.uRot.w = astro.uRotNext.w = 1;
+                }
+                Generate(galaxy, star, gameDesc);
+            }
+            finally { galaxy.habitableCount = count; }
+        }
+
+        private static bool Generate(GalaxyData galaxy, StarData star, GameDesc gameDesc)
+        {
             StarContract contract = P2Runtime.StarContractFor(star.index, star.seed);
             if (contract == null) return true;
             P2Contract world = P2Runtime.LoadedContract ?? P2Runtime.BuildingContract;
@@ -648,8 +676,3 @@ namespace TitanWorlds.GameIntegration
         }
     }
 }
-
-
-
-
-

@@ -14,11 +14,15 @@ namespace TitanWorlds.Migration
         internal readonly GalaxyDependencyIndex Index;
         internal readonly SortedDictionary<int, HostEdit> Changes = new SortedDictionary<int, HostEdit>();
         internal bool ProtectMarks = true;
+        internal readonly bool ImportingVanilla;
 
-        internal MigrationPlan(P2Contract source, GalaxyDependencyIndex index)
+        internal MigrationPlan(P2Contract source, GalaxyDependencyIndex index, bool importingVanilla = false)
         {
             Require(SystemUpgrades.Supports(source) && index.Hosts.Length == source.Stars.Length,
                 "Requires a stationary expanded multiplier layout.");
+            Require(!importingVanilla || source.IsVanillaOverlay && source.Upgrades.Hosts.Count == 0,
+                "Only a clean native source can be converted without edits.");
+            ImportingVanilla = importingVanilla;
             Source = source;
             Index = index;
             ApplyLayoutLimits(source, index);
@@ -28,6 +32,12 @@ namespace TitanWorlds.Migration
         // express those groups, so retain those systems in their entirety.
         internal static void ApplyLayoutLimits(P2Contract source, GalaxyDependencyIndex index)
         {
+            // A native layout may have orbit gaps that cannot be represented by
+            // the editor. Never convert a limited host into a full redraw.
+            if (source.IsVanillaOverlay)
+                foreach (var h in index.Hosts)
+                    if (h.Hives > 0 || (h.Reasons & (Protection.Named | Protection.Marked)) != 0)
+                        h.Reasons |= Protection.NativeProgress;
             var layout = source.Profile.PlanetaryLayout;
             if (layout == null)
             {
@@ -107,6 +117,7 @@ namespace TitanWorlds.Migration
         private bool SameStructure(HostEdit edit)
         {
             int id = edit.HostId;
+            if (Source.RetainsNativeHost(id)) return false;
             if (!SameStars(Source.Edits?.For(id), edit)) return false;
             if (edit.Planets == null) return false;
             var oldNodes = Original(id).Planets.EmissionOrder(false);
@@ -164,7 +175,7 @@ namespace TitanWorlds.Migration
 
         internal P2Contract Prepare()
         {
-            Require(Changes.Count > 0, "Select a system and change at least one rule.");
+            Require(ImportingVanilla || Changes.Count > 0, "Select a system and change at least one rule.");
             var target = Clone(Source);
             target.Upgrades ??= SystemUpgrades.ForSource(Source);
             target.Edits ??= new GalaxyEdits(Source.Input.Seed, Source.Input.RequestedStarCount);

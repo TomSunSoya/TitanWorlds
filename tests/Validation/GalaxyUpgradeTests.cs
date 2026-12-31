@@ -15,6 +15,10 @@ namespace TitanWorlds.ValidationTests
     {
         internal static void RegisterUpgrade(Action<string, Action> run)
         {
+            run("vanilla import: exact descriptor and byte-preserving splice", P5DysonUiTests.WithReferences(VanillaSplice));
+            run("vanilla import: as-is round trip, native identities, hive slots and receipt", P5DysonUiTests.WithReferences(VanillaReplay));
+            run("vanilla import: detect replaced input, added companions and omitted scans", P5DysonUiTests.WithReferences(VanillaSourceSafety));
+            run("vanilla import: protected progress and custom layouts", P5DysonUiTests.WithReferences(VanillaProtected));
             run("upgrade: private imports veto play on success, error and repeated reads", UpgradeIsolation);
             run("upgrade: save and begin remain blocked through menu handoff", P5DysonUiTests.WithReferences(UpgradeReadGuards));
             run("upgrade: orbit projection and evidence links use stable IDs", P5DysonUiTests.WithReferences(UpgradeProjection));

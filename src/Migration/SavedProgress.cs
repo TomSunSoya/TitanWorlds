@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using TitanWorlds.Diagnostics;
 using TitanWorlds.Persistence;
 using static TitanWorlds.Migration.GalaxyDependencyIndex;
@@ -9,7 +10,7 @@ namespace TitanWorlds.Migration
     // gameplay values before the first tick and retain only the final digest.
     internal static class SavedProgress
     {
-        internal static string Digest(GameData data)
+        internal static string Digest(GameData data, bool vanillaOverlay = false)
         {
             using var buffer = new MemoryStream();
             using var w = new BinaryWriter(buffer);
@@ -19,6 +20,17 @@ namespace TitanWorlds.Migration
             data.gameDesc.combatSettings.Export(w);
             data.history.combatSettings.Export(w);
             w.Write(data.history.techStates.Count);
+            if (vanillaOverlay)
+            {
+                // The first read has no sidecar. Bind the verification receipt to
+                // the imported research state as well as the original file bytes.
+                foreach (var entry in data.history.techStates.OrderBy(e => e.Key))
+                {
+                    var state = entry.Value;
+                    w.Write(entry.Key); w.Write(state.unlocked); w.Write(state.curLevel); w.Write(state.maxLevel);
+                    w.Write(state.hashUploaded); w.Write(state.hashNeeded); w.Write(state.uPointPerHash); w.Write(state.unlockTick);
+                }
+            }
             w.Write(data.mainPlayer.planetId);
             var pack = data.mainPlayer.package;
             w.Write(pack.size);
@@ -32,6 +44,7 @@ namespace TitanWorlds.Migration
             {
                 PlanetFactory f = data.factories[i];
                 w.Write(f.planetId); w.Write(f.entityCount); w.Write(f.prebuildCount);
+                if (vanillaOverlay) NativeFactory(w, f);
                 CheckPool(f.veinPool, f.veinCursor);
                 w.Write(f.veinCursor);
                 for (int v = 1; v < f.veinCursor; v++)
@@ -90,6 +103,37 @@ namespace TitanWorlds.Migration
             if (!data.gameDesc.isPeaceMode) Fog(w, data.spaceSector);
             w.Flush();
             return SnapshotJson.ToHex(SaveFileHash.Compute(buffer.ToArray()));
+        }
+
+        private static void NativeFactory(BinaryWriter w, PlanetFactory factory)
+        {
+            var storage = factory.factoryStorage;
+            Check(storage != null && factory.powerSystem != null);
+            CheckPool(storage.storagePool, storage.storageCursor);
+            for (int i = 1; i < storage.storageCursor; i++)
+            {
+                var box = storage.storagePool[i];
+                if (box == null || box.id == 0) continue;
+                Check(box.id == i);
+                CheckPool(box.grids, box.size, first: 0);
+                w.Write(i); w.Write(box.entityId); w.Write(box.size);
+                for (int k = 0; k < box.size; k++)
+                {
+                    var stack = box.grids[k];
+                    w.Write(stack.itemId); w.Write(stack.count); w.Write(stack.inc);
+                }
+            }
+            w.Write(-1);
+            var power = factory.powerSystem;
+            CheckPool(power.netPool, power.netCursor);
+            for (int i = 1; i < power.netCursor; i++)
+            {
+                var net = power.netPool[i];
+                if (net == null || net.id == 0) continue;
+                Check(net.id == i);
+                w.Write(i); w.Write(net.energyStored); w.Write(net.energyCapacity);
+            }
+            w.Write(-1);
         }
 
         private static void Fog(BinaryWriter w, SpaceSector space)

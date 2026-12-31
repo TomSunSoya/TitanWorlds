@@ -592,6 +592,7 @@ namespace TitanWorlds.GameIntegration
             if (Mode == ModeExpandedLoad)
             {
                 LoadedContract.ValidateStructure();
+                Migration.VanillaWorld.Verify(galaxy, LoadedContract);
                 CentralMultiStarRuntime.ValidateGalaxy(galaxy, LoadedContract);
                 ExpandedSystemGenerator.ValidateCombatNeighbors(galaxy, LoadedContract);
                 return LoadedContract;
@@ -675,4 +676,3 @@ namespace TitanWorlds.GameIntegration
         }
     }
 }
-

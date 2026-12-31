@@ -90,7 +90,7 @@ namespace TitanWorlds.UI
         private static void Confirm()
         {
             var target = Session.PreviewWorld;
-            if (target == null || Plan.Changes.Count == 0)
+            if (target == null || Plan.Changes.Count == 0 && !Plan.ImportingVanilla)
             {
                 page = Page.Scope;
                 Scope();
@@ -106,7 +106,13 @@ namespace TitanWorlds.UI
             if (Session.HasCompanion)
                 Line(window, L("DSPModSave · The original companion will be copied byte for byte.",
                     "DSPModSave · 将逐字节复制原伴随档。"), 36, DspTheme.Cyan);
-            Line(window, L("A mineral edit can also change other deposits on that planet. Quantities are known only after rescanning.",
+            if (count == 0)
+                Line(window, L("Convert as-is. All native systems, scans and progress stay in place. Only the copy needs Titan Worlds.",
+                    "原样迁移，保留原版星系、扫描和进度。仅新副本需要 Titan Worlds。"), 48, DspTheme.Cyan);
+            else if (Plan.Source.IsVanillaOverlay)
+                Line(window, L("Selected native systems are rebuilt. Even a single edit can change their orbits, themes and deposits.",
+                    "选中的原版星系将按新布局重建。即使只调整一条规则，也可能改变本系轨道、主题和矿物。"), 48, DspTheme.Amber);
+            else Line(window, L("A mineral edit can also change other deposits on that planet. Quantities are known only after rescanning.",
                 "调整一种矿物也可能改变同一星球上其他矿物的数量和位置。实际数量需重扫后确认。"), 48, DspTheme.Amber);
             var columns = SetupControls.Row(window);
             columns.GetComponent<LayoutElement>().flexibleHeight = 1;

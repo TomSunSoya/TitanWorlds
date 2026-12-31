@@ -241,6 +241,8 @@ namespace TitanWorlds.UI
             if (message.Contains("Source") || message.Contains("Source slot")) return "源档已变动。请重新选择并分析同一份手动存档。";
             if (message.Contains("companion")) return "伴随档未验证、已改变或存在同名冲突。支持空记录或单条 UXAssist v2 数据。请保留原文件。";
             if (message.Contains("standalone profile")) return "迁移时请使用只加载 Titan Worlds 的独立测试环境，保留全部配套文件。";
+            if (message.Contains("Not a vanilla save")) return "这不是纯净原版存档。扩展存档需要恢复配套的 .twmeta 文件。";
+            if (message.Contains("Vanilla import")) return "原版迁移仅支持无模组伴随文件的纯净手动档，请保留所有原文件。";
             if (message.Contains("Save pair verification")) return "主副档配对校验失败。请恢复相互匹配的 .dsv 和 .twmeta 文件。";
             if (message.Contains("new manual copy")) return "请先在支持的 DSP 29659 环境中将原档另存为新的手动存档，再选择新副本。";
             if (message.Contains("Fixed layouts")) return "固定倍率布局只支持修改矿物和自转。";

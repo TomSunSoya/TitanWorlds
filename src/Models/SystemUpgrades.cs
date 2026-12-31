@@ -11,13 +11,18 @@ namespace TitanWorlds.Models
     {
         internal const int Schema = 11;
         internal const int ExtendedSchema = 12;
+        internal const int VanillaSchema = 13;
+        private const string VanillaRevision = "titanworlds-vanilla-overlay-1";
         internal const string Revision = "titanworlds-system-upgrade-1";
         private const string ExtendedRevision = "titanworlds-system-upgrade-2";
         internal readonly bool Extended;
-        internal int SchemaVersion => Extended ? ExtendedSchema : Schema;
+        internal readonly bool Vanilla;
+        internal int SchemaVersion => Vanilla ? VanillaSchema : Extended ? ExtendedSchema : Schema;
         internal readonly SortedDictionary<int, Rule> Hosts = new SortedDictionary<int, Rule>();
 
-        private SystemUpgrades(bool extended) { Extended = extended; }
+        private SystemUpgrades(bool extended, bool vanilla = false) { Extended = extended; Vanilla = vanilla; }
+
+        internal static SystemUpgrades VanillaOverlay() => new SystemUpgrades(true, true);
 
         private static bool NeedsExtension(P2Contract world) => !world.HasGalacticMultiplicity ||
             world.Profile.PlanetaryLayout?.UsesBirthSize != true ||
@@ -86,8 +91,14 @@ namespace TitanWorlds.Models
         internal void Validate(P2Contract world)
         {
             P2Contract.Require(Supports(world) && world.Edits != null &&
-                Hosts.Count > 0 && Hosts.Count < world.Stars.Length, "upgrades", "Unsupported migration layout.");
-            if (Extended)
+                (Vanilla || Hosts.Count > 0) && Hosts.Count < world.Stars.Length, "upgrades", "Unsupported migration layout.");
+            if (Vanilla)
+                P2Contract.Require(world.HasGalacticMultiplicity && world.Master.Stars.Length == 1 &&
+                    world.Profile.PlanetaryLayout?.UsesBirthSize == true && !world.UsesAstrophysicalRules &&
+                    !world.UsesDesignerDysonLimits && world.Edits.Hosts.Count == Hosts.Count &&
+                    world.Stars.Length == world.Input.RequestedStarCount && world.Stars.Length <= 80,
+                    "upgrades.vanilla", "Invalid native galaxy overlay.");
+            else if (Extended)
                 P2Contract.Require(NeedsExtension(world) && !world.UsesDesignerDysonLimits &&
                     world.Edits.Hosts.Count == Hosts.Count, "upgrades", "The upgraded layout has unrelated edits.");
             else
@@ -98,6 +109,9 @@ namespace TitanWorlds.Models
                 int id = pair.Key;
                 P2Contract.Require(id > 1 && id <= world.Stars.Length && world.Edits.For(id) != null,
                     "upgrades.host", "Every upgraded host must be a designed outer system.");
+                if (Vanilla)
+                    P2Contract.Require(pair.Value.DesignerClearance && !pair.Value.PreserveHives, "upgrades.vanilla",
+                        "Only a fully editable native host may be replaced.");
                 if (Extended)
                     P2Contract.Require(world.Edits.For(id).Planets != null, "upgrades.host", "Missing planetary layout.");
                 P2Contract.Require(world.UsesNaturalLayout || !pair.Value.DesignerClearance,
@@ -116,7 +130,7 @@ namespace TitanWorlds.Models
                     .Add("clearance", JsonValue.String(entry.Value.DesignerClearance ? "designer" : "legacy"))
                     .Add("hives", JsonValue.String(entry.Value.PreserveHives ? "preserved" : "generated")));
             }
-            return JsonValue.Object(null).Add("revision", JsonValue.String(Extended ? ExtendedRevision : Revision)).Add("hosts", hosts);
+            return JsonValue.Object(null).Add("revision", JsonValue.String(Vanilla ? VanillaRevision : Extended ? ExtendedRevision : Revision)).Add("hosts", hosts);
         }
 
         internal static SystemUpgrades Read(JsonValue doc)
@@ -124,9 +138,10 @@ namespace TitanWorlds.Models
             PlanetaryLayout.RequireFields(doc, "upgrades", "revision", "hosts");
             var hosts = doc.Get("hosts").AsArray();
             string version = doc.Get("revision").AsString();
-            if ((version != Revision && version != ExtendedRevision) || hosts.Count < 1 || hosts.Count >= NewGameSettings.MaxStarCount)
+            if ((version != Revision && version != ExtendedRevision && version != VanillaRevision) ||
+                (hosts.Count == 0 && version != VanillaRevision) || hosts.Count >= NewGameSettings.MaxStarCount)
                 throw new FormatException("Unsupported migration revision or invalid host count.");
-            var result = new SystemUpgrades(version == ExtendedRevision);
+            var result = new SystemUpgrades(version != Revision, version == VanillaRevision);
             int previous = 1;
             foreach (JsonValue item in hosts)
             {

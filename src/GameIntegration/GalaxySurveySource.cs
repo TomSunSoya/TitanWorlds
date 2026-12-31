@@ -10,10 +10,10 @@ namespace TitanWorlds.GameIntegration
     {
         // Run only on an explicit report, never during ordinary finder searches.
         // Do not request scans, generate terrain, or initialize a factory.
-        internal static GalaxySurvey Capture(GameData data, GalaxyDependencyIndex index = null)
+        internal static GalaxySurvey Capture(GameData data, GalaxyDependencyIndex index = null, P2Contract imported = null)
         {
             var galaxy = data.galaxy;
-            var world = P2Runtime.ContractFor(galaxy);
+            var world = imported ?? P2Runtime.ContractFor(galaxy);
             int level = data.history?.universeObserveLevel ?? 0;
             bool sandbox = data == GameMain.data && GameMain.sandboxToolsEnabled;
             VectorLF3? player = data.mainPlayer?.uPosition;

@@ -153,7 +153,7 @@ namespace TitanWorlds.Models
                 (extended ? profile.UsesSizeMultipliers :
                     master?.UsesGalaxyMultiplicity == true && profile.PlanetaryLayout?.UsesBirthSize == true) &&
                 count >= NewGameSettings.MinStarCount && count <= NewGameSettings.MaxStarCount &&
-                seed == Seed && count == StarCount && Hosts.Count > 0 && Hosts.Count <= count, "designer",
+                seed == Seed && count == StarCount && (Hosts.Count > 0 || upgrades?.Vanilla == true) && Hosts.Count <= count, "designer",
                 "This design requires its original galaxy seed, system count and compatible layout.");
             foreach (var pair in Hosts)
             {
@@ -176,13 +176,15 @@ namespace TitanWorlds.Models
                 .Add("starCount", JsonValue.Number(StarCount)).Add("hosts", hosts);
         }
 
-        internal static GalaxyEdits Read(JsonValue data)
+        internal static GalaxyEdits Read(JsonValue data) => Read(data, false);
+
+        internal static GalaxyEdits Read(JsonValue data, bool allowEmpty)
         {
             PlanetaryLayout.RequireFields(data, "designer", "version", "seed", "starCount", "hosts");
             if (data.Get("version").AsString() != Version) throw new FormatException("Unknown designer revision.");
             var result = new GalaxyEdits(data.Get("seed").AsInt(), data.Get("starCount").AsInt());
             var rows = data.Get("hosts").AsArray();
-            if (rows.Count < 1 || rows.Count > NewGameSettings.CeilingStarCount) throw new FormatException("Invalid host count.");
+            if ((!allowEmpty && rows.Count < 1) || rows.Count > NewGameSettings.CeilingStarCount) throw new FormatException("Invalid host count.");
             int last = 0;
             foreach (var row in rows)
             {

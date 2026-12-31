@@ -26,6 +26,12 @@ node --test tests/UpgradeReview/walkthrough.test.cjs
 
 仅上述命令为本次编译引入观察程序。常规 Validation、CI 和插件不引用此入口。观察程序复用已有恒星和轨道夹具，在临时目录创建合成主副档，用完清理。主档偏移 128 只属于合成样例，不能用于真实游戏。正常编译并运行 `--galaxy-upgrade` 与此程序是两条独立路径。
 
+## Vanilla import checks
+
+Run `verify_player_pair.py` on isolated inputs. For a vanilla source, first make an independently verified **as-is** copy. Pass its main file to `--vanilla-as-is` for both comparisons. Supply the scan offsets recorded by the private reader, without searching for marker bytes. For an as-is check use the reference itself as the destination and pass body ID 0. For a custom conversion pass an actual body ID on the changed system, plus `--also-host` for any other changed systems. For subsequent edits to a v13 world pass the paired source and omit `--vanilla-as-is`. Add `--history` to verify the matching isolated display record.
+
+原版输入先创建通过重启验证的原样副本。分析原样迁移时，用相同副本作为目标与 `--vanilla-as-is` 参数，天体 ID 填 0。分析自定义迁移时保留该参数，把目标换成改造副本，天体 ID 选已改星系中的天体。扫描区间必须来自实际读取记录。再次改造 v13 副本时，两边均为配对存档，不传此参数。可加 `--history` 核对对应的隔离历史记录。
+
 ## Reader guards on standalone Mono
 
 Use 64-bit Windows Python and the verified isolated copy with BepInEx 5.4.17.0. Run the core build above, then build the ordinary Validation host without the observation target.

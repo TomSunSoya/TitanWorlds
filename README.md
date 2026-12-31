@@ -5,10 +5,11 @@
 **1.3.0 release candidate · Galaxy Reforged** · [Guide](docs/architecture/galaxy-upgrade.md) · [Iteration 6](docs/release/1.3.0-upgrade-iteration-6.md)
 
 - **Find a destination.** Open the starmap with `V`, press `Ctrl+F` and choose **Insights**. Compare known resources, estimated land area and Dyson luminosity, then focus a planet or set a waypoint.
+- **Bring a vanilla save.** On DSP 29659, select a clean single-player manual save in **Load Game → Upgrade a copy**. Both peaceful and Dark Fog worlds work. After analysis choose **Convert as-is**, or customize eligible systems. Keep the original `.dsv`. Only the new copy requires Titan Worlds and its matching `.twmeta`.
 - **Plan a change.** In Load Game choose **Upgrade a copy** on a supported manual save. Try six local presets, customize a batch or paste a shared layout. Save and compare drafts before committing.
 - **Keep both worlds.** After restarting DSP, resume verification in **Galaxy upgrade** at the main menu. Only the final confirmation adds a playable slot.
 
-**Use disposable test saves only. Release acceptance is pending.** Single-player expanded Simple, Expert and Master saves are supported subject to layout and progress checks. Older plugins cannot read upgraded copies.
+**Use disposable test saves only. Release acceptance is pending.** Existing expanded Simple, Expert and Master single-player saves are also supported subject to layout and progress checks. Older plugins cannot read upgraded copies.
 
 [Product tasks](docs/architecture/galaxy-upgrade-requirements.md) · [Initial architecture review](docs/architecture/galaxy-upgrade-review.md)
 

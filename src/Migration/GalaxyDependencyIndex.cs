@@ -10,7 +10,8 @@ namespace TitanWorlds.Migration
         None = 0, Birth = 1, Visited = 2, Local = 4, Factory = 8, Surface = 16,
         Dyson = 32, Logistics = 64, Navigation = 128, Named = 256, Marked = 512,
         Hive = 1024, Relay = 2048, GroundBase = 4096, Tinder = 8192, Combat = 16384,
-        Transit = 32768, Warning = 65536, Unresolved = 131072, Locked = 262144, LegacyMoon = 524288, FixedLayout = 1048576
+        Transit = 32768, Warning = 65536, Unresolved = 131072, Locked = 262144, LegacyMoon = 524288, FixedLayout = 1048576,
+        NativeProgress = 2097152
     }
 
     internal enum Eligibility { Full, Limited, Protected, Busy, Unsupported }
@@ -40,7 +41,7 @@ namespace TitanWorlds.Migration
             if ((flags & Protection.Unresolved) != 0) return Eligibility.Unsupported;
             if ((flags & (Protection.Birth | Protection.Visited | Protection.Local | Protection.Factory |
                 Protection.Surface | Protection.Dyson | Protection.Logistics | Protection.Named |
-                Protection.Marked | Protection.GroundBase | Protection.Locked | Protection.LegacyMoon)) != 0)
+                Protection.Marked | Protection.GroundBase | Protection.Locked | Protection.LegacyMoon | Protection.NativeProgress)) != 0)
                 return Eligibility.Protected;
             if ((flags & ~(Protection.Hive | Protection.FixedLayout)) != 0) return Eligibility.Busy;
             // A scan is cached terrain, never an exploration decision.

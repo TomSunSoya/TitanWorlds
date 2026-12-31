@@ -113,6 +113,9 @@ def check_history(path, source, copy, tick, selected, a, b, amounts):
     expected = label + "-" + match[1][-15:] if label else match[1]
     require(copy.stem == "TW-Upgraded-" + expected, "wrong named destination")
     saved, count = take("qH")
+    if not selected:
+        require(count == 65535 and b.get("schemaVersion") == 13, "invalid as-is history")
+        count = 0
     require(saved == tick and count == len(selected) and list(take(f"{count}H")) == sorted(selected),
             "wrong historical selection or saved tick")
     before, after, moons_before, moons_after, known = take("5i")
@@ -159,12 +162,63 @@ def check_rules(contract, selected, actual):
     return verified
 
 
-def audit(source, copy, start, old_end, new_end, body, also_host=(), history=None):
+def vanilla_reference(source, reference, scan_start):
+    """Require a separately paired as-is copy of the exact vanilla input."""
+    require(not source.with_suffix(".dsv.twmeta").exists() and not source.with_suffix(".moddsv").exists(),
+            "unexpected vanilla companion")
+    original = source.read_bytes()
+    converted, world = read_pair(reference)
+    require(world["schemaVersion"] == 13 and not world["upgrades"]["hosts"] and
+            not world["designer"]["hosts"] and len(original) == len(converted), "expected an as-is reference")
+    # Follow VFSAVE 8's preview and the two account records without decoding personal data.
+    image, = struct.unpack_from("<i", original, 53)
+    require(image >= 0, "negative preview length")
+    pos = 57 + image
+
+    def skip_string():
+        nonlocal pos
+        length = 0
+        for shift in (0, 7, 14):
+            require(pos < scan_start, "invalid metadata offset")
+            byte = original[pos]
+            pos += 1
+            length |= (byte & 127) << shift
+            if byte < 128:
+                require(length <= 65536, "oversized text field")
+                pos += length
+                return
+        raise ValueError("invalid string prefix")
+
+    for first in (True, False):
+        require(struct.unpack_from("<i", original, pos)[0] == 0, "invalid account version")
+        pos += 16
+        skip_string()
+        if first:
+            require(struct.unpack_from("<ii", original, pos + 8) == (13, 23), "invalid game data")
+            pos += 16
+    skip_string()
+    require(struct.unpack_from("<i", original, pos)[0] == 11, "invalid descriptor")
+    pos += 28
+    require(pos + 4 < scan_start and struct.unpack_from("<i", original, pos)[0] == 20200403 and
+            struct.unpack_from("<i", converted, pos)[0] == 20260401 and
+            original[:pos] == converted[:pos] and original[pos + 4:] == converted[pos + 4:],
+            "as-is reference differs outside the algorithm marker")
+    return converted, world
+
+
+def audit(source, copy, start, old_end, new_end, body, also_host=(), history=None, vanilla_as_is=None):
     require(not source.samefile(copy), "use two separate files")
-    old, a = read_pair(source)
     new, b = read_pair(copy)
+    if vanilla_as_is:
+        old, a = vanilla_reference(source, vanilla_as_is, start)
+        require(b["schemaVersion"] == 13, "vanilla imports require v13")
+    else:
+        old, a = read_pair(source)
     host = body // 100
     selected = {host, *also_host}
+    if body == 0:
+        require(vanilla_as_is and not also_host and old == new and a == b, "invalid as-is copy")
+        selected = set()
     require(len(a["stars"]) == len(b["stars"]) and all(1 < i <= len(a["stars"]) for i in selected),
             "bad host or changed star count")
     require(old[:6] == new[:6] and old[14:start] == new[14:start] and old[old_end:] == new[new_end:],
@@ -173,7 +227,8 @@ def audit(source, copy, start, old_end, new_end, body, also_host=(), history=Non
                 "birthStarId", "birthPlanetId", "birthLayout", "master", "central", "veinScreening",
                 "hiveLayout", "dysonClearance", "assemblySha256", "gameVersion"):
         require(a.get(key) == b.get(key), f"global setting changed: {key}")
-    require(b["schemaVersion"] in (11, 12), "unexpected upgrade format")
+    require(b["schemaVersion"] in (11, 12, 13) and
+            (b["schemaVersion"] == 13) == (a["schemaVersion"] == 13), "unexpected upgrade format")
     require(selected <= {row["host"] for row in b["upgrades"]["hosts"]}, "selected rule missing")
     for key in ("designer", "upgrades"):
         def retained(doc):
@@ -189,7 +244,7 @@ def audit(source, copy, start, old_end, new_end, body, also_host=(), history=Non
                     f"unselected stellar system {i + 1} changed")
     before, prev, flags = read_section(old, start, old_end, a)
     after, actual, next_flags = read_section(new, start, new_end, b)
-    require(body in next_flags and all(pid in after for pid in next_flags if pid // 100 in selected),
+    require((not selected or body in next_flags) and all(pid in after for pid in next_flags if pid // 100 in selected),
             "missing target scan")
     changed = sorted(pid for pid in set(before) | set(after) if before.get(pid) != after.get(pid))
     require(all(pid // 100 in selected for pid in changed), "unselected scan changed")
@@ -203,9 +258,12 @@ def audit(source, copy, start, old_end, new_end, body, also_host=(), history=Non
             (not src_mod.exists() or src_mod.read_bytes() == dst_mod.read_bytes()), "mod companion mismatch")
     tick = struct.unpack_from("<q", old, 37)[0]
     details = check_history(history, source, copy, tick, selected, a, b, prev) if history else None
-    return dict(oldSchema=a["schemaVersion"], newSchema=b["schemaVersion"], history=details,
+    protected = start - 8 + len(old) - old_end
+    if vanilla_as_is:
+        protected = protected - 4 if selected else len(old) - 4
+    return dict(oldSchema="vanilla" if vanilla_as_is else a["schemaVersion"], newSchema=b["schemaVersion"], history=details,
                 tick=tick, host=host, target=body, checkedRules=check_rules(b, selected, actual),
-                oldBytes=len(old), newBytes=len(new), protectedBytes=start - 8 + len(old) - old_end,
+                oldBytes=len(old), newBytes=len(new), protectedBytes=protected,
                 selected=sorted(selected), unchangedOutsideHost=sum(pid // 100 not in selected for pid in before),
                 changedScans=changed,
                 oldMinerals=prev.get(body), newMinerals=actual.get(body), companion=src_mod.exists())
@@ -219,5 +277,7 @@ if __name__ == "__main__":
         parser.add_argument(field, type=int)
     parser.add_argument("--also-host", type=int, action="append", default=[],
                         help="another explicitly selected host in a batch (repeatable)")
+    parser.add_argument("--vanilla-as-is", type=Path,
+                        help="paired as-is copy of this vanilla source (use the copy itself and body 0 for as-is)")
     parser.add_argument("--history", type=Path, help="corresponding isolated .twresult display record, if available")
     print(json.dumps(audit(**vars(parser.parse_args())), sort_keys=True))

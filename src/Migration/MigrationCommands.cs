@@ -40,7 +40,7 @@ namespace TitanWorlds.Migration
         // No digest, mutable rule or side effect can widen the approved scope.
         private void VerifyIntent(P2Contract target)
         {
-            Require(Changes.Count > 0 && target?.Edits != null && target.Upgrades != null,
+            Require((ImportingVanilla || Changes.Count > 0) && target?.Edits != null && target.Upgrades != null,
                 "The upgrade has no approved edits.");
             var expected = Source.Edits?.Clone() ?? new GalaxyEdits(Source.Input.Seed, Source.Input.RequestedStarCount);
             var rules = SystemUpgrades.ForSource(Source);
