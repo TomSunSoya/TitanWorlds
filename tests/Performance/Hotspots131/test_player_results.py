@@ -35,6 +35,16 @@ class EvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Warmup result"):
             results.scan(self.folder, False)
 
+    def test_append_is_a_subphase_of_the_same_six_bodies(self):
+        lines = [f"TW_AREA_VEINS planet={planet} scale=5 actualSolid=512 appendMs={i}.00"
+                 for i, planet in enumerate(results.BIG, 1)]
+        records, samples = results.placement_times("\n".join(
+            ["TW_AREA_VEINS planet=111 scale=1.5 appendMs=100"] + lines))
+        self.assertEqual(sum(samples), 21)
+        self.assertEqual([int(r["planet"]) for r in records], results.BIG)
+        with self.assertRaisesRegex(ValueError, "placement sample"):
+            results.placement_times("\n".join(lines + [lines[0]]))
+
     def test_plan_needs_all_five_contracts(self):
         def rows(last):
             return "\n".join(f"PLAN sample={i} verify={i+2} preview={i+10} result={h * 64}"

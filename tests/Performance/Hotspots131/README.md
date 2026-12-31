@@ -14,6 +14,9 @@ dotnet build "$lab/Hotspots.csproj" -c Release "-p:GameCopy=$game" "-p:TestPlugi
 if ($LASTEXITCODE) { throw 'Build failed' }
 g++ -std=c++17 -shared -static -O3 -ffp-contract=off -fno-fast-math -Wall -Wextra -Werror -o "$bin/tw_relief_probe.dll" "$lab/relief.cpp"
 if ($LASTEXITCODE) { throw 'Probe build failed' }
+$probe = (Get-FileHash "$bin/tw_relief_probe.dll").Hash
+python -B "$lab/check_distance_edges.py" --expected $probe
+if ($LASTEXITCODE) { throw 'Spacing boundary mismatch' }
 python -B "$lab/run_mono.py" $game $reference check --expected $expected
 if ($LASTEXITCODE) { throw 'Difference detected' }
 & "$lab/Measure.ps1" -GameCopy $game -Plugin $reference -ExpectedSha256 $expected -Name baseline -Output $out
@@ -23,7 +26,7 @@ python -B "$lab/summarize.py" $out --out "$out/baseline.json"
 Repeat the last check and measurement commands with the candidate plugin and its verified hash, naming the log `candidate-kernels.log`. Run `python -B "$lab/summarize.py" $out --candidate candidate --out "$out/comparison.json"`. A non-zero exit is a failure. Preserve both stdout and stderr for failed attempts. Measure in an idle window. The preflight blocks concurrent Estuary and DSP processes.
 
 - The height cases cover every possible input height at 45 scale/shore settings plus SIMD tails. Another 15 complete input sets cover recessed liquid. Timed arrays include small negative controls, 200 and 320 precision, one initial copy per call, full table construction, pinning and interop. The C++ scalar and AVX2 test covers the ordinary shoreline. It does not approximate the recessed path. A wrong ABI must refuse before writing. The CPU fallback is scalar. Build without fast math or fused multiply-add.
-- Distance checks compare the original-style list, packed C#, native scalar and SSE2. Arrays are already packed for the native and packed C# arms. Each direction pins the site buffer and crosses the ABI once. Six site counts include a short tail and extra oil sites beyond 512 centers. This measures a lower bound on integration cost. A valid candidate consumes an additional random angle, so directions cannot be moved into a speculative batch.
+- Distance checks compare the original-style list, packed C#, native scalar and SSE2. Arrays are already packed for the native and packed C# arms. Each direction pins the site buffer and crosses the ABI once. Six site counts include a short tail and extra oil sites beyond 512 centers. This measures a lower bound on integration cost. A valid candidate consumes an additional random angle, so directions cannot be moved into a speculative batch. A separate untimed test places the closest site at the exact rejection boundary and one float on either side. It checks all lanes, tails and a site outside the declared length against a stepwise binary32 calculation.
 - The actual placement planner runs at five radii and three seeds with 28 templates of 18 nodes and a synthetic terrain predicate. Check the exact node bit stream and terrain query count across plugins. Each case records two warmups outside the seven timed rounds. The synthetic JSON cases compare two ordered materializations of a star tree, including an explicit one-ULP mismatch.
 - For optional historical-file measurements add `-Pairs @($asIs, $custom)` to both calls to Measure.ps1. Use **v13 copies of the same source**, in the same order for each arm. Each path must be in a disposable tree with `isolated.flag`. The runner uses the existing standalone Mono `--optimize=-float32` fixture convention for this mode only. File verification, plan selection and setup are outside the timer. The timed operation is the production plan verifier on a detached synthetic protection index, so it is not a live import.
 

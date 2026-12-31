@@ -208,12 +208,21 @@
             180.1625,
             187.7463,
             166.5031
+          ],
+          "append_per_body": [
+            79.1,
+            82.24,
+            78.27,
+            80.53,
+            77.08,
+            81.81
           ]
         },
         "metrics_ms": {
           "total": 2294.8401,
           "five_x": 1083.6037999999999,
-          "one_x": 96.0663
+          "one_x": 96.0663,
+          "append_five_x": 479.03
         }
       },
       {
@@ -238,12 +247,21 @@
             165.5656,
             160.6153,
             148.1578
+          ],
+          "append_per_body": [
+            59.96,
+            59.03,
+            58.41,
+            69.57,
+            60.55,
+            67.25
           ]
         },
         "metrics_ms": {
           "total": 2062.3039,
           "five_x": 946.0991,
-          "one_x": 95.0114
+          "one_x": 95.0114,
+          "append_five_x": 374.77
         }
       }
     ],
@@ -270,12 +288,21 @@
             183.7494,
             180.9177,
             165.5327
+          ],
+          "append_per_body": [
+            76.59,
+            78.12,
+            79.42,
+            80.15,
+            76.7,
+            81.91
           ]
         },
         "metrics_ms": {
           "total": 2267.1353,
           "five_x": 1070.6087,
-          "one_x": 95.984
+          "one_x": 95.984,
+          "append_five_x": 472.89
         }
       },
       {
@@ -300,12 +327,21 @@
             162.9198,
             164.6984,
             149.7865
+          ],
+          "append_per_body": [
+            59.36,
+            57.94,
+            58.87,
+            61.02,
+            62.23,
+            67.32
           ]
         },
         "metrics_ms": {
           "total": 2078.985,
           "five_x": 951.1750999999999,
-          "one_x": 98.3847
+          "one_x": 98.3847,
+          "append_five_x": 366.74
         }
       }
     ],
@@ -332,12 +368,21 @@
             184.8136,
             187.4103,
             172.0319
+          ],
+          "append_per_body": [
+            78.05,
+            79.61,
+            79.33,
+            83.67,
+            78.91,
+            86.69
           ]
         },
         "metrics_ms": {
           "total": 2321.2914,
           "five_x": 1093.9362,
-          "one_x": 96.4985
+          "one_x": 96.4985,
+          "append_five_x": 486.26
         }
       },
       {
@@ -362,12 +407,21 @@
             162.7569,
             177.5231,
             150.4279
+          ],
+          "append_per_body": [
+            59.53,
+            59.99,
+            61.69,
+            62.62,
+            63.24,
+            66.81
           ]
         },
         "metrics_ms": {
           "total": 2120.6837,
           "five_x": 975.3294000000001,
-          "one_x": 104.3767
+          "one_x": 104.3767,
+          "append_five_x": 373.88
         }
       }
     ]
@@ -376,22 +430,118 @@
     {
       "total": -10.13300229501829,
       "five_x": -12.689573440034064,
-      "one_x": -1.0980957942587577
+      "one_x": -1.0980957942587577,
+      "append_five_x": -21.76481639980794
     },
     {
       "total": -8.299032704400123,
       "five_x": -11.155672469315824,
-      "one_x": 2.5011460243373973
+      "one_x": 2.5011460243373973,
+      "append_five_x": -22.447080716445676
     },
     {
       "total": -8.642073114991078,
       "five_x": -10.842204508818709,
-      "one_x": 8.164064726394704
+      "one_x": 8.164064726394704,
+      "append_five_x": -23.111092830995762
     }
   ],
   "median_percent": {
     "total": -8.642073114991078,
     "five_x": -11.155672469315824,
-    "one_x": 2.5011460243373973
-  }
+    "one_x": 2.5011460243373973,
+    "append_five_x": -22.447080716445676
+  },
+  "placement_workload": [
+    {
+      "planet": "103",
+      "seed": "1649285768",
+      "theme": "6",
+      "scale": "5",
+      "nativeSolid": "33",
+      "referenceSolid": "33",
+      "targetSolid": "825",
+      "actualSolid": "512",
+      "nativeCenterSlots": "33",
+      "reservedCenters": "33",
+      "cap": "512",
+      "addedNodes": "9780",
+      "limit": "center-capacity"
+    },
+    {
+      "planet": "104",
+      "seed": "460935189",
+      "theme": "1",
+      "scale": "5",
+      "nativeSolid": "29",
+      "referenceSolid": "29",
+      "targetSolid": "725",
+      "actualSolid": "492",
+      "nativeCenterSlots": "49",
+      "reservedCenters": "49",
+      "cap": "512",
+      "addedNodes": "7972",
+      "limit": "center-capacity"
+    },
+    {
+      "planet": "105",
+      "seed": "108035882",
+      "theme": "1",
+      "scale": "5",
+      "nativeSolid": "24",
+      "referenceSolid": "24",
+      "targetSolid": "600",
+      "actualSolid": "491",
+      "nativeCenterSlots": "45",
+      "reservedCenters": "45",
+      "cap": "512",
+      "addedNodes": "7880",
+      "limit": "center-capacity"
+    },
+    {
+      "planet": "304",
+      "seed": "612622831",
+      "theme": "14",
+      "scale": "5",
+      "nativeSolid": "31",
+      "referenceSolid": "31",
+      "targetSolid": "775",
+      "actualSolid": "499",
+      "nativeCenterSlots": "44",
+      "reservedCenters": "44",
+      "cap": "512",
+      "addedNodes": "8599",
+      "limit": "center-capacity"
+    },
+    {
+      "planet": "314",
+      "seed": "743450001",
+      "theme": "11",
+      "scale": "5",
+      "nativeSolid": "28",
+      "referenceSolid": "28",
+      "targetSolid": "700",
+      "actualSolid": "512",
+      "nativeCenterSlots": "28",
+      "reservedCenters": "28",
+      "cap": "512",
+      "addedNodes": "9913",
+      "limit": "center-capacity"
+    },
+    {
+      "planet": "1501",
+      "seed": "1543809680",
+      "theme": "19",
+      "scale": "5",
+      "nativeSolid": "23",
+      "referenceSolid": "23",
+      "targetSolid": "575",
+      "actualSolid": "509",
+      "nativeCenterSlots": "23",
+      "reservedCenters": "26",
+      "cap": "512",
+      "addedNodes": "10694",
+      "limit": "center-capacity"
+    }
+  ]
 }

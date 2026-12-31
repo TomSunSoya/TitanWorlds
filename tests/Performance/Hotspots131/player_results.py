@@ -86,6 +86,22 @@ def scan(folder, qualify):
         total=sum(values), five_x=sum(values[-6:]), one_x=values[0])
 
 
+def placement_times(log):
+    # Use the built-in append stopwatch as a breakdown of the same six
+    # calls. It is a subset of the scan and is never added to it.
+    placements, times = [], []
+    for line in log.splitlines():
+        if "TW_AREA_VEINS " not in line:
+            continue
+        record = dict(item.split("=", 1) for item in line.split("TW_AREA_VEINS ", 1)[1].split())
+        if float(record["scale"]) != 5:
+            continue
+        times.append(time_value(record.pop("appendMs")))
+        placements.append(record)
+    check([int(row["planet"]) for row in placements] == BIG, "Wrong 5x placement sample")
+    return placements, times
+
+
 def dense(folder, qualify):
     rows = [row.split("\t") for row in read(folder / "dense.tsv").splitlines()]
     check(len(rows) == 13 and all(len(row) == 16 and int(row[0]) == i and
@@ -151,6 +167,10 @@ def capture(root, label, arm, action, qualify=False):
     check(f'INPUT {inp["main"].lower()} {inp["side"].lower()}' in log, "Observed pair differs")
     if action in ("quality", "scan"):
         signature, samples, metrics = scan(folder, qualify)
+        if not qualify:
+            placements, times = placement_times(read(folder / "Player.log"))
+            samples["append_per_body"] = times
+            metrics["append_five_x"] = sum(times)
     elif action == "dense":
         signature, samples, metrics = dense(folder, qualify)
     elif action == "upgrade-profile":
@@ -163,6 +183,8 @@ def capture(root, label, arm, action, qualify=False):
                 finish=finish.isoformat(timespec="microseconds"))
     if trial:
         info["native_calls"] = calls
+    if action == "scan" and not qualify:
+        info["placements"] = placements
     if qualify:
         info["excluded_from_timing"] = True
         info["overlap"] = overlap
@@ -178,6 +200,7 @@ def summarize(root, action, pairs, qualification=None, trial=False):
     check(bool(qualification) == (action in ("scan", "dense")), "Check qualification requirement")
     arms = ("managed", "sse2") if trial else ("base", "next")
     configs, output, receipts, changes, qualified = {}, None, [], [], []
+    workload = None
     previous = ""
     for i, pair in enumerate(([qualification] if qualification else []) + pairs):
         q = i == 0 and bool(qualification)
@@ -195,6 +218,11 @@ def summarize(root, action, pairs, qualification=None, trial=False):
             if action == "scan" and not q:
                 expected = [{k: v for k, v in x.items() if k != "raw"} for x in output]
             check(sig == expected, "Output mismatch " + name)
+            if action == "scan" and not q:
+                placements = row.pop("placements")
+                if workload is None:
+                    workload = placements
+                check(workload == placements, "Changed placement workload " + name)
             cases.append(row)
         a, b = cases
         for key in ("slot", "writerBuild", "main", "side", "probe", "options"):
@@ -216,9 +244,14 @@ def summarize(root, action, pairs, qualification=None, trial=False):
         for arm in arms:
             check(digest(root / "products" / (arm + ".zip")) == configs[arm]["zip"].lower(),
                   "Package changed " + arm)
-    return dict(action=action, inputs=configs, identical_output=output, qualification=qualified,
-                pairs=receipts, paired_percent=changes,
-                median_percent={key: median(x[key] for x in changes) for key in changes[0]})
+    result = dict(action=action, inputs=configs, identical_output=output, qualification=qualified,
+                  pairs=receipts, paired_percent=changes,
+                  median_percent={key: median(x[key] for x in changes) for key in changes[0]})
+    if workload is not None:
+        result["placement_workload"] = workload
+    if trial:
+        result["module_sha256"] = obj(root / "manifests/native-plan.json")["module"].lower()
+    return result
 
 
 def main():

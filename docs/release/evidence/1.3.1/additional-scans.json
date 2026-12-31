@@ -1,0 +1,289 @@
+[
+  {
+    "input": {
+      "main": "2B4D789BCF8E2CF6841A090B5CFB2B9269EB243215A17B63B00EA2780052DC23",
+      "side": "E03417E537C13B5AD2F1BE21A004DAEB88505DFF21B9A454723112A217A5122C",
+      "writerBuild": 29659,
+      "probe": "C7B2844282F5E7832CB132B4BABB130CAFEE9791D47CC7EC14149F268FA03285",
+      "options": "BE14D48B4E84B36810407CD0462772FD84E13AD6BB447151663294D253B64E54"
+    },
+    "cases": [
+      {
+        "case": "q0-dense",
+        "arm": "base",
+        "start": "2026-12-31T08:41:12.343557+00:00",
+        "finish": "2026-12-31T08:42:01.433918+00:00",
+        "excluded_from_timing": true,
+        "overlap": false
+      },
+      {
+        "case": "q1-dense",
+        "arm": "next",
+        "start": "2026-12-31T08:46:26.787399+00:00",
+        "finish": "2026-12-31T08:47:12.791748+00:00",
+        "excluded_from_timing": true,
+        "overlap": false
+      }
+    ],
+    "bodies": [
+      {
+        "seed": 20,
+        "planet": 103,
+        "algorithm": 1,
+        "theme": 1,
+        "radius": 200,
+        "bytes": 1852,
+        "scan": "de6a86ca845fb16c24c8ab67f079bd501c7b3c33ba84eb7863602bf05b12b45d",
+        "raw": "19c473f7307cbadf9f89941ace97dcea52b950fe90e50b7501085fbfb9feb124"
+      },
+      {
+        "seed": 20,
+        "planet": 101,
+        "algorithm": 2,
+        "theme": 6,
+        "radius": 300,
+        "bytes": 2236,
+        "scan": "c228bfc24cd7c041c8c94dfd46894a53b6502a148510cdab4cdf33ed844303a8",
+        "raw": "a81cfcf73df99e1d4a9d50069833b300695bbdded0d22e2b54cae359792060a1"
+      }
+    ]
+  },
+  {
+    "input": {
+      "main": "1B58514817D9D6712090BE1D3B74CFFA0C3C916FF60EB0A46C8CE6B2A9417B90",
+      "side": "60A67224B599FA26195F4DE3040770D481C66CC1005E5A036A153FE67586F150",
+      "writerBuild": 29659,
+      "probe": "C7B2844282F5E7832CB132B4BABB130CAFEE9791D47CC7EC14149F268FA03285",
+      "options": "BE14D48B4E84B36810407CD0462772FD84E13AD6BB447151663294D253B64E54"
+    },
+    "cases": [
+      {
+        "case": "q0-rare",
+        "arm": "base",
+        "start": "2026-12-31T08:42:01.778467+00:00",
+        "finish": "2026-12-31T08:42:52.863467+00:00",
+        "excluded_from_timing": true,
+        "overlap": false
+      },
+      {
+        "case": "q1-rare",
+        "arm": "next",
+        "start": "2026-12-31T08:47:13.143950+00:00",
+        "finish": "2026-12-31T08:48:08.701180+00:00",
+        "excluded_from_timing": true,
+        "overlap": true
+      }
+    ],
+    "bodies": [
+      {
+        "seed": 416022,
+        "planet": 105,
+        "algorithm": 3,
+        "theme": 12,
+        "radius": 200,
+        "bytes": 860,
+        "scan": "6c04a41a66b607d5620aa6bd864728064c24cbfbd11cc587f1d145d3c62fce88",
+        "raw": "ee0e83888e598a34fd668dcf0936fed081e18e7e7d05f00c170589dcb46a2b16"
+      },
+      {
+        "seed": 416022,
+        "planet": 101,
+        "algorithm": 5,
+        "theme": 9,
+        "radius": 300,
+        "bytes": 3292,
+        "scan": "98fbb39f03dd767533b5206aa01073a374a8ff54bb90ba422db92a8d8daabcc3",
+        "raw": "df3e3a9b100f649dda8bcc2d22d6263881deb80a666ac47567ef363f3c6afe22"
+      },
+      {
+        "seed": 416022,
+        "planet": 103,
+        "algorithm": 1,
+        "theme": 1,
+        "radius": 400,
+        "bytes": 4924,
+        "scan": "3bd4d82ddb6ec6f95ad626317524c6c2f2479a554f50ea79b6944bf1cfbad512",
+        "raw": "e833d1282aecb55e22177a9d2c7b4ef37a263547c3862c49660c71c6a9e6b91a"
+      },
+      {
+        "seed": 416022,
+        "planet": 104,
+        "algorithm": 2,
+        "theme": 17,
+        "radius": 500,
+        "bytes": 4668,
+        "scan": "ed076269bc229b54034f4b957786a2beeff68de1eb144cb5aba35f8305f10eaa",
+        "raw": "ad318c44ad1660c83f8e54e0597586e6d683cbb5add0628e0f20e363b08670bc"
+      },
+      {
+        "seed": 416022,
+        "planet": 301,
+        "algorithm": 3,
+        "theme": 13,
+        "radius": 600,
+        "bytes": 10140,
+        "scan": "72bd365c3273dbbcdb9b2b258ddf26fec0100496868fbed777a76cb377b5824f",
+        "raw": "936e419b39fcada8a177bf8f2222e6b0739bc1e4c91a4ce1143ae1d1d7f81839"
+      },
+      {
+        "seed": 416022,
+        "planet": 403,
+        "algorithm": 9,
+        "theme": 20,
+        "radius": 700,
+        "bytes": 11836,
+        "scan": "9fc89d82ca5a59f35332a0fc7a9439817209a813ead2165fb58e9f312cd16da4",
+        "raw": "63fc845388a2abcd7a14672f9f8e14973cbeda60f2ae5007bec14205ab77c286"
+      },
+      {
+        "seed": 416022,
+        "planet": 408,
+        "algorithm": 2,
+        "theme": 6,
+        "radius": 800,
+        "bytes": 16444,
+        "scan": "4a4d1796ac7126d7d00a0efa622b909194159f53cc7c88d0d5dc55c5f53988bc",
+        "raw": "70ee56abf55f024ea70423fd631a1422ee382d5903b76628e6b4bab5c92c8bfd"
+      },
+      {
+        "seed": 416022,
+        "planet": 107,
+        "algorithm": 11,
+        "theme": 23,
+        "radius": 900,
+        "bytes": 11740,
+        "scan": "63de653fcda69f447f13b903562e9e28b540c4c79ba712e09d7c6b939aff93a9",
+        "raw": "fae40c27ea513356326ef4ed3f8f882ab6841e7e9b2b8474a960170a5ccac59a"
+      },
+      {
+        "seed": 416022,
+        "planet": 1711,
+        "algorithm": 11,
+        "theme": 23,
+        "radius": 1000,
+        "bytes": 16444,
+        "scan": "59954f6ccfc2c533bdac10d1a385b992e066853c9d05783d519849905e0554e4",
+        "raw": "df08bb9c381b4d7fafb997f868fcfabbbb52f14ce49e4ecd0086185b907c67ed"
+      }
+    ]
+  },
+  {
+    "input": {
+      "main": "D0A233422ADF24F06B819FB43F3466756A7729C6414DC80E1BF86689501EF3C1",
+      "side": "62CB00DD14C31E1F1D530D09765CCF76947A03B4E69F04385A317E747D699E1D",
+      "writerBuild": 29659,
+      "probe": "C7B2844282F5E7832CB132B4BABB130CAFEE9791D47CC7EC14149F268FA03285",
+      "options": "BE14D48B4E84B36810407CD0462772FD84E13AD6BB447151663294D253B64E54"
+    },
+    "cases": [
+      {
+        "case": "q0-4645",
+        "arm": "base",
+        "start": "2026-12-31T08:42:53.211897+00:00",
+        "finish": "2026-12-31T08:43:43.604815+00:00",
+        "excluded_from_timing": true,
+        "overlap": false
+      },
+      {
+        "case": "q1-4645",
+        "arm": "next",
+        "start": "2026-12-31T08:48:32.917037+00:00",
+        "finish": "2026-12-31T08:49:21.125921+00:00",
+        "excluded_from_timing": true,
+        "overlap": false
+      }
+    ],
+    "bodies": [
+      {
+        "seed": 4645,
+        "planet": 103,
+        "algorithm": 1,
+        "theme": 1,
+        "radius": 200,
+        "bytes": 1724,
+        "scan": "5cfc85ac1af8be9165a373e3de44dfec1bcef59f34507a7da323e6ac0141dbc6",
+        "raw": "7bdb2c3e5cf14062490caf1cee397a3f9d1bd55ebbaeaa680120d13bb8baffde"
+      },
+      {
+        "seed": 4645,
+        "planet": 104,
+        "algorithm": 5,
+        "theme": 9,
+        "radius": 300,
+        "bytes": 3452,
+        "scan": "c9fdc334c1e29f6a3ad9de35c744119a6d9cbd08459888b1d52090150a18b1d5",
+        "raw": "410fa56a31134c27a088b52a75b59a495cd005394619f062e8922b9b53b6720e"
+      },
+      {
+        "seed": 4645,
+        "planet": 101,
+        "algorithm": 2,
+        "theme": 17,
+        "radius": 400,
+        "bytes": 2876,
+        "scan": "f8e8995a45e3b87ece8f6e75e8dc0e2ae8b50fc4c6a1d7fe1535444300c8f038",
+        "raw": "9c0b155cc51b2ff85ac22f88bfd2b4e5e22d0f9509c6f5fceaae82dc1f3c8a9b"
+      },
+      {
+        "seed": 4645,
+        "planet": 109,
+        "algorithm": 2,
+        "theme": 7,
+        "radius": 500,
+        "bytes": 5660,
+        "scan": "e928dec4c3054b3738df34c60932ab8ea31d51d2750b468774dda278190e748f",
+        "raw": "130340b438ca3b34b00b7dabb34c23bff1d432d0062e97442faa22803e7b684a"
+      },
+      {
+        "seed": 4645,
+        "planet": 404,
+        "algorithm": 3,
+        "theme": 10,
+        "radius": 600,
+        "bytes": 8700,
+        "scan": "c83b7a247b1d4de3dd818bd691ef698fa634784eb59d12cfce2bbddbffdb34e0",
+        "raw": "053859e2533f74bbcf0eae9870828d8a0446ab405c6c31678529a3ab148da659"
+      },
+      {
+        "seed": 4645,
+        "planet": 212,
+        "algorithm": 5,
+        "theme": 9,
+        "radius": 700,
+        "bytes": 16444,
+        "scan": "93494de0f638791298be3a459b22101a1d08f565312bffd790c3ffd94d3aca06",
+        "raw": "821ec40bf297e444d770ef777e167657c04f6bd6543e1296692db1c55e6b9844"
+      },
+      {
+        "seed": 4645,
+        "planet": 704,
+        "algorithm": 2,
+        "theme": 17,
+        "radius": 800,
+        "bytes": 11836,
+        "scan": "1b7e9e98989432bca1cb6783a3f3b870c893baf5f15c9f43da293c5a6398b9b8",
+        "raw": "42cd80770d1b5fd4722262c2f2fa5ff9995f504c0da9302c9dc02a7d0b2e2249"
+      },
+      {
+        "seed": 4645,
+        "planet": 105,
+        "algorithm": 3,
+        "theme": 12,
+        "radius": 900,
+        "bytes": 16444,
+        "scan": "16b7988a4ea5ec2fadf03c489ba7057adf5305af484cf95e7134514cd94de6ea",
+        "raw": "1726a42dafd8e6d54da23b8ee9d65a572917986193355fc3b37b5b50a920a893"
+      },
+      {
+        "seed": 4645,
+        "planet": 308,
+        "algorithm": 2,
+        "theme": 7,
+        "radius": 1000,
+        "bytes": 16444,
+        "scan": "166261a3720501f65e917104ed3e365404cad8c3b738b32562fff099642166da",
+        "raw": "0906b6bfa9bc71101df3e100f30e5a4ee58dda30ea45341aa36f2e8e77eeabe7"
+      }
+    ]
+  }
+]
