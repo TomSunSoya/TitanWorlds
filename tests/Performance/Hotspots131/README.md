@@ -2,6 +2,15 @@
 
 Use the [study protocol](../../../docs/architecture/1.3.1-performance.md). These tests run locally on Windows x64. Nothing in this folder is included in either shipping project. The native probe is built for the benchmark only. No game DLLs, player data or native binaries are distributed.
 
+## Recalculate the report without DSP
+
+Use Python 3.11 or later at the repository root. This path only reads the committed JSON and synthetic test fixtures. It verifies the paired order, exclusions, medians, smelting balance, save lengths, sampled progress and reported combat variation. It cannot independently replay a game session.
+
+```console
+python -B tests/Performance/Hotspots131/verify_evidence.py
+python -B -m unittest discover -s tests/Performance/Hotspots131
+```
+
 ## Offline Mono
 
 Use a verified isolated DSP 0.10.35.29659 reference with BepInEx 5.4.17.0, .NET SDK 10, Python 3.11+ x64 and a MinGW-w64 GCC compiler. Pass absolute paths to the game copy and the **extracted** 1.3.0 core. Run at the repository root. Use a new empty output directory for each comparison. Keep the same benchmark binaries for both arms.
@@ -78,3 +87,15 @@ Supply each pair in control/candidate order. The tool checks AB, BA, AB process 
 The [large-save measurements](../../../docs/release/evidence/1.3.1/large-formal.json) include six new manual saves. The last command checks the VFSAVE writer, both complete hashes, size, sidecar linkage and contract before comparing the protected header fields and every byte following the length-prefixed PNG across the six outputs. The save timestamp and game-generated preview may vary. This comparison is diagnostic only. Production always verifies the entire main file, including its preview, against the paired metadata.
 
 The public [baseline](../../../docs/release/evidence/1.3.1/baseline.json), [Mono rounds](../../../docs/release/evidence/1.3.1/mono.json) and [scan receipts](../../../docs/release/evidence/1.3.1/scans.json) contain numerical samples, hashes and synthetic identities only. The guarded host, commercial game files and disposable save pairs stay local. The offline kernel study can be reproduced without those saves.
+
+## Dark Fog timing of damage
+
+This separate functional diagnostic follows differences in the beam count in the initial assault sample. It does not enter any performance metric. Link [AssaultObservation.cs](Player/AssaultObservation.cs) only into the isolated test host. Use the same 29659 v13 Dark Fog pairs at tick 2,290 for each version. Record the ordinary state at 2,590. Pass the observer a synchronous dispatch of eight units of the first formation and four of the second from the same ground base toward the same occupied factory. Call `Step` from `FixedUpdate` with the first tick set to 2,650 and the duration to 7,200 ticks. The observer rejects a missing tick. Write the TSV once outside the interval, record the state again at 10,090 and quit without saving.
+
+The original transport and combat probes use the same snapshot format. It does not include the per-tick HP totals. Compare those separately. Run the as-is copy in base, next, next, base order. Run the customized copy in next, base, base, next order. Keep within-version comparisons and every cross-version pairing. A change in the sum of maximum HP or entity count can change which targets contribute to a total. Equal counts and capacities cannot establish individual identity.
+
+```powershell
+python -B "$lab/compare_assault.py" $run --out "$out/assault-fixed.json"
+```
+
+The script validates completeness and reports differences even when a trace has the expected endpoints. Review the columns and their first and last affected ticks before drawing conclusions.

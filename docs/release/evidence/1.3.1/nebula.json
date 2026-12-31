@@ -1,0 +1,86 @@
+{
+  "trial": "loop-c",
+  "core": "38251CD9CBB8EA0DF868CE724D409B0FC4950E5A90C04A0B4EF825358F1EC871",
+  "bridge": "E0950F395FE2A6E7B1AA8A4F1B7AC2C5D323B545E13162675D89E9EA19696DE1",
+  "external": [
+    "CommonAPI-DSPModSave-1.2.2",
+    "PhantomGamers-IlLine-1.0.0",
+    "starfi5h-ErrorAnalyzer-1.3.3",
+    "nebula-NebulaMultiplayerModApi-2.1.0",
+    "nebula-NebulaMultiplayerMod-0.9.27",
+    "starfi5h-NebulaCompatibilityAssist-0.5.1",
+    "starfi5h-BulletTime-1.6.0"
+  ],
+  "hostChecks": 23,
+  "clientChecks": 15,
+  "players": 2,
+  "world": "35849a4aade60214923c353a8550e0d21832124a9ee1b2ca40746d1ea8e3fb11",
+  "lobbySize": 22177,
+  "guarded": true,
+  "errors": 0,
+  "loopback": "127.0.0.1",
+  "listenerReleased": true,
+  "expected": "1.3.1+sync5",
+  "refused_via_check_version": [
+    "1.3.0+sync5",
+    "1.3.1+sync4",
+    "1.1.6+sync4"
+  ],
+  "initial": "9B17D33B8404C4D265628615A469E3E90D313A379C64D2499F871BFC9C75B21A",
+  "changed": "385AE10600C7D85EB0ABE253BE960B8E5DE53C5B62C4D10C42CB7C7CCC40D75B",
+  "host": {
+    "observer": "C0DA6F5B7FA2C2FF5B2D5D018AF9D5274CD695F38688021CC42E8A03A50CF911",
+    "checks": [
+      "DeepSteamGuard stubs all 16 upload/cloud/achievement/property entries",
+      "common entry: upload guard executed and all 16 stubs verified",
+      "common entry: loaded TitanWorlds.dll matches candidate ZIP extraction hash",
+      "common entry: loaded game assembly hash and MVID match 29659 baseline",
+      "common entry: plugin active on exact 29659 build",
+      "common entry: installed base patch count 272",
+      "common entry: isolated document redirect and one-time save path",
+      "mod pack active nebula",
+      "bridge active, sync version and mismatch check",
+      "loopback only: validated before server listen",
+      "Titan Worlds setup button present and interactable",
+      "preview reports requested system count",
+      "large design round trips on Mono",
+      "preview reports requested system count",
+      "actual lobby settings exceed short document threshold",
+      "Nebula lobby exports approved preview",
+      "remote player received preview",
+      "preview reports requested system count",
+      "host has new preview",
+      "client waiting for final world with prior selection",
+      "refreshed client contract matches actual host",
+      "reported host and guest player count",
+      "two live peers, same generated world"
+    ],
+    "log_sha256": "d42b6fbb0287fc8e9aa37071ea94af66f184d390faa4d84b1761d9d32f45388e"
+  },
+  "guest": {
+    "observer": "C0DA6F5B7FA2C2FF5B2D5D018AF9D5274CD695F38688021CC42E8A03A50CF911",
+    "checks": [
+      "DeepSteamGuard stubs all 16 upload/cloud/achievement/property entries",
+      "common entry: upload guard executed and all 16 stubs verified",
+      "common entry: loaded TitanWorlds.dll matches candidate ZIP extraction hash",
+      "common entry: loaded game assembly hash and MVID match 29659 baseline",
+      "common entry: plugin active on exact 29659 build",
+      "common entry: installed base patch count 272",
+      "common entry: isolated document redirect and one-time save path",
+      "mod pack active nebula",
+      "bridge active, sync version and mismatch check",
+      "imported lobby matches host",
+      "client received valid long settings",
+      "old lobby still waiting for refresh",
+      "pre-start check blocks until host is ready",
+      "stale start stayed in lobby and imported final world",
+      "loaded client and host contract match"
+    ],
+    "log_sha256": "78bc39a843f4b1ccb0bb0816d89bf98d9d264534b049bdeb8cf57731f66cc9f0"
+  },
+  "events": [
+    "NOTFINAL",
+    "CHANGED",
+    "START"
+  ]
+}

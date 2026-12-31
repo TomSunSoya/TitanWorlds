@@ -1,0 +1,58 @@
+{
+  "input": {
+    "writer": 29659,
+    "tick": 2290,
+    "main": "d28ef8f9995ca33a92697b4141104924452648fa20815ae55e826daf557aa914",
+    "side": "38e24391d1fe7a168b849e15f2d822faa3c3124d234a379615ee9aa138cabea0",
+    "bytes": 5941306,
+    "contract": "b26c4e7b3acdaeb90c1ac50149476e7bcbe2b527975d6908f18bd1f3d6db09f6",
+    "schema": 13,
+    "plane": 1,
+    "input": "950f6f65aafe458c851103f8d8b65f1e5c53fc7e067f8a94066c7a7c83331627",
+    "plugin": "1.3.0"
+  },
+  "cases": [
+    {
+      "case": "war14-base",
+      "arm": "base",
+      "mode": "assault",
+      "overlap": false,
+      "checks": 16,
+      "start": "2026-12-31T16:08:24.9996371Z",
+      "end": "2026-12-31T16:11:15.9041406Z",
+      "input": "d28ef8f9995ca33a92697b4141104924452648fa20815ae55e826daf557aa914",
+      "side": "38e24391d1fe7a168b849e15f2d822faa3c3124d234a379615ee9aa138cabea0",
+      "events": "BATTLE end=9789 peak=12 damageFrames=4971 beamObservations=4469 destroyed=2",
+      "snapshots": {
+        "before.txt": "043d7970de13828ba5e5de4e5ed5ed4e6762ee66a79ba8b603c8421bb364843d",
+        "after.txt": "4fa781100a9f0aa6771f7812fe92bb334e0bafae66099e887d00b5a0ce2050c8"
+      }
+    },
+    {
+      "case": "war14-next",
+      "arm": "next",
+      "mode": "assault",
+      "overlap": true,
+      "checks": 16,
+      "start": "2026-12-31T16:04:53.1187415Z",
+      "end": "2026-12-31T16:07:44.6520609Z",
+      "input": "d28ef8f9995ca33a92697b4141104924452648fa20815ae55e826daf557aa914",
+      "side": "38e24391d1fe7a168b849e15f2d822faa3c3124d234a379615ee9aa138cabea0",
+      "events": "BATTLE end=9789 peak=12 damageFrames=4971 beamObservations=4447 destroyed=2",
+      "snapshots": {
+        "before.txt": "043d7970de13828ba5e5de4e5ed5ed4e6762ee66a79ba8b603c8421bb364843d",
+        "after.txt": "4fa781100a9f0aa6771f7812fe92bb334e0bafae66099e887d00b5a0ce2050c8"
+      }
+    }
+  ],
+  "mutual_ticks": 120,
+  "mismatches": [
+    0,
+    0,
+    0,
+    0,
+    27,
+    0,
+    0
+  ]
+}

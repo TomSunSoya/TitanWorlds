@@ -30,3 +30,7 @@
 # Preserve the original Windows line endings of the archived evidence.
 /docs/release/evidence/1.1.5-phase1-* -text whitespace=cr-at-eol
 /tests/Performance/Scenarios/README.md -text whitespace=cr-at-eol
+# Keep the planner's existing CRLF bytes and check spaces before the CR.
+/src/GameIntegration/AreaVeinClusters.cs -text whitespace=cr-at-eol
+/docs/release/evidence/1.3.1/*.json text eol=lf
+/tests/Performance/Hotspots131/** text eol=lf

@@ -1,0 +1,48 @@
+{
+  "input": {
+    "writer": 29659,
+    "tick": 12180,
+    "main": "1b8afc176c0d51962efb0c861b04fbfb55bcee6238c412f200489342249a01cc",
+    "side": "e68bb63bb448a7100242f11864b06ba9b0d80421a42cdbef0169cbf6d4a5ddef",
+    "bytes": 7691629,
+    "contract": "1373b3c0983d3ea3d4a64b2c2d4fee82a5168f8a54a8bc27e8e1c14e3ebe92dd",
+    "schema": 10,
+    "plane": 2,
+    "input": "afaefd1bd8f95eec8402c2ba0d2b7f4020c07f24ac9f76b699a5a60c3078d49e",
+    "plugin": "1.3.0"
+  },
+  "cases": [
+    {
+      "case": "lg-base",
+      "arm": "base",
+      "mode": "flight",
+      "overlap": false,
+      "checks": 12,
+      "start": "2026-12-31T15:45:14.4311649Z",
+      "end": "2026-12-31T15:48:05.6339224Z",
+      "input": "1b8afc176c0d51962efb0c861b04fbfb55bcee6238c412f200489342249a01cc",
+      "side": "e68bb63bb448a7100242f11864b06ba9b0d80421a42cdbef0169cbf6d4a5ddef",
+      "events": "TRADE start=12480 delivered=15592 dock=19441 warpers=6->6 stock=0/200",
+      "snapshots": {
+        "a.txt": "145686970b59291b9fac5d6f4ecba005d00ec07bbecc92ea8c37e2a3d81419ce",
+        "trade.txt": "75e32089a644a5020298d225ed429fe8d4998476b40f962c15c1d17e3823110f"
+      }
+    },
+    {
+      "case": "lg-next",
+      "arm": "next",
+      "mode": "flight",
+      "overlap": false,
+      "checks": 12,
+      "start": "2026-12-31T15:48:06.0011602Z",
+      "end": "2026-12-31T15:50:50.7393014Z",
+      "input": "1b8afc176c0d51962efb0c861b04fbfb55bcee6238c412f200489342249a01cc",
+      "side": "e68bb63bb448a7100242f11864b06ba9b0d80421a42cdbef0169cbf6d4a5ddef",
+      "events": "TRADE start=12480 delivered=15592 dock=19441 warpers=6->6 stock=0/200",
+      "snapshots": {
+        "a.txt": "145686970b59291b9fac5d6f4ecba005d00ec07bbecc92ea8c37e2a3d81419ce",
+        "trade.txt": "75e32089a644a5020298d225ed429fe8d4998476b40f962c15c1d17e3823110f"
+      }
+    }
+  ]
+}

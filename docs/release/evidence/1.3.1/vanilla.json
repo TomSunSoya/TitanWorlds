@@ -1,0 +1,297 @@
+{
+  "observer": "3f2a6482887e0058f457efd002ecdf6445acef98bda2276cc6b5c05845fc5db1",
+  "old_plugin": "64C91AB4F234A64ABC5B266F933B9454DD42FF7D94079DE44806AC1B4197B6D7",
+  "new_plugin": "38251CD9CBB8EA0DF868CE724D409B0FC4950E5A90C04A0B4EF825358F1EC871",
+  "tests": [
+    {
+      "audit": {
+        "run": "vi01:vi02",
+        "main": "683216f5361031472b6881570dba589f73d9843dfb3ecdbc68da693bf17efbc1",
+        "result": "2889c4a0e54dd2aa1b2f37c30950584ef29b0b3437a42a0a7ce649e570353ff9",
+        "side": "db8f2be26ccbe086f5b6625fb299d8b99db770136eaf909ae3161fd6dc3e48d7",
+        "tick": 2289,
+        "same": true,
+        "host": 0,
+        "originalBytes": 2682332,
+        "resultBytes": 2682332,
+        "unchangedBytes": 2682328,
+        "scansBefore": 27,
+        "scansAfter": 27,
+        "bodiesBefore": 116,
+        "bodiesAfter": 116,
+        "markerOffset": 256025,
+        "verifiedOtherHosts": 32
+      },
+      "cases": [
+        {
+          "case": "vi01",
+          "action": "same",
+          "checks": 28,
+          "input": "683216F5361031472B6881570DBA589F73D9843DFB3ECDBC68DA693BF17EFBC1",
+          "side": "ABSENT",
+          "overlap": false
+        },
+        {
+          "case": "vi02",
+          "action": "keep",
+          "checks": 22,
+          "input": "683216F5361031472B6881570DBA589F73D9843DFB3ECDBC68DA693BF17EFBC1",
+          "side": "ABSENT",
+          "overlap": false
+        },
+        {
+          "case": "vi03",
+          "action": "playcopy",
+          "checks": 12,
+          "input": "2889C4A0E54DD2AA1B2F37C30950584EF29B0B3437A42A0A7CE649E570353FF9",
+          "side": "DB8F2BE26CCBE086F5B6625FB299D8B99DB770136EAF909AE3161FD6DC3E48D7",
+          "overlap": false
+        },
+        {
+          "case": "vi04",
+          "action": "reopen",
+          "checks": 10,
+          "input": "5C11763D19D4E301CBFE6ABCBC50B9BC6E9B57D89936E52DF896857C14AF7BE8",
+          "side": "DF3B9CD60CFF4967579EA728F9EB8FE4100EACDA807EB0CE4095B4225B0EEDCB",
+          "overlap": false
+        }
+      ],
+      "mode": "peace",
+      "contract": "10301ff74e949d074b148c55cbda5e774911e68048c57bd4e88059a7a121ca3e",
+      "same_main_as_130": true,
+      "same_contract_as_130": true
+    },
+    {
+      "audit": {
+        "run": "vi05:vi06",
+        "main": "d9107c21690b5b78fd592859701fb731266413ebb0028862af4baab9c030ca75",
+        "result": "8bd4f679421a50a43c354a854667b5a6e3f0cbe57bbc182eb282383a86b3a630",
+        "side": "c641505896a3119e77d2e9c31de3e8d22bc93839c96785986590d4b3d74f2eed",
+        "tick": 2290,
+        "same": true,
+        "host": 0,
+        "originalBytes": 5933346,
+        "resultBytes": 5933346,
+        "unchangedBytes": 5933342,
+        "scansBefore": 26,
+        "scansAfter": 26,
+        "bodiesBefore": 252,
+        "bodiesAfter": 252,
+        "markerOffset": 266324,
+        "verifiedOtherHosts": 64
+      },
+      "cases": [
+        {
+          "case": "vi05",
+          "action": "same",
+          "checks": 28,
+          "input": "D9107C21690B5B78FD592859701FB731266413EBB0028862AF4BAAB9C030CA75",
+          "side": "ABSENT",
+          "overlap": false
+        },
+        {
+          "case": "vi06",
+          "action": "keep",
+          "checks": 22,
+          "input": "D9107C21690B5B78FD592859701FB731266413EBB0028862AF4BAAB9C030CA75",
+          "side": "ABSENT",
+          "overlap": false
+        },
+        {
+          "case": "vi07",
+          "action": "playcopy",
+          "checks": 12,
+          "input": "8BD4F679421A50A43C354A854667B5A6E3F0CBE57BBC182EB282383A86B3A630",
+          "side": "C641505896A3119E77D2E9C31DE3E8D22BC93839C96785986590D4B3D74F2EED",
+          "overlap": false
+        },
+        {
+          "case": "vi08",
+          "action": "reopen",
+          "checks": 10,
+          "input": "A857B7BCE3ED93834FACD25B5AEADF99A6BE12750FFCC75B41600647BD7A0FFF",
+          "side": "502C288078E523C2009C1B931B25C03ECB6CF86603D0704FF11C878A34A0602D",
+          "overlap": false
+        }
+      ],
+      "mode": "fog",
+      "contract": "5ab24562ebb8a20862e610cf3a35f68cce0151e29daedd1475949ac3dcad4b61",
+      "same_main_as_130": true,
+      "same_contract_as_130": true
+    },
+    {
+      "audit": {
+        "run": "vi09:vi10",
+        "main": "683216f5361031472b6881570dba589f73d9843dfb3ecdbc68da693bf17efbc1",
+        "result": "91ca145e3218ee3f39827dbe4318af57ff525910daf9db90e5b08d5600af26f7",
+        "side": "331375123a23d119b495c4503bfcb90a3b34a5554503b80c20916a09d253e13b",
+        "tick": 2289,
+        "same": false,
+        "host": 2,
+        "originalBytes": 2682332,
+        "resultBytes": 2692884,
+        "unchangedBytes": 2651172,
+        "scansBefore": 27,
+        "scansAfter": 26,
+        "bodiesBefore": 116,
+        "bodiesAfter": 115,
+        "markerOffset": 256025,
+        "verifiedOtherHosts": 31
+      },
+      "cases": [
+        {
+          "case": "vi09",
+          "action": "custom",
+          "checks": 28,
+          "input": "683216F5361031472B6881570DBA589F73D9843DFB3ECDBC68DA693BF17EFBC1",
+          "side": "ABSENT",
+          "overlap": true
+        },
+        {
+          "case": "vi10",
+          "action": "keep",
+          "checks": 22,
+          "input": "683216F5361031472B6881570DBA589F73D9843DFB3ECDBC68DA693BF17EFBC1",
+          "side": "ABSENT",
+          "overlap": false
+        },
+        {
+          "case": "vi11",
+          "action": "playcopy",
+          "checks": 14,
+          "input": "91CA145E3218EE3F39827DBE4318AF57FF525910DAF9DB90E5B08D5600AF26F7",
+          "side": "331375123A23D119B495C4503BFCB90A3B34A5554503B80C20916A09D253E13B",
+          "overlap": false
+        },
+        {
+          "case": "vi12",
+          "action": "reopen",
+          "checks": 12,
+          "input": "D1A6B7F66273FC988935AB23A7216F7CCCBF5099C722198DF486BE7CB7F148B3",
+          "side": "2566B89E53C67578D6024701A1DD641D7C15AF4FD2BD353E59D1518CAD9BB228",
+          "overlap": false
+        }
+      ],
+      "mode": "peace",
+      "contract": "1488febf6458d9e18d0e1ff8223decbb1ebfdb94ddf3ec4c8b79e129c6b60336",
+      "same_main_as_130": true,
+      "same_contract_as_130": true
+    },
+    {
+      "audit": {
+        "run": "vi13:vi14",
+        "main": "d9107c21690b5b78fd592859701fb731266413ebb0028862af4baab9c030ca75",
+        "result": "d28ef8f9995ca33a92697b4141104924452648fa20815ae55e826daf557aa914",
+        "side": "8e522572ef3a8600cb35f7d1482eadf69f453fcaf4c2b88de34435054f53da86",
+        "tick": 2290,
+        "same": false,
+        "host": 2,
+        "originalBytes": 5933346,
+        "resultBytes": 5941306,
+        "unchangedBytes": 5905450,
+        "scansBefore": 26,
+        "scansAfter": 25,
+        "bodiesBefore": 252,
+        "bodiesAfter": 251,
+        "markerOffset": 266324,
+        "verifiedOtherHosts": 63
+      },
+      "cases": [
+        {
+          "case": "vi13",
+          "action": "custom",
+          "checks": 28,
+          "input": "D9107C21690B5B78FD592859701FB731266413EBB0028862AF4BAAB9C030CA75",
+          "side": "ABSENT",
+          "overlap": true
+        },
+        {
+          "case": "vi14",
+          "action": "keep",
+          "checks": 22,
+          "input": "D9107C21690B5B78FD592859701FB731266413EBB0028862AF4BAAB9C030CA75",
+          "side": "ABSENT",
+          "overlap": false
+        },
+        {
+          "case": "vi15",
+          "action": "playcopy",
+          "checks": 13,
+          "input": "D28EF8F9995CA33A92697B4141104924452648FA20815AE55E826DAF557AA914",
+          "side": "8E522572EF3A8600CB35F7D1482EADF69F453FCAF4C2B88DE34435054F53DA86",
+          "overlap": true
+        },
+        {
+          "case": "vi16",
+          "action": "reopen",
+          "checks": 11,
+          "input": "3534DE31C5514D2D0F6D2F69A801A637B5EB4D0BCD0F4EE25BDD71630EFBA6B3",
+          "side": "8C1CF07AAAC5F5A4A9994960743ED09096CDC116FF87F93C12323BC3AA8D21E7",
+          "overlap": false
+        }
+      ],
+      "mode": "fog",
+      "contract": "b26c4e7b3acdaeb90c1ac50149476e7bcbe2b527975d6908f18bd1f3d6db09f6",
+      "same_main_as_130": true,
+      "same_contract_as_130": true
+    },
+    {
+      "audit": {
+        "run": "vi17:vi18",
+        "main": "2889c4a0e54dd2aa1b2f37c30950584ef29b0b3437a42a0a7ce649e570353ff9",
+        "result": "91ca145e3218ee3f39827dbe4318af57ff525910daf9db90e5b08d5600af26f7",
+        "side": "6a3c6939d08fabc569d8d4c7e788a1f73d785549ef67d920556ac1dbdd7e9f37",
+        "tick": 2289,
+        "same": false,
+        "host": 2,
+        "originalBytes": 2682332,
+        "resultBytes": 2692884,
+        "unchangedBytes": 2651172,
+        "scansBefore": 27,
+        "scansAfter": 26,
+        "bodiesBefore": 116,
+        "bodiesAfter": 115,
+        "markerOffset": 0,
+        "verifiedOtherHosts": 31
+      },
+      "cases": [
+        {
+          "case": "vi17",
+          "action": "again",
+          "checks": 28,
+          "input": "2889C4A0E54DD2AA1B2F37C30950584EF29B0B3437A42A0A7CE649E570353FF9",
+          "side": "DB8F2BE26CCBE086F5B6625FB299D8B99DB770136EAF909AE3161FD6DC3E48D7",
+          "overlap": false
+        },
+        {
+          "case": "vi18",
+          "action": "keep",
+          "checks": 22,
+          "input": "2889C4A0E54DD2AA1B2F37C30950584EF29B0B3437A42A0A7CE649E570353FF9",
+          "side": "DB8F2BE26CCBE086F5B6625FB299D8B99DB770136EAF909AE3161FD6DC3E48D7",
+          "overlap": false
+        },
+        {
+          "case": "vi19",
+          "action": "playcopy",
+          "checks": 14,
+          "input": "91CA145E3218EE3F39827DBE4318AF57FF525910DAF9DB90E5B08D5600AF26F7",
+          "side": "6A3C6939D08FABC569D8D4C7E788A1F73D785549EF67D920556AC1DBDD7E9F37",
+          "overlap": true
+        },
+        {
+          "case": "vi20",
+          "action": "reopen",
+          "checks": 12,
+          "input": "804A3070207B6546884F8C193BE424FC8DD90B49F819398484E2E3E3BBAB8616",
+          "side": "A4C6580064BF39481F80D20624DB983100FA074B864DE488066D3A6FDBDC80F7",
+          "overlap": true
+        }
+      ],
+      "mode": "peace",
+      "contract": "1488febf6458d9e18d0e1ff8223decbb1ebfdb94ddf3ec4c8b79e129c6b60336",
+      "same_main_as_130": true,
+      "same_contract_as_130": true
+    }
+  ]
+}

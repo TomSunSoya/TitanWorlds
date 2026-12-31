@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 import player_results as results
 import verify_save_payload as payload
+import compare_assault as assault
 
 
 class EvidenceTests(unittest.TestCase):
@@ -80,6 +81,28 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(results.migration(rows("a"))[2], {"verify": 3.5, "preview": 11.5})
         with self.assertRaisesRegex(ValueError, "contract"):
             results.migration(rows("b"))
+
+    def test_battle_comparison_keeps_hp_and_beams_separate(self):
+        header = "\t".join(assault.COLUMNS) + "\n"
+        rows = [f"{i}\t12\t12\t3\t2\t100\t1\t80\t100" for i in range(2650, 9850)]
+        before = assault.parse_trace(header + "\n".join(rows))
+        rows[4] = rows[4].replace("\t3\t", "\t2\t")
+        rows[-1] = rows[-1].replace("\t80\t", "\t70\t")
+        after = assault.parse_trace(header + "\n".join(rows))
+        changes = assault.compare(before, after)
+        self.assertEqual(set(changes), {"beams", "currentHp"})
+        self.assertEqual(changes["beams"]["first"], 2654)
+        self.assertEqual(changes["currentHp"]["maximum_difference"], 10)
+        self.assertEqual(assault.hp_summary(before, after)["max_delta"], 10)
+        after[-1] = after[-1][:-1] + (120,)
+        summary = assault.hp_summary(before, after)
+        self.assertEqual(summary["max_delta"], 0)
+        self.assertEqual(summary["absolute_hp_delta_counts"], {0: 7199})
+        self.assertEqual(summary["longest_different_run"], 0)
+        self.assertEqual(summary["different_capacity_or_entity_count"], 1)
+        rows[10] = rows[9]
+        with self.assertRaisesRegex(ValueError, "misaligned"):
+            assault.parse_trace(header + "\n".join(rows))
 
     def test_missed_tick_and_power_loss_fail(self):
         rows = [[i, 1934 + 120 * i, 11879, 9216, 1, 1, 10, 100, 30, 30, 2, i, i, 0, 0, "af"]

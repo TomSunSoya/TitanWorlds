@@ -1,0 +1,787 @@
+{
+  "observer": "270B5DE51C9D561A6929C1DEFF8742A494C8D4089C47C14479BB501D2B37FAA5",
+  "options": "be14d48b4e84b36810407cd0462772fd84e13ad6bb447151663294d253b64e54",
+  "first": 2650,
+  "last": 9849,
+  "groups": {
+    "v06": {
+      "main": "8BD4F679421A50A43C354A854667B5A6E3F0CBE57BBC182EB282383A86B3A630",
+      "side": "C3CD59265EA423EC03E77F11D468F681D5E69334546431F0DAEE21F4EED1A93D",
+      "cases": [
+        {
+          "case": "fixed6-one-base",
+          "arm": "base",
+          "overlap": true,
+          "before": "043d7970de13828ba5e5de4e5ed5ed4e6762ee66a79ba8b603c8421bb364843d",
+          "after": "4fa781100a9f0aa6771f7812fe92bb334e0bafae66099e887d00b5a0ce2050c8",
+          "trace": "b99ae354fb5ad0d5a50a8bc307b292a8278fe61e3b7cc23c659dacdda5a95880",
+          "beam_observations": 4683,
+          "entity_loss": 2,
+          "entity_changes": [
+            [
+              8316,
+              2
+            ],
+            [
+              8432,
+              1
+            ]
+          ],
+          "last_hp": [
+            123500,
+            500000
+          ],
+          "columns": {
+            "assaulting": "c8bea0cbb22b39b3862d05c4231e4585eb2ab9ddbaa312b79c195f15c0ed1458",
+            "units": "a329072a3c8c420ac5cfb5370fd16304c1964dabc60c8bfcb8f1fc7246efaa71",
+            "beams": "4ae7ed5e6d3b260d0db8004e3674cfe924f537dd04136f39c96ff6b21f1b7569",
+            "entities": "910ce533cc6f8b4a073492e809067f3f3fb71adc6915e949b5bcf21009e420a2",
+            "mechaHp": "8d4457611b886d630458c68a9c9723ebff4c3af05cfca470d6e696edde13c149",
+            "damaged": "0cf62a3000b35c7e8f1752f5089052f9297a210f1b68bb18c4feca1c6d70433f",
+            "currentHp": "73144f1d913d06b5aa5148a73dae8b6c58f0e0a8e953f8b8f55da29305ed782e",
+            "maximumHp": "8f7136cba05780e3352e1b92982c18b3242280ff197a4208495b2c9ea50de752"
+          }
+        },
+        {
+          "case": "fixed6-one-next",
+          "arm": "next",
+          "overlap": true,
+          "before": "043d7970de13828ba5e5de4e5ed5ed4e6762ee66a79ba8b603c8421bb364843d",
+          "after": "4fa781100a9f0aa6771f7812fe92bb334e0bafae66099e887d00b5a0ce2050c8",
+          "trace": "1a7d8130fd1036316ff78600028f64655ba166162a61ac6c2bf729d9e1d52bfc",
+          "beam_observations": 4680,
+          "entity_loss": 2,
+          "entity_changes": [
+            [
+              8316,
+              2
+            ],
+            [
+              8432,
+              1
+            ]
+          ],
+          "last_hp": [
+            124250,
+            500000
+          ],
+          "columns": {
+            "assaulting": "c8bea0cbb22b39b3862d05c4231e4585eb2ab9ddbaa312b79c195f15c0ed1458",
+            "units": "a329072a3c8c420ac5cfb5370fd16304c1964dabc60c8bfcb8f1fc7246efaa71",
+            "beams": "d0df95621c5c4a9481aaaf15799c58667be17579d792f1ea99e9129d423bbf0b",
+            "entities": "910ce533cc6f8b4a073492e809067f3f3fb71adc6915e949b5bcf21009e420a2",
+            "mechaHp": "8d4457611b886d630458c68a9c9723ebff4c3af05cfca470d6e696edde13c149",
+            "damaged": "0cf62a3000b35c7e8f1752f5089052f9297a210f1b68bb18c4feca1c6d70433f",
+            "currentHp": "b506bee76e8ec340a2a982355245fd5a839f29785c0740520badbbddbd907bc3",
+            "maximumHp": "8f7136cba05780e3352e1b92982c18b3242280ff197a4208495b2c9ea50de752"
+          }
+        },
+        {
+          "case": "fixed6-two-next",
+          "arm": "next",
+          "overlap": false,
+          "before": "043d7970de13828ba5e5de4e5ed5ed4e6762ee66a79ba8b603c8421bb364843d",
+          "after": "4fa781100a9f0aa6771f7812fe92bb334e0bafae66099e887d00b5a0ce2050c8",
+          "trace": "4a6ec572e74aee95151d8a71f7b35f2f2bffd3b38dd2ed2382e4cb3bf5e46c33",
+          "beam_observations": 4682,
+          "entity_loss": 2,
+          "entity_changes": [
+            [
+              8316,
+              2
+            ],
+            [
+              8432,
+              1
+            ]
+          ],
+          "last_hp": [
+            123500,
+            500000
+          ],
+          "columns": {
+            "assaulting": "c8bea0cbb22b39b3862d05c4231e4585eb2ab9ddbaa312b79c195f15c0ed1458",
+            "units": "a329072a3c8c420ac5cfb5370fd16304c1964dabc60c8bfcb8f1fc7246efaa71",
+            "beams": "bdf879056ba055a19d83e1b2b1b5b60be0e1ca491544bd8fe065c1854cb9622f",
+            "entities": "910ce533cc6f8b4a073492e809067f3f3fb71adc6915e949b5bcf21009e420a2",
+            "mechaHp": "8d4457611b886d630458c68a9c9723ebff4c3af05cfca470d6e696edde13c149",
+            "damaged": "0cf62a3000b35c7e8f1752f5089052f9297a210f1b68bb18c4feca1c6d70433f",
+            "currentHp": "8a63be5d9c682968407657a29ee3b3c354334223c421c5c522ef444543d5a433",
+            "maximumHp": "8f7136cba05780e3352e1b92982c18b3242280ff197a4208495b2c9ea50de752"
+          }
+        },
+        {
+          "case": "fixed6-two-base",
+          "arm": "base",
+          "overlap": false,
+          "before": "043d7970de13828ba5e5de4e5ed5ed4e6762ee66a79ba8b603c8421bb364843d",
+          "after": "4fa781100a9f0aa6771f7812fe92bb334e0bafae66099e887d00b5a0ce2050c8",
+          "trace": "a641eda7ce5dd08fad292e2a674735ba4913a6c13841405085c39f6aec63eef3",
+          "beam_observations": 4682,
+          "entity_loss": 2,
+          "entity_changes": [
+            [
+              8316,
+              2
+            ],
+            [
+              8433,
+              1
+            ]
+          ],
+          "last_hp": [
+            123500,
+            500000
+          ],
+          "columns": {
+            "assaulting": "c8bea0cbb22b39b3862d05c4231e4585eb2ab9ddbaa312b79c195f15c0ed1458",
+            "units": "a329072a3c8c420ac5cfb5370fd16304c1964dabc60c8bfcb8f1fc7246efaa71",
+            "beams": "284da2518c68c0c342b1901a78f7c5ee1a082740baa0adf02e01391191fa735e",
+            "entities": "9240a2018f72012488c18ed83aa635f9affabb1cbe610438b3457810863815b4",
+            "mechaHp": "8d4457611b886d630458c68a9c9723ebff4c3af05cfca470d6e696edde13c149",
+            "damaged": "66079005b946992a57e9014ca6ba15c777304e18546ce28b31f730fff20d5993",
+            "currentHp": "6f74eca3403c4ec6fde211fcb9794087aaf3c3a1975c7444374b3942da71a15b",
+            "maximumHp": "77a287fe863594ad86723fb44c1b1066ae771a26c4d7dc25f3d13ebee277a566"
+          }
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "fixed6-one-base",
+          "right": "fixed6-one-next",
+          "same_version": false,
+          "hp": {
+            "equal_capacity_ticks": 7200,
+            "different_hp": 672,
+            "max_delta": 750,
+            "different_capacity_or_entity_count": 0,
+            "absolute_hp_delta_counts": {
+              "0": 6528,
+              "750": 672
+            },
+            "longest_different_run": 7
+          },
+          "differences": {
+            "beams": {
+              "count": 1341,
+              "first": 5984,
+              "last": 9849,
+              "maximum_difference": 1
+            },
+            "currentHp": {
+              "count": 672,
+              "first": 5984,
+              "last": 9849,
+              "maximum_difference": 750
+            }
+          }
+        },
+        {
+          "left": "fixed6-one-base",
+          "right": "fixed6-two-next",
+          "same_version": false,
+          "hp": {
+            "equal_capacity_ticks": 7200,
+            "different_hp": 630,
+            "max_delta": 750,
+            "different_capacity_or_entity_count": 0,
+            "absolute_hp_delta_counts": {
+              "0": 6570,
+              "750": 630
+            },
+            "longest_different_run": 7
+          },
+          "differences": {
+            "beams": {
+              "count": 1167,
+              "first": 5984,
+              "last": 9847,
+              "maximum_difference": 2
+            },
+            "currentHp": {
+              "count": 630,
+              "first": 5984,
+              "last": 9847,
+              "maximum_difference": 750
+            }
+          }
+        },
+        {
+          "left": "fixed6-one-base",
+          "right": "fixed6-two-base",
+          "same_version": true,
+          "hp": {
+            "equal_capacity_ticks": 7198,
+            "different_hp": 821,
+            "max_delta": 750,
+            "different_capacity_or_entity_count": 2,
+            "absolute_hp_delta_counts": {
+              "0": 6377,
+              "750": 821
+            },
+            "longest_different_run": 9
+          },
+          "differences": {
+            "beams": {
+              "count": 1446,
+              "first": 5984,
+              "last": 9847,
+              "maximum_difference": 2
+            },
+            "entities": {
+              "count": 1,
+              "first": 8432,
+              "last": 8432,
+              "maximum_difference": 1
+            },
+            "damaged": {
+              "count": 2,
+              "first": 7340,
+              "last": 8432,
+              "maximum_difference": 1
+            },
+            "currentHp": {
+              "count": 823,
+              "first": 5984,
+              "last": 9847,
+              "maximum_difference": 19250
+            },
+            "maximumHp": {
+              "count": 2,
+              "first": 7340,
+              "last": 8432,
+              "maximum_difference": 20000
+            }
+          }
+        },
+        {
+          "left": "fixed6-one-next",
+          "right": "fixed6-two-next",
+          "same_version": true,
+          "hp": {
+            "equal_capacity_ticks": 7200,
+            "different_hp": 642,
+            "max_delta": 750,
+            "different_capacity_or_entity_count": 0,
+            "absolute_hp_delta_counts": {
+              "0": 6558,
+              "750": 642
+            },
+            "longest_different_run": 6
+          },
+          "differences": {
+            "beams": {
+              "count": 1190,
+              "first": 5985,
+              "last": 9849,
+              "maximum_difference": 1
+            },
+            "currentHp": {
+              "count": 642,
+              "first": 5985,
+              "last": 9849,
+              "maximum_difference": 750
+            }
+          }
+        },
+        {
+          "left": "fixed6-one-next",
+          "right": "fixed6-two-base",
+          "same_version": false,
+          "hp": {
+            "equal_capacity_ticks": 7198,
+            "different_hp": 1017,
+            "max_delta": 750,
+            "different_capacity_or_entity_count": 2,
+            "absolute_hp_delta_counts": {
+              "0": 6181,
+              "750": 1017
+            },
+            "longest_different_run": 11
+          },
+          "differences": {
+            "beams": {
+              "count": 1868,
+              "first": 5985,
+              "last": 9849,
+              "maximum_difference": 2
+            },
+            "entities": {
+              "count": 1,
+              "first": 8432,
+              "last": 8432,
+              "maximum_difference": 1
+            },
+            "damaged": {
+              "count": 2,
+              "first": 7340,
+              "last": 8432,
+              "maximum_difference": 1
+            },
+            "currentHp": {
+              "count": 1019,
+              "first": 5985,
+              "last": 9849,
+              "maximum_difference": 19250
+            },
+            "maximumHp": {
+              "count": 2,
+              "first": 7340,
+              "last": 8432,
+              "maximum_difference": 20000
+            }
+          }
+        },
+        {
+          "left": "fixed6-two-next",
+          "right": "fixed6-two-base",
+          "same_version": false,
+          "hp": {
+            "equal_capacity_ticks": 7198,
+            "different_hp": 675,
+            "max_delta": 750,
+            "different_capacity_or_entity_count": 2,
+            "absolute_hp_delta_counts": {
+              "0": 6523,
+              "750": 675
+            },
+            "longest_different_run": 11
+          },
+          "differences": {
+            "beams": {
+              "count": 1051,
+              "first": 5988,
+              "last": 9845,
+              "maximum_difference": 2
+            },
+            "entities": {
+              "count": 1,
+              "first": 8432,
+              "last": 8432,
+              "maximum_difference": 1
+            },
+            "damaged": {
+              "count": 2,
+              "first": 7340,
+              "last": 8432,
+              "maximum_difference": 1
+            },
+            "currentHp": {
+              "count": 677,
+              "first": 5988,
+              "last": 9830,
+              "maximum_difference": 19250
+            },
+            "maximumHp": {
+              "count": 2,
+              "first": 7340,
+              "last": 8432,
+              "maximum_difference": 20000
+            }
+          }
+        }
+      ],
+      "same_endpoints": true
+    },
+    "v14": {
+      "main": "D28EF8F9995CA33A92697B4141104924452648FA20815AE55E826DAF557AA914",
+      "side": "38E24391D1FE7A168B849E15F2D822FAA3C3124D234A379615EE9AA138CABEA0",
+      "cases": [
+        {
+          "case": "fixed14-next",
+          "arm": "next",
+          "overlap": false,
+          "before": "043d7970de13828ba5e5de4e5ed5ed4e6762ee66a79ba8b603c8421bb364843d",
+          "after": "4fa781100a9f0aa6771f7812fe92bb334e0bafae66099e887d00b5a0ce2050c8",
+          "trace": "1b167cb886c92067f6ed33a5e4e31ab911fd0b20daf9cdc70386c39d95f8af8b",
+          "beam_observations": 4682,
+          "entity_loss": 2,
+          "entity_changes": [
+            [
+              8316,
+              2
+            ],
+            [
+              8432,
+              1
+            ]
+          ],
+          "last_hp": [
+            123500,
+            500000
+          ],
+          "columns": {
+            "assaulting": "c8bea0cbb22b39b3862d05c4231e4585eb2ab9ddbaa312b79c195f15c0ed1458",
+            "units": "a329072a3c8c420ac5cfb5370fd16304c1964dabc60c8bfcb8f1fc7246efaa71",
+            "beams": "d9eb245d09d02dddef2c1b83766c01b9daac05711f1a5c5b90cc48e0f1e9b1b2",
+            "entities": "910ce533cc6f8b4a073492e809067f3f3fb71adc6915e949b5bcf21009e420a2",
+            "mechaHp": "8d4457611b886d630458c68a9c9723ebff4c3af05cfca470d6e696edde13c149",
+            "damaged": "0cf62a3000b35c7e8f1752f5089052f9297a210f1b68bb18c4feca1c6d70433f",
+            "currentHp": "6e415f1216cd302d33a837501bdf168b4fece165603d43cdc430bc82c23d0ddd",
+            "maximumHp": "8f7136cba05780e3352e1b92982c18b3242280ff197a4208495b2c9ea50de752"
+          }
+        },
+        {
+          "case": "fixed14-base",
+          "arm": "base",
+          "overlap": false,
+          "before": "043d7970de13828ba5e5de4e5ed5ed4e6762ee66a79ba8b603c8421bb364843d",
+          "after": "4fa781100a9f0aa6771f7812fe92bb334e0bafae66099e887d00b5a0ce2050c8",
+          "trace": "a0740d476a8fdaee9235e68a8e43339847bf43b87c0332861cba2adcb4da373f",
+          "beam_observations": 4682,
+          "entity_loss": 2,
+          "entity_changes": [
+            [
+              8316,
+              2
+            ],
+            [
+              8433,
+              1
+            ]
+          ],
+          "last_hp": [
+            123500,
+            500000
+          ],
+          "columns": {
+            "assaulting": "c8bea0cbb22b39b3862d05c4231e4585eb2ab9ddbaa312b79c195f15c0ed1458",
+            "units": "a329072a3c8c420ac5cfb5370fd16304c1964dabc60c8bfcb8f1fc7246efaa71",
+            "beams": "56d9987ceec2b92cf6ca4b86b946756f372587be6b8c676c790ae12b9ec1e9b1",
+            "entities": "9240a2018f72012488c18ed83aa635f9affabb1cbe610438b3457810863815b4",
+            "mechaHp": "8d4457611b886d630458c68a9c9723ebff4c3af05cfca470d6e696edde13c149",
+            "damaged": "66079005b946992a57e9014ca6ba15c777304e18546ce28b31f730fff20d5993",
+            "currentHp": "044a72172f481d7be25405d0b3ed6b6506ecaa6dc5e5163f9a2cee4a5faed646",
+            "maximumHp": "77a287fe863594ad86723fb44c1b1066ae771a26c4d7dc25f3d13ebee277a566"
+          }
+        },
+        {
+          "case": "fixed14-two-base",
+          "arm": "base",
+          "overlap": true,
+          "before": "043d7970de13828ba5e5de4e5ed5ed4e6762ee66a79ba8b603c8421bb364843d",
+          "after": "4fa781100a9f0aa6771f7812fe92bb334e0bafae66099e887d00b5a0ce2050c8",
+          "trace": "a8150178cebe42beca5222cc540af99a87fa0a1cb57904841fae4fe5e4971077",
+          "beam_observations": 4683,
+          "entity_loss": 2,
+          "entity_changes": [
+            [
+              8316,
+              2
+            ],
+            [
+              8432,
+              1
+            ]
+          ],
+          "last_hp": [
+            123500,
+            500000
+          ],
+          "columns": {
+            "assaulting": "c8bea0cbb22b39b3862d05c4231e4585eb2ab9ddbaa312b79c195f15c0ed1458",
+            "units": "a329072a3c8c420ac5cfb5370fd16304c1964dabc60c8bfcb8f1fc7246efaa71",
+            "beams": "6664f84d6543780afbb0db4f6c616a188899ef3d0c44dbc63214a77a423e0d2b",
+            "entities": "910ce533cc6f8b4a073492e809067f3f3fb71adc6915e949b5bcf21009e420a2",
+            "mechaHp": "8d4457611b886d630458c68a9c9723ebff4c3af05cfca470d6e696edde13c149",
+            "damaged": "0cf62a3000b35c7e8f1752f5089052f9297a210f1b68bb18c4feca1c6d70433f",
+            "currentHp": "cad1753cc68ab7bc0b3722578288829918363ce18e265e5c658db6098a55762a",
+            "maximumHp": "8f7136cba05780e3352e1b92982c18b3242280ff197a4208495b2c9ea50de752"
+          }
+        },
+        {
+          "case": "fixed14-two-next",
+          "arm": "next",
+          "overlap": true,
+          "before": "043d7970de13828ba5e5de4e5ed5ed4e6762ee66a79ba8b603c8421bb364843d",
+          "after": "4fa781100a9f0aa6771f7812fe92bb334e0bafae66099e887d00b5a0ce2050c8",
+          "trace": "3881a029810929216dce479f236d1362088fd91c0404e69684c9fa86efc06086",
+          "beam_observations": 4683,
+          "entity_loss": 2,
+          "entity_changes": [
+            [
+              8316,
+              2
+            ],
+            [
+              8433,
+              1
+            ]
+          ],
+          "last_hp": [
+            123500,
+            500000
+          ],
+          "columns": {
+            "assaulting": "c8bea0cbb22b39b3862d05c4231e4585eb2ab9ddbaa312b79c195f15c0ed1458",
+            "units": "a329072a3c8c420ac5cfb5370fd16304c1964dabc60c8bfcb8f1fc7246efaa71",
+            "beams": "9257d8fc5846040dfbff20944eeaab4aab536bc0767f9fc14f1c779db717f16a",
+            "entities": "9240a2018f72012488c18ed83aa635f9affabb1cbe610438b3457810863815b4",
+            "mechaHp": "8d4457611b886d630458c68a9c9723ebff4c3af05cfca470d6e696edde13c149",
+            "damaged": "66079005b946992a57e9014ca6ba15c777304e18546ce28b31f730fff20d5993",
+            "currentHp": "ddb15fcc0dfe05db526d169640a935bacc1e00c98003fd8249e66b7db05206c1",
+            "maximumHp": "77a287fe863594ad86723fb44c1b1066ae771a26c4d7dc25f3d13ebee277a566"
+          }
+        }
+      ],
+      "comparisons": [
+        {
+          "left": "fixed14-next",
+          "right": "fixed14-base",
+          "same_version": false,
+          "hp": {
+            "equal_capacity_ticks": 7198,
+            "different_hp": 399,
+            "max_delta": 1500,
+            "different_capacity_or_entity_count": 2,
+            "absolute_hp_delta_counts": {
+              "0": 6799,
+              "750": 307,
+              "1500": 92
+            },
+            "longest_different_run": 3
+          },
+          "differences": {
+            "beams": {
+              "count": 658,
+              "first": 5987,
+              "last": 9845,
+              "maximum_difference": 2
+            },
+            "entities": {
+              "count": 1,
+              "first": 8432,
+              "last": 8432,
+              "maximum_difference": 1
+            },
+            "damaged": {
+              "count": 2,
+              "first": 7340,
+              "last": 8432,
+              "maximum_difference": 1
+            },
+            "currentHp": {
+              "count": 401,
+              "first": 5987,
+              "last": 9830,
+              "maximum_difference": 19250
+            },
+            "maximumHp": {
+              "count": 2,
+              "first": 7340,
+              "last": 8432,
+              "maximum_difference": 20000
+            }
+          }
+        },
+        {
+          "left": "fixed14-next",
+          "right": "fixed14-two-base",
+          "same_version": false,
+          "hp": {
+            "equal_capacity_ticks": 7200,
+            "different_hp": 390,
+            "max_delta": 1500,
+            "different_capacity_or_entity_count": 0,
+            "absolute_hp_delta_counts": {
+              "0": 6810,
+              "750": 344,
+              "1500": 46
+            },
+            "longest_different_run": 3
+          },
+          "differences": {
+            "beams": {
+              "count": 779,
+              "first": 5984,
+              "last": 9847,
+              "maximum_difference": 2
+            },
+            "currentHp": {
+              "count": 390,
+              "first": 5984,
+              "last": 9847,
+              "maximum_difference": 1500
+            }
+          }
+        },
+        {
+          "left": "fixed14-next",
+          "right": "fixed14-two-next",
+          "same_version": true,
+          "hp": {
+            "equal_capacity_ticks": 7198,
+            "different_hp": 955,
+            "max_delta": 1500,
+            "different_capacity_or_entity_count": 2,
+            "absolute_hp_delta_counts": {
+              "0": 6243,
+              "750": 863,
+              "1500": 92
+            },
+            "longest_different_run": 11
+          },
+          "differences": {
+            "beams": {
+              "count": 1616,
+              "first": 5987,
+              "last": 9847,
+              "maximum_difference": 2
+            },
+            "entities": {
+              "count": 1,
+              "first": 8432,
+              "last": 8432,
+              "maximum_difference": 1
+            },
+            "damaged": {
+              "count": 2,
+              "first": 7340,
+              "last": 8432,
+              "maximum_difference": 1
+            },
+            "currentHp": {
+              "count": 957,
+              "first": 5987,
+              "last": 9847,
+              "maximum_difference": 19250
+            },
+            "maximumHp": {
+              "count": 2,
+              "first": 7340,
+              "last": 8432,
+              "maximum_difference": 20000
+            }
+          }
+        },
+        {
+          "left": "fixed14-base",
+          "right": "fixed14-two-base",
+          "same_version": true,
+          "hp": {
+            "equal_capacity_ticks": 7198,
+            "different_hp": 455,
+            "max_delta": 750,
+            "different_capacity_or_entity_count": 2,
+            "absolute_hp_delta_counts": {
+              "0": 6743,
+              "750": 455
+            },
+            "longest_different_run": 6
+          },
+          "differences": {
+            "beams": {
+              "count": 913,
+              "first": 5984,
+              "last": 9847,
+              "maximum_difference": 1
+            },
+            "entities": {
+              "count": 1,
+              "first": 8432,
+              "last": 8432,
+              "maximum_difference": 1
+            },
+            "damaged": {
+              "count": 2,
+              "first": 7340,
+              "last": 8432,
+              "maximum_difference": 1
+            },
+            "currentHp": {
+              "count": 457,
+              "first": 5984,
+              "last": 9847,
+              "maximum_difference": 19250
+            },
+            "maximumHp": {
+              "count": 2,
+              "first": 7340,
+              "last": 8432,
+              "maximum_difference": 20000
+            }
+          }
+        },
+        {
+          "left": "fixed14-base",
+          "right": "fixed14-two-next",
+          "same_version": false,
+          "hp": {
+            "equal_capacity_ticks": 7200,
+            "different_hp": 556,
+            "max_delta": 750,
+            "different_capacity_or_entity_count": 0,
+            "absolute_hp_delta_counts": {
+              "0": 6644,
+              "750": 556
+            },
+            "longest_different_run": 9
+          },
+          "differences": {
+            "beams": {
+              "count": 1111,
+              "first": 6025,
+              "last": 9847,
+              "maximum_difference": 1
+            },
+            "currentHp": {
+              "count": 556,
+              "first": 6025,
+              "last": 9847,
+              "maximum_difference": 750
+            }
+          }
+        },
+        {
+          "left": "fixed14-two-base",
+          "right": "fixed14-two-next",
+          "same_version": false,
+          "hp": {
+            "equal_capacity_ticks": 7198,
+            "different_hp": 911,
+            "max_delta": 750,
+            "different_capacity_or_entity_count": 2,
+            "absolute_hp_delta_counts": {
+              "0": 6287,
+              "750": 911
+            },
+            "longest_different_run": 10
+          },
+          "differences": {
+            "beams": {
+              "count": 1535,
+              "first": 5984,
+              "last": 9844,
+              "maximum_difference": 2
+            },
+            "entities": {
+              "count": 1,
+              "first": 8432,
+              "last": 8432,
+              "maximum_difference": 1
+            },
+            "damaged": {
+              "count": 2,
+              "first": 7340,
+              "last": 8432,
+              "maximum_difference": 1
+            },
+            "currentHp": {
+              "count": 913,
+              "first": 5984,
+              "last": 9829,
+              "maximum_difference": 19250
+            },
+            "maximumHp": {
+              "count": 2,
+              "first": 7340,
+              "last": 8432,
+              "maximum_difference": 20000
+            }
+          }
+        }
+      ],
+      "same_endpoints": true
+    }
+  }
+}

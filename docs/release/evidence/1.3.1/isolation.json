@@ -1,0 +1,66 @@
+{
+  "last": {
+    "lastExitUtc": "2026-12-31T17:47:20.0379265Z",
+    "case": "vi20",
+    "elapsedBeforeRelease": 132.3969769,
+    "launcherCount": 0,
+    "docs": {
+      "before": 676,
+      "after": 676,
+      "diffRecords": 0,
+      "match": true
+    },
+    "steam": {
+      "before": 606,
+      "after": 606,
+      "diffRecords": 0,
+      "match": true
+    },
+    "remainingPlayers": 0
+  },
+  "observations": [
+    {
+      "seconds": 120.0838,
+      "restarts": 0
+    },
+    {
+      "seconds": 120.1152,
+      "restarts": 0
+    },
+    {
+      "seconds": 120.0339,
+      "restarts": 0
+    },
+    {
+      "seconds": 120.053,
+      "restarts": 0
+    },
+    {
+      "seconds": 120.0943,
+      "restarts": 0
+    },
+    {
+      "seconds": 120.0732,
+      "restarts": 0
+    },
+    {
+      "seconds": 120.4917,
+      "restarts": 0
+    },
+    {
+      "seconds": 120.046,
+      "restarts": 0
+    },
+    {
+      "seconds": 120.3791,
+      "restarts": 0
+    },
+    {
+      "seconds": 120.0211,
+      "restarts": 0
+    }
+  ],
+  "attributes_restored": true,
+  "timestamps_equal": true,
+  "settings_bytes_equal": true
+}
