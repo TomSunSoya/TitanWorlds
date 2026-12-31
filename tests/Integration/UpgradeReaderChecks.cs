@@ -63,7 +63,11 @@ namespace TitanWorlds.ValidationTests
                     Require(result.Contract == null && result.Error?.Contains("designer") == true,
                         "expected an explicit old-reader rejection");
                 else Require(result.Error == null && result.Contract != null, "unexpected valid-pair rejection");
-                if (plans) CheckProposals(result.Contract, ref prepared, ref selected);
+                if (plans)
+                {
+                    CheckHostSync(result.Contract, copy, result.LegacyBuildPlane);
+                    CheckProposals(result.Contract, ref prepared, ref selected);
+                }
                 Require(mainHash == SaveMetadataStore.HashFile(main) && sideHash == SaveMetadataStore.HashFile(side),
                     "reading changed a file");
                 if (copy) upgraded++; else originals++;
@@ -73,8 +77,46 @@ namespace TitanWorlds.ValidationTests
             if (plans)
             {
                 Require(prepared > 0 && selected >= prepared, "empty template matrix");
+                Console.WriteLine($"PASS sync v{HostWorldSync.FormatVersion} ordinary={originals} singlePlayerOnly={upgraded}");
                 Console.WriteLine($"PASS synthetic protection on real contracts drafts={prepared} hostSelections={selected}");
             }
+        }
+
+        // Run the core protocol against real paired fixtures, independently of
+        // Nebula's transport. An upgraded copy must never become the client world.
+        private static void CheckHostSync(Models.P2Contract world, bool copy, bool legacyPlane)
+        {
+            var advertised = HostWorldSync.FromContract(world, !legacyPlane).WithFinal(true);
+            using var stream = new MemoryStream();
+            using (var writer = new BinaryWriter(stream, System.Text.Encoding.UTF8, true))
+            {
+                HostWorldSync.Write(writer, advertised);
+                writer.Write(0x131);
+            }
+            stream.Position = 0;
+            using var reader = new BinaryReader(stream);
+            var parsed = HostWorldSync.Read(reader);
+            Require(parsed.Final && reader.ReadInt32() == 0x131 && stream.Position == stream.Length,
+                "sync packet boundary or final flag changed");
+            if (!copy)
+            {
+                Require(parsed.Kind == HostWorldSync.Kind.Contract && parsed.Contract?.ContractSha256 == world.ContractSha256 &&
+                    parsed.LegacyBuildPlane == legacyPlane, "ordinary world lost its sync identity");
+                return;
+            }
+            Require(advertised.Kind == HostWorldSync.Kind.Unsupported && advertised.ContractJson == null &&
+                parsed.Kind == HostWorldSync.Kind.Unsupported && parsed.Reason.Contains("single-player only"),
+                "upgraded host must advertise its single-player restriction");
+            try
+            {
+                // Exercise the second check even if the host did not reject it.
+                HostWorldSync.Import(new HostWorldSync.HostWorld
+                    { Kind = HostWorldSync.Kind.Contract, Final = true, Contract = world });
+                var current = HostWorldSync.Current;
+                Require(current.Kind == HostWorldSync.Kind.Unsupported && current.Final && HostWorldSync.HostContract == null &&
+                    current.Reason.Contains("single-player only"), "client accepted an upgraded world");
+            }
+            finally { HostWorldSync.Clear(); }
         }
 
         // The dependency index below is synthetic. Never use it for a real
