@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Reflection;
@@ -159,6 +160,23 @@ namespace TitanWorlds.GameIntegration
         internal static void DampRecessedLiquidHeights(ushort[] heights, double radius, double waterHeight,
             double scale, double landRelief, double bedRelief)
         {
+            ushort[] map = PrepareHeightMap(heights, out int first, out int count);
+            if (map == null)
+            {
+                TransformRecessed(heights, heights.Length, radius, waterHeight, scale, landRelief, bedRelief);
+                return;
+            }
+            try
+            {
+                TransformRecessed(map, count, radius, waterHeight, scale, landRelief, bedRelief);
+                ApplyHeightMap(heights, map, first);
+            }
+            finally { ArrayPool<ushort>.Shared.Return(map); }
+        }
+
+        private static void TransformRecessed(ushort[] heights, int count, double radius, double waterHeight,
+            double scale, double landRelief, double bedRelief)
+        {
             double landCm = radius * 100.0;
             int lowestPlateau = (int)Math.Ceiling(landCm);
             double nativeShoreCm = (radius + waterHeight) * 100.0;
@@ -166,7 +184,7 @@ namespace TitanWorlds.GameIntegration
             int lowestShore = (int)Math.Ceiling(scaledShoreCm);
             int highestWall = Math.Max(lowestShore, lowestPlateau - 1);
 
-            for (int i = 0; i < heights.Length; i++)
+            for (int i = 0; i < count; i++)
             {
                 ushort raw = heights[i];
                 int clamped;
@@ -191,8 +209,52 @@ namespace TitanWorlds.GameIntegration
 
         internal static void DampHeights(ushort[] heights, double anchorCm, double landRelief, double bedRelief)
         {
-            int lowestLand = (int)Math.Ceiling(anchorCm);
+            ushort[] map = PrepareHeightMap(heights, out int first, out int count);
+            if (map == null)
+            {
+                TransformHeights(heights, heights.Length, anchorCm, landRelief, bedRelief);
+                return;
+            }
+            try
+            {
+                TransformHeights(map, count, anchorCm, landRelief, bedRelief);
+                ApplyHeightMap(heights, map, first);
+            }
+            finally { ArrayPool<ushort>.Shared.Return(map); }
+        }
+
+        // The original scalar transform is a function of one raw centimetre value
+        // and this planet's parameters. Evaluate it once per distinct possible
+        // input in the observed range. Never share results across planets.
+        private static ushort[] PrepareHeightMap(ushort[] heights, out int first, out int count)
+        {
+            first = count = 0;
+            if (heights.Length < 16384) return null;
+            int min = ushort.MaxValue, max = 0;
             for (int i = 0; i < heights.Length; i++)
+            {
+                int raw = heights[i];
+                if (raw < min) min = raw;
+                if (raw > max) max = raw;
+            }
+            int range = max - min + 1;
+            if (range > 16384 || range > heights.Length / 4) return null;
+            first = min;
+            count = range;
+            ushort[] map = ArrayPool<ushort>.Shared.Rent(range);
+            for (int i = 0; i < range; i++) map[i] = (ushort)(min + i);
+            return map;
+        }
+
+        private static void ApplyHeightMap(ushort[] heights, ushort[] map, int first)
+        {
+            for (int i = 0; i < heights.Length; i++) heights[i] = map[heights[i] - first];
+        }
+
+        private static void TransformHeights(ushort[] heights, int count, double anchorCm, double landRelief, double bedRelief)
+        {
+            int lowestLand = (int)Math.Ceiling(anchorCm);
+            for (int i = 0; i < count; i++)
             {
                 double delta = heights[i] - anchorCm;
                 double adjusted = anchorCm + delta * (delta >= 0 ? landRelief : bedRelief);

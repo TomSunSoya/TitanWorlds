@@ -2,6 +2,12 @@
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
+## 1.3.1
+
+- Reuse the exact centimetre transform within each large terrain array and compare ore cluster distances in contiguous storage.
+- Compare ordered system records directly during migration. File hashing, independent read-back and rollback remain in place.
+- No save schema or multiplayer protocol change. The experimental C++ benchmark is excluded from the package.
+
 ## 1.3.0
 
 - Import clean vanilla DSP 29659 manual saves in peaceful or Dark Fog mode. Keep the native galaxy as-is or redesign eligible systems, including planets, moons and compact multiple stars. Verify the v13 copy after a restart. The original stays independent.

@@ -240,8 +240,11 @@ namespace TitanWorlds.Migration
                 StarContract a = Source.Stars[i], b = target.Stars[i];
                 bool changed = Changes.TryGetValue(id, out var edit);
                 bool local = changed && SameStructure(edit);
-                bool sameHost = !Source.HasGalacticMultiplicity || Source.Galactic.ForHost(id).ToJson().ToStorageJson() ==
-                    target.Galactic.ForHost(id).ToJson().ToStorageJson();
+                // Compare the complete ordered trees, including the exact numeric
+                // bits. Storage representability and both digests are still checked
+                // separately when sealing and replaying the candidate.
+                bool sameHost = !Source.HasGalacticMultiplicity ||
+                    Source.Galactic.ForHost(id).ToJson().SameValue(target.Galactic.ForHost(id).ToJson());
                 Require(a.Seed == b.Seed && (sameHost || changed && !local), "A protected stellar system changed.");
                 if (local)
                 {
@@ -254,8 +257,7 @@ namespace TitanWorlds.Migration
                                 "An unchanged theme or planet type drifted in system " + id + ".");
                     }
                 }
-                bool equal = sameHost && P2ContractJson.StarJson(a, Source).ToStorageJson() ==
-                    P2ContractJson.StarJson(b, target).ToStorageJson() &&
+                bool equal = sameHost && P2ContractJson.StarJson(a, Source).SameValue(P2ContractJson.StarJson(b, target)) &&
                     Source.ScreenVeinsFor(id) == target.ScreenVeinsFor(id) &&
                     Source.UsesDesignerDysonLimitsFor(id) == target.UsesDesignerDysonLimitsFor(id);
                 if (equal)

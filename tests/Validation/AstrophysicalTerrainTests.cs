@@ -14,6 +14,8 @@ namespace TitanWorlds.ValidationTests
         internal static void Register(Action<string, Action> run)
         {
             VeinScreeningTests.Register(run);
+            run("pooled relief matches scalar centimetres across ranges, shorelines and concurrent workers",
+                P5DysonUiTests.WithReferences(HeightMapParity));
             run("astrophysical relief preserves the side of fractional lava and swamp shorelines",
                 P5DysonUiTests.WithReferences(ShorelineDamping));
             run("astrophysical terrain binds only native noise samples across all fifteen algorithms",
@@ -22,6 +24,41 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(GeothermalProbes));
             run("evolved rare vein placement accepts exact 1000 m plateaus on enlarged liquid worlds",
                 P5DysonUiTests.WithReferences(DryHeightPlateauBoundary));
+        }
+
+        private static void HeightMapParity()
+        {
+            // The short reference chunks always use the original scalar path.
+            // Concurrent, disjoint parameter sets catch accidental table sharing.
+            System.Threading.Tasks.Parallel.For(0, 32, new System.Threading.Tasks.ParallelOptions
+                { MaxDegreeOfParallelism = 4 }, index =>
+            {
+                int length = new[] { 16383, 16384, 16385, 65536, 161604, 412164, 65536, 16384 }[index % 8];
+                int first = new[] { 19000, 20000, 19000, 0, 18888, 64000, 0, 19000 }[index % 8];
+                int width = new[] { 211, 1, 4096, 65536, 2345, 1536, 16384, 4097 }[index % 8];
+                var raw = new ushort[length];
+                for (int i = 0; i < raw.Length; i++) raw[i] = (ushort)(first + (i * 1999 % width));
+                double scale = 1.5 + (index % 8) * .5;
+                double land = (float)Math.Pow(scale, -1.15), bed = (float)(1 / scale);
+                void Transform(ushort[] a)
+                {
+                    if (index < 16)
+                        ScaledTerrainReliefPatches.DampHeights(a, index < 8 ? 20000.5 : 20019.65, land, bed);
+                    else
+                        ScaledTerrainReliefPatches.DampRecessedLiquidHeights(a, 200, index < 24 ? -.7f : -2.5f, scale, land, bed);
+                }
+                var result = (ushort[])raw.Clone();
+                Transform(result);
+                const int size = 2048;
+                for (int offset = 0; offset < length; offset += size)
+                {
+                    var reference = new ushort[Math.Min(size, length - offset)];
+                    Array.Copy(raw, offset, reference, 0, reference.Length);
+                    Transform(reference);
+                    if (!result.AsSpan(offset, reference.Length).SequenceEqual(reference.AsSpan()))
+                        throw new InvalidOperationException($"Relief mismatch in case {index} at block {offset}.");
+                }
+            });
         }
 
         private static void ShorelineDamping()

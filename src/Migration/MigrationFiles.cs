@@ -43,7 +43,7 @@ namespace TitanWorlds.Migration
             var pair = MigrationFiles.LoadPair(path, mainHash);
             Require(pair.Error == null && pair.Contract != null && pair.LegacyBuildPlane == legacy &&
                 pair.Contract.ContractSha256 == World.ContractSha256 && pair.Contract.InputFingerprint == World.InputFingerprint &&
-                P2ContractJson.FromRoundTrip(pair.Contract).ToStorageJson() == P2ContractJson.FromRoundTrip(World).ToStorageJson(),
+                P2ContractJson.FromRoundTrip(pair.Contract).SameValue(P2ContractJson.FromRoundTrip(World)),
                 "The running world differs from the saved contract.");
             using var companion = UpgradeCompanion.Open(path);
             CompanionHash = UpgradeCompanion.Hash(UpgradeCompanion.Read(companion));

@@ -281,6 +281,12 @@ namespace TitanWorlds.ValidationTests
             rows.Get("hosts").Items.Add(rows.Get("hosts").Items[0]);
             InvalidUpgrade(() => SystemUpgrades.Read(rows));
             var tampered = MigrationPlan.Clone(candidate);
+            var last = tampered.Stars.Last().Bodies.Last();
+            long period = BitConverter.DoubleToInt64Bits(last.OrbitalPeriodSeconds);
+            last.OrbitalPeriodSeconds = BitConverter.Int64BitsToDouble(period + 1);
+            InvalidUpgrade(() => plan.Verify(tampered));
+            last.OrbitalPeriodSeconds = BitConverter.Int64BitsToDouble(period);
+            plan.Verify(tampered);
             tampered.Stars[3].Bodies[0].OrbitalPeriodSeconds += 1;
             InvalidUpgrade(() => plan.Verify(tampered));
             InvalidUpgrade(() => plan.Lock(2, true));

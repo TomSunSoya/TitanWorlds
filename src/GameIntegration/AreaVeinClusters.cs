@@ -162,13 +162,19 @@ namespace TitanWorlds.GameIntegration
                 return new Plan(nativeSolid, referenceSolid, targetSolid, requested > 0 ? "center-capacity" : "none");
 
             var templates = new List<ClusterTemplate>(nativeSolid);
-            var sites = new List<OccupiedSite>(CenterCapacity);
             bool birth = planet.scale > 1f && planet.galaxy?.birthPlanetId == planet.id &&
                 planet.birthPoint.sqrMagnitude > 0f;
+            // One site for each reserved or newly placed center, plus the actual
+            // snapped oil points and the optional landing exclusion zone.
+            int extra = birth ? 1 : 0;
+            for (int i = 1; i < native.Length; i++)
+                if (native[i].id == i && native[i].type == EVeinType.Oil) extra++;
+            var sites = new OccupiedSite[CenterCapacity + extra];
+            int siteCount = 0;
             int normalTypes = 0;
             if (birth)
             {
-                sites.Add(new OccupiedSite(planet.birthPoint.normalized, BirthClearanceMeters));
+                sites[siteCount++] = new OccupiedSite(planet.birthPoint.normalized, BirthClearanceMeters);
                 // The native generator reserves groups 1 and 2 for starter iron and copper.
                 for (int id = 3; id <= reservedCenters; id++)
                     if (groups[id] is List<int> slots)
@@ -189,13 +195,13 @@ namespace TitanWorlds.GameIntegration
                         (baseline.Types & typeBit) != 0 && (id > 2 || (normalTypes & typeBit) == 0))
                         templates.Add(new ClusterTemplate(slots, native, center, planet.scale, radius));
                 }
-                sites.Add(new OccupiedSite(center, extent));
+                sites[siteCount++] = new OccupiedSite(center, extent);
             }
             // Oil is snapped after native center selection. Include the final
             // point in the spacing test as well as its reserved original center.
             for (int i = 1; i < native.Length; i++)
                 if (native[i].id == i && native[i].type == EVeinType.Oil)
-                    sites.Add(new OccupiedSite(native[i].pos.normalized, 0f));
+                    sites[siteCount++] = new OccupiedSite(native[i].pos.normalized, 0f);
 
             if (templates.Count == 0)
                 return new Plan(nativeSolid, referenceSolid, targetSolid, "no-reference-templates");
@@ -214,7 +220,7 @@ namespace TitanWorlds.GameIntegration
             while (deposits.AddedClusters < goal && misses < templates.Count)
             {
                 ClusterTemplate template = templates[next++ % templates.Count];
-                if (!TryPlace(planet, template, sites, random, queryNativeHeight, out Vector3 center, out Vector3[] positions))
+                if (!TryPlace(planet, template, sites, siteCount, random, queryNativeHeight, out Vector3 center, out Vector3[] positions))
                 {
                     misses++;
                     continue;
@@ -230,7 +236,7 @@ namespace TitanWorlds.GameIntegration
                     vein.pos = positions[i];
                     deposits.Deposits.Add(vein);
                 }
-                sites.Add(new OccupiedSite(center, template.Extent));
+                sites[siteCount++] = new OccupiedSite(center, template.Extent);
             }
 
             if (deposits.AddedClusters < goal)
@@ -239,7 +245,7 @@ namespace TitanWorlds.GameIntegration
             return deposits;
         }
 
-        private static bool TryPlace(PlanetData planet, ClusterTemplate template, List<OccupiedSite> sites,
+        private static bool TryPlace(PlanetData planet, ClusterTemplate template, OccupiedSite[] sites, int siteCount,
             DotNet35Random random, Func<Vector3, float> queryNativeHeight, out Vector3 center, out Vector3[] positions)
         {
             center = Vector3.zero;
@@ -262,16 +268,23 @@ namespace TitanWorlds.GameIntegration
                 if (!LegalCenter(planet.algoId, template.Type, centerHeight, planet.radius, planet.scale)) continue;
 
                 float minSpacing = float.PositiveInfinity;
-                foreach (OccupiedSite site in sites)
+                // Keep the exact subtraction and left-to-right float evaluation of
+                // Vector3.sqrMagnitude. Avoid struct copies and per-site calls on Mono.
+                for (int j = 0; j < siteCount; j++)
                 {
-                    float distance = (direction - site.Direction).sqrMagnitude;
-                    float limit = Math.Max(NativeSolidCenterSpacing, template.Extent + site.Extent + 2.1f) / radius;
+                    ref readonly OccupiedSite site = ref sites[j];
+                    float dx = direction.x - site.Direction.x;
+                    float dy = direction.y - site.Direction.y;
+                    float dz = direction.z - site.Direction.z;
+                    float distance = dx * dx + dy * dy + dz * dz;
+                    float span = template.Extent + site.Extent + 2.1f;
+                    float limit = (span < NativeSolidCenterSpacing ? NativeSolidCenterSpacing : span) / radius;
                     if (distance < limit * limit)
                     {
                         minSpacing = 0f;
                         break;
                     }
-                    minSpacing = Math.Min(minSpacing, distance);
+                    if (distance < minSpacing || float.IsNaN(distance)) minSpacing = distance;
                 }
                 if (minSpacing == 0f) continue;
 

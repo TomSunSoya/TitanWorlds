@@ -3,6 +3,7 @@
 import argparse
 import ctypes as c
 import hashlib
+import json
 import os
 from pathlib import Path
 
@@ -82,7 +83,8 @@ def main():
                 mode = "--upgrade-plans"
             values = [str(host), mode, *(str(p) for p in inputs)]
             if args.fixture_root:
-                values.extend([str(saves), "1.2.0" if args.reader_120 else "1.3.0"])
+                version = json.loads((repo / "manifest.json").read_text(encoding="utf-8-sig"))["version_number"]
+                values.extend([str(saves), "1.2.0" if args.reader_120 else version])
             argv = (string * len(values))(*(v.encode() for v in values))
             return call("mono_jit_exec", c.c_int, [ptr, ptr, c.c_int, c.POINTER(string)],
                         domain, assembly, len(argv), argv)

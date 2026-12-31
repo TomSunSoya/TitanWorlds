@@ -39,8 +39,11 @@ namespace TitanWorlds.ValidationTests
 
         internal static void ComparePairs(string folder, string version, bool plans)
         {
-            Require(Type.GetType("Mono.Runtime") != null && (version == "1.2.0" || version == "1.3.0"),
-                "unexpected reader mode");
+            var stamp = typeof(SaveMetadataStore).Assembly.GetCustomAttribute<AssemblyFileVersionAttribute>();
+            Require(Type.GetType("Mono.Runtime") != null && stamp != null &&
+                new System.Version(stamp.Version).ToString(3) == version &&
+                (version == "1.2.0" || version == "1.3.0" || version == "1.3.1"),
+                "unexpected reader mode or product version");
             bool legacy = version == "1.2.0";
             Require(!plans || !legacy, "unexpected legacy planner");
             int originals = 0, upgraded = 0, prepared = 0, selected = 0;

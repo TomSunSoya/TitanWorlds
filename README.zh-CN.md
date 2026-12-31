@@ -2,7 +2,9 @@
 
 [English](README.md) · **简体中文**
 
-**1.3.0 候选版 · 银河再造** · [操作说明](docs/architecture/galaxy-upgrade.zh-CN.md) · [第六轮验证记录](docs/release/1.3.0-upgrade-iteration-6.md)
+**1.3.1 性能候选版 · 银河再造** · [操作说明](docs/architecture/galaxy-upgrade.zh-CN.md) · [性能研究](docs/architecture/1.3.1-performance.md)
+
+本次优化地形高度换算、矿簇布点和存档迁移核验。沿用现有 BepInEx 安装方式和存档格式，无需另外安装原生库。
 
 - **找目的地。** 按 `V` 打开星图，按 `Ctrl+F` 选择「银河洞察」。比较已知矿藏、估算陆地面积和戴森光度，可定位天体或切换导航。
 - **带着原版进度继续玩。** 在 DSP 29659 的「读取游戏 → 升级副本」选择纯净单机手动档，支持和平与黑雾。分析后可直接点「原样迁移」，也可改造符合条件的星系。保留原版 `.dsv`，仅新副本需要 Titan Worlds 和配套的 `.twmeta`。

@@ -2,6 +2,8 @@
 
 **English** · [简体中文](https://github.com/TomSunSoya/TitanWorlds/blob/main/packaging/README.zh-CN.md)
 
+**1.3.1 · Performance update** · Optimizes terrain height conversion, ore cluster placement and migration checks. Save formats and the multiplayer protocol stay the same. No extra native library is required.
+
 **1.3.0 · Galaxy Reforged** · Press `Ctrl+F` in the starmap and choose **Insights** to find resources and destinations. Try six local presets, batch planning, comparisons and restart verification on supported expanded Simple, Expert or Master single-player saves on DSP 29659. Use disposable saves only. Keep all originals and companions. Older plugins cannot read upgraded v11, v12 or v13 saves.
 
 **Vanilla saves** · Select a clean manual save in **Load Game → Upgrade a copy**. Choose **Convert as-is** or edit eligible systems, then restart DSP and verify the separate copy. Peaceful and Dark Fog single-player worlds are supported. Keep the original file. Never remove a mod file to make a save look vanilla.

@@ -21,6 +21,8 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(AreaAndSpacing));
             run("Master area veins respect native center capacity, solid type eligibility and legal terrain",
                 P5DysonUiTests.WithReferences(CapacityAndTerrain));
+            run("occupied site buffer has room for snapped oil, landing clearance and the last solid",
+                P5DysonUiTests.WithReferences(ExtraSites));
             run("area veins protect the landing site and use full-sized birth-world templates by type",
                 P5DysonUiTests.WithReferences(BirthWorld));
             run("Master area vein registration follows unloaded planets and excludes legacy and existing factories",
@@ -101,6 +103,25 @@ namespace TitanWorlds.ValidationTests
                 AreaVeinClusters.Plan changed = AreaVeinClusters.Build(planet, native, native, centers, 3, Terrain);
                 Check(changed.Deposits[0].pos != area.Deposits[0].pos, "seed changes placement");
             }
+        }
+
+        private static void ExtraSites()
+        {
+            var planet = Planet(5);
+            planet.galaxy.birthPlanetId = planet.id;
+            planet.birthPoint = Vector3.down * planet.realRadius;
+            var native = NativeFixture(planet.realRadius, out var centers);
+            Array.Resize(ref native, 24);
+            for (int i = 6; i < native.Length; i++)
+                native[i] = new VeinData { id = i, type = EVeinType.Oil, groupIndex = 3,
+                    pos = new Vector3(i, 1, i - 5).normalized * planet.realRadius };
+            native[13].id = 0;
+            for (int i = 3; i < centers.Length; i++) centers[i] = Vector3.up;
+            var result = AreaVeinClusters.Build(planet, native, native, centers,
+                AreaVeinClusters.CenterCapacity - 1, _ => 201f);
+            Check(result.AddedClusters == 1 && result.Deposits.Count == 2 &&
+                result.Deposits.All(v => v.groupIndex == AreaVeinClusters.CenterCapacity),
+                "auxiliary occupied sites must not reduce native capacity or overflow on the last insert");
         }
 
         private static void BirthWorld()

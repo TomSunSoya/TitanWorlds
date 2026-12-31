@@ -2,7 +2,9 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-**1.3.0 release candidate · Galaxy Reforged** · [Guide](docs/architecture/galaxy-upgrade.md) · [Iteration 6](docs/release/1.3.0-upgrade-iteration-6.md)
+**1.3.1 performance candidate · Galaxy Reforged** · [Guide](docs/architecture/galaxy-upgrade.md) · [Performance study](docs/architecture/1.3.1-performance.md)
+
+This update targets terrain height conversion, ore cluster placement and save migration checks. It uses the existing BepInEx installation and save formats. No additional native library is required.
 
 - **Find a destination.** Open the starmap with `V`, press `Ctrl+F` and choose **Insights**. Compare known resources, estimated land area and Dyson luminosity, then focus a planet or set a waypoint.
 - **Bring a vanilla save.** On DSP 29659, select a clean single-player manual save in **Load Game → Upgrade a copy**. Both peaceful and Dark Fog worlds work. After analysis choose **Convert as-is**, or customize eligible systems. Keep the original `.dsv`. Only the new copy requires Titan Worlds and its matching `.twmeta`.
