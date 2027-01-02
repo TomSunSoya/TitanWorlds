@@ -106,17 +106,21 @@ namespace TitanWorlds.GameIntegration
         private static double SamplingFrequency(PlanetData planet) =>
             TryGet(planet, out var surface) ? surface.TerrainFrequency : 1.0;
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static double SampleNoise(SimplexNoise noise, double x, double y, double z, double frequency) =>
             noise.Noise(x * frequency, y * frequency, z * frequency);
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static double SampleFractal(SimplexNoise noise, double x, double y, double z, int octaves,
             double amplitude, double wavelength, double frequency) =>
             noise.Noise3DFBM(x * frequency, y * frequency, z * frequency, octaves, amplitude, wavelength);
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static double SampleFractalInitialAmplitude(SimplexNoise noise, double x, double y, double z,
             int octaves, double amplitude, double wavelength, double initialAmplitude, double frequency) =>
             noise.Noise3DFBMInitialAmp(x * frequency, y * frequency, z * frequency, octaves, amplitude, wavelength, initialAmplitude);
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static double SampleRidges(SimplexNoise noise, double x, double y, double z,
             int octaves, double amplitude, double wavelength, double initialAmplitude, double frequency) =>
             noise.RidgedNoise(x * frequency, y * frequency, z * frequency, octaves, amplitude, wavelength, initialAmplitude);

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using TitanWorlds.Generation;
 using TitanWorlds.Validation;
 
@@ -135,6 +136,102 @@ namespace TitanWorlds.Models
         internal bool UsesAstrophysicalRules => P2Profile.IsAstrophysicalGenerator(GeneratorVersion);
         internal bool UsesAreaVeins => UsesVariedSurface || UsesAstrophysicalRules || UsesNaturalLayout;
         internal bool UsesRefinedSurface => UsesAreaVeins || GeneratorVersion == P2Profile.SurfaceGeneratorVersion;
+
+        internal P2Contract DeepClone()
+        {
+            var copy = (P2Contract)MemberwiseClone();
+            copy.Edits = Edits?.Clone();
+            copy.Upgrades = Upgrades?.Clone();
+            copy.Profile = Profile?.Clone();
+            copy.NaturalBirthProfile = NaturalBirthProfile?.Clone();
+            copy.Master = Master?.Clone();
+            copy.Central = Central?.Clone();
+            copy.Galactic = Galactic?.Clone();
+            copy.Suns = Suns?.Clone();
+            int[] themes = EffectiveThemeIds == null ? null : (int[])EffectiveThemeIds.Clone();
+            copy.EffectiveThemeIds = themes;
+            if (Input != null)
+            {
+                var input = new GenerationInput
+                {
+                    AlgorithmVersion = Input.AlgorithmVersion,
+                    Seed = Input.Seed,
+                    RequestedStarCount = Input.RequestedStarCount,
+                    ResourceMultiplier = Input.ResourceMultiplier,
+                    RequestedThemeIds = Input.RequestedThemeIds == null ? null : (int[])Input.RequestedThemeIds.Clone(),
+                    EffectiveThemeIds = ReferenceEquals(Input.EffectiveThemeIds, EffectiveThemeIds)
+                        ? themes : (Input.EffectiveThemeIds == null ? null : (int[])Input.EffectiveThemeIds.Clone()),
+                    CreationVersion = Input.CreationVersion,
+                    StarNameLcid = Input.StarNameLcid,
+                    PlayerProto = Input.PlayerProto,
+                    IsPeaceMode = Input.IsPeaceMode,
+                    IsSandboxMode = Input.IsSandboxMode,
+                    Combat = Input.Combat == null ? null : new CombatSnapshot
+                    {
+                        Aggressiveness = Input.Combat.Aggressiveness,
+                        InitialLevel = Input.Combat.InitialLevel,
+                        InitialGrowth = Input.Combat.InitialGrowth,
+                        InitialColonize = Input.Combat.InitialColonize,
+                        MaxDensity = Input.Combat.MaxDensity,
+                        GrowthSpeedFactor = Input.Combat.GrowthSpeedFactor,
+                        PowerThreatFactor = Input.Combat.PowerThreatFactor,
+                        BattleThreatFactor = Input.Combat.BattleThreatFactor,
+                        BattleExpFactor = Input.Combat.BattleExpFactor
+                    }
+                };
+                copy.Input = input;
+            }
+            if (Stars != null)
+            {
+                bool astro = UsesAstrophysicalRules;
+                copy.Stars = new StarContract[Stars.Length];
+                for (int i = 0; i < Stars.Length; i++)
+                {
+                    StarContract s = Stars[i];
+                    if (s == null) continue;
+                    var sc = new StarContract
+                    {
+                        Index = s.Index,
+                        Seed = s.Seed,
+                        HiveOrbits = s.HiveOrbits == null ? null : (CombatHiveOrbit[])s.HiveOrbits.Clone(),
+                        NativeIdentity = s.NativeIdentity,
+                        Evolution = s.Evolution,
+                        UnavailableReserves = s.UnavailableReserves
+                    };
+                    if (s.Bodies != null)
+                    {
+                        sc.Bodies = new BodyContract[s.Bodies.Length];
+                        for (int j = 0; j < s.Bodies.Length; j++)
+                        {
+                            BodyContract b = s.Bodies[j];
+                            if (b == null) continue;
+                            var bc = new BodyContract
+                            {
+                                Index = b.Index, IsMoon = b.IsMoon, Gas = b.Gas, Birth = b.Birth,
+                                PrimaryOrdinal = b.PrimaryOrdinal, MoonSlot = b.MoonSlot, OrbitIndex = b.OrbitIndex,
+                                ParentOrdinal = b.ParentOrdinal, ParentIndex = b.ParentIndex,
+                                Radius = b.Radius, GasScale = b.GasScale, InfoSeed = b.InfoSeed, GenSeed = b.GenSeed,
+                                SizeCategory = b.SizeCategory, ActualRadius = b.ActualRadius, ThemeId = b.ThemeId,
+                                OrbitRadiusAu = b.OrbitRadiusAu, OrbitalPeriodSeconds = b.OrbitalPeriodSeconds,
+                                Surface = b.Surface, ThemeOverride = b.ThemeOverride, Rotation = b.Rotation,
+                                IncludeVeins = b.IncludeVeins, ExcludeVeins = b.ExcludeVeins
+                            };
+                            if (astro) CloneEvolutionVeins(b, bc);
+                            sc.Bodies[j] = bc;
+                        }
+                    }
+                    copy.Stars[i] = sc;
+                }
+            }
+            return copy;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void CloneEvolutionVeins(BodyContract source, BodyContract target)
+        {
+            if (source.EvolutionVeins != null)
+                target.EvolutionVeins = (EvolutionVeinGoal[])source.EvolutionVeins.Clone();
+        }
 
         public static bool DescriptorIsCustom(GameDesc desc)
         {

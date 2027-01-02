@@ -47,8 +47,7 @@ namespace TitanWorlds.Migration
                 if (!world.RetainsNativeHost(s.id)) continue;
                 var actual = VanillaHost.Capture(s, galaxy.birthPlanetId, world.UsesCombatLayout);
                 Require(GalacticSystemContract.Sample(s, world).HasSameDraw(world.Galactic.ForHost(s.id)) &&
-                    P2ContractJson.StarJson(actual, world).ToStorageJson() ==
-                    P2ContractJson.StarJson(world.Stars[s.index], world).ToStorageJson(),
+                    P2ContractJson.SameStarExact(actual, world, world.Stars[s.index], world),
                     "A native system or hive orbit changed during replay.");
             }
         }

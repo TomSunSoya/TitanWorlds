@@ -28,8 +28,15 @@ namespace TitanWorlds.Models
             world.Profile.PlanetaryLayout?.UsesBirthSize != true ||
             world.UsesAstrophysicalRules && !world.UsesUndampedVeinScreening;
 
+        internal SystemUpgrades Clone()
+        {
+            var copy = new SystemUpgrades(Extended, Vanilla);
+            foreach (var pair in Hosts) copy.Hosts.Add(pair.Key, pair.Value);
+            return copy;
+        }
+
         internal static SystemUpgrades ForSource(P2Contract world) => world.Upgrades == null
-            ? new SystemUpgrades(NeedsExtension(world)) : Read(world.Upgrades.ToJson());
+            ? new SystemUpgrades(NeedsExtension(world)) : world.Upgrades.Clone();
 
         internal static bool Supports(P2Contract world)
         {

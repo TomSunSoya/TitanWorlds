@@ -208,6 +208,8 @@ namespace TitanWorlds.Compatibility
         private static List<Decoded> Decode(MethodBase method, byte[] bytes)
         {
             var result = new List<Decoded>();
+            Type[] typeArgs = method.DeclaringType?.GetGenericArguments();
+            Type[] methodArgs = method.IsGenericMethod ? method.GetGenericArguments() : null;
             int offset = 0;
             while (offset < bytes.Length)
             {
@@ -223,8 +225,6 @@ namespace TitanWorlds.Compatibility
                 object operand = null;
                 int[] targets = null;
                 var item = new Decoded { Offset = start, Opcode = opcode };
-                Type[] typeArgs = method.DeclaringType?.GetGenericArguments();
-                Type[] methodArgs = method.IsGenericMethod ? method.GetGenericArguments() : null;
                 switch (opcode.OperandType)
                 {
                     case OperandType.InlineNone: break;

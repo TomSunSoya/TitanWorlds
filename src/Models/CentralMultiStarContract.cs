@@ -43,6 +43,21 @@ namespace TitanWorlds.Models
             DysonLumino == o.DysonLumino && ClassFactor == o.ClassFactor && Lifetime == o.Lifetime &&
             ResourceCoef == o.ResourceCoef;
 
+        /// <summary>Bit-exact comparison matching JsonValue.SameValue.</summary>
+        internal bool SameBits(in CentralStarMember o, bool extended) =>
+            Seed == o.Seed && Type == o.Type && Spectr == o.Spectr &&
+            Bits(Mass) == Bits(o.Mass) && Bits(Radius) == Bits(o.Radius) &&
+            Bits(Luminosity) == Bits(o.Luminosity) && Bits(Temperature) == Bits(o.Temperature) &&
+            Bits(Color) == Bits(o.Color) && Bits(Age) == Bits(o.Age) &&
+            Bits(Level) == Bits(o.Level) && Bits(DiskRadius) == Bits(o.DiskRadius) &&
+            Bits(LightBalanceRadius) == Bits(o.LightBalanceRadius) && Bits(HabitableRadius) == Bits(o.HabitableRadius) &&
+            Bits(OrbitScaler) == Bits(o.OrbitScaler) && Bits(DysonRadius) == Bits(o.DysonRadius) &&
+            Bits(DysonLumino) == Bits(o.DysonLumino) &&
+            (!extended || (Bits(ClassFactor) == Bits(o.ClassFactor) &&
+                Bits(Lifetime) == Bits(o.Lifetime) && Bits(ResourceCoef) == Bits(o.ResourceCoef)));
+
+        private static long Bits(double value) => BitConverter.DoubleToInt64Bits(value);
+
         internal double PhysicalRadiusAu => Radius * 1200f / SizeOrbitPlanner.UnitsPerAu;
         internal double OccupiedRadiusAu => Math.Max(Radius * 1200f, DiskRadius * 800f) / SizeOrbitPlanner.UnitsPerAu;
         internal double VisualRadiusAu => Type switch
@@ -393,6 +408,79 @@ namespace TitanWorlds.Models
             edge = orbit - extent;
         }
 
+        private CentralMultiStarContract(CentralMultiStarContract source)
+        {
+            _design = source._design?.Clone();
+            _seed = source._seed;
+            _adaptOrbits = source._adaptOrbits;
+            _masses = source._masses == null ? null : (double[])source._masses.Clone();
+            _radii = source._radii == null ? null : (double[])source._radii.Clone();
+            _nativeDysonMinimum = source._nativeDysonMinimum;
+            _nominalDyson = source._nominalDyson;
+            _dysonMilli = source._dysonMilli;
+            _hostLabel = source._hostLabel;
+            _positions = source._positions;
+            _energyRadiusAu = source._energyRadiusAu;
+            UsesGalacticGeometry = source.UsesGalacticGeometry;
+            IsWide = source.IsWide;
+            RoomsAu = source.RoomsAu == null ? null : (double[])source.RoomsAu.Clone();
+            RoomReachAu = source.RoomReachAu;
+            Members = source.Members == null ? null : (CentralStarMember[])source.Members.Clone();
+            Orbits = source.Orbits == null ? null : Array.ConvertAll(source.Orbits, o => o?.Clone());
+            TotalMass = source.TotalMass;
+            TotalLuminosity = source.TotalLuminosity;
+            LightBalanceRadius = source.LightBalanceRadius;
+            HabitableRadius = source.HabitableRadius;
+            OrbitScaler = source.OrbitScaler;
+            NominalDysonRadius = source.NominalDysonRadius;
+            DysonLumino = source.DysonLumino;
+            CriticalRadiusAu = source.CriticalRadiusAu;
+            StellarEdgeAu = source.StellarEdgeAu;
+            PhysicalEdgeAu = source.PhysicalEdgeAu;
+            VisualEdgeAu = source.VisualEdgeAu;
+            InnermostOrbitAu = source.InnermostOrbitAu;
+            InnermostEdgeAu = source.InnermostEdgeAu;
+            MinimumDysonAu = source.MinimumDysonAu;
+            MaximumDysonAu = source.MaximumDysonAu;
+        }
+
+        internal CentralMultiStarContract Clone() => new CentralMultiStarContract(this);
+
+        internal bool SameExact(CentralMultiStarContract o)
+        {
+            if (ReferenceEquals(this, o)) return true;
+            if (o == null || IsWide != o.IsWide || UsesGalacticGeometry != o.UsesGalacticGeometry) return false;
+            if (Members.Length != o.Members.Length || Orbits.Length != o.Orbits.Length) return false;
+            for (int i = 0; i < Members.Length; i++)
+                if (!Members[i].SameBits(o.Members[i], UsesGalacticGeometry)) return false;
+            for (int i = 0; i < Orbits.Length; i++)
+                if (Bits(Orbits[i].PeriodSeconds) != Bits(o.Orbits[i].PeriodSeconds)) return false;
+            if (Bits(TotalMass) != Bits(o.TotalMass) || Bits(TotalLuminosity) != Bits(o.TotalLuminosity) ||
+                Bits(LightBalanceRadius) != Bits(o.LightBalanceRadius) || Bits(HabitableRadius) != Bits(o.HabitableRadius) ||
+                Bits(OrbitScaler) != Bits(o.OrbitScaler) || Bits(NominalDysonRadius) != Bits(o.NominalDysonRadius) ||
+                Bits(DysonLumino) != Bits(o.DysonLumino) || Bits(CriticalRadiusAu) != Bits(o.CriticalRadiusAu) ||
+                Bits(StellarEdgeAu) != Bits(o.StellarEdgeAu) || Bits(InnermostOrbitAu) != Bits(o.InnermostOrbitAu) ||
+                Bits(InnermostEdgeAu) != Bits(o.InnermostEdgeAu) || Bits(MinimumDysonAu) != Bits(o.MinimumDysonAu) ||
+                Bits(MaximumDysonAu) != Bits(o.MaximumDysonAu)) return false;
+            if (UsesGalacticGeometry)
+            {
+                for (int i = 0; i < Orbits.Length; i++)
+                    if (Bits(Orbits[i].SeparationAu) != Bits(o.Orbits[i].SeparationAu)) return false;
+                if (Bits(PhysicalEdgeAu) != Bits(o.PhysicalEdgeAu) || Bits(VisualEdgeAu) != Bits(o.VisualEdgeAu))
+                    return false;
+                if (IsWide)
+                {
+                    if ((RoomsAu?.Length ?? 0) != (o.RoomsAu?.Length ?? 0) || Bits(RoomReachAu) != Bits(o.RoomReachAu))
+                        return false;
+                    for (int i = 0; i < RoomsAu.Length; i++)
+                        if (Bits(RoomsAu[i]) != Bits(o.RoomsAu[i])) return false;
+                }
+            }
+            return true;
+        }
+
+        private static long Bits(double value) => BitConverter.DoubleToInt64Bits(value);
+
         internal JsonValue ToJson()
         {
             var members = JsonValue.Array(null);
@@ -446,7 +534,7 @@ namespace TitanWorlds.Models
             for (int i = 0; i < items.Count; i++) members[i] = CentralStarMember.FromJson(items[i], design.UsesGalaxyMultiplicity);
             var result = new CentralMultiStarContract(design, seed, members, adaptOrbits, hostLabel, externalHost, designedPrimary);
             result.SetPlanetLimits(doc.Get("innermostOrbitAu").AsDouble(), doc.Get("innermostEdgeAu").AsDouble(), completeGroup);
-            P2Contract.Require(result.ToJson().ToJson() == doc.ToJson(), "central", "The frozen central quantities differ from the validated model.");
+            P2Contract.Require(result.ToJson().SameCanonical(doc), "central", "The frozen central quantities differ from the validated model.");
             return result;
         }
     }

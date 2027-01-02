@@ -126,8 +126,9 @@ namespace TitanWorlds.Persistence
                             content = SerializeWorld(main, bytes, pluginVersion, out hash, out prepared);
                         }
                         VerifyMetadata(content, hash, bytes, prepared);
-                        SaveMetadataStore.WriteAtomic(SidecarPath, content);
-                        VerifyWrittenBytes(SidecarPath, content);
+                        byte[] contentBytes = SnapshotJson.Utf8NoBom.GetBytes(content);
+                        SaveMetadataStore.WriteAtomicBytes(SidecarPath, contentBytes);
+                        VerifyWrittenBytes(SidecarPath, contentBytes);
                     }
                     success = "TW_SAVE_METADATA_OK save=" + Path.GetFileName(MainPath) + " bytes=" + bytes;
                 }
@@ -216,9 +217,11 @@ namespace TitanWorlds.Persistence
 
         // Read back the exact bytes we just passed through the real loader. A
         // different file, even another internally valid sidecar, must not commit.
-        internal static void VerifyWrittenBytes(string path, string content)
+        internal static void VerifyWrittenBytes(string path, string content) =>
+            VerifyWrittenBytes(path, SnapshotJson.Utf8NoBom.GetBytes(content));
+
+        internal static void VerifyWrittenBytes(string path, byte[] expected)
         {
-            byte[] expected = SnapshotJson.Utf8NoBom.GetBytes(content);
             using (var file = File.OpenRead(path))
             {
                 if (file.Length != expected.Length) throw new InvalidDataException("Written metadata length changed.");

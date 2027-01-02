@@ -31,6 +31,8 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(VerifiedAppendPoint));
             run("native vein serialization keeps the amount, identity and position at cluster slot 512",
                 P5DysonUiTests.WithReferences(NativeVeinDataRoundTrip));
+            run("base vein height scope restores on normal exit and exception and non-uniform spacing matches",
+                P5DysonUiTests.WithReferences(ScopeAndNonUniformSpacing));
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -277,6 +279,44 @@ namespace TitanWorlds.ValidationTests
             VeinData recovered = default;
             recovered.Import(reader);
             Check(changed.Equals(recovered), "the original binary reader preserves a mined node's fields");
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void ScopeAndNonUniformSpacing()
+        {
+            var outer = new PlanetRawData(16);
+            var inner = new PlanetRawData(16);
+            PlanetRawData prevOuter = GeometryCompatibilityPatches.EnterBaseVeinHeightScope(outer);
+            try
+            {
+                PlanetRawData prevInner = GeometryCompatibilityPatches.EnterBaseVeinHeightScope(inner);
+                Check(ReferenceEquals(prevInner, outer), "nested scope must return previous raw data");
+                try { throw new InvalidOperationException("boom"); }
+                catch (InvalidOperationException) { GeometryCompatibilityPatches.ExitBaseVeinHeightScope(prevInner); }
+                Check(ReferenceEquals(GeometryCompatibilityPatches.EnterBaseVeinHeightScope(null), outer),
+                    "scope must restore outer raw data after exception");
+                GeometryCompatibilityPatches.ExitBaseVeinHeightScope(outer);
+            }
+            finally { GeometryCompatibilityPatches.ExitBaseVeinHeightScope(prevOuter); }
+
+            // Exercise the non-uniform limitSq path (extent > NativeSolidCenterSpacing).
+            PlanetData planet = Planet(5f);
+            planet.galaxy.birthPlanetId = planet.id;
+            planet.birthPoint = Vector3.down * planet.realRadius;
+            VeinData[] native = NativeFixture(planet.realRadius, out Vector3[] centers);
+            // Spread group 1 nodes far enough that template.Extent + BirthClearanceMeters + 2.1 > 29.4.
+            native[1].pos = (centers[0] + Vector3.right * 0.015f).normalized * (planet.realRadius + 3f);
+            native[2].pos = (centers[0] - Vector3.right * 0.015f).normalized * (planet.realRadius + 3f);
+            float Terrain(Vector3 d) => 201f;
+            AreaVeinClusters.Plan plan = AreaVeinClusters.Build(planet, native, native, centers, 3, Terrain);
+            Check(plan.AddedClusters > 0, "non-uniform spacing should place clusters");
+            foreach (var group in plan.Deposits.GroupBy(v => v.groupIndex))
+            {
+                var pts = group.ToArray();
+                Vector3 c = (pts[0].pos.normalized + pts[1].pos.normalized).normalized;
+                float minBirth = (c - planet.birthPoint.normalized).magnitude * planet.realRadius;
+                Check(minBirth >= 24f, "non-uniform spacing must honor birth clearance");
+            }
         }
 
         private static PlanetData Planet(float scale)

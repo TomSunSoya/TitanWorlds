@@ -112,3 +112,62 @@ TW_EXPORT float tw_distance(const Site* p, std::uint32_t count, float x, float y
     if (vector) return packed_distance(p, count, x, y, z, extent, radius);
     return scalar_distance(p, count, x, y, z, extent, radius, INFINITY);
 }
+
+static float scalar_distance_pre(const Site* p, std::uint32_t count, float x, float y, float z,
+                                 const float* limitSq, float defaultLimitSq, float minimum) noexcept {
+    if (!limitSq) {
+        for (std::uint32_t i = 0; i < count; ++i) {
+            const auto& site = p[i];
+            float dx = x - site.x, dy = y - site.y, dz = z - site.z;
+            float d = dx * dx + dy * dy + dz * dz;
+            if (d < defaultLimitSq) return 0;
+            minimum = std::min(minimum, d);
+        }
+        return minimum;
+    }
+    for (std::uint32_t i = 0; i < count; ++i) {
+        const auto& site = p[i];
+        float dx = x - site.x, dy = y - site.y, dz = z - site.z;
+        float d = dx * dx + dy * dy + dz * dz;
+        if (d < limitSq[i]) return 0;
+        minimum = std::min(minimum, d);
+    }
+    return minimum;
+}
+
+__attribute__((target("sse2,no-fma")))
+static float packed_distance_pre(const Site* p, std::uint32_t count, float x, float y, float z,
+                                 const float* limitSq, float defaultLimitSq) noexcept {
+    auto best = _mm_set1_ps(INFINITY);
+    const auto vx = _mm_set1_ps(x);
+    const auto vy = _mm_set1_ps(y);
+    const auto vz = _mm_set1_ps(z);
+    const auto defLim = _mm_set1_ps(defaultLimitSq);
+    std::uint32_t i = 0;
+    for (; count - i >= 4; i += 4) {
+        auto dx = _mm_loadu_ps(&p[i].x);
+        auto dy = _mm_loadu_ps(&p[i + 1].x);
+        auto dz = _mm_loadu_ps(&p[i + 2].x);
+        auto de = _mm_loadu_ps(&p[i + 3].x);
+        _MM_TRANSPOSE4_PS(dx, dy, dz, de);
+        dx = _mm_sub_ps(vx, dx);
+        dy = _mm_sub_ps(vy, dy);
+        dz = _mm_sub_ps(vz, dz);
+        const auto d = _mm_add_ps(_mm_add_ps(_mm_mul_ps(dx, dx), _mm_mul_ps(dy, dy)), _mm_mul_ps(dz, dz));
+        const auto lim = limitSq ? _mm_loadu_ps(limitSq + i) : defLim;
+        if (_mm_movemask_ps(_mm_cmplt_ps(d, lim))) return 0;
+        best = _mm_min_ps(best, d);
+    }
+    float lanes[4];
+    _mm_storeu_ps(lanes, best);
+    float minimum = std::min(std::min(lanes[0], lanes[1]), std::min(lanes[2], lanes[3]));
+    return scalar_distance_pre(p + i, count - i, x, y, z, limitSq ? limitSq + i : nullptr, defaultLimitSq, minimum);
+}
+
+TW_EXPORT float tw_distance_precomputed(const Site* p, std::uint32_t count, float x, float y, float z,
+                                        const float* limitSq, float defaultLimitSq, int vector) noexcept {
+    if (!p && count) return -1;
+    if (!(defaultLimitSq >= 0) && !limitSq) return -1;
+    if (vector) return packed_distance_pre(p, count, x, y, z, limitSq, defaultLimitSq);
+    return scalar_distance_pre(p, count, x, y, z, limitSq, defaultLimitSq, INFINITY);
+}

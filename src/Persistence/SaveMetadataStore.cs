@@ -127,11 +127,14 @@ namespace TitanWorlds.Persistence
         internal static string SerializeScaledFactory(P2Contract contract, string mainSaveSha256, long mainSaveBytes, string pluginVersion) =>
             ToJson(contract, mainSaveSha256, mainSaveBytes, pluginVersion, ScaledBuildPlaneSchema, true).ToStorageJson(true);
 
-        public static void WriteAtomic(string sidecarPath, string content)
+        public static void WriteAtomic(string sidecarPath, string content) =>
+            WriteAtomicBytes(sidecarPath, SnapshotJson.Utf8NoBom.GetBytes(content));
+
+        internal static void WriteAtomicBytes(string sidecarPath, byte[] bytes)
         {
             string temporary = sidecarPath + ".tmp";
             string backup = sidecarPath + ".bak";
-            File.WriteAllText(temporary, content, SnapshotJson.Utf8NoBom);
+            File.WriteAllBytes(temporary, bytes);
             if (File.Exists(sidecarPath))
             {
                 // Keep the previous metadata as a last-resort recovery copy rather than

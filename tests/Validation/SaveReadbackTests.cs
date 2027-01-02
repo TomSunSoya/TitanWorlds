@@ -21,6 +21,8 @@ namespace TitanWorlds.ValidationTests
             run("orbital period survives both envelope versions and a culture change", Period);
             run("a modified world cannot overwrite a verified save", StaleWorld);
             run("strict JSON integer reads preserve limits, decimals and exponent syntax", Numbers);
+            run("JSON duplicate detection spans linear and hashed object sizes", DuplicateKeys);
+            run("canonical and exact JSON comparators distinguish order, types, -0 and 1-ULP", Comparators);
             run("paired metadata checks agree with the two original full encodings", Digests);
             run("a virtual anchor must still belong to this exact main save", Anchor);
             run("Unity Mono can instrument the public metadata reader", MetadataReader);
@@ -148,6 +150,71 @@ namespace TitanWorlds.ValidationTests
                 catch (FormatException) { continue; }
                 throw new InvalidOperationException("invalid number was accepted " + invalid);
             }
+        }
+
+        private static void DuplicateKeys()
+        {
+            foreach (int count in new[] { 2, 15, 16, 17, 25 })
+            {
+                var okMembers = new System.Text.StringBuilder("{");
+                for (int i = 0; i < count; i++)
+                {
+                    if (i > 0) okMembers.Append(',');
+                    okMembers.Append("\"k").Append(i).Append("\":").Append(i);
+                }
+                okMembers.Append('}');
+                var parsed = JsonValue.Parse(okMembers.ToString());
+                Check(parsed.Members.Count == count, "member count " + count);
+
+                foreach (int dupTarget in count == 2 ? new[] { 0 } : new[] { 0, Math.Min(15, count - 2), count - 2 })
+                {
+                    var dup = new System.Text.StringBuilder("{");
+                    for (int i = 0; i < count - 1; i++)
+                    {
+                        if (i > 0) dup.Append(',');
+                        dup.Append("\"k").Append(i).Append("\":").Append(i);
+                    }
+                    dup.Append(",\"k").Append(dupTarget).Append("\":999}");
+                    bool threw = false;
+                    try { JsonValue.Parse(dup.ToString()); }
+                    catch (FormatException e) when (e.Message.Contains("duplicate JSON member: k" + dupTarget)) { threw = true; }
+                    Check(threw, $"duplicate key k{dupTarget} accepted at count={count}");
+                }
+            }
+        }
+
+        private static void Comparators()
+        {
+            var negZero = JsonValue.Parse("{\"a\":-0.0,\"b\":[1,true,\"x\"]}");
+            var posZero = JsonValue.Parse("{\"a\":0,\"b\":[1,true,\"x\"]}");
+            Check(negZero.SameCanonical(posZero), "-0.0 and 0 should match canonically");
+            Check(!negZero.SameValue(posZero), "-0.0 and 0 must differ in exact bits");
+
+            var reordered = JsonValue.Parse("{\"b\":[1,true,\"x\"],\"a\":0}");
+            Check(!posZero.SameCanonical(reordered) && !posZero.SameValue(reordered), "member order must match");
+
+            var extra = JsonValue.Parse("{\"a\":0,\"b\":[1,true,\"x\"],\"c\":null}");
+            Check(!posZero.SameCanonical(extra) && !posZero.SameValue(extra), "member count must match");
+
+            var wrongType = JsonValue.Parse("{\"a\":0,\"b\":[1,1,\"x\"]}");
+            Check(!posZero.SameCanonical(wrongType) && !posZero.SameValue(wrongType), "bool vs int must differ");
+
+            var p1 = JsonValue.Object(1).Add("p", JsonValue.Number(BitConverter.Int64BitsToDouble(PeriodBits)));
+            var p2 = JsonValue.Object(1).Add("p", JsonValue.Number(BitConverter.Int64BitsToDouble(PeriodBits + 1)));
+            Check(!p1.SameValue(p2), "1-ULP must differ in SameValue");
+            Check(p1.SameCanonical(p2) == (p1.ToJson() == p2.ToJson()), "SameCanonical must match ToJson equality");
+
+            var w1 = World();
+            var w2 = World();
+            Check(P2ContractJson.SameStarExact(w1.Stars[0], w1, w2.Stars[0], w2), "identical stars should match");
+            w2.Stars[0].Bodies[0].OrbitalPeriodSeconds = BitConverter.Int64BitsToDouble(PeriodBits + 1);
+            Check(!P2ContractJson.SameStarExact(w1.Stars[0], w1, w2.Stars[0], w2), "1-ULP star change must differ");
+            w2.Stars[0].Bodies[0].OrbitalPeriodSeconds = -0.0;
+            w1.Stars[0].Bodies[0].OrbitalPeriodSeconds = 0.0;
+            Check(!P2ContractJson.SameStarExact(w1.Stars[0], w1, w2.Stars[0], w2), "-0.0 vs +0.0 must differ in SameStarExact");
+            Check(P2ContractJson.SameStarExact(w1.Stars[0], w1, w2.Stars[0], w2) ==
+                P2ContractJson.StarJson(w1.Stars[0], w1).SameValue(P2ContractJson.StarJson(w2.Stars[0], w2)),
+                "SameStarExact must mirror StarJson.SameValue");
         }
 
         private static void Anchor()

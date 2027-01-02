@@ -12,13 +12,24 @@ namespace TitanWorlds.Models
     {
         private int[] _planned;
 
+        internal GalacticCentralContract Clone()
+        {
+            var copy = new GalacticCentralContract(Maximum, Systems.Length, _coeval, Spread);
+            copy._planned = _planned == null ? null : (int[])_planned.Clone();
+            for (int i = 0; i < Systems.Length; i++) copy.Systems[i] = Systems[i]?.Clone();
+            return copy;
+        }
+
         internal GalacticCentralContract(int maximum, int systemCount, bool coeval = false, CensusSpread spread = null)
         {
             Maximum = maximum;
             Spread = spread;
+            _coeval = coeval;
             Systems = new GalacticSystemContract[systemCount];
             Version = GalacticMultiplicity.VersionFor(coeval, spread != null);
         }
+
+        private readonly bool _coeval;
 
         internal int Maximum { get; }
         /// <summary>Set only when the drawn suns would not fit the star capacity.</summary>
@@ -174,7 +185,7 @@ namespace TitanWorlds.Models
             contract._planned = CountsFor(world, draws, maximum, spread);
             for (int i = 0; i < rows.Count; i++)
                 contract.Add(GalacticSystemContract.FromJson(rows[i], world, contract._planned[i]));
-            P2Contract.Require(contract.ToJson().ToJson() == doc.ToJson(), "galactic",
+            P2Contract.Require(contract.ToJson().SameCanonical(doc), "galactic",
                 "The census must use native host order with the canonical fields.");
             return contract;
         }
@@ -336,8 +347,44 @@ namespace TitanWorlds.Models
             return row;
         }
 
+        internal GalacticSystemContract Clone()
+        {
+            var copy = (GalacticSystemContract)MemberwiseClone();
+            copy.Central = Central?.Clone();
+            return copy;
+        }
+
+        internal bool SameExact(GalacticSystemContract other)
+        {
+            if (ReferenceEquals(this, other)) return true;
+            if (other == null || _coeval != other._coeval || HostId != other.HostId || NativeSeed != other.NativeSeed ||
+                PrimaryType != other.PrimaryType || PrimarySpectrum != other.PrimarySpectrum ||
+                BitConverter.DoubleToInt64Bits(PrimaryMass) != BitConverter.DoubleToInt64Bits(other.PrimaryMass) ||
+                BitConverter.DoubleToInt64Bits(PrimaryDysonLumino) != BitConverter.DoubleToInt64Bits(other.PrimaryDysonLumino) ||
+                Count != other.Count || IsBirth != other.IsBirth || MayRefitPairing != other.MayRefitPairing)
+                return false;
+            for (int i = 1; i < Count; i++)
+            {
+                if (StellarSeed(i) != other.StellarSeed(i)) return false;
+                if (!IsBirth)
+                {
+                    int leftType = _coeval ? GalacticMultiplicity.CoevalTypeSeed(_galaxySeed, HostId, PairingOrdinal(i)) : Seed(GalacticMultiplicity.TypeStream, i);
+                    int rightType = other._coeval ? GalacticMultiplicity.CoevalTypeSeed(other._galaxySeed, other.HostId, other.PairingOrdinal(i)) : other.Seed(GalacticMultiplicity.TypeStream, i);
+                    if (leftType != rightType) return false;
+                }
+            }
+            if (PrimarySource.HasValue != other.PrimarySource.HasValue) return false;
+            if (PrimarySource.HasValue && !PrimarySource.Value.SameBits(other.PrimarySource.Value, true)) return false;
+            if (!IsBirth && Seed(GalacticMultiplicity.CountStream) != other.Seed(GalacticMultiplicity.CountStream)) return false;
+            if (MayRefitPairing && PairingAttempt != other.PairingAttempt) return false;
+            if (Count > 1 && PhaseSeed != other.PhaseSeed) return false;
+            if (_coeval && Evolution != other.Evolution) return false;
+            if ((Central == null) != (other.Central == null)) return false;
+            return Central == null || Central.SameExact(other.Central);
+        }
+
         internal bool HasSameDraw(GalacticSystemContract other) =>
-            other != null && DrawJson().ToJson() == other.DrawJson().ToJson();
+            other != null && DrawJson().SameCanonical(other.DrawJson());
 
         internal JsonValue ToJson()
         {
@@ -368,7 +415,7 @@ namespace TitanWorlds.Models
                     row.PhaseSeed, row.AutoFit(world), row.Path, externalHost: !row.IsBirth, designedPrimary: row.CustomPrimary,
                     completeGroup: world.UsesDesignerDysonLimitsFor(id));
             row.CheckDraw(world.Input.Seed, world.Master.Stars.Length);
-            P2Contract.Require(row.ToJson().ToJson() == doc.ToJson(), row.Path,
+            P2Contract.Require(row.ToJson().SameCanonical(doc), row.Path,
                 "The frozen seeds or fields differ from the recorded draw.");
             return row;
         }

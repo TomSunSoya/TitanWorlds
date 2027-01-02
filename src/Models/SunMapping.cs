@@ -28,6 +28,15 @@ namespace TitanWorlds.Models
         public SunProviderId Provider;
         public SunSpan[] Spans;
 
+        internal SunMapping Clone() => new SunMapping
+        {
+            Provider = Provider == null ? null : new SunProviderId
+            {
+                Guid = Provider.Guid, Name = Provider.Name, Version = Provider.Version, Revision = Provider.Revision
+            },
+            Spans = Spans == null ? null : (SunSpan[])Spans.Clone()
+        };
+
         /// <summary>The spans as host:first+count, comma separated.</summary>
         public override string ToString() => string.Join(",", Spans.Select(s => s.HostStarId + ":" + s.FirstSunStarId + "+" + s.SunCount));
 

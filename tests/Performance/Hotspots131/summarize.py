@@ -24,7 +24,7 @@ def read_folder(folder, prefix, *, native_trial=False):
         if suffix == "pairs" and not path.exists():
             continue
         receipt = json.loads(path.with_suffix(".run.json").read_text(encoding="utf-8-sig"))
-        check(receipt["exit"] == 0 and not receipt["overlap"] and not path.with_suffix(".err").read_bytes(),
+        check(receipt["exit"] == 0 and not receipt["overlap"] and path.with_suffix(".err").read_bytes() in (b"", b"\xef\xbb\xbf"),
               "failed or contaminated run")
         check(receipt["sha"].lower() == hashlib.sha256(path.read_bytes()).hexdigest(), "changed log")
         lines = path.read_text(encoding="utf-8-sig").splitlines()
@@ -55,7 +55,9 @@ def read_folder(folder, prefix, *, native_trial=False):
     check("CHECK relief 45x65539" in checks and "CHECK recessed 15x65536" in checks and
           "CHECK compare 80" in checks, "missing checks")
     check(all(set(v) == set(range(7)) for v in samples.values()), "expected seven rounds per arm")
-    expected = {f"spacing-{n}/{a}" for n in [3, 28, 127, 256, 512, 525] for a in ["list", "packed", "cpp", "simd"]}
+    expected = {f"spacing-{n}/{a}" for n in [3, 28, 127, 256, 512, 525]
+                for a in ["list", "packed", "cpp", "simd", "pre-aos", "pre-soa", "pre-simd"]}
+    expected.update(f"spacing-uniform-128/{a}" for a in ["packed", "pre-u-aos", "pre-u-simd"])
     expected.update(f"height-{n}/{a}" for n in [32, 4096, 161604, 412164]
                     for a in ["product", "table", "cpp", "simd", "recessed", "insetTable"])
     expected.update(f"build-{scale}-{seed}/product" for scale in [1, 1.5, 2, 3, 5] for seed in [20, 4645, 12345678])

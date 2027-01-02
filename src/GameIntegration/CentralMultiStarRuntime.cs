@@ -109,7 +109,16 @@ namespace TitanWorlds.GameIntegration
         internal static bool TryGet(GalaxyData galaxy, int hostId, out CentralMultiStarSystem system)
         {
             system = null;
-            return galaxy != null && Systems.TryGetValue(galaxy, out var hosts) && hosts.TryGetValue(hostId, out system);
+            if (galaxy == null) return false;
+            SimulationHosts publication = Volatile.Read(ref _simulationHosts);
+            if (publication != null && ReferenceEquals(galaxy, publication.Galaxy))
+            {
+                int index = hostId - 1;
+                if ((uint)index >= (uint)publication.Hosts.Length) return false;
+                system = publication.Hosts[index];
+                return system != null;
+            }
+            return Systems.TryGetValue(galaxy, out var hosts) && hosts.TryGetValue(hostId, out system);
         }
 
         internal static bool TryGet(StarData star, out CentralMultiStarSystem system)
@@ -320,7 +329,7 @@ namespace TitanWorlds.GameIntegration
             {
                 CentralMultiStarContract saved = system.Draw == null ? world.Central :
                     world.Galactic.ForHost(system.Host.id).Central;
-                P2Contract.Require(saved != null && saved.ToJson().ToJson() == system.Contract.ToJson().ToJson(),
+                P2Contract.Require(saved != null && saved.ToJson().SameCanonical(system.Contract.ToJson()),
                     system.Draw?.Path ?? "central", "The native members or settled boundaries differ from the frozen central system.");
                 // Runtime identity is the restored contract. The new native visual records
                 // have already been verified against it.

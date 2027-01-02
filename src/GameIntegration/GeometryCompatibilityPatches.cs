@@ -151,6 +151,18 @@ namespace TitanWorlds.GameIntegration
             finally { baseModifiedHeightQuery = previous; }
         }
 
+        internal static PlanetRawData EnterBaseVeinHeightScope(PlanetRawData data)
+        {
+            PlanetRawData previous = baseVeinHeightQuery;
+            baseVeinHeightQuery = data;
+            return previous;
+        }
+
+        internal static void ExitBaseVeinHeightScope(PlanetRawData previous)
+        {
+            baseVeinHeightQuery = previous;
+        }
+
         internal static float QueryBaseVeinHeight(PlanetRawData data, Vector3 position)
         {
             PlanetRawData previous = baseVeinHeightQuery;
@@ -168,6 +180,9 @@ namespace TitanWorlds.GameIntegration
         internal static float ScreeningVeinHeight(float baseHeight, PlanetData planet) =>
             ScaledTerrainReliefPatches.TryGet(planet, out var surface, forVeinScreening: true)
                 ? ScaledTerrainReliefPatches.UndampScreeningHeight(baseHeight, planet, surface) : baseHeight;
+
+        internal static float ScreeningVeinHeight(float baseHeight, PlanetData planet, Models.AstrophysicalSurface surface) =>
+            surface != null ? ScaledTerrainReliefPatches.UndampScreeningHeight(baseHeight, planet, surface) : baseHeight;
 
         private static int AddWorldVein(PlanetRawData data, VeinData vein)
         {

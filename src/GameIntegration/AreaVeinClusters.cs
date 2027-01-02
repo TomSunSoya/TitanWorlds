@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using TitanWorlds.Models;
 using TitanWorlds.Plugin;
 using UnityEngine;
 
@@ -106,9 +107,20 @@ namespace TitanWorlds.GameIntegration
             ScaledVeinClusters.CompactNativePool(planet);
             int combinedCenters = CompanionRareVeinEnricher.Append(planet, centers, count);
             combinedCenters = DesignedVeinRules.EnsureIncluded(planet, centers, combinedCenters);
-            Func<Vector3, float> queryNativeHeight = planet.algoId == 7 ? data.QueryHeight :
-                direction => GeometryCompatibilityPatches.QueryBaseVeinHeight(data, direction);
-            Plan plan = Build(planet, native, data.veinPool, centers, combinedCenters, queryNativeHeight, reference, expandMag, excluded);
+            Plan plan;
+            if (planet.algoId == 7)
+            {
+                plan = Build(planet, native, data.veinPool, centers, combinedCenters, data.QueryHeight, reference, expandMag, excluded);
+            }
+            else
+            {
+                PlanetRawData previous = GeometryCompatibilityPatches.EnterBaseVeinHeightScope(data);
+                try
+                {
+                    plan = Build(planet, native, data.veinPool, centers, combinedCenters, data.QueryHeight, reference, expandMag, excluded);
+                }
+                finally { GeometryCompatibilityPatches.ExitBaseVeinHeightScope(previous); }
+            }
             foreach (VeinData vein in plan.Deposits)
             {
                 data.AddVeinData(vein);
@@ -171,15 +183,18 @@ namespace TitanWorlds.GameIntegration
                 if (native[i].id == i && native[i].type == EVeinType.Oil) extra++;
             var sites = new OccupiedSite[CenterCapacity + extra];
             int siteCount = 0;
+            float maxSiteExtent = 0f;
             int normalTypes = 0;
             if (birth)
             {
                 sites[siteCount++] = new OccupiedSite(planet.birthPoint.normalized, BirthClearanceMeters);
+                if (BirthClearanceMeters > maxSiteExtent) maxSiteExtent = BirthClearanceMeters;
                 // The native generator reserves groups 1 and 2 for starter iron and copper.
                 for (int id = 3; id <= reservedCenters; id++)
                     if (groups[id] is List<int> slots)
                         normalTypes |= 1 << (int)native[slots[0]].type;
             }
+            int maxTemplateSlots = 0;
             for (int id = 1; id <= reservedCenters; id++)
             {
                 Vector3 center = centers[id - 1].normalized;
@@ -193,9 +208,13 @@ namespace TitanWorlds.GameIntegration
                     int typeBit = 1 << (int)type;
                     if ((expandMag || type != EVeinType.Mag) && (excludedVeins & (uint)typeBit) == 0 &&
                         (baseline.Types & typeBit) != 0 && (id > 2 || (normalTypes & typeBit) == 0))
+                    {
                         templates.Add(new ClusterTemplate(slots, native, center, planet.scale, radius));
+                        if (slots.Count > maxTemplateSlots) maxTemplateSlots = slots.Count;
+                    }
                 }
                 sites[siteCount++] = new OccupiedSite(center, extent);
+                if (extent > maxSiteExtent) maxSiteExtent = extent;
             }
             // Oil is snapped after native center selection. Include the final
             // point in the spacing test as well as its reserved original center.
@@ -217,10 +236,18 @@ namespace TitanWorlds.GameIntegration
             int goal = Math.Min(requested, capacity);
             int misses = 0;
             int next = 0;
+            float defaultLimit = NativeSolidCenterSpacing / radius;
+            float defaultLimitSq = defaultLimit * defaultLimit;
+            float[] limitSq = new float[sites.Length];
+            var sample = new Vector3[maxTemplateSlots];
+            bool usesBaseHeights = planet.algoId != 7;
+            AstrophysicalSurface screeningSurface = null;
+            if (usesBaseHeights) ScaledTerrainReliefPatches.TryGet(planet, out screeningSurface, forVeinScreening: true);
             while (deposits.AddedClusters < goal && misses < templates.Count)
             {
                 ClusterTemplate template = templates[next++ % templates.Count];
-                if (!TryPlace(planet, template, sites, siteCount, random, queryNativeHeight, out Vector3 center, out Vector3[] positions))
+                if (!TryPlace(planet, template, sites, siteCount, maxSiteExtent, defaultLimitSq, limitSq, sample,
+                    screeningSurface, random, queryNativeHeight, out Vector3 center, out Vector3[] positions))
                 {
                     misses++;
                     continue;
@@ -237,6 +264,7 @@ namespace TitanWorlds.GameIntegration
                     deposits.Deposits.Add(vein);
                 }
                 sites[siteCount++] = new OccupiedSite(center, template.Extent);
+                if (template.Extent > maxSiteExtent) maxSiteExtent = template.Extent;
             }
 
             if (deposits.AddedClusters < goal)
@@ -246,16 +274,30 @@ namespace TitanWorlds.GameIntegration
         }
 
         private static bool TryPlace(PlanetData planet, ClusterTemplate template, OccupiedSite[] sites, int siteCount,
-            DotNet35Random random, Func<Vector3, float> queryNativeHeight, out Vector3 center, out Vector3[] positions)
+            float maxSiteExtent, float defaultLimitSq, float[] limitSq, Vector3[] sample,
+            AstrophysicalSurface screeningSurface, DotNet35Random random, Func<Vector3, float> queryNativeHeight,
+            out Vector3 center, out Vector3[] positions)
         {
             center = Vector3.zero;
             positions = null;
             float bestSpacing = 0f;
             int valid = 0;
+            int slotCount = template.Slots.Count;
             float radius = planet.realRadius;
             bool usesBaseHeights = planet.algoId != 7;
             float heightScale = usesBaseHeights ? planet.scale : 1f;
-            var sample = new Vector3[template.Slots.Count];
+            float templateExtent = template.Extent;
+            bool uniformLimit = templateExtent + maxSiteExtent + 2.1f <= NativeSolidCenterSpacing &&
+                !float.IsNaN(templateExtent) && !float.IsNaN(maxSiteExtent);
+            if (!uniformLimit)
+            {
+                for (int j = 0; j < siteCount; j++)
+                {
+                    float span = templateExtent + sites[j].Extent + 2.1f;
+                    float limit = (span < NativeSolidCenterSpacing ? NativeSolidCenterSpacing : span) / radius;
+                    limitSq[j] = limit * limit;
+                }
+            }
             for (int attempt = 0; attempt < PlacementAttempts && valid < CandidateChoices; attempt++)
             {
                 double z = random.NextDouble() * 2d - 1d;
@@ -264,27 +306,46 @@ namespace TitanWorlds.GameIntegration
                 var direction = new Vector3((float)(ring * Math.Cos(longitude)), (float)z,
                     (float)(ring * Math.Sin(longitude)));
                 float centerHeight = queryNativeHeight(direction);
-                if (usesBaseHeights) centerHeight = GeometryCompatibilityPatches.ScreeningVeinHeight(centerHeight, planet);
+                if (usesBaseHeights && screeningSurface != null)
+                    centerHeight = ScaledTerrainReliefPatches.UndampScreeningHeight(centerHeight, planet, screeningSurface);
                 if (!LegalCenter(planet.algoId, template.Type, centerHeight, planet.radius, planet.scale)) continue;
 
                 float minSpacing = float.PositiveInfinity;
                 // Keep the exact subtraction and left-to-right float evaluation of
                 // Vector3.sqrMagnitude. Avoid struct copies and per-site calls on Mono.
-                for (int j = 0; j < siteCount; j++)
+                if (uniformLimit)
                 {
-                    ref readonly OccupiedSite site = ref sites[j];
-                    float dx = direction.x - site.Direction.x;
-                    float dy = direction.y - site.Direction.y;
-                    float dz = direction.z - site.Direction.z;
-                    float distance = dx * dx + dy * dy + dz * dz;
-                    float span = template.Extent + site.Extent + 2.1f;
-                    float limit = (span < NativeSolidCenterSpacing ? NativeSolidCenterSpacing : span) / radius;
-                    if (distance < limit * limit)
+                    for (int j = 0; j < siteCount; j++)
                     {
-                        minSpacing = 0f;
-                        break;
+                        ref readonly OccupiedSite site = ref sites[j];
+                        float dx = direction.x - site.Direction.x;
+                        float dy = direction.y - site.Direction.y;
+                        float dz = direction.z - site.Direction.z;
+                        float distance = dx * dx + dy * dy + dz * dz;
+                        if (distance < defaultLimitSq)
+                        {
+                            minSpacing = 0f;
+                            break;
+                        }
+                        if (distance < minSpacing || float.IsNaN(distance)) minSpacing = distance;
                     }
-                    if (distance < minSpacing || float.IsNaN(distance)) minSpacing = distance;
+                }
+                else
+                {
+                    for (int j = 0; j < siteCount; j++)
+                    {
+                        ref readonly OccupiedSite site = ref sites[j];
+                        float dx = direction.x - site.Direction.x;
+                        float dy = direction.y - site.Direction.y;
+                        float dz = direction.z - site.Direction.z;
+                        float distance = dx * dx + dy * dy + dz * dz;
+                        if (distance < limitSq[j])
+                        {
+                            minSpacing = 0f;
+                            break;
+                        }
+                        if (distance < minSpacing || float.IsNaN(distance)) minSpacing = distance;
+                    }
                 }
                 if (minSpacing == 0f) continue;
 
@@ -294,7 +355,7 @@ namespace TitanWorlds.GameIntegration
                 Vector3 first = tangent * cos + bitangent * sin;
                 Vector3 second = bitangent * cos - tangent * sin;
                 int i = 0;
-                for (; i < sample.Length; i++)
+                for (; i < slotCount; i++)
                 {
                     Vector2 offset = template.Offsets[i];
                     Vector3 deposit = (direction + first * offset.x + second * offset.y).normalized;
@@ -302,14 +363,14 @@ namespace TitanWorlds.GameIntegration
                     if (!ValidHeight(height) || (usesBaseHeights && planet.waterItemId != 0 && height < planet.radius)) break;
                     sample[i] = deposit * (height * heightScale);
                 }
-                if (i != sample.Length) continue;
+                if (i != slotCount) continue;
 
                 valid++;
                 if (minSpacing <= bestSpacing) continue;
                 bestSpacing = minSpacing;
                 center = direction;
-                positions ??= new Vector3[sample.Length];
-                Array.Copy(sample, positions, sample.Length);
+                positions ??= new Vector3[slotCount];
+                Array.Copy(sample, positions, slotCount);
             }
             return positions != null;
         }

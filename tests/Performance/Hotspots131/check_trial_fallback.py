@@ -21,7 +21,7 @@ API unsigned int tw_relief_abi() {
     return ABI;
 }
 #ifdef SENTINEL
-API float tw_distance(const void*, unsigned int, float, float, float, float, float, int) {
+API float tw_distance_precomputed(const void*, unsigned int, float, float, float, const float*, float, int) {
     std::puts("FALLBACK bad sentinel");
     std::fflush(stdout);
     return -1;
@@ -36,7 +36,7 @@ def run(game, plugin, expected, enable):
          "check", "--expected", expected],
         env={**os.environ, "TW_TRIAL": "sse2" if enable else "managed"},
         capture_output=True, text=True, timeout=120)
-    if proc.returncode or proc.stderr or not proc.stdout.rstrip().splitlines()[-1].startswith("PASS "):
+    if proc.returncode or proc.stderr not in ("", "\ufeff") or not proc.stdout.rstrip().splitlines()[-1].startswith("PASS "):
         raise RuntimeError(proc.stdout + proc.stderr)
     rows = proc.stdout.splitlines()
     return [row for row in rows if row.startswith("CHECK veins ")], [

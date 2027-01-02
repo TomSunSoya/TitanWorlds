@@ -68,6 +68,8 @@ namespace TitanWorlds.ValidationTests
             run("upgrade: design constraints guard star choices, rolls, moon sizes, caps and fixed bodies", UpgradeDesignConstraints);
             run("upgrade: Nebula v5 rejects v11 worlds and completed vault cleanup retries safely", P5DysonUiTests.WithReferences(UpgradeSyncAndCleanupRetry));
             run("upgrade: completed jobs preserve replaced files and conflicting companions", P5DysonUiTests.WithReferences(UpgradeCleanupConflicts));
+            run("upgrade: deep clone isolates all mutable contract state and canonical checks reject tampering",
+                P5DysonUiTests.WithReferences(UpgradeDeepCloneAndCanonical));
         }
 
         private static void InvalidUpgrade(Action action)
@@ -331,6 +333,101 @@ namespace TitanWorlds.ValidationTests
             final.Stars[1].HiveOrbits[0] = new CombatHiveOrbit(orbit.RadiusAu, orbit.InclinationDegrees,
                 orbit.LongitudeDegrees, orbit.PhaseDegrees + 0.5f, orbit.PeriodSeconds);
             InvalidUpgrade(() => MigrationPlan.CheckOrbits(old.Stars[1], final.Stars[1]));
+        }
+
+        private static void UpgradeDeepCloneAndCanonical()
+        {
+            var settings = DysonDraft(true);
+            var original = Generate(settings, null, true, legacyDyson: true);
+            var plan = PlanFor(original);
+            plan.Index.Hive(2, 1000009, 0, 0);
+            var upgraded = Changed(plan, 2);
+            upgraded.Suns = new SunMapping
+            {
+                Provider = new SunProviderId { Guid = "test.provider", Name = "Test", Version = "1.0", Revision = 1 },
+                Spans = new[] { new TitanWorlds.Api.SunSpan(1, 21, 2) }
+            };
+            string origFp = P2ContractJson.ComputeInputFingerprint(upgraded);
+            string origHash = P2ContractJson.ComputeContractSha256(upgraded);
+
+            var copy = upgraded.DeepClone();
+            Require(P2ContractJson.ComputeInputFingerprint(copy) == origFp &&
+                P2ContractJson.ComputeContractSha256(copy) == origHash);
+            // Mutate every mutable branch on the clone and confirm the original is untouched.
+            copy.EffectiveThemeIds[0] ^= 999;
+            copy.Input.RequestedThemeIds = new[] { 99 };
+            if (copy.Input.Combat != null) copy.Input.Combat.Aggressiveness += 1.0;
+            copy.Profile.PlanetaryLayout.BirthSizeSteps = 9;
+            copy.Master.Stars[0].MassWeight += 1.0;
+            copy.Stars[0].Bodies[0].OrbitalPeriodSeconds += 10.0;
+            if (copy.Stars[0].HiveOrbits != null)
+                copy.Stars[0].HiveOrbits[0] = new CombatHiveOrbit(9f, 0f, 0f, 0f, 999d);
+            copy.Edits.Hosts[2].NativeSeed ^= 123;
+            copy.Upgrades.Hosts[2] = new SystemUpgrades.Rule(!copy.Upgrades.Hosts[2].DesignerClearance, true);
+            copy.Suns.Spans[0] = new TitanWorlds.Api.SunSpan(1, 99, 2);
+            if (copy.Galactic != null) copy.Galactic.Systems[0] = null;
+
+            Require(P2ContractJson.ComputeInputFingerprint(upgraded) == origFp &&
+                P2ContractJson.ComputeContractSha256(upgraded) == origHash &&
+                upgraded.Suns.Spans[0].FirstSunStarId == 21 &&
+                (upgraded.Galactic == null || upgraded.Galactic.Systems[0] != null));
+
+            // Canonical verifier rejection tests for hiveOrbits, surface and evolutionVeins.
+            JsonValue doc = P2ContractJson.FromRoundTrip(upgraded);
+            var hive = doc.Get("stars").Items[0].Get("hiveOrbits").Items[0];
+            var savedHive = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string, JsonValue>>(hive.Members);
+            (hive.Members[0], hive.Members[1]) = (hive.Members[1], hive.Members[0]);
+            InvalidUpgrade(() => P2ContractJson.FromJson(doc));
+            hive.Members.Clear();
+            hive.Members.AddRange(savedHive);
+            hive.Add("extra", JsonValue.Number(1));
+            InvalidUpgrade(() => P2ContractJson.FromJson(doc));
+            hive.Members.RemoveAt(hive.Members.Count - 1);
+            hive.Members[0] = new System.Collections.Generic.KeyValuePair<string, JsonValue>("radiusAu", JsonValue.Number(hive.Members[0].Value.AsDouble() + 1e-12));
+            InvalidUpgrade(() => P2ContractJson.FromJson(doc));
+            hive.Members[0] = savedHive[0];
+            P2ContractJson.FromJson(doc); // Restored doc passes cleanly.
+
+            // Surface and evolutionVeins canonical checks on an astrophysical contract.
+            var layout = P2Profile.CreateNewGeneration();
+            layout.GeneratorVersionStamp = P2Profile.AstrophysicalGeneratorVersion;
+            layout.TerrestrialSizeSteps = 10;
+            var astro = SizeMultiplierTests.CreateContract(layout, false, false);
+            foreach (StarContract star in astro.Stars)
+            foreach (BodyContract body in star.Bodies)
+            {
+                if (body.Gas) ContractFactory.ResolveSize(body, layout, PlanetSizeCategory.GasGiant);
+                body.ThemeId = body.Gas ? 2 : 1;
+                body.OrbitRadiusAu = body.IsMoon ? 0.125 : 0.75;
+                body.OrbitalPeriodSeconds = 1234;
+                body.Surface = AstrophysicalThemeRules.FreezeSurface(body, body.Gas ? 0f : 0.7f);
+            }
+            astro.Stars[0].Evolution = StellarEvolution.Remnant;
+            BodyContract reserve = astro.Stars[0].Bodies.First(b => !b.Birth && !b.Gas && !b.IsMoon);
+            reserve.EvolutionVeins = new[] { new EvolutionVeinGoal(EVeinType.Mag, 2, true) };
+            JsonValue adoc = P2ContractJson.FromRoundTrip(astro);
+            var surf = adoc.Get("stars").Items[0].Get("bodies").Items[0].Get("surface");
+            var savedSurf = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string, JsonValue>>(surf.Members);
+            (surf.Members[0], surf.Members[1]) = (surf.Members[1], surf.Members[0]);
+            InvalidUpgrade(() => P2ContractJson.FromJson(adoc));
+            surf.Members.Clear();
+            surf.Members.AddRange(savedSurf);
+            surf.Add("extra", JsonValue.Number(0));
+            InvalidUpgrade(() => P2ContractJson.FromJson(adoc));
+            surf.Members.RemoveAt(surf.Members.Count - 1);
+            surf.Members[0] = new System.Collections.Generic.KeyValuePair<string, JsonValue>("windStrength", JsonValue.Number(surf.Members[0].Value.AsDouble() + 1e-12));
+            InvalidUpgrade(() => P2ContractJson.FromJson(adoc));
+            surf.Members[0] = savedSurf[0];
+            var goalObj = adoc.Get("stars").Items[0].Get("bodies").Items[reserve.Index].Get("evolutionVeins").Items[0];
+            var savedGoal = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string, JsonValue>>(goalObj.Members);
+            (goalObj.Members[0], goalObj.Members[1]) = (goalObj.Members[1], goalObj.Members[0]);
+            InvalidUpgrade(() => P2ContractJson.FromJson(adoc));
+            goalObj.Members.Clear();
+            goalObj.Members.AddRange(savedGoal);
+            goalObj.Add("extra", JsonValue.Bool(false));
+            InvalidUpgrade(() => P2ContractJson.FromJson(adoc));
+            goalObj.Members.RemoveAt(goalObj.Members.Count - 1);
+            P2ContractJson.FromJson(adoc);
         }
     }
 }

@@ -452,6 +452,109 @@ namespace TitanWorlds.Models
             .Add("longitudeDegrees", JsonValue.Number(orbit.LongitudeDegrees)).Add("phaseDegrees", JsonValue.Number(orbit.PhaseDegrees))
             .Add("periodSeconds", JsonValue.Number(orbit.PeriodSeconds));
 
+        private static bool IsCanonicalHiveOrbit(JsonValue orbit, CombatHiveOrbit expected)
+        {
+            if (orbit == null || orbit.Type != JsonValue.Kind.Object || orbit.Members.Count != 5) return false;
+            var m = orbit.Members;
+            return m[0].Key == "radiusAu" && JsonValue.SameCanonicalNumber(m[0].Value, expected.RadiusAu) &&
+                m[1].Key == "inclinationDegrees" && JsonValue.SameCanonicalNumber(m[1].Value, expected.InclinationDegrees) &&
+                m[2].Key == "longitudeDegrees" && JsonValue.SameCanonicalNumber(m[2].Value, expected.LongitudeDegrees) &&
+                m[3].Key == "phaseDegrees" && JsonValue.SameCanonicalNumber(m[3].Value, expected.PhaseDegrees) &&
+                m[4].Key == "periodSeconds" && JsonValue.SameCanonicalNumber(m[4].Value, expected.PeriodSeconds);
+        }
+
+        private static bool IsCanonicalSurface(JsonValue surface, AstrophysicalSurface expected)
+        {
+            if (surface == null || surface.Type != JsonValue.Kind.Object || surface.Members.Count != 5) return false;
+            var m = surface.Members;
+            return m[0].Key == "windStrength" && JsonValue.SameCanonicalNumber(m[0].Value, expected.WindStrength) &&
+                m[1].Key == "geothermalFactor" && JsonValue.SameCanonicalNumber(m[1].Value, expected.GeothermalFactor) &&
+                m[2].Key == "terrainFrequency" && JsonValue.SameCanonicalNumber(m[2].Value, expected.TerrainFrequency) &&
+                m[3].Key == "terrainLandRelief" && JsonValue.SameCanonicalNumber(m[3].Value, expected.TerrainLandRelief) &&
+                m[4].Key == "terrainSeabedRelief" && JsonValue.SameCanonicalNumber(m[4].Value, expected.TerrainSeabedRelief);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool IsCanonicalVeinGoal(JsonValue item, EvolutionVeinGoal expected)
+        {
+            if (item == null || item.Type != JsonValue.Kind.Object || item.Members.Count != 3) return false;
+            var m = item.Members;
+            return m[0].Key == "type" && JsonValue.SameCanonicalNumber(m[0].Value, (int)expected.Type) &&
+                m[1].Key == "clusters" && JsonValue.SameCanonicalNumber(m[1].Value, expected.Clusters) &&
+                m[2].Key == "guaranteed" && m[2].Value.Type == JsonValue.Kind.Bool && m[2].Value.BoolValue == expected.Guaranteed;
+        }
+
+        // Exact bit-for-bit comparison matching StarJson(a, wa).SameValue(StarJson(b, wb))
+        // without allocating JSON trees.
+        internal static bool SameStarExact(StarContract a, P2Contract wa, StarContract b, P2Contract wb)
+        {
+            if (a == null || b == null || wa == null || wb == null) return a == b;
+            bool mult = wa.UsesSizeMultipliers;
+            bool astro = wa.UsesAstrophysicalRules;
+            bool combat = wa.UsesCombatLayout;
+            bool native = wa.RetainsNativeHost(a.Index + 1);
+            if (mult != wb.UsesSizeMultipliers || astro != wb.UsesAstrophysicalRules ||
+                combat != wb.UsesCombatLayout || native != wb.RetainsNativeHost(b.Index + 1)) return false;
+            if (a.Index != b.Index || a.Seed != b.Seed) return false;
+            if (a.Bodies.Length != b.Bodies.Length) return false;
+            for (int i = 0; i < a.Bodies.Length; i++)
+                if (!SameBodyExact(a.Bodies[i], b.Bodies[i], mult, astro)) return false;
+            if (native && !string.Equals(a.NativeIdentity ?? "", b.NativeIdentity ?? "", StringComparison.Ordinal))
+                return false;
+            if (astro && (a.Evolution != b.Evolution || a.UnavailableReserves != b.UnavailableReserves))
+                return false;
+            if (combat)
+            {
+                if (a.HiveOrbits.Length != b.HiveOrbits.Length) return false;
+                for (int i = 0; i < a.HiveOrbits.Length; i++)
+                {
+                    CombatHiveOrbit x = a.HiveOrbits[i], y = b.HiveOrbits[i];
+                    if (BitConverter.DoubleToInt64Bits(x.RadiusAu) != BitConverter.DoubleToInt64Bits(y.RadiusAu) ||
+                        BitConverter.DoubleToInt64Bits(x.InclinationDegrees) != BitConverter.DoubleToInt64Bits(y.InclinationDegrees) ||
+                        BitConverter.DoubleToInt64Bits(x.LongitudeDegrees) != BitConverter.DoubleToInt64Bits(y.LongitudeDegrees) ||
+                        BitConverter.DoubleToInt64Bits(x.PhaseDegrees) != BitConverter.DoubleToInt64Bits(y.PhaseDegrees) ||
+                        BitConverter.DoubleToInt64Bits(x.PeriodSeconds) != BitConverter.DoubleToInt64Bits(y.PeriodSeconds))
+                        return false;
+                }
+            }
+            return true;
+        }
+
+        private static bool SameBodyExact(BodyContract a, BodyContract b, bool multiplier, bool astrophysical)
+        {
+            if (a.Index != b.Index || a.IsMoon != b.IsMoon || a.Gas != b.Gas || a.Birth != b.Birth ||
+                a.PrimaryOrdinal != b.PrimaryOrdinal || a.MoonSlot != b.MoonSlot || a.OrbitIndex != b.OrbitIndex ||
+                a.ParentOrdinal != b.ParentOrdinal || a.ParentIndex != b.ParentIndex ||
+                a.Radius != b.Radius || a.GasScale != b.GasScale ||
+                a.InfoSeed != b.InfoSeed || a.GenSeed != b.GenSeed) return false;
+            if (multiplier && (a.SizeCategory != b.SizeCategory ||
+                BitConverter.DoubleToInt64Bits(a.ActualRadius) != BitConverter.DoubleToInt64Bits(b.ActualRadius) ||
+                a.ThemeId != b.ThemeId ||
+                BitConverter.DoubleToInt64Bits(a.OrbitRadiusAu) != BitConverter.DoubleToInt64Bits(b.OrbitRadiusAu) ||
+                BitConverter.DoubleToInt64Bits(a.OrbitalPeriodSeconds) != BitConverter.DoubleToInt64Bits(b.OrbitalPeriodSeconds)))
+                return false;
+            return !astrophysical || SameAstrophysicalBodyExact(a, b);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool SameAstrophysicalBodyExact(BodyContract a, BodyContract b)
+        {
+            AstrophysicalSurface sx = a.Surface, sy = b.Surface;
+            if (BitConverter.DoubleToInt64Bits(sx.WindStrength) != BitConverter.DoubleToInt64Bits(sy.WindStrength) ||
+                BitConverter.DoubleToInt64Bits(sx.GeothermalFactor) != BitConverter.DoubleToInt64Bits(sy.GeothermalFactor) ||
+                BitConverter.DoubleToInt64Bits(sx.TerrainFrequency) != BitConverter.DoubleToInt64Bits(sy.TerrainFrequency) ||
+                BitConverter.DoubleToInt64Bits(sx.TerrainLandRelief) != BitConverter.DoubleToInt64Bits(sy.TerrainLandRelief) ||
+                BitConverter.DoubleToInt64Bits(sx.TerrainSeabedRelief) != BitConverter.DoubleToInt64Bits(sy.TerrainSeabedRelief))
+                return false;
+            EvolutionVeinGoal[] gx = a.EvolutionVeins, gy = b.EvolutionVeins;
+            int lx = gx?.Length ?? 0, ly = gy?.Length ?? 0;
+            if (lx != ly) return false;
+            for (int i = 0; i < lx; i++)
+                if (gx[i].Type != gy[i].Type || gx[i].Clusters != gy[i].Clusters || gx[i].Guaranteed != gy[i].Guaranteed)
+                    return false;
+            return true;
+        }
+
         private static CombatHiveOrbit[] ReadHiveSlots(JsonValue doc, int hostId, bool native)
         {
             var slots = doc.AsArray();
@@ -463,7 +566,7 @@ namespace TitanWorlds.Models
                 result[i] = new CombatHiveOrbit((float)orbit.Get("radiusAu").AsDouble(),
                     (float)orbit.Get("inclinationDegrees").AsDouble(), (float)orbit.Get("longitudeDegrees").AsDouble(),
                     (float)orbit.Get("phaseDegrees").AsDouble(), orbit.Get("periodSeconds").AsDouble());
-                if (HiveOrbitJson(result[i]).ToJson() != orbit.ToJson())
+                if (!IsCanonicalHiveOrbit(orbit, result[i]))
                     throw Invalid("stars.hiveOrbits[" + i + "]", "the hive slot is not a canonical native orbit.");
             }
             if (!native) CombatHiveOrbitPlanner.ValidateFrozen(hostId, result);
@@ -634,7 +737,7 @@ namespace TitanWorlds.Models
             body.Surface = new AstrophysicalSurface((float)surface.Get("windStrength").AsDouble(),
                 (float)surface.Get("geothermalFactor").AsDouble(), (float)surface.Get("terrainFrequency").AsDouble(),
                 (float)surface.Get("terrainLandRelief").AsDouble(), (float)surface.Get("terrainSeabedRelief").AsDouble());
-            if (SurfaceJson(body.Surface).ToJson() != surface.ToJson())
+            if (!IsCanonicalSurface(surface, body.Surface))
                 throw Invalid("body.surface", "expected canonical frozen float parameters.");
             List<JsonValue> goals = o.Get("evolutionVeins").AsArray();
             if (goals.Count >= (int)EVeinType.Max) throw Invalid("body.evolutionVeins", "too many vein types.");
@@ -646,7 +749,7 @@ namespace TitanWorlds.Models
                 if (type <= (int)EVeinType.None || type >= (int)EVeinType.Max)
                     throw Invalid("body.evolutionVeins.type", "unknown vein type.");
                 var goal = new EvolutionVeinGoal((EVeinType)type, item.Get("clusters").AsInt(), item.Get("guaranteed").AsBool());
-                if (VeinGoalJson(goal).ToJson() != item.ToJson())
+                if (!IsCanonicalVeinGoal(item, goal))
                     throw Invalid("body.evolutionVeins", "expected canonical frozen vein fields.");
                 body.EvolutionVeins[i] = goal;
             }

@@ -261,7 +261,7 @@ namespace TitanWorlds.Migration
             ScanSection scans = source.Read();
             yield return 0;
             Require(reviewed == Plan.Intent(), "Review the latest plan first.");
-            P2Contract target = MigrationPlan.Clone(PreviewWorld);
+            P2Contract target = PreviewWorld.DeepClone();
             scans.BeginRebuild(source.World, target, new HashSet<int>(Plan.Changes.Keys));
             GalaxyData replay = MigrationGeneration.Generate(descriptor, target, Array.Empty<int>());
             try

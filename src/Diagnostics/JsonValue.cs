@@ -185,10 +185,11 @@ namespace TitanWorlds.Diagnostics
         // have independent schemas. Discarded containers need no member list or name index.
         private static JsonValue ParseObject(string text, ref int index, int remainingDepth, Retain retain, int maximumMembers)
         {
+            const int HashThreshold = 16;
             bool keep = retain == Retain.All || retain == Retain.Root;
             Retain child = retain == Retain.All ? Retain.All : retain == Retain.Root ? Retain.Member : Retain.None;
             var members = keep ? new List<KeyValuePair<string, JsonValue>>() : null;
-            var names = keep ? new HashSet<string>(StringComparer.Ordinal) : null;
+            HashSet<string> names = null;
             index++; // {
             SkipWhitespace(text, ref index);
             if (index < text.Length && text[index] == '}') { index++; return Container(members, retain); }
@@ -198,7 +199,25 @@ namespace TitanWorlds.Diagnostics
                 if (index >= text.Length || text[index] != '"') throw new FormatException("JSON object key expected at offset " + index);
                 if (keep && members.Count >= maximumMembers) throw new RootMemberLimitException();
                 string key = ParseString(text, ref index, keep);
-                if (keep && !names.Add(key)) throw new FormatException("duplicate JSON member: " + key);
+                if (keep)
+                {
+                    if (names != null)
+                    {
+                        if (!names.Add(key)) throw new FormatException("duplicate JSON member: " + key);
+                    }
+                    else if (members.Count < HashThreshold)
+                    {
+                        for (int i = 0; i < members.Count; i++)
+                            if (string.Equals(members[i].Key, key, StringComparison.Ordinal))
+                                throw new FormatException("duplicate JSON member: " + key);
+                    }
+                    else
+                    {
+                        names = new HashSet<string>(StringComparer.Ordinal);
+                        for (int i = 0; i < members.Count; i++) names.Add(members[i].Key);
+                        if (!names.Add(key)) throw new FormatException("duplicate JSON member: " + key);
+                    }
+                }
                 SkipWhitespace(text, ref index);
                 if (index >= text.Length || text[index] != ':') throw new FormatException("JSON ':' expected at offset " + index);
                 index++;
@@ -374,6 +393,23 @@ namespace TitanWorlds.Diagnostics
             }
         }
 
+        // Owned by a single storage write call. Keyed by exact IEEE-754 bits so
+        // -0.0 and +0.0 or adjacent doubles never collide. Never share across calls.
+        private sealed class StorageNumbers
+        {
+            private const int Limit = 512;
+            private readonly Dictionary<long, string> _text = new Dictionary<long, string>();
+
+            internal string Format(double value)
+            {
+                long bits = BitConverter.DoubleToInt64Bits(value);
+                if (_text.TryGetValue(bits, out string formatted)) return formatted;
+                formatted = FormatNumber(value, Numbers.Storage);
+                if (_text.Count < Limit) _text.Add(bits, formatted);
+                return formatted;
+            }
+        }
+
         internal void AppendVerifiedCanonical(StringBuilder target, VerifiedNumbers verified) =>
             Write(target, false, 0, Numbers.VerifiedCanonical, verified);
 
@@ -382,7 +418,7 @@ namespace TitanWorlds.Diagnostics
         internal Func<JsonValue, string> PrepareStorageMember(string name, out JsonValue restored)
         {
             var body = new StringBuilder();
-            Write(body, true, 1, Numbers.Storage);
+            Write(body, true, 1, Numbers.Storage, null, new StorageNumbers());
             string payload = body.ToString();
             restored = Parse(payload, 63);
             return header =>
@@ -390,7 +426,7 @@ namespace TitanWorlds.Diagnostics
                 if (header.Type != Kind.Object || header.TryGet(name, out _))
                     throw new InvalidOperationException("Invalid JSON envelope.");
                 var prefix = new StringBuilder("{");
-                header.WriteMembers(prefix, true, 0, Numbers.Storage);
+                header.WriteMembers(prefix, true, 0, Numbers.Storage, null, new StorageNumbers());
                 if (header.Members.Count > 0) prefix.Append(',');
                 NewLine(prefix, true, 1);
                 WriteString(prefix, name);
@@ -426,14 +462,54 @@ namespace TitanWorlds.Diagnostics
             }
         }
 
+        // Equivalent to ToJson(false) == other.ToJson(false) without allocating
+        // intermediate JSON strings for matching trees. Normalizes -0.0 and +0.0
+        // and preserves member order and exact types.
+        internal bool SameCanonical(JsonValue other)
+        {
+            if (ReferenceEquals(this, other)) return true;
+            if (other == null || Type != other.Type) return false;
+            switch (Type)
+            {
+                case Kind.Null: return true;
+                case Kind.Bool: return BoolValue == other.BoolValue;
+                case Kind.String: return string.Equals(StringValue, other.StringValue, StringComparison.Ordinal);
+                case Kind.Number: return SameCanonicalDouble(NumberValue, other.NumberValue);
+                case Kind.Array:
+                    if (Items.Count != other.Items.Count) return false;
+                    for (int i = 0; i < Items.Count; i++)
+                        if (!Items[i].SameCanonical(other.Items[i])) return false;
+                    return true;
+                case Kind.Object:
+                    if (Members.Count != other.Members.Count) return false;
+                    for (int i = 0; i < Members.Count; i++)
+                        if (!string.Equals(Members[i].Key, other.Members[i].Key, StringComparison.Ordinal) ||
+                            !Members[i].Value.SameCanonical(other.Members[i].Value)) return false;
+                    return true;
+                default: return false;
+            }
+        }
+
+        internal static bool SameCanonicalNumber(JsonValue value, double expected) =>
+            value != null && value.Type == Kind.Number && SameCanonicalDouble(value.NumberValue, expected);
+
+        private static bool SameCanonicalDouble(double left, double right)
+        {
+            if (BitConverter.DoubleToInt64Bits(left) == BitConverter.DoubleToInt64Bits(right) || left == right)
+                return true;
+            if (double.IsNaN(left) && double.IsNaN(right)) return true;
+            return FormatNumber(left, Numbers.Canonical) == FormatNumber(right, Numbers.Canonical);
+        }
+
         private string Encode(bool indented, Numbers numbers)
         {
             var sb = new StringBuilder();
-            Write(sb, indented, 0, numbers);
+            Write(sb, indented, 0, numbers, null, numbers == Numbers.Storage ? new StorageNumbers() : null);
             return sb.ToString();
         }
 
-        private void Write(StringBuilder sb, bool indented, int depth, Numbers numbers, VerifiedNumbers verified = null)
+        private void Write(StringBuilder sb, bool indented, int depth, Numbers numbers, VerifiedNumbers verified = null,
+            StorageNumbers storage = null)
         {
             switch (Type)
             {
@@ -442,7 +518,10 @@ namespace TitanWorlds.Diagnostics
                 case Kind.String: WriteString(sb, StringValue); return;
                 case Kind.Number:
                     sb.Append(verified != null && numbers == Numbers.VerifiedCanonical
-                        ? verified.Format(NumberValue) : FormatNumber(NumberValue, numbers));
+                        ? verified.Format(NumberValue)
+                        : storage != null && numbers == Numbers.Storage
+                            ? storage.Format(NumberValue)
+                            : FormatNumber(NumberValue, numbers));
                     return;
                 case Kind.Array:
                     sb.Append('[');
@@ -450,21 +529,22 @@ namespace TitanWorlds.Diagnostics
                     {
                         if (i > 0) sb.Append(',');
                         NewLine(sb, indented, depth + 1);
-                        Items[i].Write(sb, indented, depth + 1, numbers, verified);
+                        Items[i].Write(sb, indented, depth + 1, numbers, verified, storage);
                     }
                     if (Items.Count > 0) NewLine(sb, indented, depth);
                     sb.Append(']');
                     return;
                 default:
                     sb.Append('{');
-                    WriteMembers(sb, indented, depth, numbers, verified);
+                    WriteMembers(sb, indented, depth, numbers, verified, storage);
                     if (Members.Count > 0) NewLine(sb, indented, depth);
                     sb.Append('}');
                     return;
             }
         }
 
-        private void WriteMembers(StringBuilder sb, bool indented, int depth, Numbers numbers, VerifiedNumbers verified = null)
+        private void WriteMembers(StringBuilder sb, bool indented, int depth, Numbers numbers, VerifiedNumbers verified = null,
+            StorageNumbers storage = null)
         {
             for (int i = 0; i < Members.Count; i++)
             {
@@ -473,7 +553,7 @@ namespace TitanWorlds.Diagnostics
                 WriteString(sb, Members[i].Key);
                 sb.Append(':');
                 if (indented) sb.Append(' ');
-                Members[i].Value.Write(sb, indented, depth + 1, numbers, verified);
+                Members[i].Value.Write(sb, indented, depth + 1, numbers, verified, storage);
             }
         }
 

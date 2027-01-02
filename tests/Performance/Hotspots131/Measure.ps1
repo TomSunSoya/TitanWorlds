@@ -50,7 +50,7 @@ foreach($kind in $kinds){
     [IO.File]::WriteAllText("$folder/$Name-$kind.log",$stdout)
     [IO.File]::WriteAllText("$folder/$Name-$kind.err",$stderr)
     [ordered]@{start=$begin.ToString('o');finish=[DateTimeOffset]::UtcNow.ToString('o');pid=$p.Id;exit=$p.ExitCode;overlap=$overlap;sha=(Get-FileHash -LiteralPath "$folder/$Name-$kind.log").Hash}|ConvertTo-Json|Set-Content "$folder/$Name-$kind.run.json"
-    if($p.ExitCode -ne 0 -or $overlap -or $stderr -or $stdout -notmatch '(?m)^PASS '){
+    if($p.ExitCode -ne 0 -or $overlap -or ($stderr -and $stderr -ne "`u{FEFF}") -or $stdout -notmatch '(?m)^PASS '){
         throw "Do not use this run. Inspect $Name-$kind logs, exit and interference record."
     }
     "$Name-$kind complete"

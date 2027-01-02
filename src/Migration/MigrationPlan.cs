@@ -176,7 +176,7 @@ namespace TitanWorlds.Migration
         internal P2Contract Prepare()
         {
             Require(ImportingVanilla || Changes.Count > 0, "Select a system and change at least one rule.");
-            var target = Clone(Source);
+            var target = Source.DeepClone();
             target.Upgrades ??= SystemUpgrades.ForSource(Source);
             target.Edits ??= new GalaxyEdits(Source.Input.Seed, Source.Input.RequestedStarCount);
             foreach (var pair in Changes)
@@ -244,7 +244,7 @@ namespace TitanWorlds.Migration
                 // bits. Storage representability and both digests are still checked
                 // separately when sealing and replaying the candidate.
                 bool sameHost = !Source.HasGalacticMultiplicity ||
-                    Source.Galactic.ForHost(id).ToJson().SameValue(target.Galactic.ForHost(id).ToJson());
+                    Source.Galactic.ForHost(id).SameExact(target.Galactic.ForHost(id));
                 Require(a.Seed == b.Seed && (sameHost || changed && !local), "A protected stellar system changed.");
                 if (local)
                 {
@@ -257,7 +257,7 @@ namespace TitanWorlds.Migration
                                 "An unchanged theme or planet type drifted in system " + id + ".");
                     }
                 }
-                bool equal = sameHost && P2ContractJson.StarJson(a, Source).SameValue(P2ContractJson.StarJson(b, target)) &&
+                bool equal = sameHost && P2ContractJson.SameStarExact(a, Source, b, target) &&
                     Source.ScreenVeinsFor(id) == target.ScreenVeinsFor(id) &&
                     Source.UsesDesignerDysonLimitsFor(id) == target.UsesDesignerDysonLimitsFor(id);
                 if (equal)
