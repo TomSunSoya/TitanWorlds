@@ -14,9 +14,9 @@ constexpr double kTwoG3 = 2.0 * kG3;
 constexpr double kThreeG3 = 3.0 * kG3;
 constexpr double kCornerRadius = 0.6;
 constexpr double kNoiseScale3D = 32.696434;
-// Safe double bound before casting to int32_t and subtracting 1 in fastfloor.
-// Leaves headroom from INT32_MIN (-2147483648) so xi - 1 can never underflow.
-constexpr double kFastFloorSafeLimit = 2147483646.0;
+// Check skewed coordinates only. INT_MIN is representable, and cannot
+// require the negative-fraction correction. +2^31 is exclusive.
+constexpr double kFastFloorSafeLimit = 2147483648.0;
 constexpr std::int64_t kInt32Min = std::numeric_limits<std::int32_t>::min();
 constexpr std::int64_t kInt32Max = std::numeric_limits<std::int32_t>::max();
 
@@ -74,9 +74,9 @@ static bool validate_args(
 }
 
 static inline bool fastfloor_safe(double x, std::int32_t& out_i) noexcept {
-    // Reject NaN, +/-Inf, and values outside [-kFastFloorSafeLimit, +kFastFloorSafeLimit]
+    // Reject NaN, +/-Inf, and values outside [-kFastFloorSafeLimit, +kFastFloorSafeLimit)
     // before converting to int32_t so neither the cast nor (xi - 1) can invoke UB.
-    if (!(x >= -kFastFloorSafeLimit && x <= kFastFloorSafeLimit)) {
+    if (!(x >= -kFastFloorSafeLimit && x < kFastFloorSafeLimit)) {
         return false;
     }
     const std::int32_t xi = static_cast<std::int32_t>(x);
@@ -301,8 +301,8 @@ __attribute__((target("sse2,no-fma")))
 static inline bool in_safe_range_sse2(__m128d x) noexcept {
     const __m128d lo = _mm_set1_pd(-kFastFloorSafeLimit);
     const __m128d hi = _mm_set1_pd(kFastFloorSafeLimit);
-    // Ordered comparisons reject NaN, +/-Inf, and values outside [-kFastFloorSafeLimit, +kFastFloorSafeLimit].
-    const __m128d ok = _mm_and_pd(_mm_cmpge_pd(x, lo), _mm_cmple_pd(x, hi));
+    // Ordered comparisons reject NaN, +/-Inf, and values outside [-kFastFloorSafeLimit, +kFastFloorSafeLimit).
+    const __m128d ok = _mm_and_pd(_mm_cmpge_pd(x, lo), _mm_cmplt_pd(x, hi));
     return _mm_movemask_pd(ok) == 3;
 }
 
@@ -323,8 +323,7 @@ static inline bool noise3_sse2(
     const __m128d xs = _mm_add_pd(xin, s);
     const __m128d ys = _mm_add_pd(yin, s);
     const __m128d zs = _mm_add_pd(zin, s);
-    if (!in_safe_range_sse2(xin) || !in_safe_range_sse2(yin) || !in_safe_range_sse2(zin) ||
-        !in_safe_range_sse2(xs) || !in_safe_range_sse2(ys) || !in_safe_range_sse2(zs)) {
+    if (!in_safe_range_sse2(xs) || !in_safe_range_sse2(ys) || !in_safe_range_sse2(zs)) {
         return false;
     }
 
@@ -457,7 +456,7 @@ __attribute__((target("avx2,no-fma")))
 static inline bool in_safe_range_avx2(__m256d x) noexcept {
     const __m256d lo = _mm256_set1_pd(-kFastFloorSafeLimit);
     const __m256d hi = _mm256_set1_pd(kFastFloorSafeLimit);
-    const __m256d ok = _mm256_and_pd(_mm256_cmp_pd(x, lo, _CMP_GE_OQ), _mm256_cmp_pd(x, hi, _CMP_LE_OQ));
+    const __m256d ok = _mm256_and_pd(_mm256_cmp_pd(x, lo, _CMP_GE_OQ), _mm256_cmp_pd(x, hi, _CMP_LT_OQ));
     return _mm256_movemask_pd(ok) == 15;
 }
 
@@ -497,8 +496,7 @@ static inline bool noise3_avx2(
     const __m256d xs = _mm256_add_pd(xin, s);
     const __m256d ys = _mm256_add_pd(yin, s);
     const __m256d zs = _mm256_add_pd(zin, s);
-    if (!in_safe_range_avx2(xin) || !in_safe_range_avx2(yin) || !in_safe_range_avx2(zin) ||
-        !in_safe_range_avx2(xs) || !in_safe_range_avx2(ys) || !in_safe_range_avx2(zs)) {
+    if (!in_safe_range_avx2(xs) || !in_safe_range_avx2(ys) || !in_safe_range_avx2(zs)) {
         return false;
     }
 

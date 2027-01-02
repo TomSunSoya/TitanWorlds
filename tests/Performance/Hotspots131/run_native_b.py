@@ -54,8 +54,6 @@ def main():
     host_dir = here / "bin" / "NativeB"
     host = host_dir / "TitanWorlds.ValidationTests.dll"
     probe_dir = here / "bin" / "Hotspots"
-    if not (probe_dir / "tw_relief_probe.dll").is_file():
-        probe_dir = here / "bin" / "Release" / "netstandard2.1"
     probe_dll = probe_dir / "tw_relief_probe.dll"
 
     require(sha(managed / "Assembly-CSharp.dll") == "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c", "Unexpected DSP")

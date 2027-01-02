@@ -88,7 +88,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--expected", required=True, help="SHA-256 of the reviewed experiment module")
     args = parser.parse_args()
-    path = Path(__file__).resolve().parent / "bin/Release/netstandard2.1/tw_relief_probe.dll"
+    path = Path(__file__).resolve().parent / "bin/Hotspots/tw_relief_probe.dll"
     if hashlib.sha256(path.read_bytes()).hexdigest() != args.expected.lower():
         parser.error("Unexpected module")
     verify(path)

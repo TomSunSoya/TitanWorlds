@@ -17,7 +17,7 @@ Use a verified isolated DSP 0.10.35.29659 reference with BepInEx 5.4.17.0, .NET 
 
 ```powershell
 $lab = 'tests/Performance/Hotspots131'
-$bin = "$lab/bin/Release/netstandard2.1"
+$bin = "$lab/bin/Hotspots"
 $expected = '64c91ab4f234a64abc5b266f933b9454dd42ff7d94079de44806ac1b4197b6d7'
 dotnet build "$lab/Hotspots.csproj" -c Release "-p:GameCopy=$game" "-p:TestPlugin=$reference"
 if ($LASTEXITCODE) { throw 'Build failed' }

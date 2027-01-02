@@ -80,6 +80,22 @@ namespace TitanWorlds.ValidationTests
                     "invalid DLL must report load-failed, got " + NativeAccel.FallbackReason);
                 CheckReportPrivacy("load-failed");
 
+                // A valid DLL with a foreign machine must be rejected before
+                // Windows is asked to create an image mapping.
+                byte[] wrongMachine = File.ReadAllBytes(nativePath);
+                int pe = BitConverter.ToInt32(wrongMachine, 60);
+                wrongMachine[pe + 4] = 0x4c;
+                wrongMachine[pe + 5] = 0x01;
+                File.WriteAllBytes(bogusPath, wrongMachine);
+                NativeAccel.ResetForTests("auto", libraryPathOverride: bogusPath);
+                Check(!NativeAccel.VeinEnabled && !NativeAccel.TerrainEnabled &&
+                    NativeAccel.FallbackReason == "load-failed", "foreign machine header");
+                var one = new[] { 1f };
+                NativeAccel.ResetForTests("auto", libraryPathOverride: nativePath);
+                Check(NativeAccel.VeinMinDistSqPre(one, one, one, null, -1, 0, 0, 0, 0) < 0 &&
+                    NativeAccel.VeinMinDistSqPre(one, one, one, one, 2, 0, 0, 0, 0) < 0,
+                    "reject invalid buffer lengths before pinning");
+
                 // Per-module disables on valid DLL.
                 NativeAccel.ResetForTests("auto", disableVein: true, disableTerrain: false, libraryPathOverride: nativePath);
                 Check(!NativeAccel.VeinEnabled && NativeAccel.TerrainEnabled, "disableVein flag must isolate vein");

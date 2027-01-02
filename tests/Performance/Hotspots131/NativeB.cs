@@ -766,6 +766,27 @@ namespace TitanWorlds.Bench
                     }
                 }
             }
+            // Half-open conversion domain, including exactly INT_MIN. Every
+            // lane and the scalar tail must accept the same representable cells.
+            foreach (int mode in new[] { ModeScalar, ModeSse2, ModeAvx2 })
+            {
+                for (int i = 0; i < en; i++)
+                {
+                    px[i] = (i & 1) == 0 ? -2147483648.0 : 2147483647.5;
+                    py[i] = pz[i] = -px[i] / 2;
+                }
+                fixed (int* pp = p32)
+                fixed (int* pm = m32)
+                fixed (double* ax = px)
+                fixed (double* ay = py)
+                fixed (double* az = pz)
+                fixed (double* values = outBuf)
+                    Require(tw_simplex3_eval_soa(NativeAbi, pp, pm, ax, ay, az, (uint)en, OpNoise3, 1, .5, .5, 2, values, mode) == 1,
+                        "representable lattice edge rejected: " + mode);
+                for (int i = 0; i < en; i++)
+                    Require(BitConverter.DoubleToInt64Bits(outBuf[i]) == BitConverter.DoubleToInt64Bits(noise.Noise(px[i], py[i], pz[i])),
+                        "lattice edge bit mismatch: " + i);
+            }
             // 1B. Out-of-domain UB-prevention safe rejection checks (must return 0, never execute unsafe C++ cast/overflow).
             var badInputs = new (double X, double Y, double Z, int Op, int Oct)[]
             {
@@ -773,6 +794,9 @@ namespace TitanWorlds.Bench
                 (2147483005.0, 2147483005.0 * 0.77, 2147483005.0 * 1.13, OpNoise3, 1),
                 (400000000.0, 400000000.0, 400000000.0, OpNoise3, 1),
                 (1500000000.0, 1500000000.0, -1500000000.0, OpNoise3, 1),
+                (1000000000.0, 1000000000.0, -1100000000.0, OpNoise3, 1),
+                (-1000000000.0, -1000000000.0, 1100000000.0, OpNoise3, 1),
+                (-2147483648.5, 1073741824.25, 1073741824.25, OpNoise3, 1),
                 (double.NaN, 0.5, 0.5, OpNoise3, 1),
                 (double.PositiveInfinity, 0.5, 0.5, OpNoise3, 1),
                 (double.NegativeInfinity, 0.5, 0.5, OpNoise3, 1),
@@ -793,7 +817,7 @@ namespace TitanWorlds.Bench
                     }
                 }
             }
-            Console.WriteLine($"CHECK p3-simplex-safe-rejects count={rejectedChecks} (0 UB)");
+            Console.WriteLine($"CHECK p3-simplex-safe-rejects count={rejectedChecks}");
             // Reject malformed perm table safely
             var badPerm = (int[])p32.Clone();
             badPerm[511] = 256;

@@ -4,6 +4,7 @@ The JSON files contain only dependency signatures, field names and SHA-256 diges
 no game instruction bytes are stored or emitted.
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -84,6 +85,10 @@ def main() -> int:
     lines.append("        public static readonly FeatureBaselineProfile[] Baselines =")
     lines.append("        {")
     for build_name, document in builds:
+        if document["build"] != build_name:
+            raise ValueError("Profile and source build disagree")
+        if build_name == "29659" and document.get("assemblySha256") != "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c":
+            raise ValueError("Expected the audited 29659 assembly")
         doc_features = {entry["feature"] for entry in document["features"]}
         unknown = sorted(f for f in doc_features if f not in ORDER and f != "UnsprayedCompletion")
         if unknown:
@@ -98,6 +103,11 @@ def main() -> int:
             # historical groups remain available through the original profiles.
             if feature in SKIP_ON_29151 and build == "29151":
                 continue
+            if feature == "CentralMultiStarPhysics":
+                variant = "legacy-flight" if build == "29151" else "environment-damage"
+                candidates = [entry for entry in candidates if entry.get("variant") == variant]
+            if len(candidates) != 1:
+                raise ValueError(f"Missing or duplicate profile {build}/{feature}")
             for entry in candidates:
                 variant = entry.get("variant", "")
                 # Central physical variants belong to one audited baseline each:
@@ -113,11 +123,12 @@ def main() -> int:
                         continue
                 methods = entry.get("methods", [])
                 shapes = entry.get("shapes", [])
-                complete = all(m.get("digest") for m in methods) and all(s.get("digest") for s in shapes) \
-                    and len(methods) > 0 and len(shapes) > 0
-                if not complete:
-                    skipped.append(f"{feature}/{variant or '-'}/{build}")
-                    continue
+                if (not methods or not shapes or
+                        len({m["key"] for m in methods}) != len(methods) or
+                        len({s["typeName"] for s in shapes}) != len(shapes) or
+                        any(not re.fullmatch("[0-9a-f]{64}", x.get("digest") or "")
+                            for x in methods + shapes)):
+                    raise ValueError(f"Incomplete or duplicate dependencies {build}/{feature}")
                 lines.append("            new FeatureBaselineProfile(" + cs(build) + ", FeatureId." + feature + ", "
                              + cs(variant) + ",")
                 lines.append("                new[]")
@@ -136,7 +147,7 @@ def main() -> int:
     lines.append("        };")
     lines.append("    }")
     lines.append("}")
-    Path(sys.argv[3]).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    Path(sys.argv[3]).write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(f"emitted {emitted} complete feature baselines; skipped incomplete: {', '.join(skipped) or '(none)'}")
     return 0
 

@@ -1,0 +1,9 @@
+<Project>
+  <!-- NuGet and generated SDK files must be isolated before Common.props runs. -->
+  <PropertyGroup>
+    <!-- Never resolve a DLL from a sibling experiment's bin/obj as a
+         CandidateAssemblyFile ahead of the requested TestPlugin. -->
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <BaseIntermediateOutputPath>obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+  </PropertyGroup>
+</Project>

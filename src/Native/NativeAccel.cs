@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Threading;
+using System.Text;
 using TitanWorlds.Plugin;
 
 namespace TitanWorlds.Native
@@ -103,6 +104,27 @@ namespace TitanWorlds.Native
 
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern bool FreeLibrary(IntPtr hModule);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+        private static extern uint GetModuleFileNameW(IntPtr module, StringBuilder path, uint capacity);
+
+        // Reject truncated and wrong-machine images before the system loader can
+        // display an error dialog. The OS still checks the complete PE image.
+        private static bool IsX64Library(FileStream stream)
+        {
+            if (stream.Length < 64) return false;
+            using var reader = new BinaryReader(stream, Encoding.UTF8, true);
+            if (reader.ReadUInt16() != 0x5A4D) return false;
+            stream.Position = 60;
+            int pe = reader.ReadInt32();
+            if (pe < 64 || pe > stream.Length - 26) return false;
+            stream.Position = pe;
+            if (reader.ReadUInt32() != 0x4550 || reader.ReadUInt16() != 0x8664) return false;
+            stream.Position = pe + 20L;
+            int optional = reader.ReadUInt16();
+            return optional >= 112 && optional <= stream.Length - pe - 24 &&
+                (reader.ReadUInt16() & 0x2000) != 0 && reader.ReadUInt16() == 0x20B;
+        }
 
         [DllImport("kernel32.dll", CharSet = CharSet.Ansi, ExactSpelling = true, SetLastError = true)]
         private static extern IntPtr GetProcAddress(IntPtr hModule, string procName);
@@ -297,7 +319,13 @@ namespace TitanWorlds.Native
                     _loadedModule = IntPtr.Zero;
                     Volatile.Write(ref _loadedPath, null);
                 }
-                string fileSha = ComputeSha256Hex(fullPath);
+                using var image = File.Open(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+                if (!IsX64Library(image))
+                {
+                    Volatile.Write(ref _libState, "error");
+                    FallbackReason = "load-failed";
+                    return;
+                }
                 IntPtr module = (_loadedModule != IntPtr.Zero &&
                     string.Equals(_loadedPath, fullPath, StringComparison.OrdinalIgnoreCase))
                     ? _loadedModule
@@ -309,6 +337,18 @@ namespace TitanWorlds.Native
                     return;
                 }
 
+                var pathBuffer = new StringBuilder(32768);
+                uint n = GetModuleFileNameW(module, pathBuffer, (uint)pathBuffer.Capacity);
+                if (n == 0 || n >= pathBuffer.Capacity ||
+                    !string.Equals(Path.GetFullPath(pathBuffer.ToString()), fullPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (module != _loadedModule) FreeLibrary(module);
+                    Volatile.Write(ref _libState, "error");
+                    FallbackReason = "module-path-mismatch";
+                    return;
+                }
+                string resolved = pathBuffer.ToString();
+                string fileSha = ComputeSha256Hex(resolved);
                 NativeAbiFn fnAbi = Bind<NativeAbiFn>(module, "tw_native_abi");
                 NativeCapsFn fnCaps = Bind<NativeCapsFn>(module, "tw_native_caps");
                 VeinMinDistFn fnVein = Bind<VeinMinDistFn>(module, "tw_vein_min_dist_sq_pre");
@@ -323,7 +363,7 @@ namespace TitanWorlds.Native
                 }
 
                 _loadedModule = module;
-                Volatile.Write(ref _loadedPath, fullPath);
+                Volatile.Write(ref _loadedPath, resolved);
                 Volatile.Write(ref _loadedSha256, fileSha);
                 _fnAbi = fnAbi;
                 _fnCaps = fnCaps;
@@ -470,7 +510,10 @@ namespace TitanWorlds.Native
         {
             int mode = ActiveMode;
             VeinMinDistFn fn = _fnVein;
-            if (mode < 0 || !VeinEnabled || fn == null) return -1f;
+            if (mode < 0 || !VeinEnabled || fn == null || count <= 0 ||
+                sx == null || sy == null || sz == null || count > sx.Length ||
+                count > sy.Length || count > sz.Length || (limitSq != null && count > limitSq.Length))
+                return -1f;
             fixed (float* px = sx)
             fixed (float* py = sy)
             fixed (float* pz = sz)
@@ -497,7 +540,10 @@ namespace TitanWorlds.Native
             int mode = ActiveMode;
             int widen = WidenBeforeRadiusMul;
             SimplexVec3Fn fn = _fnSimplexVec3;
-            if (mode < 0 || widen < 0 || !TerrainEnabled || fn == null) return false;
+            if (mode < 0 || widen < 0 || !TerrainEnabled || fn == null ||
+                count < 0 || count > int.MaxValue / 3 || vertices == null || vertices.Length < count ||
+                outValues == null || outValues.Length < count || perm32 == null || perm32.Length < 512 ||
+                permMod12_32 == null || permMod12_32.Length < 512) return false;
             fixed (int* pp = perm32)
             fixed (int* pm = permMod12_32)
             fixed (UnityEngine.Vector3* pv = vertices)

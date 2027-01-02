@@ -8,13 +8,12 @@
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <DebugType>none</DebugType>
     <Optimize>true</Optimize>
-    <BaseIntermediateOutputPath>obj\NativeB\</BaseIntermediateOutputPath>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <OutputPath>bin\NativeB\</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <Managed>$(GameCopy)\DSPGAME_Data\Managed</Managed>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="**/*.cs" />
     <Compile Include="NativeB.cs" />
     <Reference Include="TitanWorlds" HintPath="$(TestPlugin)" Private="false" />
     <Reference Include="Assembly-CSharp" HintPath="$(Managed)\Assembly-CSharp.dll" Private="false" />

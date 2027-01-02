@@ -21,7 +21,7 @@ API unsigned int tw_relief_abi() {
     return ABI;
 }
 #ifdef SENTINEL
-API float tw_distance_precomputed(const void*, unsigned int, float, float, float, const float*, float, int) {
+API float tw_distance(const void*, unsigned int, float, float, float, float, float, int) {
     std::puts("FALLBACK bad sentinel");
     std::fflush(stdout);
     return -1;

@@ -8,13 +8,12 @@
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <DebugType>none</DebugType>
     <Optimize>true</Optimize>
-    <BaseIntermediateOutputPath>obj\Hotspots\</BaseIntermediateOutputPath>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <OutputPath>bin\Hotspots\</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <Managed>$(GameCopy)\DSPGAME_Data\Managed</Managed>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="**/*.cs" />
     <Compile Include="Hotspots.cs" />
     <Compile Include="Spacing.cs" />
     <Reference Include="TitanWorlds" HintPath="$(TestPlugin)" Private="false" />

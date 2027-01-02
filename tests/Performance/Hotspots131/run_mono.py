@@ -34,12 +34,8 @@ def main():
     runtime = mono / "EmbedRuntime" / "mono-2.0-bdwgc.dll"
     here = Path(__file__).resolve().parent
     host_dir = here / "bin" / "Hotspots"
-    if not (host_dir / "TitanWorlds.ValidationTests.dll").is_file():
-        host_dir = here / "bin" / "Release" / "netstandard2.1"
     host = host_dir / "TitanWorlds.ValidationTests.dll"
     native = host_dir / "tw_relief_probe.dll"
-    if not native.is_file():
-        native = here / "bin" / "Release" / "netstandard2.1" / "tw_relief_probe.dll"
     probe_dir = native.parent
     plugin = args.plugin.resolve(strict=True)
     require(sha(managed / "Assembly-CSharp.dll") == "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c", "Unexpected DSP")
