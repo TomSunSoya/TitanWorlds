@@ -57,9 +57,9 @@ if ($NativeDll -ne "") {
     $nativeSource = [IO.Path]::GetFullPath($NativeDll)
     if (-not (Test-Path -LiteralPath $nativeSource)) { throw "Missing native library: $nativeSource" }
     $sourceSha = (Get-FileHash -LiteralPath $nativeSource -Algorithm SHA256).Hash.ToLowerInvariant()
-    & $nativeValidator -Path $nativeSource -ExpectedSha256 $sourceSha
+    & $nativeValidator -Path $nativeSource -ExpectedSha256 $sourceSha -CheckAvx512Isolation
     Copy-Item -LiteralPath $nativeSource -Destination $nativeTarget -Force
-    & $nativeValidator -Path $nativeTarget -ExpectedSha256 $sourceSha
+    & $nativeValidator -Path $nativeTarget -ExpectedSha256 $sourceSha -CheckAvx512Isolation
 } else {
     $nativeBuilder = Join-Path $root 'native\TitanWorlds.Native\Build-Native.ps1'
     if (-not (Test-Path -LiteralPath $nativeBuilder)) { throw "Native builder not found: $nativeBuilder" }

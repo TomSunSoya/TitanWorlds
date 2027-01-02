@@ -2,7 +2,7 @@
 
 [English](https://github.com/TomSunSoya/TitanWorlds/blob/main/packaging/README.md) · **简体中文**
 
-**1.3.1 · 性能更新** · 优化地形高度换算、矿簇布点（预计算间距阈值、SoA 布局与基础高度作用域）、80 星系迁移预览（−45.6%）与契约校验。内置可选的 Windows x64 `TitanWorlds.Native.dll`（面向矿簇间距与 `Algo1/2/4/8` 地形 SimplexNoise 的 AVX2/SSE2/Scalar SIMD 加速），将 6 颗 5× 行星扫描耗时相对 1.3.0 降至 **−52.4%**（相对 1.3.1 纯 C# **−45.1%**）；非 Windows/非 x64、缺少 DLL 或游戏代码未通过指纹校验时自动回退托管 C#。存档格式及联机同步协议不变。
+**1.3.1 · 性能更新** · 优化地形高度换算、矿簇布点（预计算间距阈值、SoA 布局、提前间距拒绝与基础高度作用域）、80 星系迁移预览（−45.6%）与契约校验。内置可选的 Windows x64 `TitanWorlds.Native.dll`（ABI v4，零第三方运行库依赖，AVX-512/AVX2/SSE2/Scalar 分内核自动分发），覆盖矿簇间距筛选、全部 14 种地形 `SimplexNoise` 算法（`Algo1`–`Algo14`）、0-ULP 批量 `PlanetRawData.QueryHeight` 以及受限的确定性 Win32 原生线程池（默认 `auto` = `min(4, max(1, 逻辑核数/2))`，可用 `TW_NATIVE_THREADS=1|2|4|8|auto` 覆盖）。排障环境变量：`TW_NATIVE_BACKEND=auto|avx512|avx2|sse2|scalar|off`、`TW_NATIVE_VEIN_BACKEND`、`TW_NATIVE_TERRAIN_BACKEND`、`TW_NATIVE_HEIGHT_BACKEND`、`TW_NATIVE_DISABLE_VEIN=1`、`TW_NATIVE_DISABLE_TERRAIN=1`、`TW_NATIVE_DISABLE_HEIGHT=1`、`TW_NATIVE_EARLY_SPACING=0`。非 Windows/非 x64、缺少 DLL 或游戏代码未通过指纹校验时自动回退托管 C#。存档格式及联机同步协议（`1.3.1+sync5`）不变。
 
 **1.3.0 · 银河再造** · 在星图按 `Ctrl+F` 打开「银河洞察」，查询资源或规划目的地。「银河升级」支持 DSP 29659 单机简单、专家和大师扩展档，提供六套局部模板、批量规划、方案对比与重启复核。仅用一次性测试副本，保留原始主副档和伴随文件。旧插件无法读取升级后的 v11、v12、v13 存档。
 

@@ -6,11 +6,15 @@
 
 - 大型地形数组内复用相同厘米高度的计算结果，矿簇间距检查预计算阈值、复用临时缓冲并在单次构建外层维护基础高度作用域，同时为噪声转发器添加内联提示。
 - 用零分配的规范/位级比较替代迁移与校验中的重复 JSON 文本序列化，解析小对象时延迟分配重名集合，单次写入内缓存已校验数值文本，迁移准备改用契约深拷贝（重放阶段仍保留完整存储往返），并优化指纹解码泛型参数提取、中心多星无锁查询与副档单次 UTF-8 编码。保留完整文件哈希、独立读回与回滚。
-- 内置可选的 Windows x64 `BepInEx/plugins/TitanWorlds.Native.dll`（ABI v3，零第三方运行库依赖，AVX2/SSE2/Scalar 自动分发并在不支持或校验失败时自动回退托管 C#）：
-  - SoA 矿簇间距筛选（`tw_vein_min_dist_sq_pre`），支持统一/逐站点平方阈值与精确托管 NaN 回退。
-  - `PlanetAlgorithm1/2/4/8.GenerateTerrain` 的 0-ULP 批量 `SimplexNoise`（`tw_simplex3_eval_soa` / `tw_simplex3_eval_vec3_exact`），由 `FeatureId.NativeTerrainNoise` 指纹（11 个方法 + 4 个结构布局）及 `OptionalPatchGroups` 冲突回滚把关，完整保留 `ScaledTerrainReliefPatches` 采样与高度压缩组合，并在启动时探测运行时 `mul; conv.r8` 升精度行为（`DetectWidenBeforeRadiusMul`）以确保与 Unity Player Mono 逐位一致。
-- 在兼容性面板与可复制诊断摘要中新增脱敏的 `Native acceleration` 状态行。
-- 已证实此前黑雾固定帧战斗差异源于 DSP 原版多线程无同步读取 `enemyPool`（单线程模式下原版、1.3.0 与 1.3.1 含 AVX2 在 7,200 帧上均为 0 差异），并完成 Nebula 0.9.27 双向异构回环（`AVX2 ↔ Managed`）验证。存档格式与联机同步协议 `1.3.1+sync5` 不变。
+- 内置可选的 Windows x64 `BepInEx/plugins/TitanWorlds.Native.dll`（ABI v4，零第三方运行库依赖，分内核 AVX-512/AVX2/SSE2/Scalar 自动分发，基线/分发代码与高 ISA 编译单元严格隔离，不支持或校验失败时自动回退托管 C#）：
+  - SoA 矿簇间距筛选（`tw_vein_min_dist_sq_pre`，`auto` 默认 AVX2，可显式开启 AVX-512），支持统一/逐站点平方阈值、提前间距拒绝（`TW_NATIVE_EARLY_SPACING`）与精确托管 NaN 回退。
+  - 覆盖全部 14 种地形算法（`Algo1`–`Algo14`）的 0-ULP 批量 `SimplexNoise`（`tw_simplex3_eval_soa` / `tw_simplex3_eval_vec3_exact`，`auto` 在支持时默认 AVX-512），由 `FeatureId.NativeTerrainNoise` 指纹、静态表检查及 `OptionalPatchGroups` 冲突回滚把关，保留 `ScaledTerrainReliefPatches` 采样与高度压缩组合，并探测运行时 `mul; conv.r8` 升精度（`DetectWidenBeforeRadiusMul`）。
+  - 0-ULP 批量 `PlanetRawData.QueryHeight`（`tw_query_height_batch`，`auto` 默认 AVX-512），由 `FeatureId.NativeQueryHeight` 与外部钩子纯净度检查把关，运行时探测 UnityPlayer Mono ECMA-335 `double` 栈提升行为（`DetectQueryHeightWidenFp`）以保证逐位一致。
+  - 受限的确定性 Win32 原生线程池（`tw_pool.cpp`，仅依赖 `KERNEL32.dll`，进程级上限 8 线程 / 7 工作线程，传递并恢复 MXCSR，严格汇合屏障，多星并发自动让出，`ProcessExit`/`OnDestroy` 排空回收）。默认 `TW_NATIVE_THREADS=auto`（`min(4, max(1, 逻辑核数/2))`）；设 `TW_NATIVE_THREADS=1` 可强制单线程执行。
+  - 环境变量覆盖：`TW_NATIVE_BACKEND`、`TW_NATIVE_VEIN_BACKEND`、`TW_NATIVE_TERRAIN_BACKEND`、`TW_NATIVE_HEIGHT_BACKEND`、`TW_NATIVE_DISABLE_VEIN`、`TW_NATIVE_DISABLE_TERRAIN`、`TW_NATIVE_DISABLE_HEIGHT`、`TW_NATIVE_EARLY_SPACING`、`TW_NATIVE_THREADS`。
+- 加固 `SimplexNoise` `fastfloor`/`ijk` 越界防护以消除 C++ UB，统一 19 项基线指纹确定性生成入口，并修复 `GalacticSystemContract.Clone()` 的可变引用共享。
+- 在兼容性面板与可复制诊断摘要中新增脱敏的 `Native acceleration` 与 `Native height query` 状态行。
+- 存档格式与联机同步协议 `1.3.1+sync5` 不变。最终冻结包实测数据见 `docs/release/1.3.1-performance.md`。
 
 ## 1.3.0
 

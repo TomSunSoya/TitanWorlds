@@ -120,7 +120,7 @@ namespace TitanWorlds.Native
         internal static volatile int HeightMode = -1;
         internal static volatile int WidenBeforeRadiusMul = -1;
         internal static volatile int QueryHeightWidenFp = -1;
-        internal static volatile int RequestedThreads = 1;
+        internal static volatile int RequestedThreads = 0;
         internal static volatile int ActiveThreads = 1;
         internal static volatile string BackendLabel = "Managed";
         internal static volatile string FallbackReason = "not-initialized";
@@ -245,7 +245,7 @@ namespace TitanWorlds.Native
 
         private static int ParseThreadsEnv(string raw)
         {
-            if (string.IsNullOrWhiteSpace(raw)) return 1;
+            if (string.IsNullOrWhiteSpace(raw)) return 0; // Default: auto (bounded min(4, max(1, procs/2)))
             string s = raw.Trim().ToLowerInvariant();
             if (s == "auto") return 0; // 0 tells native pool to pick bounded auto count
             if (int.TryParse(s, out int n) && (n == 1 || n == 2 || n == 4 || n == 8)) return n;

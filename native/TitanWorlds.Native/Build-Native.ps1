@@ -2,7 +2,8 @@ param(
     [string]$Output = "",
     [string]$Gxx = "g++",
     [string]$Objdump = "objdump",
-    [switch]$EnableThreadPool
+    [switch]$EnableThreadPool,
+    [switch]$DisableThreadPool
 )
 
 $ErrorActionPreference = 'Stop'
@@ -17,7 +18,8 @@ New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 $objDir = Join-Path $outDir ('obj_' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
 New-Item -ItemType Directory -Force -Path $objDir | Out-Null
 
-$poolSrc = if ($EnableThreadPool) { 'tw_pool.cpp' } else { 'tw_pool_stub.cpp' }
+$usePool = -not $DisableThreadPool
+$poolSrc = if ($usePool) { 'tw_pool.cpp' } else { 'tw_pool_stub.cpp' }
 $baselineSources = @(
     'tw_cpu.cpp',
     $poolSrc,
@@ -69,9 +71,6 @@ try {
     }
 
     $linkFlags = @('-shared', '-static', '-nostdlib++', '-o', $Output) + $objects
-    if ($EnableThreadPool) {
-        $linkFlags += '-pthread'
-    }
     & $Gxx @linkFlags
     if ($LASTEXITCODE -ne 0) { throw "g++ link failed with exit code $LASTEXITCODE" }
 } finally {

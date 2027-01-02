@@ -75,7 +75,7 @@ try {
         if (-not $entry) { throw 'Packaged ZIP is missing BepInEx/plugins/TitanWorlds.Native.dll.' }
         $extracted = Join-Path $verifyDir 'TitanWorlds.Native.dll'
         [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $extracted, $true)
-        & $nativeValidator -Path $extracted -ExpectedSha256 $expectedNativeSha
+        & $nativeValidator -Path $extracted -ExpectedSha256 $expectedNativeSha -CheckAvx512Isolation
     } finally { $zipRead.Dispose() }
 } finally {
     if (Test-Path -LiteralPath $verifyDir) { Remove-Item -LiteralPath $verifyDir -Recurse -Force }
