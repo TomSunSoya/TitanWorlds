@@ -33,6 +33,7 @@ namespace TitanWorlds.GameIntegration
 
         internal static int InstalledMethodCount { get; private set; }
         internal static int RadiusReplacementCount { get; private set; }
+        internal static bool RawHeightPostfixInstalled { get; private set; }
 
         internal static void Register(PlanetRawData data, float scale)
         {
@@ -45,6 +46,9 @@ namespace TitanWorlds.GameIntegration
             ScaleBox box;
             return data != null && Scales.TryGetValue(data, out box) ? box.Scale : 1f;
         }
+
+        internal static float ActiveRawQueryScale(PlanetRawData data) =>
+            (!RawHeightPostfixInstalled || ReferenceEquals(baseVeinHeightQuery, data)) ? 1f : ScaleOf(data);
 
         /// <summary>Surface radius used by aux placement code.</summary>
         public static float SurfaceRadius(PlanetData planet)
@@ -95,6 +99,7 @@ namespace TitanWorlds.GameIntegration
             if (queryHeight != null)
             {
                 harmony.Patch(queryHeight, postfix: PatchHelpers.Hook(patch, nameof(RawHeightPostfix)));
+                RawHeightPostfixInstalled = true;
 
                 HarmonyMethod veinTranspiler = PatchHelpers.Hook(patch, nameof(UseBaseVeinHeights));
                 // These four implementations compare raw samples against planet.radius.

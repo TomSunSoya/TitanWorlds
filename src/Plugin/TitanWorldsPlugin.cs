@@ -220,6 +220,7 @@ namespace TitanWorlds.Plugin
         private void OnDestroy()
         {
             TryUninstallHooks();
+            TitanWorlds.Native.NativeAccel.Shutdown();
             IsActive = false;
             CentralPhysicsAvailable = false;
             CentralPhysicsBranchInstalled = false;

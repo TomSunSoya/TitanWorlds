@@ -1,4 +1,5 @@
 #include "tw_native.h"
+#include "tw_native_internal.h"
 
 #include <cmath>
 #include <cstdint>
@@ -58,7 +59,8 @@ static bool validate_args(
     if (op < TW_SIMPLEX_OP_NOISE3 || op > TW_SIMPLEX_OP_RIDGED3) {
         return false;
     }
-    if (mode != TW_NATIVE_MODE_SCALAR && mode != TW_NATIVE_MODE_SSE2 && mode != TW_NATIVE_MODE_AVX2) {
+    if (mode != TW_NATIVE_MODE_SCALAR && mode != TW_NATIVE_MODE_SSE2 &&
+        mode != TW_NATIVE_MODE_AVX2 && mode != TW_NATIVE_MODE_AVX512) {
         return false;
     }
     if (op != TW_SIMPLEX_OP_NOISE3 && octaves < 0) {
@@ -901,23 +903,61 @@ TW_NATIVE_EXPORT std::int32_t tw_simplex3_eval_soa(
         return 1;
     }
     const std::uint32_t caps = tw_native_caps();
-    if (mode == TW_NATIVE_MODE_AVX2 && (caps & TW_NATIVE_CAP_AVX2) != 0u) {
-        return eval_soa_avx2(perm32, perm_mod12_32, px, py, pz, count,
-                             op, octaves, initial_amp, delta_amp, delta_wlen, out_values) ? 1 : 0;
-    }
-    if (mode != TW_NATIVE_MODE_SCALAR && (caps & TW_NATIVE_CAP_SSE2) != 0u) {
-        return eval_soa_sse2(perm32, perm_mod12_32, px, py, pz, count,
-                             op, octaves, initial_amp, delta_amp, delta_wlen, out_values) ? 1 : 0;
-    }
-    for (std::uint32_t i = 0; i < count; ++i) {
-        double v = 0.0;
-        if (!eval_op_scalar(perm32, perm_mod12_32, px[i], py[i], pz[i],
-                            op, octaves, initial_amp, delta_amp, delta_wlen, v)) {
-            return 0;
+    struct SoaCtx {
+        const std::int32_t* perm32;
+        const std::int32_t* mod12;
+        const double* px;
+        const double* py;
+        const double* pz;
+        std::int32_t op;
+        std::int32_t octaves;
+        double initial_amp;
+        double delta_amp;
+        double delta_wlen;
+        double* out_values;
+        std::int32_t mode;
+    };
+    SoaCtx ctx{ perm32, perm_mod12_32, px, py, pz, op, octaves, initial_amp, delta_amp, delta_wlen, out_values, mode };
+    auto worker = [](std::uint32_t start, std::uint32_t len, void* raw) noexcept -> bool {
+        auto* c = static_cast<SoaCtx*>(raw);
+        if (c->mode == TW_NATIVE_MODE_AVX512) {
+            return tw_simplex3_eval_soa_avx512(c->perm32, c->mod12, c->px + start, c->py + start, c->pz + start,
+                                               len, c->op, c->octaves, c->initial_amp, c->delta_amp, c->delta_wlen,
+                                               c->out_values + start);
         }
-        out_values[i] = v;
+        if (c->mode == TW_NATIVE_MODE_AVX2) {
+            return eval_soa_avx2(c->perm32, c->mod12, c->px + start, c->py + start, c->pz + start,
+                                 len, c->op, c->octaves, c->initial_amp, c->delta_amp, c->delta_wlen,
+                                 c->out_values + start);
+        }
+        if (c->mode == TW_NATIVE_MODE_SSE2) {
+            return eval_soa_sse2(c->perm32, c->mod12, c->px + start, c->py + start, c->pz + start,
+                                 len, c->op, c->octaves, c->initial_amp, c->delta_amp, c->delta_wlen,
+                                 c->out_values + start);
+        }
+        for (std::uint32_t i = 0u; i < len; ++i) {
+            double v = 0.0;
+            if (!eval_op_scalar(c->perm32, c->mod12, c->px[start + i], c->py[start + i], c->pz[start + i],
+                                c->op, c->octaves, c->initial_amp, c->delta_amp, c->delta_wlen, v)) {
+                return false;
+            }
+            c->out_values[start + i] = v;
+        }
+        return true;
+    };
+    if (mode == TW_NATIVE_MODE_AVX512) {
+        if ((caps & TW_NATIVE_CAP_AVX512) == 0u) return 0;
+        return tw_parallel_for_chunks(count, 4096u, 8u, worker, &ctx) ? 1 : 0;
     }
-    return 1;
+    if (mode == TW_NATIVE_MODE_AVX2) {
+        if ((caps & TW_NATIVE_CAP_AVX2) == 0u) return 0;
+        return tw_parallel_for_chunks(count, 4096u, 4u, worker, &ctx) ? 1 : 0;
+    }
+    if (mode == TW_NATIVE_MODE_SSE2) {
+        if ((caps & TW_NATIVE_CAP_SSE2) == 0u) return 0;
+        return tw_parallel_for_chunks(count, 4096u, 2u, worker, &ctx) ? 1 : 0;
+    }
+    return tw_parallel_for_chunks(count, 4096u, 1u, worker, &ctx) ? 1 : 0;
 }
 
 TW_NATIVE_EXPORT std::int32_t tw_simplex3_eval_vec3_exact(
@@ -954,49 +994,85 @@ TW_NATIVE_EXPORT std::int32_t tw_simplex3_eval_vec3_exact(
         return 1;
     }
     const std::uint32_t caps = tw_native_caps();
-    const bool widen = (widen_before_radius_mul != 0);
-    if (mode == TW_NATIVE_MODE_AVX2 && (caps & TW_NATIVE_CAP_AVX2) != 0u) {
-        bool ok = widen
-            ? eval_vec3_avx2<true>(perm32, perm_mod12_32, vertices_xyz, count, planet_radius,
-                                   mul1_x, mul1_y, mul1_z, has_mul2, mul2_x, mul2_y, mul2_z,
-                                   has_freq, freq, op, octaves, initial_amp, delta_amp, delta_wlen, out_values)
-            : eval_vec3_avx2<false>(perm32, perm_mod12_32, vertices_xyz, count, planet_radius,
-                                    mul1_x, mul1_y, mul1_z, has_mul2, mul2_x, mul2_y, mul2_z,
-                                    has_freq, freq, op, octaves, initial_amp, delta_amp, delta_wlen, out_values);
-        return ok ? 1 : 0;
-    }
-    if (mode != TW_NATIVE_MODE_SCALAR && (caps & TW_NATIVE_CAP_SSE2) != 0u) {
-        bool ok = widen
-            ? eval_vec3_sse2<true>(perm32, perm_mod12_32, vertices_xyz, count, planet_radius,
-                                   mul1_x, mul1_y, mul1_z, has_mul2, mul2_x, mul2_y, mul2_z,
-                                   has_freq, freq, op, octaves, initial_amp, delta_amp, delta_wlen, out_values)
-            : eval_vec3_sse2<false>(perm32, perm_mod12_32, vertices_xyz, count, planet_radius,
-                                    mul1_x, mul1_y, mul1_z, has_mul2, mul2_x, mul2_y, mul2_z,
-                                    has_freq, freq, op, octaves, initial_amp, delta_amp, delta_wlen, out_values);
-        return ok ? 1 : 0;
-    }
-    if (widen) {
-        for (std::uint32_t i = 0; i < count; ++i) {
-            double vx, vy, vz, v = 0.0;
-            transform_vertex_scalar<true>(vertices_xyz, i, planet_radius, mul1_x, mul1_y, mul1_z,
-                                          has_mul2, mul2_x, mul2_y, mul2_z, has_freq, freq, vx, vy, vz);
-            if (!eval_op_scalar(perm32, perm_mod12_32, vx, vy, vz,
-                                op, octaves, initial_amp, delta_amp, delta_wlen, v)) {
-                return 0;
-            }
-            out_values[i] = v;
+    struct Vec3Ctx {
+        const std::int32_t* perm32;
+        const std::int32_t* mod12;
+        const float* vertices_xyz;
+        float radius;
+        std::int32_t widen;
+        double m1x, m1y, m1z;
+        std::int32_t has_mul2;
+        double m2x, m2y, m2z;
+        std::int32_t has_freq;
+        double freq;
+        std::int32_t op;
+        std::int32_t octaves;
+        double initial_amp;
+        double delta_amp;
+        double delta_wlen;
+        double* out_values;
+        std::int32_t mode;
+    };
+    Vec3Ctx ctx{ perm32, perm_mod12_32, vertices_xyz, planet_radius, widen_before_radius_mul,
+                 mul1_x, mul1_y, mul1_z, has_mul2, mul2_x, mul2_y, mul2_z, has_freq, freq,
+                 op, octaves, initial_amp, delta_amp, delta_wlen, out_values, mode };
+    auto worker = [](std::uint32_t start, std::uint32_t len, void* raw) noexcept -> bool {
+        auto* c = static_cast<Vec3Ctx*>(raw);
+        const float* vp = c->vertices_xyz + static_cast<std::size_t>(start) * 3u;
+        double* op_ptr = c->out_values + start;
+        const bool widen = (c->widen != 0);
+        if (c->mode == TW_NATIVE_MODE_AVX512) {
+            return tw_simplex3_eval_vec3_exact_avx512(
+                c->perm32, c->mod12, vp, len, c->radius, c->widen,
+                c->m1x, c->m1y, c->m1z, c->has_mul2, c->m2x, c->m2y, c->m2z,
+                c->has_freq, c->freq, c->op, c->octaves, c->initial_amp, c->delta_amp, c->delta_wlen, op_ptr);
         }
-    } else {
-        for (std::uint32_t i = 0; i < count; ++i) {
-            double vx, vy, vz, v = 0.0;
-            transform_vertex_scalar<false>(vertices_xyz, i, planet_radius, mul1_x, mul1_y, mul1_z,
-                                           has_mul2, mul2_x, mul2_y, mul2_z, has_freq, freq, vx, vy, vz);
-            if (!eval_op_scalar(perm32, perm_mod12_32, vx, vy, vz,
-                                op, octaves, initial_amp, delta_amp, delta_wlen, v)) {
-                return 0;
-            }
-            out_values[i] = v;
+        if (c->mode == TW_NATIVE_MODE_AVX2) {
+            return widen
+                ? eval_vec3_avx2<true>(c->perm32, c->mod12, vp, len, c->radius,
+                    c->m1x, c->m1y, c->m1z, c->has_mul2, c->m2x, c->m2y, c->m2z,
+                    c->has_freq, c->freq, c->op, c->octaves, c->initial_amp, c->delta_amp, c->delta_wlen, op_ptr)
+                : eval_vec3_avx2<false>(c->perm32, c->mod12, vp, len, c->radius,
+                    c->m1x, c->m1y, c->m1z, c->has_mul2, c->m2x, c->m2y, c->m2z,
+                    c->has_freq, c->freq, c->op, c->octaves, c->initial_amp, c->delta_amp, c->delta_wlen, op_ptr);
         }
+        if (c->mode == TW_NATIVE_MODE_SSE2) {
+            return widen
+                ? eval_vec3_sse2<true>(c->perm32, c->mod12, vp, len, c->radius,
+                    c->m1x, c->m1y, c->m1z, c->has_mul2, c->m2x, c->m2y, c->m2z,
+                    c->has_freq, c->freq, c->op, c->octaves, c->initial_amp, c->delta_amp, c->delta_wlen, op_ptr)
+                : eval_vec3_sse2<false>(c->perm32, c->mod12, vp, len, c->radius,
+                    c->m1x, c->m1y, c->m1z, c->has_mul2, c->m2x, c->m2y, c->m2z,
+                    c->has_freq, c->freq, c->op, c->octaves, c->initial_amp, c->delta_amp, c->delta_wlen, op_ptr);
+        }
+        for (std::uint32_t i = 0u; i < len; ++i) {
+            double vx, vy, vz, v = 0.0;
+            if (widen) {
+                transform_vertex_scalar<true>(vp, i, c->radius, c->m1x, c->m1y, c->m1z,
+                    c->has_mul2, c->m2x, c->m2y, c->m2z, c->has_freq, c->freq, vx, vy, vz);
+            } else {
+                transform_vertex_scalar<false>(vp, i, c->radius, c->m1x, c->m1y, c->m1z,
+                    c->has_mul2, c->m2x, c->m2y, c->m2z, c->has_freq, c->freq, vx, vy, vz);
+            }
+            if (!eval_op_scalar(c->perm32, c->mod12, vx, vy, vz,
+                                c->op, c->octaves, c->initial_amp, c->delta_amp, c->delta_wlen, v)) {
+                return false;
+            }
+            op_ptr[i] = v;
+        }
+        return true;
+    };
+    if (mode == TW_NATIVE_MODE_AVX512) {
+        if ((caps & TW_NATIVE_CAP_AVX512) == 0u) return 0;
+        return tw_parallel_for_chunks(count, 4096u, 8u, worker, &ctx) ? 1 : 0;
     }
-    return 1;
+    if (mode == TW_NATIVE_MODE_AVX2) {
+        if ((caps & TW_NATIVE_CAP_AVX2) == 0u) return 0;
+        return tw_parallel_for_chunks(count, 4096u, 4u, worker, &ctx) ? 1 : 0;
+    }
+    if (mode == TW_NATIVE_MODE_SSE2) {
+        if ((caps & TW_NATIVE_CAP_SSE2) == 0u) return 0;
+        return tw_parallel_for_chunks(count, 4096u, 2u, worker, &ctx) ? 1 : 0;
+    }
+    return tw_parallel_for_chunks(count, 4096u, 1u, worker, &ctx) ? 1 : 0;
 }

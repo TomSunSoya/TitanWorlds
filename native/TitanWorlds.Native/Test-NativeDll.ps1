@@ -1,13 +1,18 @@
 param(
     [Parameter(Mandatory = $true)][string]$Path,
     [string]$Objdump = "objdump",
-    [uint32]$ExpectedAbi = 3,
+    [uint32]$ExpectedAbi = 4,
     [string[]]$RequiredExports = @(
         'tw_native_abi',
         'tw_native_caps',
+        'tw_native_set_threads',
+        'tw_native_get_threads',
+        'tw_native_shutdown',
+        'tw_native_get_pool_stats',
         'tw_vein_min_dist_sq_pre',
         'tw_simplex3_eval_soa',
-        'tw_simplex3_eval_vec3_exact'
+        'tw_simplex3_eval_vec3_exact',
+        'tw_query_height_batch'
     ),
     [string]$ExpectedSha256 = "",
     [switch]$CheckAvx512Isolation
@@ -88,7 +93,6 @@ foreach ($req in $RequiredExports) {
 }
 
 # Verify zero aligned memory-operand vector moves (prevents Win64 16/32/64-byte stack/heap faults).
-# Distinguishes register-to-register moves (no '(' memory operand) from memory-operand moves ('(' present).
 $disasm = & $Objdump -d $fullPath
 if ($LASTEXITCODE -ne 0) {
     throw "objdump -d failed with exit code $LASTEXITCODE on $fullPath"
@@ -100,7 +104,18 @@ if ($badMoves.Count -gt 0) {
 }
 
 if ($CheckAvx512Isolation) {
-    $baselineFuncs = @('tw_native_abi', 'tw_native_caps')
+    $baselineFuncs = @(
+        'tw_native_abi',
+        'tw_native_caps',
+        'tw_native_set_threads',
+        'tw_native_get_threads',
+        'tw_native_shutdown',
+        'tw_native_get_pool_stats',
+        'tw_vein_min_dist_sq_pre',
+        'tw_simplex3_eval_soa',
+        'tw_simplex3_eval_vec3_exact',
+        'tw_query_height_batch'
+    )
     $curFunc = ''
     $leaks = @()
     foreach ($line in $disasm) {
@@ -109,23 +124,25 @@ if ($CheckAvx512Isolation) {
             continue
         }
         if ($baselineFuncs -contains $curFunc) {
-            if ($line -match '%zmm|%ymm') {
+            if ($line -match '%zmm|%ymm|\{%k[0-7]\}') {
                 $leaks += "${curFunc}: $line"
             }
         }
     }
     if ($leaks.Count -gt 0) {
-        throw "High-ISA instructions leaked into baseline functions:`n$(($leaks | Select-Object -First 5) -join "`n")"
+        throw "High-ISA instructions leaked into baseline/dispatcher functions:`n$(($leaks | Select-Object -First 8) -join "`n")"
     }
 }
 
-# Verify live ABI handshake matches ExpectedAbi via isolated child process so bad DLLs never poison caller.
+# Verify live ABI handshake matches ExpectedAbi via isolated child process.
 $pyCode = @"
 import ctypes as c, sys
 lib = c.CDLL(sys.argv[1])
 lib.tw_native_abi.restype = c.c_uint32
 abi = lib.tw_native_abi()
-print(f"ABI={abi}")
+lib.tw_native_caps.restype = c.c_uint32
+caps = lib.tw_native_caps()
+print(f"ABI={abi} CAPS={caps}")
 sys.exit(0 if abi == int(sys.argv[2]) else 3)
 "@
 $abiOut = & python -c $pyCode $fullPath $ExpectedAbi 2>&1
@@ -133,4 +150,4 @@ if ($LASTEXITCODE -ne 0) {
     throw "Native ABI handshake failed for ${fullPath} (expected $ExpectedAbi): $abiOut"
 }
 
-Write-Output ("NATIVE_DLL_OK sha256=$sha pe=AMD64 abi=$ExpectedAbi imports=$($imports -join ',') exports=$($exports.Count) aligned_mem_moves=0 bytes=$($bytes.Length)")
+Write-Output ("NATIVE_DLL_OK sha256=$sha pe=AMD64 abi=$ExpectedAbi $abiOut imports=$($imports -join ',') exports=$($exports.Count) aligned_mem_moves=0 bytes=$($bytes.Length)")

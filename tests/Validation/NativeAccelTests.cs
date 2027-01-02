@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using TitanWorlds.Compatibility;
 using TitanWorlds.Diagnostics;
 using TitanWorlds.GameIntegration;
@@ -19,8 +20,10 @@ namespace TitanWorlds.ValidationTests
         {
             run("native accel validates fallback, wrong ABI, missing library and diagnostic privacy",
                 P5DysonUiTests.WithReferences(FallbackAndPrivacy));
-            run("native accel matches managed vein placement across all four backends including NaN fallback",
+            run("native accel matches managed vein placement across all backends including NaN fallback",
                 P5DysonUiTests.WithReferences(VeinBackendsAndNanFallback));
+            run("native accel validates QueryHeight 0-ULP, ABI v3 mismatch, and M3a foreign-hook fallback",
+                P5DysonUiTests.WithReferences(QueryHeightAbiAndM3aFallback));
             run("NativeTerrainNoise production plan covers full profile signature set and static table validation",
                 P5DysonUiTests.WithReferences(ProductionPlanShape));
         }
@@ -166,7 +169,7 @@ namespace TitanWorlds.ValidationTests
         private static void VeinBackendsAndNanFallback()
         {
             string nativePath = FindNativeLibrary();
-            string[] backends = { "off", "scalar", "sse2", "avx2" };
+            string[] backends = { "off", "scalar", "sse2", "avx2", "avx512" };
             try
             {
                 foreach (bool uniform in new[] { true, false })
@@ -175,6 +178,8 @@ namespace TitanWorlds.ValidationTests
                     foreach (string backend in backends)
                     {
                         NativeAccel.ResetForTests(backend, libraryPathOverride: nativePath);
+                        if (backend == "avx512" && (NativeAccel.ReportedCaps & NativeAccel.CapAvx512) == 0)
+                            continue;
                         if (backend == "avx2" && (NativeAccel.ReportedCaps & NativeAccel.CapAvx2) == 0)
                             continue;
                         if (backend == "sse2" && (NativeAccel.ReportedCaps & NativeAccel.CapSse2) == 0)
@@ -232,6 +237,137 @@ namespace TitanWorlds.ValidationTests
             finally
             {
                 NativeAccel.ResetForTests("auto", libraryPathOverride: nativePath);
+            }
+        }
+
+        private static void QueryHeightAbiAndM3aFallback()
+        {
+            string nativePath = FindNativeLibrary();
+            BuildIdentity prevId = TitanWorldsPlugin.Identity;
+            CompatibilityEvaluation prevEval = FeatureCompatibility.Current;
+            try
+            {
+                // 1. NativeQueryHeight must remain Restricted on SameSeriesUnknown builds.
+                var realId = RealIdentity();
+                var unknownEval = FeatureCompatibility.Evaluate(realId, true, forceAutoDetect: true);
+                FeatureDecision qhUnknown = unknownEval.Get(FeatureId.NativeQueryHeight);
+                Check(qhUnknown.State == FeatureState.Restricted && !qhUnknown.Allowed,
+                    "NativeQueryHeight must stay Restricted on SameSeriesUnknown builds, got " + qhUnknown.State);
+
+                // 2. ABI v3 DLL negative test (when frozen B1 v3 DLL is available locally).
+                string v3Path = @"D:\project\REA_Games\.local\runs\perf131-planc2-20270102\b1\TitanWorlds.Native.dll";
+                if (File.Exists(v3Path))
+                {
+                    NativeAccel.ResetForTests("auto", libraryPathOverride: v3Path);
+                    Check(!NativeAccel.VeinEnabled && !NativeAccel.TerrainEnabled && !NativeAccel.HeightEnabled &&
+                        NativeAccel.FallbackReason == "abi-mismatch",
+                        "ABI v3 DLL must fail cleanly with abi-mismatch, got " + NativeAccel.FallbackReason);
+                }
+
+                // 3. QueryHeight 0-ULP parity across all supported backends (pure managed fixture, no Harmony on net10.0).
+                var raw = new PlanetRawData(20);
+                FillUnitSphere(raw.vertices);
+                for (int i = 0; i < raw.heightData.Length; i++)
+                    raw.heightData[i] = (ushort)(19900 + (i * 19) % 700);
+                for (int i = 0; i < raw.indexMap.Length; i++)
+                    raw.indexMap[i] = i % raw.vertices.Length;
+                int[] pick = { 10, 120, raw.vertices.Length / 2, raw.vertices.Length - 15 };
+                var posHash = typeof(PlanetRawData).GetMethod("PositionHash",
+                    BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null,
+                    new[] { typeof(Vector3), typeof(int) }, null);
+                foreach (int vIdx in pick)
+                {
+                    int h = (int)posHash.Invoke(raw, new object[] { raw.vertices[vIdx].normalized, 0 });
+                    raw.indexMap[h] = vIdx;
+                }
+                var dirs = pick.Select(vIdx => raw.vertices[vIdx].normalized).ToArray();
+                float[] qx = dirs.Select(d => d.x).ToArray();
+                float[] qy = dirs.Select(d => d.y).ToArray();
+                float[] qz = dirs.Select(d => d.z).ToArray();
+                float[] refH = dirs.Select(d => raw.QueryHeight(d)).ToArray();
+                float[] outH = new float[dirs.Length];
+
+                foreach (string backend in new[] { "scalar", "sse2", "avx2", "avx512" })
+                {
+                    NativeAccel.ResetForTests(backend, libraryPathOverride: nativePath);
+                    if (backend == "avx512" && (NativeAccel.ReportedCaps & NativeAccel.CapAvx512) == 0) continue;
+                    if (backend == "avx2" && (NativeAccel.ReportedCaps & NativeAccel.CapAvx2) == 0) continue;
+                    if (backend == "sse2" && (NativeAccel.ReportedCaps & NativeAccel.CapSse2) == 0) continue;
+                    foreach (float scale in new[] { 1f, 5f })
+                    {
+                        Check(NativeAccel.QueryHeightBatch(raw, qx, qy, qz, dirs.Length, scale, outH),
+                            "QueryHeightBatch failed for backend=" + backend);
+                        for (int i = 0; i < dirs.Length; i++)
+                        {
+                            float expected = scale == 1f ? refH[i] : refH[i] * scale;
+                            Check(BitConverter.SingleToInt32Bits(outH[i]) == BitConverter.SingleToInt32Bits(expected),
+                                $"QueryHeightBatch 0-ULP mismatch backend={backend} scale={scale} i={i}: got={outH[i]} exp={expected}");
+                            float one = NativeAccel.QueryHeightOne(raw, dirs[i], scale);
+                            Check(BitConverter.SingleToInt32Bits(one) == BitConverter.SingleToInt32Bits(expected),
+                                $"QueryHeightOne 0-ULP mismatch backend={backend} scale={scale} i={i}: got={one} exp={expected}");
+                        }
+                    }
+                    Check(NativeAccel.QueryHeightOne(raw, new Vector3(float.NaN, 0f, 1f), 1f) < 0f,
+                        "QueryHeightOne NaN must return < 0 sentinel for backend=" + backend);
+                }
+
+                // 4. M3a early spacing saves center queries with 0-ULP identical deposits (live foreign-hook test runs in ReleaseCompat).
+                NativeAccel.ResetForTests("auto", libraryPathOverride: nativePath);
+                PlanetData planet = MakeVeinPlanet(5f);
+                planet.algoId = 1;
+                planet.data = raw;
+                VeinData[] seedPool = MakeVeinFixture(planet.realRadius, out Vector3[] centers);
+                int callsOrig = 0, callsEarly = 0;
+                var planOrig = AreaVeinClusters.BuildCore(planet, seedPool, seedPool, centers, 20,
+                    d => { callsOrig++; return planet.radius + (3f + d.y) / 5f; }, null, true, 0,
+                    allowEarlySpacing: false, directRaw: null, nativeQueryScale: 1f);
+                var planEarly = AreaVeinClusters.BuildCore(planet, seedPool, seedPool, centers, 20,
+                    d => { callsEarly++; return planet.radius + (3f + d.y) / 5f; }, null, true, 0,
+                    allowEarlySpacing: true, directRaw: null, nativeQueryScale: 1f);
+                Check(callsEarly < callsOrig, $"Expected M3a early spacing to save queries: early={callsEarly} orig={callsOrig}");
+                Check(planEarly.AddedClusters == planOrig.AddedClusters &&
+                    planEarly.Limit == planOrig.Limit &&
+                    planEarly.Deposits.Count == planOrig.Deposits.Count,
+                    "M3a early spacing altered vein counts/limit");
+                for (int i = 0; i < planOrig.Deposits.Count; i++)
+                    Check(planEarly.Deposits[i].Equals(planOrig.Deposits[i]),
+                        $"M3a early spacing altered vein deposit {i}");
+            }
+            finally
+            {
+                TitanWorldsPlugin.Identity = prevId;
+                FeatureCompatibility.Publish(prevEval);
+                NativeAccel.ResetForTests("auto", libraryPathOverride: nativePath);
+            }
+        }
+
+        private static void FillPureSphereAndIndexMap(PlanetRawData raw)
+        {
+            FillUnitSphere(raw.vertices);
+            // Map every indexMap slot to a valid vertex index that sits within QueryHeight's radius limit.
+            // Use the exact indexMap formula (vertices[idx] at hash i matches itself).
+            for (int i = 0; i < raw.indexMap.Length; i++)
+                raw.indexMap[i] = i % raw.vertices.Length;
+            // Override PositionHash slots for our 4 test indices by setting vertex positions on grid slots 0..dataLength-1.
+            var posHash = typeof(PlanetRawData).GetMethod("PositionHash",
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null,
+                new[] { typeof(Vector3), typeof(int) }, null);
+            for (int vIdx = 0; vIdx < raw.vertices.Length; vIdx++)
+            {
+                int h = (int)posHash.Invoke(raw, new object[] { raw.vertices[vIdx], 0 });
+                if (h >= 0 && h < raw.indexMap.Length) raw.indexMap[h] = vIdx;
+            }
+        }
+
+        private static void FillUnitSphere(Vector3[] vertices)
+        {
+            int n = vertices.Length;
+            for (int i = 0; i < n; i++)
+            {
+                float z = 1f - 2f * (i + 0.5f) / n;
+                float r = (float)Math.Sqrt(Math.Max(0.0, 1.0 - z * z));
+                float t = i * 2.39996323f;
+                vertices[i] = new Vector3(r * (float)Math.Cos(t), z, r * (float)Math.Sin(t)).normalized;
             }
         }
 

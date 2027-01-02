@@ -322,6 +322,23 @@ namespace MethodProfileGenerator
                     S("PlanetAlgorithm4", "circles", "heights"),
                     S("PlanetAlgorithm10", "ellipses", "eccentricities", "heights"),
                 }
+            },
+            new FeatureSpec
+            {
+                Feature = "NativeQueryHeight",
+                Methods = new[]
+                {
+                    M("PlanetRawData::QueryHeight(UnityEngine.Vector3)"),
+                    M("PlanetRawData::PositionHash(UnityEngine.Vector3,System.Int32)"),
+                    M("PlanetRawData::trans(System.Single,System.Int32)"),
+                    M("PlanetRawData::get_stride()"),
+                    M("PlanetRawData::get_dataLength()"),
+                },
+                Shapes = new[]
+                {
+                    S("PlanetRawData", "precision", "heightData", "vertices", "indexMap",
+                        "indexMapPrecision", "indexMapFaceStride", "indexMapCornerStride"),
+                }
             }
         };
 

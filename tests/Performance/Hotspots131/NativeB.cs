@@ -20,10 +20,11 @@ namespace TitanWorlds.Bench
     internal static class NativeB
     {
         private const int Rounds = 7;
-        private const uint NativeAbi = 3u;
+        private const uint NativeAbi = 4u;
         private const int ModeScalar = 0;
         private const int ModeSse2 = 1;
         private const int ModeAvx2 = 2;
+        private const int ModeAvx512 = 3;
         private const int OpNoise3 = 0;
         private const int OpFbm3 = 1;
         private const int OpFbm3InitAmp = 2;
@@ -64,6 +65,11 @@ namespace TitanWorlds.Bench
             double mul1X, double mul1Y, double mul1Z, int hasMul2, double mul2X, double mul2Y, double mul2Z,
             int hasFreq, double freq, int op, int octaves, double initialAmp, double deltaAmp, double deltaWlen,
             double* outValues, int mode);
+        [DllImport("TitanWorlds.Native", CallingConvention = CallingConvention.Cdecl)]
+        private static extern unsafe int tw_query_height_batch(
+            uint abi, float* verticesXyz, ushort* heightData, int* indexMap, int indexMapLen,
+            int precision, int indexMapPrecision, int indexMapFaceStride, int indexMapCornerStride,
+            float* qx, float* qy, float* qz, uint count, float resultScale, int widenFp, float* outHeights, int mode);
 
         [DllImport("tw_relief_probe", CallingConvention = CallingConvention.Cdecl)]
         private static extern unsafe float tw_distance_precomputed(
@@ -92,12 +98,13 @@ namespace TitanWorlds.Bench
                 uint abi = tw_native_abi();
                 uint caps = tw_native_caps();
                 Require(abi == NativeAbi, "Unexpected native ABI " + abi);
-                Console.WriteLine($"INFO abi={abi} caps={caps} sse2={(caps & 1) != 0} avx2={(caps & 2) != 0} mode={args[0]}");
+                Console.WriteLine($"INFO abi={abi} caps={caps} sse2={(caps & 1) != 0} avx2={(caps & 2) != 0} avx512={(caps & 4) != 0} mode={args[0]}");
 
                 RunP1Vein(measure);
                 RunP2TerrainProfile(measure);
                 RunP3SimplexAndAlgo1(measure);
                 RunP4Algo248(measure);
+                RunP5QueryHeight(measure);
 
                 Console.WriteLine("PASS " + sink);
                 return 0;
@@ -1267,16 +1274,19 @@ namespace TitanWorlds.Bench
             }
             Require(TitanWorlds.Native.NativeAccel.VeinEnabled &&
                 TitanWorlds.Native.NativeAccel.TerrainEnabled &&
+                TitanWorlds.Native.NativeAccel.HeightEnabled &&
                 TitanWorlds.Native.NativeAccel.FallbackReason == "none",
                 "NativeAccel auto-init failed: backend=" + TitanWorlds.Native.NativeAccel.BackendLabel +
                 " reason=" + TitanWorlds.Native.NativeAccel.FallbackReason);
-            string expectedBackend = (TitanWorlds.Native.NativeAccel.ReportedCaps & TitanWorlds.Native.NativeAccel.CapAvx2) != 0
-                ? "AVX2" : (TitanWorlds.Native.NativeAccel.ReportedCaps & TitanWorlds.Native.NativeAccel.CapSse2) != 0 ? "SSE2" : "Scalar";
+            uint caps = TitanWorlds.Native.NativeAccel.ReportedCaps;
+            string expectedBackend = (caps & TitanWorlds.Native.NativeAccel.CapAvx512) != 0 ? "AVX512"
+                : (caps & TitanWorlds.Native.NativeAccel.CapAvx2) != 0 ? "AVX2"
+                : (caps & TitanWorlds.Native.NativeAccel.CapSse2) != 0 ? "SSE2" : "Scalar";
             Require(TitanWorlds.Native.NativeAccel.BackendLabel == expectedBackend,
                 "Unexpected backend: " + TitanWorlds.Native.NativeAccel.BackendLabel + " expected=" + expectedBackend);
-            Console.WriteLine($"VERIFY_ZIP_NATIVE backend={TitanWorlds.Native.NativeAccel.BackendLabel} caps={TitanWorlds.Native.NativeAccel.ReportedCaps} vein=on terrain=on");
+            Console.WriteLine($"VERIFY_ZIP_NATIVE backend={TitanWorlds.Native.NativeAccel.BackendLabel} caps={caps} vein=on terrain=on height=on");
 
-            // 2. Prove all 10 FeatureId profiles (incl. NativeTerrainNoise, ModelingAdvance, GalaxySaveLock) ExactVerified on DSP 29659 Mono.
+            // 2. Prove all 11 FeatureId profiles (incl. NativeTerrainNoise, NativeQueryHeight, ModelingAdvance, GalaxySaveLock) ExactVerified on DSP 29659 Mono.
             var game = typeof(GameData).Assembly;
             string sha;
             using (var stream = File.OpenRead(game.Location))
@@ -1303,20 +1313,23 @@ namespace TitanWorlds.Bench
             var eval = TitanWorlds.Compatibility.FeatureCompatibility.Evaluate(
                 identity, true, TitanWorlds.Compatibility.VerifiedFeatureProfiles.Baselines, source);
             var allIds = (TitanWorlds.Compatibility.FeatureId[])Enum.GetValues(typeof(TitanWorlds.Compatibility.FeatureId));
-            Require(allIds.Length == 10, "Expected 10 FeatureIds, got " + allIds.Length);
+            Require(allIds.Length == 11, "Expected 11 FeatureIds, got " + allIds.Length);
             foreach (var fid in allIds)
             {
                 var decision = eval.Get(fid);
                 Require(decision.Allowed && decision.State == TitanWorlds.Compatibility.FeatureState.ExactVerified,
                     $"Mono profile check failed for {fid}: state={decision.State} reason={decision.Reason} cp={decision.Checkpoint}");
             }
-            Console.WriteLine("VERIFY_ZIP_PROFILES exact=10/10 (incl. NativeTerrainNoise, ModelingAdvance, GalaxySaveLock)");
+            Console.WriteLine("VERIFY_ZIP_PROFILES exact=11/11 (incl. NativeTerrainNoise, NativeQueryHeight, ModelingAdvance, GalaxySaveLock)");
 
-            // 3. 4-backend bit-exactness on real packaged NativeAccel for AreaVeinClusters (uniform, non-uniform, NaN fallback).
+            // 3. All-backend bit-exactness on real packaged NativeAccel for AreaVeinClusters (uniform, non-uniform, NaN fallback).
+            var zipBackends = (caps & TitanWorlds.Native.NativeAccel.CapAvx512) != 0
+                ? new[] { "off", "scalar", "sse2", "avx2", "avx512" }
+                : new[] { "off", "scalar", "sse2", "avx2" };
             foreach (bool uniform in new[] { true, false })
             {
                 AreaVeinClusters.Plan baseline = null;
-                foreach (string backend in new[] { "off", "scalar", "sse2", "avx2" })
+                foreach (string backend in zipBackends)
                 {
                     TitanWorlds.Native.NativeAccel.ResetForTests(backend);
                     TitanWorlds.Native.NativeAccel.ResetCounters();
@@ -1403,7 +1416,7 @@ namespace TitanWorlds.Bench
                 })
                 {
                     string refH = null, refB = null;
-                    foreach (string backend in new[] { "off", "scalar", "sse2", "avx2" })
+                    foreach (string backend in zipBackends)
                     {
                         TitanWorlds.Native.NativeAccel.ResetForTests(backend);
                         TitanWorlds.Native.NativeAccel.ResetCounters();
@@ -1465,7 +1478,8 @@ namespace TitanWorlds.Bench
                 }
 
                 Require(OptionalPatchGroups.UninstallAll() && !OptionalPatchGroups.ResidualPatchesBlockWorlds, "Mono uninstall residue");
-                Console.WriteLine("VERIFY_ZIP_TERRAIN 161604v_4backends_vanillaGate_uiTrigger=OK");
+                Console.WriteLine("VERIFY_ZIP_TERRAIN 161604v_allBackends_vanillaGate_uiTrigger=OK");
+                RunM3aForeignHookMonoCheck();
             }
             finally
             {
@@ -1475,8 +1489,233 @@ namespace TitanWorlds.Bench
                 TitanWorlds.Plugin.TitanWorldsPlugin.Identity = prevId;
                 TitanWorlds.Compatibility.FeatureCompatibility.Publish(prevEval);
             }
+            RunP5QueryHeight(measure: false);
             Console.WriteLine("PASS verify-zip");
             return 0;
+        }
+
+        private static unsafe void RunP5QueryHeight(bool measure)
+        {
+            uint caps = tw_native_caps();
+            var modes = (caps & 4u) != 0u
+                ? new[] { ModeScalar, ModeSse2, ModeAvx2, ModeAvx512 }
+                : new[] { ModeScalar, ModeSse2, ModeAvx2 };
+            var raw = new PlanetRawData(200);
+            var slerpH = new Harmony("tw.bench.slerp");
+            try
+            {
+                var slerp = typeof(Vector3).GetMethod(nameof(Vector3.Slerp), new[] { typeof(Vector3), typeof(Vector3), typeof(float) });
+                slerpH.Patch(slerp, prefix: new HarmonyMethod(typeof(NativeB).GetMethod(nameof(ManagedSlerp), BindingFlags.Static | BindingFlags.NonPublic)));
+                raw.CalcVerts();
+            }
+            finally { slerpH.UnpatchSelf(); }
+            for (int i = 0; i < raw.heightData.Length; i++)
+                raw.heightData[i] = (ushort)(19850 + (i * 37) % 1000);
+            const int N = 4096;
+            var dirs = new Vector3[N];
+            var qx = new float[N];
+            var qy = new float[N];
+            var qz = new float[N];
+            var rng = new DotNet35Random(4645);
+            for (int i = 0; i < N; i++)
+            {
+                double z = rng.NextDouble() * 2.0 - 1.0, lon = rng.NextDouble() * 2.0 * Math.PI, r = Math.Sqrt(1.0 - z * z);
+                var d = new Vector3((float)(r * Math.Cos(lon)), (float)z, (float)(r * Math.Sin(lon))).normalized;
+                dirs[i] = d; qx[i] = d.x; qy[i] = d.y; qz[i] = d.z;
+            }
+            // Pin explicit poles, axes, and shoreline-adjacent queries
+            dirs[0] = Vector3.up; dirs[1] = Vector3.down; dirs[2] = Vector3.right; dirs[3] = Vector3.left;
+            dirs[4] = Vector3.forward; dirs[5] = Vector3.back;
+            for (int i = 0; i < 6; i++) { qx[i] = dirs[i].x; qy[i] = dirs[i].y; qz[i] = dirs[i].z; }
+            var refH = new float[N];
+            for (int i = 0; i < N; i++) refH[i] = raw.QueryHeight(dirs[i]);
+            var outH = new float[N];
+            foreach (float scale in new[] { 1f, 5f })
+            {
+                foreach (int mode in modes)
+                {
+                    fixed (Vector3* pv = raw.vertices)
+                    fixed (ushort* ph = raw.heightData)
+                    fixed (int* pi = raw.indexMap)
+                    fixed (float* ax = qx)
+                    fixed (float* ay = qy)
+                    fixed (float* az = qz)
+                    fixed (float* po = outH)
+                    {
+                        Require(tw_query_height_batch(NativeAbi, (float*)pv, ph, pi, raw.indexMap.Length,
+                            raw.precision, raw.indexMapPrecision, raw.indexMapFaceStride, raw.indexMapCornerStride,
+                            ax, ay, az, (uint)N, scale, 0, po, mode) == 1,
+                            $"QueryHeight batch failed mode={mode} scale={scale}");
+                    }
+                    for (int i = 0; i < N; i++)
+                    {
+                        float exp = scale == 1f ? refH[i] : refH[i] * scale;
+                        Require(BitConverter.SingleToInt32Bits(outH[i]) == BitConverter.SingleToInt32Bits(exp),
+                            $"QueryHeight Mono 0-ULP mismatch mode={mode} scale={scale} i={i}: got={outH[i]:R} exp={exp:R}");
+                    }
+                }
+            }
+            // Verify nested EnterBaseVeinHeightScope helper logic
+            GeometryCompatibilityPatches.Register(raw, 5f);
+            float origScale = GeometryCompatibilityPatches.ActiveRawQueryScale(raw);
+            var prev = GeometryCompatibilityPatches.EnterBaseVeinHeightScope(raw);
+            try { Require(GeometryCompatibilityPatches.ActiveRawQueryScale(raw) == 1f, "Nested base scope must report 1f"); }
+            finally { GeometryCompatibilityPatches.ExitBaseVeinHeightScope(prev); }
+            Require(GeometryCompatibilityPatches.ActiveRawQueryScale(raw) == origScale, "Restored scope must match prior scale");
+
+            Console.WriteLine($"CHECK p5-query-height-exact n={N} scales=2 modes={modes.Length} nestedScope=OK");
+            if (!measure) return;
+            var arms = new List<(string, Action)>
+            {
+                ("managed", () => { float s = 0f; for (int i = 0; i < N; i++) s += raw.QueryHeight(dirs[i]); sink ^= BitConverter.SingleToInt32Bits(s); }),
+            };
+            foreach (int mode in modes)
+            {
+                int m = mode;
+                string lbl = m == ModeAvx512 ? "native-avx512" : m == ModeAvx2 ? "native-avx2" : m == ModeSse2 ? "native-sse2" : "native-scalar";
+                arms.Add((lbl, () =>
+                {
+                    fixed (Vector3* pv = raw.vertices)
+                    fixed (ushort* ph = raw.heightData)
+                    fixed (int* pi = raw.indexMap)
+                    fixed (float* ax = qx)
+                    fixed (float* ay = qy)
+                    fixed (float* az = qz)
+                    fixed (float* po = outH)
+                    {
+                        tw_query_height_batch(NativeAbi, (float*)pv, ph, pi, raw.indexMap.Length,
+                            raw.precision, raw.indexMapPrecision, raw.indexMapFaceStride, raw.indexMapCornerStride,
+                            ax, ay, az, (uint)N, 1f, 0, po, m);
+                    }
+                    sink ^= BitConverter.SingleToInt32Bits(outH[N - 1]);
+                }));
+            }
+            Bench(true, "p5-query-height-4096", 5, arms.ToArray());
+        }
+
+        private static bool ManagedSlerp(Vector3 a, Vector3 b, float t, ref Vector3 __result)
+        {
+            t = Math.Max(0f, Math.Min(1f, t));
+            double dot = Math.Max(-1.0, Math.Min(1.0, a.x * b.x + a.y * b.y + a.z * b.z));
+            double theta = Math.Acos(dot);
+            double sinT = Math.Sin(theta);
+            if (sinT < 1e-6) { __result = Vector3.Lerp(a, b, t); return false; }
+            double w1 = Math.Sin((1.0 - t) * theta) / sinT;
+            double w2 = Math.Sin(t * theta) / sinT;
+            __result = new Vector3((float)(a.x * w1 + b.x * w2), (float)(a.y * w1 + b.y * w2), (float)(a.z * w1 + b.z * w2));
+            return false;
+        }
+
+        private static int _monoQhCalls;
+        private static void CountQhPostfix() { _monoQhCalls++; }
+
+        private static void RunM3aForeignHookMonoCheck()
+        {
+            var baseRaw = new PlanetRawData(200);
+            var slerpH = new Harmony("tw.bench.slerp.m3a");
+            try
+            {
+                var slerp = typeof(Vector3).GetMethod(nameof(Vector3.Slerp), new[] { typeof(Vector3), typeof(Vector3), typeof(float) });
+                slerpH.Patch(slerp, prefix: new HarmonyMethod(typeof(NativeB).GetMethod(nameof(ManagedSlerp), BindingFlags.Static | BindingFlags.NonPublic)));
+                baseRaw.CalcVerts();
+            }
+            finally { slerpH.UnpatchSelf(); }
+            for (int i = 0; i < baseRaw.heightData.Length; i++) baseRaw.heightData[i] = 20300;
+
+            var centers = new Vector3[AreaVeinClusters.CenterCapacity];
+            var rng = new DotNet35Random(918273);
+            for (int i = 0; i < 20; i++)
+            {
+                double z = rng.NextDouble() * 2.0 - 1.0, lon = rng.NextDouble() * 2.0 * Math.PI, r = Math.Sqrt(1.0 - z * z);
+                centers[i] = new Vector3((float)(r * Math.Cos(lon)), (float)z, (float)(r * Math.Sin(lon))).normalized;
+            }
+            var seedPool = new VeinData[41];
+            var types = new EVeinType[AreaVeinClusters.CenterCapacity];
+            for (int g = 1, idx = 1; g <= 20; g++)
+            {
+                EVeinType t = g % 3 == 0 ? EVeinType.Bamboo : (g % 2 == 0 ? EVeinType.Copper : EVeinType.Iron);
+                types[g - 1] = t;
+                for (int n = 0; n < 2; n++, idx++)
+                {
+                    var off = (n == 0 ? -0.004f : 0.004f) * Vector3.Cross(centers[g - 1], Vector3.up).normalized;
+                    if (off.sqrMagnitude < 1e-8f) off = new Vector3(0.004f, 0f, 0f);
+                    seedPool[idx] = new VeinData
+                    {
+                        id = idx, amount = 20000 + g * 100 + n, modelIndex = (short)(95 + g),
+                        productId = 900 + g, groupIndex = (short)g, type = t,
+                        pos = (centers[g - 1] + off).normalized * (200f * 5f + 3f)
+                    };
+                }
+            }
+
+            PlanetData MakeClone()
+            {
+                var p = (PlanetData)FormatterServices.GetUninitializedObject(typeof(PlanetData));
+                p.id = 206; p.seed = 432100; p.algoId = 1; p.type = EPlanetType.Ocean;
+                p.radius = 200f; p.scale = 5f; p.waterItemId = 1000; p.galaxy = new GalaxyData();
+                var raw = new PlanetRawData(200)
+                {
+                    vertices = baseRaw.vertices,
+                    heightData = baseRaw.heightData,
+                    indexMap = baseRaw.indexMap,
+                    veinPool = new VeinData[2048],
+                    veinCursor = seedPool.Length,
+                    vegePool = new VegeData[64],
+                    vegeCursor = 1
+                };
+                Array.Copy(seedPool, raw.veinPool, seedPool.Length);
+                p.data = raw;
+                ScaledVeinClusters.Register(p, usesAreaVeins: true);
+                return p;
+            }
+
+            TitanWorlds.Native.NativeAccel.ResetForTests("auto");
+            var probePlanet = MakeClone();
+            Require(AreaVeinClusters.IsPureNativeQueryHeight(probePlanet.data), "Unpatched Mono QueryHeight must be pure");
+
+            var foreign = new Harmony("foreign.queryheight.observer");
+            var qhMethod = typeof(PlanetRawData).GetMethod(nameof(PlanetRawData.QueryHeight), new[] { typeof(Vector3) });
+            var post = typeof(NativeB).GetMethod(nameof(CountQhPostfix), BindingFlags.Static | BindingFlags.NonPublic);
+            PlanetData planetForeign = MakeClone();
+            try
+            {
+                foreign.Patch(qhMethod, postfix: new HarmonyMethod(post));
+                Require(!AreaVeinClusters.IsPureNativeQueryHeight(probePlanet.data), "Foreign QueryHeight postfix must disable purity");
+
+                _monoQhCalls = 0;
+                ScaledVeinClusters.CompactNativePool(probePlanet);
+                int compactCalls = _monoQhCalls;
+
+                int origBuildCalls = 0, earlyBuildCalls = 0;
+                var origPlan = AreaVeinClusters.BuildCore(probePlanet, seedPool, probePlanet.data.veinPool, centers, 20,
+                    d => { origBuildCalls++; return probePlanet.data.QueryHeight(d); }, null, true, 0,
+                    allowEarlySpacing: false, directRaw: null, nativeQueryScale: 1f);
+                var earlyPlan = AreaVeinClusters.BuildCore(probePlanet, seedPool, probePlanet.data.veinPool, centers, 20,
+                    d => { earlyBuildCalls++; return probePlanet.data.QueryHeight(d); }, null, true, 0,
+                    allowEarlySpacing: true, directRaw: null, nativeQueryScale: 1f);
+                Require(earlyBuildCalls < origBuildCalls, $"M3a expected fewer queries: early={earlyBuildCalls} orig={origBuildCalls}");
+                Require(earlyPlan.AddedClusters == origPlan.AddedClusters && earlyPlan.Deposits.Count == origPlan.Deposits.Count, "M3a count mismatch");
+
+                _monoQhCalls = 0;
+                TitanWorlds.Native.NativeAccel.ResetCounters();
+                AreaVeinClusters.AfterNative(planetForeign, centers, types, 20);
+                Require(System.Threading.Interlocked.Read(ref TitanWorlds.Native.NativeAccel.HeightNativeCalls) == 0,
+                    "Foreign QueryHeight owner must block native height bypass in AfterNative");
+                Require(_monoQhCalls == compactCalls + origBuildCalls,
+                    $"Foreign QueryHeight owner must restore original call count: got={_monoQhCalls} exp={compactCalls + origBuildCalls}");
+            }
+            finally { foreign.UnpatchSelf(); }
+
+            Require(AreaVeinClusters.IsPureNativeQueryHeight(probePlanet.data), "Removing foreign QueryHeight postfix must restore purity");
+            var planetNative = MakeClone();
+            TitanWorlds.Native.NativeAccel.ResetCounters();
+            AreaVeinClusters.AfterNative(planetNative, centers, types, 20);
+            Require(System.Threading.Interlocked.Read(ref TitanWorlds.Native.NativeAccel.HeightNativeCalls) > 0,
+                "Pure Mono AfterNative must use native QueryHeight");
+            Require(planetNative.data.veinCursor == planetForeign.data.veinCursor, "Native vs foreign veinCursor mismatch");
+            for (int i = 1; i < planetForeign.data.veinCursor; i++)
+                Require(planetNative.data.veinPool[i].Equals(planetForeign.data.veinPool[i]), $"Native vs foreign veinPool[{i}] mismatch");
+            Console.WriteLine($"VERIFY_ZIP_M3A_FOREIGN_FALLBACK compact={0} orig={1} nativeHits={System.Threading.Interlocked.Read(ref TitanWorlds.Native.NativeAccel.HeightNativeCalls)} cursor={planetNative.data.veinCursor} OK");
         }
 
         private static string HashU16(ushort[] data)

@@ -1,4 +1,5 @@
 #include "tw_native.h"
+#include "tw_native_internal.h"
 
 #include <algorithm>
 #include <cmath>
@@ -172,7 +173,8 @@ TW_NATIVE_EXPORT float tw_vein_min_dist_sq_pre(
     if (std::isnan(x) || std::isnan(y) || std::isnan(z)) {
         return -1.0f;
     }
-    if (mode != TW_NATIVE_MODE_SCALAR && mode != TW_NATIVE_MODE_SSE2 && mode != TW_NATIVE_MODE_AVX2) {
+    if (mode != TW_NATIVE_MODE_SCALAR && mode != TW_NATIVE_MODE_SSE2 &&
+        mode != TW_NATIVE_MODE_AVX2 && mode != TW_NATIVE_MODE_AVX512) {
         return -1.0f;
     }
     if (count == 0u) {
@@ -180,11 +182,18 @@ TW_NATIVE_EXPORT float tw_vein_min_dist_sq_pre(
     }
 
     const std::uint32_t caps = tw_native_caps();
+    if (mode == TW_NATIVE_MODE_AVX512 && (caps & TW_NATIVE_CAP_AVX512) != 0u) {
+        return tw_vein_min_dist_sq_pre_avx512(sx, sy, sz, limit_sq, count, x, y, z, uniform_limit_sq);
+    }
     if (mode == TW_NATIVE_MODE_AVX2 && (caps & TW_NATIVE_CAP_AVX2) != 0u) {
         return vein_avx2(sx, sy, sz, limit_sq, count, x, y, z, uniform_limit_sq);
     }
-    if (mode != TW_NATIVE_MODE_SCALAR && (caps & TW_NATIVE_CAP_SSE2) != 0u) {
+    if (mode == TW_NATIVE_MODE_SSE2 && (caps & TW_NATIVE_CAP_SSE2) != 0u) {
         return vein_sse2(sx, sy, sz, limit_sq, count, x, y, z, uniform_limit_sq, INFINITY);
     }
-    return vein_scalar(sx, sy, sz, limit_sq, count, x, y, z, uniform_limit_sq, INFINITY);
+    if (mode == TW_NATIVE_MODE_SCALAR) {
+        return vein_scalar(sx, sy, sz, limit_sq, count, x, y, z, uniform_limit_sq, INFINITY);
+    }
+    // Requested ISA unsupported on this CPU: refuse rather than silently spoofing.
+    return -1.0f;
 }

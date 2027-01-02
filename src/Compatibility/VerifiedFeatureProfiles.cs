@@ -16,6 +16,7 @@ namespace TitanWorlds.Compatibility
         CentralMultiStarPhysics = 7,
         GalaxySaveLock = 8,
         NativeTerrainNoise = 9,
+        NativeQueryHeight = 10,
     }
 
     public sealed class MethodDependency
@@ -422,6 +423,19 @@ namespace TitanWorlds.Compatibility
                     new ShapeDependency("PlanetData", new[] { "seed", "radius", "scale", "algoId", "data" }, "fe9d4ba84ba847a60f6eb12b0a8c1cb2ecf4da3d5d7fe2550f15617c0adebdb8"),
                     new ShapeDependency("PlanetAlgorithm4", new[] { "circles", "heights" }, "8d93523a71ccb0b25397fe113236da27bf18217dd2dfaaccc0a1add03d2a866e"),
                     new ShapeDependency("PlanetAlgorithm10", new[] { "ellipses", "eccentricities", "heights" }, "53c38e50322e574b635e729da75b2b9415907f13edc4da2c3bc437f8b2edb141"),
+                }),
+            new FeatureBaselineProfile("29659", FeatureId.NativeQueryHeight, "",
+                new[]
+                {
+                    new MethodDependency("PlanetRawData::QueryHeight(UnityEngine.Vector3)", "1dbf058c72aeeaae90b2e4df0aa16f51c527e25c5e116cfb765e4460ad24c48c"),
+                    new MethodDependency("PlanetRawData::PositionHash(UnityEngine.Vector3,System.Int32)", "54ebcc65f39b11b42849b696f0d5ff9f017e23a3724801547c365720110e04a9"),
+                    new MethodDependency("PlanetRawData::trans(System.Single,System.Int32)", "49a0266110fa4fbe535ce4258508727b01a6505780affab4efdcf6d78eb65488"),
+                    new MethodDependency("PlanetRawData::get_stride()", "e6815f52e964410b453f0c9d9e312c0eaaa70da8772888b39b27c7e7e5ba74de"),
+                    new MethodDependency("PlanetRawData::get_dataLength()", "cb02da16560cfc08609d34f6e3a2e39b46653882021ed89b2b53d65cd7b5a8cb"),
+                },
+                new[]
+                {
+                    new ShapeDependency("PlanetRawData", new[] { "precision", "heightData", "vertices", "indexMap", "indexMapPrecision", "indexMapFaceStride", "indexMapCornerStride" }, "a0e471fad88b7ca5049bbdf829e01fc0c900fa559c9ff30371426fe416c357d0"),
                 }),
         };
     }

@@ -61,6 +61,7 @@ namespace TitanWorlds.Diagnostics
             (FeatureId.ProliferatorGoalRead, "Proliferator goal read", "增产目标判断"),
             (FeatureId.GalaxySaveLock, "Planet scan data save", "行星扫描数据保存"),
             (FeatureId.NativeTerrainNoise, "Native terrain noise", "原生地形噪声加速"),
+            (FeatureId.NativeQueryHeight, "Native height query", "原生高度查询加速"),
             (FeatureId.CentralMultiStarPhysics, "Central multi-star physics", "中心多星环境行为")
         };
 
@@ -319,6 +320,33 @@ namespace TitanWorlds.Diagnostics
                 Set(row, "blocked", "Blocked", "已拦截",
                     "unverified optional patch residue blocks expanded worlds.",
                     "存在无法确认已清理的可选补丁，扩展世界已拦截。");
+                return row;
+            }
+            if (feature == FeatureId.NativeQueryHeight)
+            {
+                if (worldKind != RuntimeWorldKind.Expanded)
+                {
+                    Set(row, "waiting-world", "Waiting for a world", "等待进入世界",
+                        "native height query verification is pending until an expanded world is active.",
+                        "进入扩展世界后再按当前场景记录实际生效情况。");
+                }
+                else if (!TitanWorlds.Native.NativeAccel.HeightEnabled)
+                {
+                    Native(row, "native height query acceleration is unavailable or disabled; native path kept.",
+                        "原生高度查询加速不可用或已禁用，保持原版。");
+                }
+                else if (System.Threading.Interlocked.Read(ref TitanWorlds.Native.NativeAccel.HeightNativeCalls) > 0)
+                {
+                    Set(row, "active", "Active this session", "本次已生效",
+                        "native height query accelerated vein placement.",
+                        "原生高度查询已加速矿脉生成。");
+                }
+                else
+                {
+                    Set(row, "enabled", "Enabled", "已启用",
+                        "verified and eligible for expanded worlds with no foreign QueryHeight hooks.",
+                        "已核验且无外部 QueryHeight 钩子冲突，可用于扩展世界。");
+                }
                 return row;
             }
             PatchGroupState state = OptionalPatchGroups.State(feature);

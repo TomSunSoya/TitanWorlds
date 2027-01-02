@@ -284,6 +284,14 @@ namespace TitanWorlds.Compatibility
                                 ", but native terrain replacement remains restricted to fully verified builds " +
                                 "until static table values and runtime precision are independently proven.";
                         }
+                        else if (feature == FeatureId.NativeQueryHeight)
+                        {
+                            decision.State = FeatureState.Restricted;
+                            decision.Allowed = false;
+                            decision.Reason = "automatic detection matched verified build " + match.Baseline +
+                                ", but native height query replacement remains restricted to fully verified builds " +
+                                "until runtime precision is independently proven.";
+                        }
                         else
                         {
                             decision.State = FeatureState.AutoDetected;

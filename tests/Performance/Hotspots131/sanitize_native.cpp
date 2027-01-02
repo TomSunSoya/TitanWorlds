@@ -72,7 +72,7 @@ int main() {
         {"later_octave_overflow", 150000000.0, 150000000.0, 150000000.0, 1, 3, 2.0},
         {"later_octave_neg_overflow", -200000000.0, -200000000.0, -200000000.0, 3, 4, 2.0},
     };
-    const int modes[] = { TW_NATIVE_MODE_SCALAR, TW_NATIVE_MODE_SSE2, TW_NATIVE_MODE_AVX2 };
+    const int modes[] = { TW_NATIVE_MODE_SCALAR, TW_NATIVE_MODE_SSE2, TW_NATIVE_MODE_AVX2, TW_NATIVE_MODE_AVX512 };
     int rejected = 0, exact_ok = 0;
 
     // 1. Standalone & mixed vector+tail out-of-domain rejections across all 3 modes.
@@ -126,6 +126,36 @@ int main() {
         }
         release(bp1, n*sizeof(double)); release(bp2, n*sizeof(double)); release(bp3, n*sizeof(double)); release(bo, n*sizeof(double));
         release(bsx, n*sizeof(float)); release(bsy, n*sizeof(float)); release(bsz, n*sizeof(float)); release(blim, n*sizeof(float));
+    }
+
+    // 3. Guard-page boundary check for tw_query_height_batch (M3b) across counts 1..19.
+    {
+        const int32_t prec = 2;
+        const int32_t p1 = prec + 1;
+        const int32_t data_len = p1 * p1 * 4;
+        const int32_t imp = 2;
+        const int32_t imap_len = 8 * 3 * imp * imp;
+        float verts[36 * 3]{};
+        uint16_t hdata[36]{};
+        int32_t imap[96]{};
+        for (int i = 0; i < data_len; ++i) {
+            verts[i * 3 + 0] = 0.6f; verts[i * 3 + 1] = 0.5f; verts[i * 3 + 2] = 0.62f;
+            hdata[i] = static_cast<uint16_t>(20000 + i * 17);
+        }
+        for (int i = 0; i < imap_len; ++i) imap[i] = i % data_len;
+        float qx[19]{}, qy[19]{}, qz[19]{}, refh[19]{}, outh[19]{};
+        for (int i = 0; i < 19; ++i) { qx[i] = 0.5f + 0.01f * i; qy[i] = 0.4f; qz[i] = 0.6f; }
+        for (int wf = 0; wf <= 1; ++wf) {
+            require(tw_query_height_batch(TW_NATIVE_ABI_VERSION, verts, hdata, imap, imap_len, prec, imp, imp * imp, 3 * imp * imp, qx, qy, qz, 19u, 1.0f, wf, refh, 0) == 1, "height scalar ref failed");
+            for (int mode : modes) {
+                require(tw_query_height_batch(TW_NATIVE_ABI_VERSION, verts, hdata, imap, imap_len, prec, imp, imp * imp, 3 * imp * imp, qx, qy, qz, 19u, 1.0f, wf, outh, mode) == 1, "height mode failed");
+                for (int i = 0; i < 19; ++i) {
+                    uint32_t a, b; std::memcpy(&a, &outh[i], 4); std::memcpy(&b, &refh[i], 4);
+                    require(a == b, "height bit mismatch");
+                    ++exact_ok;
+                }
+            }
+        }
     }
 
     std::printf("PASS guarded native bounds rejected=%d exact_ok=%d\n", rejected, exact_ok);

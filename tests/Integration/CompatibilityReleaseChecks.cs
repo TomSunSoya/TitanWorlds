@@ -903,6 +903,24 @@ namespace TitanWorlds.ValidationTests
                 }
 
                 Console.WriteLine("PASS release DLL NativeTerrainNoise Harmony lifecycle (full-sig set, dot/Levelize2/Levelize3 conflicts, Algo1 isolation, late revalidate, relief composition, clean uninstall)");
+
+                // NativeQueryHeight purity check: any foreign owner on QueryHeight/PositionHash/trans disables native height bypass.
+                var qhRaw = new PlanetRawData(20);
+                Require(AreaVeinClusters.IsPureNativeQueryHeight(qhRaw), "Unpatched PlanetRawData must satisfy NativeQueryHeight purity");
+                foreach (MethodBase m in new MethodBase[]
+                {
+                    typeof(PlanetRawData).GetMethod(nameof(PlanetRawData.QueryHeight), new[] { typeof(UnityEngine.Vector3) }),
+                    typeof(PlanetRawData).GetMethod("PositionHash", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, new[] { typeof(UnityEngine.Vector3), typeof(int) }, null),
+                    typeof(PlanetRawData).GetMethod("trans", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, new[] { typeof(float), typeof(int) }, null),
+                })
+                {
+                    Require(m != null, "Expected QueryHeight dependency method");
+                    foreign.Patch(m, prefix: new HarmonyMethod(FindMethod(typeof(TransactionFixture), nameof(TransactionFixture.VoidPrefix))));
+                    Require(!AreaVeinClusters.IsPureNativeQueryHeight(qhRaw), "Foreign hook on " + m.Name + " must disable NativeQueryHeight purity");
+                    foreign.UnpatchSelf();
+                }
+                Require(AreaVeinClusters.IsPureNativeQueryHeight(qhRaw), "Removing foreign QueryHeight hooks restores purity");
+                Console.WriteLine("PASS release DLL NativeQueryHeight purity checks (live Mono AfterNative test runs in NativeB verify-zip)");
             }
             finally
             {

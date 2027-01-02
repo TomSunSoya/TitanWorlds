@@ -19,10 +19,11 @@ ORDER = [
     "CentralMultiStarPhysics",
     "GalaxySaveLock",
     "NativeTerrainNoise",
+    "NativeQueryHeight",
 ]
 
 # Authoritative feature set expected from MethodProfileGenerator.
-SKIP_ON_29151 = {"GalaxySaveLock", "NativeTerrainNoise"}
+SKIP_ON_29151 = {"GalaxySaveLock", "NativeTerrainNoise", "NativeQueryHeight"}
 
 
 def cs(value: str) -> str:
