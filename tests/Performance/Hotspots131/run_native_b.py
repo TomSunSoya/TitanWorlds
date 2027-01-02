@@ -40,6 +40,7 @@ def main():
     ap.add_argument("native_dll", type=Path)
     ap.add_argument("mode", choices=("check", "measure", "verify-zip"))
     ap.add_argument("--expected-plugin", default="5e2d8be3345e8013589e66cb9a8e1b1619ad1b69ce5c7d363180c6f4566194b6")
+    ap.add_argument("--expected-native", default="", help="optional expected SHA-256 of TitanWorlds.Native.dll")
     args = ap.parse_args()
     require(os.name == "nt" and c.sizeof(c.c_void_p) == 8, "Use 64-bit Windows Python.")
     game = args.game.resolve(strict=True)
@@ -49,9 +50,12 @@ def main():
     runtime = mono / "EmbedRuntime" / "mono-2.0-bdwgc.dll"
     plugin = args.plugin.resolve(strict=True)
     native_dll = args.native_dll.resolve(strict=True)
-    host_dir = Path(__file__).resolve().parent / "bin" / "NativeB"
+    here = Path(__file__).resolve().parent
+    host_dir = here / "bin" / "NativeB"
     host = host_dir / "TitanWorlds.ValidationTests.dll"
-    probe_dir = Path(__file__).resolve().parent / "bin" / "Release" / "netstandard2.1"
+    probe_dir = here / "bin" / "Hotspots"
+    if not (probe_dir / "tw_relief_probe.dll").is_file():
+        probe_dir = here / "bin" / "Release" / "netstandard2.1"
     probe_dll = probe_dir / "tw_relief_probe.dll"
 
     require(sha(managed / "Assembly-CSharp.dll") == "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c", "Unexpected DSP")
@@ -64,7 +68,14 @@ def main():
         procs = subprocess.check_output(["tasklist", "/NH", "/FO", "CSV"]).lower()
         require(b'"dspgame.exe"' not in procs and b'"estuary.exe"' not in procs, "Competing DSP/Estuary running.")
 
-    print(f"PLUGIN {sha(plugin)} NATIVE {sha(native_dll)} HOST {sha(host)}", flush=True)
+    native_sha = sha(native_dll)
+    if args.expected_native:
+        require(native_sha == args.expected_native.lower(), f"Unexpected native sha={native_sha}")
+    print(f"PLUGIN {sha(plugin)} NATIVE {native_sha} HOST {sha(host)}", flush=True)
+    # Prepend explicit directories to process PATH so Mono's plain LoadLibraryW resolves
+    # the exact requested TitanWorlds.Native.dll and tw_relief_probe.dll (never stale copies).
+    prev_path = os.environ.get("PATH", "")
+    os.environ["PATH"] = os.pathsep.join([str(native_dll.parent), str(probe_dir), prev_path])
     with os.add_dll_directory(str(runtime.parent)), os.add_dll_directory(str(native_dll.parent)), os.add_dll_directory(str(probe_dir)):
         lib = c.CDLL(str(runtime))
         ptr, string = c.c_void_p, c.c_char_p
@@ -84,7 +95,7 @@ def main():
         try:
             assembly = call("mono_domain_assembly_open", ptr, [ptr, string], domain, str(host).encode())
             require(assembly, "Could not load NativeB assembly.")
-            values = [str(host), args.mode, str(plugin)]
+            values = [str(host), args.mode, str(plugin), str(native_dll), native_sha]
             argv = (string * len(values))(*(v.encode() for v in values))
             rc = call("mono_jit_exec", c.c_int, [ptr, ptr, c.c_int, c.POINTER(string)],
                       domain, assembly, len(values), argv)

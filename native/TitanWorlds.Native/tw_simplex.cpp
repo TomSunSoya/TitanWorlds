@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdint>
 #include <immintrin.h>
+#include <limits>
 
 namespace {
 
@@ -13,7 +14,11 @@ constexpr double kTwoG3 = 2.0 * kG3;
 constexpr double kThreeG3 = 3.0 * kG3;
 constexpr double kCornerRadius = 0.6;
 constexpr double kNoiseScale3D = 32.696434;
-constexpr double kFastFloorSafeLimit = 2147483000.0;
+// Safe double bound before casting to int32_t and subtracting 1 in fastfloor.
+// Leaves headroom from INT32_MIN (-2147483648) so xi - 1 can never underflow.
+constexpr double kFastFloorSafeLimit = 2147483646.0;
+constexpr std::int64_t kInt32Min = std::numeric_limits<std::int32_t>::min();
+constexpr std::int64_t kInt32Max = std::numeric_limits<std::int32_t>::max();
 
 alignas(32) constexpr double kGradX[12] = {
     1.0, -1.0, 1.0, -1.0, 1.0, -1.0, 1.0, -1.0, 0.0, 0.0, 0.0, 0.0
@@ -68,9 +73,29 @@ static bool validate_args(
     return true;
 }
 
-static inline std::int32_t fastfloor_scalar(double x) noexcept {
+static inline bool fastfloor_safe(double x, std::int32_t& out_i) noexcept {
+    // Reject NaN, +/-Inf, and values outside [-kFastFloorSafeLimit, +kFastFloorSafeLimit]
+    // before converting to int32_t so neither the cast nor (xi - 1) can invoke UB.
+    if (!(x >= -kFastFloorSafeLimit && x <= kFastFloorSafeLimit)) {
+        return false;
+    }
     const std::int32_t xi = static_cast<std::int32_t>(x);
-    return x < static_cast<double>(xi) ? (xi - 1) : xi;
+    out_i = (x < static_cast<double>(xi)) ? (xi - 1) : xi;
+    return true;
+}
+
+static inline bool ijk_sum_safe(std::int32_t i, std::int32_t j, std::int32_t k, std::int32_t& out_sum) noexcept {
+    // Match C# left-to-right (i + j) + k only when neither intermediate addition overflows int32_t.
+    const std::int64_t ij = static_cast<std::int64_t>(i) + static_cast<std::int64_t>(j);
+    if (ij < kInt32Min || ij > kInt32Max) {
+        return false;
+    }
+    const std::int64_t ijk = ij + static_cast<std::int64_t>(k);
+    if (ijk < kInt32Min || ijk > kInt32Max) {
+        return false;
+    }
+    out_sum = static_cast<std::int32_t>(ijk);
+    return true;
 }
 
 static inline double corner_scalar(std::int32_t gi, double x, double y, double z) noexcept {
@@ -83,17 +108,26 @@ static inline double corner_scalar(std::int32_t gi, double x, double y, double z
     return (t * t) * dot;
 }
 
-static inline double noise3_scalar(
+static inline bool noise3_scalar(
     const std::int32_t* perm32,
     const std::int32_t* perm_mod12_32,
     double xin,
     double yin,
-    double zin) noexcept {
+    double zin,
+    double& out) noexcept {
+    if (!std::isfinite(xin) || !std::isfinite(yin) || !std::isfinite(zin)) {
+        return false;
+    }
     const double s = ((xin + yin) + zin) * kF3;
-    const std::int32_t i = fastfloor_scalar(xin + s);
-    const std::int32_t j = fastfloor_scalar(yin + s);
-    const std::int32_t k = fastfloor_scalar(zin + s);
-    const double t = static_cast<double>((i + j) + k) * kG3;
+    std::int32_t i = 0, j = 0, k = 0;
+    if (!fastfloor_safe(xin + s, i) || !fastfloor_safe(yin + s, j) || !fastfloor_safe(zin + s, k)) {
+        return false;
+    }
+    std::int32_t ijk = 0;
+    if (!ijk_sum_safe(i, j, k, ijk)) {
+        return false;
+    }
+    const double t = static_cast<double>(ijk) * kG3;
     const double X0 = static_cast<double>(i) - t;
     const double Y0 = static_cast<double>(j) - t;
     const double Z0 = static_cast<double>(k) - t;
@@ -143,10 +177,11 @@ static inline double noise3_scalar(
     const double n1 = corner_scalar(gi1, x1, y1, z1);
     const double n2 = corner_scalar(gi2, x2, y2, z2);
     const double n3 = corner_scalar(gi3, x3, y3, z3);
-    return kNoiseScale3D * (((n0 + n1) + n2) + n3);
+    out = kNoiseScale3D * (((n0 + n1) + n2) + n3);
+    return true;
 }
 
-static double eval_op_scalar(
+static bool eval_op_scalar(
     const std::int32_t* perm32,
     const std::int32_t* perm_mod12_32,
     double x,
@@ -156,15 +191,20 @@ static double eval_op_scalar(
     std::int32_t octaves,
     double initial_amp,
     double delta_amp,
-    double delta_wlen) noexcept {
+    double delta_wlen,
+    double& out) noexcept {
     if (op == TW_SIMPLEX_OP_NOISE3) {
-        return noise3_scalar(perm32, perm_mod12_32, x, y, z);
+        return noise3_scalar(perm32, perm_mod12_32, x, y, z, out);
     }
     double sum = 0.0;
     double amp = (op == TW_SIMPLEX_OP_FBM3) ? 0.5 : initial_amp;
     if (op == TW_SIMPLEX_OP_RIDGED3) {
         for (std::int32_t o = 0; o < octaves; ++o) {
-            sum += std::fabs(noise3_scalar(perm32, perm_mod12_32, x, y, z) * amp);
+            double n = 0.0;
+            if (!noise3_scalar(perm32, perm_mod12_32, x, y, z, n)) {
+                return false;
+            }
+            sum += std::fabs(n * amp);
             amp *= delta_amp;
             x *= delta_wlen;
             y *= delta_wlen;
@@ -172,14 +212,19 @@ static double eval_op_scalar(
         }
     } else {
         for (std::int32_t o = 0; o < octaves; ++o) {
-            sum += noise3_scalar(perm32, perm_mod12_32, x, y, z) * amp;
+            double n = 0.0;
+            if (!noise3_scalar(perm32, perm_mod12_32, x, y, z, n)) {
+                return false;
+            }
+            sum += n * amp;
             amp *= delta_amp;
             x *= delta_wlen;
             y *= delta_wlen;
             z *= delta_wlen;
         }
     }
-    return sum;
+    out = sum;
+    return true;
 }
 
 template <bool WidenFirst>
@@ -256,7 +301,8 @@ __attribute__((target("sse2,no-fma")))
 static inline bool in_safe_range_sse2(__m128d x) noexcept {
     const __m128d lo = _mm_set1_pd(-kFastFloorSafeLimit);
     const __m128d hi = _mm_set1_pd(kFastFloorSafeLimit);
-    const __m128d ok = _mm_and_pd(_mm_cmpgt_pd(x, lo), _mm_cmplt_pd(x, hi));
+    // Ordered comparisons reject NaN, +/-Inf, and values outside [-kFastFloorSafeLimit, +kFastFloorSafeLimit].
+    const __m128d ok = _mm_and_pd(_mm_cmpge_pd(x, lo), _mm_cmple_pd(x, hi));
     return _mm_movemask_pd(ok) == 3;
 }
 
@@ -277,22 +323,27 @@ static inline bool noise3_sse2(
     const __m128d xs = _mm_add_pd(xin, s);
     const __m128d ys = _mm_add_pd(yin, s);
     const __m128d zs = _mm_add_pd(zin, s);
-    if (!in_safe_range_sse2(xs) || !in_safe_range_sse2(ys) || !in_safe_range_sse2(zs)) {
+    if (!in_safe_range_sse2(xin) || !in_safe_range_sse2(yin) || !in_safe_range_sse2(zin) ||
+        !in_safe_range_sse2(xs) || !in_safe_range_sse2(ys) || !in_safe_range_sse2(zs)) {
         return false;
     }
 
     const __m128i iv = fastfloor_sse2(xs);
     const __m128i jv = fastfloor_sse2(ys);
     const __m128i kv = fastfloor_sse2(zs);
-    std::int32_t ia[4], ja[4], ka[4];
+    std::int32_t ia[4], ja[4], ka[4], ijka[4];
     _mm_storeu_si128(reinterpret_cast<__m128i*>(ia), iv);
     _mm_storeu_si128(reinterpret_cast<__m128i*>(ja), jv);
     _mm_storeu_si128(reinterpret_cast<__m128i*>(ka), kv);
+    if (!ijk_sum_safe(ia[0], ja[0], ka[0], ijka[0]) ||
+        !ijk_sum_safe(ia[1], ja[1], ka[1], ijka[1])) {
+        return false;
+    }
 
     const __m128d id = _mm_cvtepi32_pd(iv);
     const __m128d jd = _mm_cvtepi32_pd(jv);
     const __m128d kd = _mm_cvtepi32_pd(kv);
-    const __m128d t = _mm_mul_pd(_mm_cvtepi32_pd(_mm_add_epi32(_mm_add_epi32(iv, jv), kv)), g3);
+    const __m128d t = _mm_mul_pd(_mm_cvtepi32_pd(_mm_set_epi32(0, 0, ijka[1], ijka[0])), g3);
 
     const __m128d x0 = _mm_sub_pd(xin, _mm_sub_pd(id, t));
     const __m128d y0 = _mm_sub_pd(yin, _mm_sub_pd(jd, t));
@@ -360,7 +411,7 @@ static inline bool noise3_sse2(
 }
 
 __attribute__((target("sse2,no-fma"), always_inline))
-static inline void eval_op_sse2_2(
+static inline bool eval_op_sse2_2(
     const std::int32_t* perm32,
     const std::int32_t* perm_mod12_32,
     __m128d x, __m128d y, __m128d z,
@@ -372,15 +423,11 @@ static inline void eval_op_sse2_2(
     double* out_pair) noexcept {
     if (op == TW_SIMPLEX_OP_NOISE3) {
         __m128d val;
-        if (noise3_sse2(perm32, perm_mod12_32, x, y, z, val)) {
-            _mm_storeu_pd(out_pair, val);
-            return;
+        if (!noise3_sse2(perm32, perm_mod12_32, x, y, z, val)) {
+            return false;
         }
-        double xa[2], ya[2], za[2];
-        _mm_storeu_pd(xa, x); _mm_storeu_pd(ya, y); _mm_storeu_pd(za, z);
-        out_pair[0] = noise3_scalar(perm32, perm_mod12_32, xa[0], ya[0], za[0]);
-        out_pair[1] = noise3_scalar(perm32, perm_mod12_32, xa[1], ya[1], za[1]);
-        return;
+        _mm_storeu_pd(out_pair, val);
+        return true;
     }
 
     const __m128d abs_mask = _mm_castsi128_pd(_mm_set1_epi64x(0x7FFFFFFFFFFFFFFFLL));
@@ -390,24 +437,7 @@ static inline void eval_op_sse2_2(
     for (std::int32_t o = 0; o < octaves; ++o) {
         __m128d n;
         if (!noise3_sse2(perm32, perm_mod12_32, x, y, z, n)) {
-            double xa[2], ya[2], za[2], sa[2];
-            _mm_storeu_pd(xa, x); _mm_storeu_pd(ya, y); _mm_storeu_pd(za, z);
-            _mm_storeu_pd(sa, sum);
-            for (int lane = 0; lane < 2; ++lane) {
-                double lx = xa[lane], ly = ya[lane], lz = za[lane];
-                double lamp = amp;
-                double lsum = sa[lane];
-                for (std::int32_t oo = o; oo < octaves; ++oo) {
-                    double term = noise3_scalar(perm32, perm_mod12_32, lx, ly, lz) * lamp;
-                    lsum += (op == TW_SIMPLEX_OP_RIDGED3) ? std::fabs(term) : term;
-                    lamp *= delta_amp;
-                    lx *= delta_wlen;
-                    ly *= delta_wlen;
-                    lz *= delta_wlen;
-                }
-                out_pair[lane] = lsum;
-            }
-            return;
+            return false;
         }
         __m128d term = _mm_mul_pd(n, _mm_set1_pd(amp));
         if (op == TW_SIMPLEX_OP_RIDGED3) {
@@ -420,13 +450,14 @@ static inline void eval_op_sse2_2(
         z = _mm_mul_pd(z, d_wlen);
     }
     _mm_storeu_pd(out_pair, sum);
+    return true;
 }
 
 __attribute__((target("avx2,no-fma")))
 static inline bool in_safe_range_avx2(__m256d x) noexcept {
     const __m256d lo = _mm256_set1_pd(-kFastFloorSafeLimit);
     const __m256d hi = _mm256_set1_pd(kFastFloorSafeLimit);
-    const __m256d ok = _mm256_and_pd(_mm256_cmp_pd(x, lo, _CMP_GT_OQ), _mm256_cmp_pd(x, hi, _CMP_LT_OQ));
+    const __m256d ok = _mm256_and_pd(_mm256_cmp_pd(x, lo, _CMP_GE_OQ), _mm256_cmp_pd(x, hi, _CMP_LE_OQ));
     return _mm256_movemask_pd(ok) == 15;
 }
 
@@ -466,7 +497,8 @@ static inline bool noise3_avx2(
     const __m256d xs = _mm256_add_pd(xin, s);
     const __m256d ys = _mm256_add_pd(yin, s);
     const __m256d zs = _mm256_add_pd(zin, s);
-    if (!in_safe_range_avx2(xs) || !in_safe_range_avx2(ys) || !in_safe_range_avx2(zs)) {
+    if (!in_safe_range_avx2(xin) || !in_safe_range_avx2(yin) || !in_safe_range_avx2(zin) ||
+        !in_safe_range_avx2(xs) || !in_safe_range_avx2(ys) || !in_safe_range_avx2(zs)) {
         return false;
     }
 
@@ -476,7 +508,16 @@ static inline bool noise3_avx2(
     const __m128i iv = _mm256_cvttpd_epi32(id);
     const __m128i jv = _mm256_cvttpd_epi32(jd);
     const __m128i kv = _mm256_cvttpd_epi32(kd);
-    const __m128i ijk = _mm_add_epi32(_mm_add_epi32(iv, jv), kv);
+    std::int32_t ia[4], ja[4], ka[4], ijka[4];
+    _mm_storeu_si128(reinterpret_cast<__m128i*>(ia), iv);
+    _mm_storeu_si128(reinterpret_cast<__m128i*>(ja), jv);
+    _mm_storeu_si128(reinterpret_cast<__m128i*>(ka), kv);
+    for (int lane = 0; lane < 4; ++lane) {
+        if (!ijk_sum_safe(ia[lane], ja[lane], ka[lane], ijka[lane])) {
+            return false;
+        }
+    }
+    const __m128i ijk = _mm_loadu_si128(reinterpret_cast<const __m128i*>(ijka));
     const __m256d t = _mm256_mul_pd(_mm256_cvtepi32_pd(ijk), g3);
 
     const __m256d x0 = _mm256_sub_pd(xin, _mm256_sub_pd(id, t));
@@ -570,7 +611,7 @@ static inline bool noise3_avx2(
 }
 
 __attribute__((target("avx2,no-fma"), always_inline))
-static inline void eval_op_avx2_4(
+static inline bool eval_op_avx2_4(
     const std::int32_t* perm32,
     const std::int32_t* perm_mod12_32,
     __m256d x, __m256d y, __m256d z,
@@ -582,16 +623,11 @@ static inline void eval_op_avx2_4(
     double* out_quad) noexcept {
     if (op == TW_SIMPLEX_OP_NOISE3) {
         __m256d val;
-        if (noise3_avx2(perm32, perm_mod12_32, x, y, z, val)) {
-            _mm256_storeu_pd(out_quad, val);
-            return;
+        if (!noise3_avx2(perm32, perm_mod12_32, x, y, z, val)) {
+            return false;
         }
-        double xa[4], ya[4], za[4];
-        _mm256_storeu_pd(xa, x); _mm256_storeu_pd(ya, y); _mm256_storeu_pd(za, z);
-        for (int lane = 0; lane < 4; ++lane) {
-            out_quad[lane] = noise3_scalar(perm32, perm_mod12_32, xa[lane], ya[lane], za[lane]);
-        }
-        return;
+        _mm256_storeu_pd(out_quad, val);
+        return true;
     }
 
     const __m256d abs_mask = _mm256_castsi256_pd(_mm256_set1_epi64x(0x7FFFFFFFFFFFFFFFLL));
@@ -601,24 +637,7 @@ static inline void eval_op_avx2_4(
     for (std::int32_t o = 0; o < octaves; ++o) {
         __m256d n;
         if (!noise3_avx2(perm32, perm_mod12_32, x, y, z, n)) {
-            double xa[4], ya[4], za[4], sa[4];
-            _mm256_storeu_pd(xa, x); _mm256_storeu_pd(ya, y); _mm256_storeu_pd(za, z);
-            _mm256_storeu_pd(sa, sum);
-            for (int lane = 0; lane < 4; ++lane) {
-                double lx = xa[lane], ly = ya[lane], lz = za[lane];
-                double lamp = amp;
-                double lsum = sa[lane];
-                for (std::int32_t oo = o; oo < octaves; ++oo) {
-                    double term = noise3_scalar(perm32, perm_mod12_32, lx, ly, lz) * lamp;
-                    lsum += (op == TW_SIMPLEX_OP_RIDGED3) ? std::fabs(term) : term;
-                    lamp *= delta_amp;
-                    lx *= delta_wlen;
-                    ly *= delta_wlen;
-                    lz *= delta_wlen;
-                }
-                out_quad[lane] = lsum;
-            }
-            return;
+            return false;
         }
         __m256d term = _mm256_mul_pd(n, _mm256_set1_pd(amp));
         if (op == TW_SIMPLEX_OP_RIDGED3) {
@@ -631,10 +650,11 @@ static inline void eval_op_avx2_4(
         z = _mm256_mul_pd(z, d_wlen);
     }
     _mm256_storeu_pd(out_quad, sum);
+    return true;
 }
 
 __attribute__((target("sse2,no-fma")))
-static void eval_soa_sse2(
+static bool eval_soa_sse2(
     const std::int32_t* perm32,
     const std::int32_t* perm_mod12_32,
     const double* px, const double* py, const double* pz,
@@ -644,18 +664,25 @@ static void eval_soa_sse2(
     double* out_values) noexcept {
     std::uint32_t i = 0;
     for (; count - i >= 2u; i += 2u) {
-        eval_op_sse2_2(perm32, perm_mod12_32,
-                       _mm_loadu_pd(px + i), _mm_loadu_pd(py + i), _mm_loadu_pd(pz + i),
-                       op, octaves, initial_amp, delta_amp, delta_wlen, out_values + i);
+        if (!eval_op_sse2_2(perm32, perm_mod12_32,
+                            _mm_loadu_pd(px + i), _mm_loadu_pd(py + i), _mm_loadu_pd(pz + i),
+                            op, octaves, initial_amp, delta_amp, delta_wlen, out_values + i)) {
+            return false;
+        }
     }
     for (; i < count; ++i) {
-        out_values[i] = eval_op_scalar(perm32, perm_mod12_32, px[i], py[i], pz[i],
-                                       op, octaves, initial_amp, delta_amp, delta_wlen);
+        double v = 0.0;
+        if (!eval_op_scalar(perm32, perm_mod12_32, px[i], py[i], pz[i],
+                            op, octaves, initial_amp, delta_amp, delta_wlen, v)) {
+            return false;
+        }
+        out_values[i] = v;
     }
+    return true;
 }
 
 __attribute__((target("avx2,no-fma"), force_align_arg_pointer))
-static void eval_soa_avx2(
+static bool eval_soa_avx2(
     const std::int32_t* perm32,
     const std::int32_t* perm_mod12_32,
     const double* px, const double* py, const double* pz,
@@ -665,25 +692,31 @@ static void eval_soa_avx2(
     double* out_values) noexcept {
     std::uint32_t i = 0;
     for (; count - i >= 4u; i += 4u) {
-        eval_op_avx2_4(perm32, perm_mod12_32,
-                       _mm256_loadu_pd(px + i), _mm256_loadu_pd(py + i), _mm256_loadu_pd(pz + i),
-                       op, octaves, initial_amp, delta_amp, delta_wlen, out_values + i);
+        if (!eval_op_avx2_4(perm32, perm_mod12_32,
+                            _mm256_loadu_pd(px + i), _mm256_loadu_pd(py + i), _mm256_loadu_pd(pz + i),
+                            op, octaves, initial_amp, delta_amp, delta_wlen, out_values + i)) {
+            return false;
+        }
     }
     const std::uint32_t rem = count - i;
     if (rem >= 2u) {
-        eval_soa_sse2(perm32, perm_mod12_32, px + i, py + i, pz + i, rem,
-                      op, octaves, initial_amp, delta_amp, delta_wlen, out_values + i);
-        return;
+        return eval_soa_sse2(perm32, perm_mod12_32, px + i, py + i, pz + i, rem,
+                             op, octaves, initial_amp, delta_amp, delta_wlen, out_values + i);
     }
     for (; i < count; ++i) {
-        out_values[i] = eval_op_scalar(perm32, perm_mod12_32, px[i], py[i], pz[i],
-                                       op, octaves, initial_amp, delta_amp, delta_wlen);
+        double v = 0.0;
+        if (!eval_op_scalar(perm32, perm_mod12_32, px[i], py[i], pz[i],
+                            op, octaves, initial_amp, delta_amp, delta_wlen, v)) {
+            return false;
+        }
+        out_values[i] = v;
     }
+    return true;
 }
 
 template <bool WidenFirst>
 __attribute__((target("sse2,no-fma")))
-static void eval_vec3_sse2(
+static bool eval_vec3_sse2(
     const std::int32_t* perm32,
     const std::int32_t* perm_mod12_32,
     const float* vertices_xyz,
@@ -739,21 +772,27 @@ static void eval_vec3_sse2(
             vy = _mm_mul_pd(vy, fq);
             vz = _mm_mul_pd(vz, fq);
         }
-        eval_op_sse2_2(perm32, perm_mod12_32, vx, vy, vz,
-                       op, octaves, initial_amp, delta_amp, delta_wlen, out_values + i);
+        if (!eval_op_sse2_2(perm32, perm_mod12_32, vx, vy, vz,
+                            op, octaves, initial_amp, delta_amp, delta_wlen, out_values + i)) {
+            return false;
+        }
     }
     for (; i < count; ++i) {
-        double vx, vy, vz;
+        double vx, vy, vz, v = 0.0;
         transform_vertex_scalar<WidenFirst>(vertices_xyz, i, radius, mul1_x, mul1_y, mul1_z,
                                             has_mul2, mul2_x, mul2_y, mul2_z, has_freq, freq, vx, vy, vz);
-        out_values[i] = eval_op_scalar(perm32, perm_mod12_32, vx, vy, vz,
-                                       op, octaves, initial_amp, delta_amp, delta_wlen);
+        if (!eval_op_scalar(perm32, perm_mod12_32, vx, vy, vz,
+                            op, octaves, initial_amp, delta_amp, delta_wlen, v)) {
+            return false;
+        }
+        out_values[i] = v;
     }
+    return true;
 }
 
 template <bool WidenFirst>
 __attribute__((target("avx2,no-fma"), force_align_arg_pointer))
-static void eval_vec3_avx2(
+static bool eval_vec3_avx2(
     const std::int32_t* perm32,
     const std::int32_t* perm_mod12_32,
     const float* vertices_xyz,
@@ -823,15 +862,18 @@ static void eval_vec3_avx2(
             vy = _mm256_mul_pd(vy, fq);
             vz = _mm256_mul_pd(vz, fq);
         }
-        eval_op_avx2_4(perm32, perm_mod12_32, vx, vy, vz,
-                       op, octaves, initial_amp, delta_amp, delta_wlen, out_values + i);
+        if (!eval_op_avx2_4(perm32, perm_mod12_32, vx, vy, vz,
+                            op, octaves, initial_amp, delta_amp, delta_wlen, out_values + i)) {
+            return false;
+        }
     }
     const std::uint32_t rem = count - i;
     if (rem > 0u) {
-        eval_vec3_sse2<WidenFirst>(perm32, perm_mod12_32, vertices_xyz + static_cast<std::size_t>(i) * 3u, rem,
-                                   radius, mul1_x, mul1_y, mul1_z, has_mul2, mul2_x, mul2_y, mul2_z,
-                                   has_freq, freq, op, octaves, initial_amp, delta_amp, delta_wlen, out_values + i);
+        return eval_vec3_sse2<WidenFirst>(perm32, perm_mod12_32, vertices_xyz + static_cast<std::size_t>(i) * 3u, rem,
+                                          radius, mul1_x, mul1_y, mul1_z, has_mul2, mul2_x, mul2_y, mul2_z,
+                                          has_freq, freq, op, octaves, initial_amp, delta_amp, delta_wlen, out_values + i);
     }
+    return true;
 }
 
 }  // namespace
@@ -862,18 +904,20 @@ TW_NATIVE_EXPORT std::int32_t tw_simplex3_eval_soa(
     }
     const std::uint32_t caps = tw_native_caps();
     if (mode == TW_NATIVE_MODE_AVX2 && (caps & TW_NATIVE_CAP_AVX2) != 0u) {
-        eval_soa_avx2(perm32, perm_mod12_32, px, py, pz, count,
-                      op, octaves, initial_amp, delta_amp, delta_wlen, out_values);
-        return 1;
+        return eval_soa_avx2(perm32, perm_mod12_32, px, py, pz, count,
+                             op, octaves, initial_amp, delta_amp, delta_wlen, out_values) ? 1 : 0;
     }
     if (mode != TW_NATIVE_MODE_SCALAR && (caps & TW_NATIVE_CAP_SSE2) != 0u) {
-        eval_soa_sse2(perm32, perm_mod12_32, px, py, pz, count,
-                      op, octaves, initial_amp, delta_amp, delta_wlen, out_values);
-        return 1;
+        return eval_soa_sse2(perm32, perm_mod12_32, px, py, pz, count,
+                             op, octaves, initial_amp, delta_amp, delta_wlen, out_values) ? 1 : 0;
     }
     for (std::uint32_t i = 0; i < count; ++i) {
-        out_values[i] = eval_op_scalar(perm32, perm_mod12_32, px[i], py[i], pz[i],
-                                       op, octaves, initial_amp, delta_amp, delta_wlen);
+        double v = 0.0;
+        if (!eval_op_scalar(perm32, perm_mod12_32, px[i], py[i], pz[i],
+                            op, octaves, initial_amp, delta_amp, delta_wlen, v)) {
+            return 0;
+        }
+        out_values[i] = v;
     }
     return 1;
 }
@@ -914,44 +958,46 @@ TW_NATIVE_EXPORT std::int32_t tw_simplex3_eval_vec3_exact(
     const std::uint32_t caps = tw_native_caps();
     const bool widen = (widen_before_radius_mul != 0);
     if (mode == TW_NATIVE_MODE_AVX2 && (caps & TW_NATIVE_CAP_AVX2) != 0u) {
-        if (widen) {
-            eval_vec3_avx2<true>(perm32, perm_mod12_32, vertices_xyz, count, planet_radius,
-                                 mul1_x, mul1_y, mul1_z, has_mul2, mul2_x, mul2_y, mul2_z,
-                                 has_freq, freq, op, octaves, initial_amp, delta_amp, delta_wlen, out_values);
-        } else {
-            eval_vec3_avx2<false>(perm32, perm_mod12_32, vertices_xyz, count, planet_radius,
-                                  mul1_x, mul1_y, mul1_z, has_mul2, mul2_x, mul2_y, mul2_z,
-                                  has_freq, freq, op, octaves, initial_amp, delta_amp, delta_wlen, out_values);
-        }
-        return 1;
+        bool ok = widen
+            ? eval_vec3_avx2<true>(perm32, perm_mod12_32, vertices_xyz, count, planet_radius,
+                                   mul1_x, mul1_y, mul1_z, has_mul2, mul2_x, mul2_y, mul2_z,
+                                   has_freq, freq, op, octaves, initial_amp, delta_amp, delta_wlen, out_values)
+            : eval_vec3_avx2<false>(perm32, perm_mod12_32, vertices_xyz, count, planet_radius,
+                                    mul1_x, mul1_y, mul1_z, has_mul2, mul2_x, mul2_y, mul2_z,
+                                    has_freq, freq, op, octaves, initial_amp, delta_amp, delta_wlen, out_values);
+        return ok ? 1 : 0;
     }
     if (mode != TW_NATIVE_MODE_SCALAR && (caps & TW_NATIVE_CAP_SSE2) != 0u) {
-        if (widen) {
-            eval_vec3_sse2<true>(perm32, perm_mod12_32, vertices_xyz, count, planet_radius,
-                                 mul1_x, mul1_y, mul1_z, has_mul2, mul2_x, mul2_y, mul2_z,
-                                 has_freq, freq, op, octaves, initial_amp, delta_amp, delta_wlen, out_values);
-        } else {
-            eval_vec3_sse2<false>(perm32, perm_mod12_32, vertices_xyz, count, planet_radius,
-                                  mul1_x, mul1_y, mul1_z, has_mul2, mul2_x, mul2_y, mul2_z,
-                                  has_freq, freq, op, octaves, initial_amp, delta_amp, delta_wlen, out_values);
-        }
-        return 1;
+        bool ok = widen
+            ? eval_vec3_sse2<true>(perm32, perm_mod12_32, vertices_xyz, count, planet_radius,
+                                   mul1_x, mul1_y, mul1_z, has_mul2, mul2_x, mul2_y, mul2_z,
+                                   has_freq, freq, op, octaves, initial_amp, delta_amp, delta_wlen, out_values)
+            : eval_vec3_sse2<false>(perm32, perm_mod12_32, vertices_xyz, count, planet_radius,
+                                    mul1_x, mul1_y, mul1_z, has_mul2, mul2_x, mul2_y, mul2_z,
+                                    has_freq, freq, op, octaves, initial_amp, delta_amp, delta_wlen, out_values);
+        return ok ? 1 : 0;
     }
     if (widen) {
         for (std::uint32_t i = 0; i < count; ++i) {
-            double vx, vy, vz;
+            double vx, vy, vz, v = 0.0;
             transform_vertex_scalar<true>(vertices_xyz, i, planet_radius, mul1_x, mul1_y, mul1_z,
                                           has_mul2, mul2_x, mul2_y, mul2_z, has_freq, freq, vx, vy, vz);
-            out_values[i] = eval_op_scalar(perm32, perm_mod12_32, vx, vy, vz,
-                                           op, octaves, initial_amp, delta_amp, delta_wlen);
+            if (!eval_op_scalar(perm32, perm_mod12_32, vx, vy, vz,
+                                op, octaves, initial_amp, delta_amp, delta_wlen, v)) {
+                return 0;
+            }
+            out_values[i] = v;
         }
     } else {
         for (std::uint32_t i = 0; i < count; ++i) {
-            double vx, vy, vz;
+            double vx, vy, vz, v = 0.0;
             transform_vertex_scalar<false>(vertices_xyz, i, planet_radius, mul1_x, mul1_y, mul1_z,
                                            has_mul2, mul2_x, mul2_y, mul2_z, has_freq, freq, vx, vy, vz);
-            out_values[i] = eval_op_scalar(perm32, perm_mod12_32, vx, vy, vz,
-                                           op, octaves, initial_amp, delta_amp, delta_wlen);
+            if (!eval_op_scalar(perm32, perm_mod12_32, vx, vy, vz,
+                                op, octaves, initial_amp, delta_amp, delta_wlen, v)) {
+                return 0;
+            }
+            out_values[i] = v;
         }
     }
     return 1;

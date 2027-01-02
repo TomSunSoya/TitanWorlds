@@ -51,10 +51,15 @@ foreach ($extra in @('TitanWorlds.deps.json', 'TitanWorlds.pdb', 'TitanWorlds.xm
 $nebulaHook = Join-Path $output 'TitanWorlds.Nebula.dll'
 if (-not (Test-Path $nebulaHook)) { throw "Output assembly was not produced: $nebulaHook" }
 $nativeTarget = Join-Path $output 'TitanWorlds.Native.dll'
+$nativeValidator = Join-Path $root 'native\TitanWorlds.Native\Test-NativeDll.ps1'
+if (-not (Test-Path -LiteralPath $nativeValidator)) { throw "Native validator not found: $nativeValidator" }
 if ($NativeDll -ne "") {
     $nativeSource = [IO.Path]::GetFullPath($NativeDll)
     if (-not (Test-Path -LiteralPath $nativeSource)) { throw "Missing native library: $nativeSource" }
+    $sourceSha = (Get-FileHash -LiteralPath $nativeSource -Algorithm SHA256).Hash.ToLowerInvariant()
+    & $nativeValidator -Path $nativeSource -ExpectedSha256 $sourceSha
     Copy-Item -LiteralPath $nativeSource -Destination $nativeTarget -Force
+    & $nativeValidator -Path $nativeTarget -ExpectedSha256 $sourceSha
 } else {
     $nativeBuilder = Join-Path $root 'native\TitanWorlds.Native\Build-Native.ps1'
     if (-not (Test-Path -LiteralPath $nativeBuilder)) { throw "Native builder not found: $nativeBuilder" }

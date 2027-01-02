@@ -32,9 +32,15 @@ def main():
     core = game / "BepInEx" / "core"
     mono = game / "MonoBleedingEdge"
     runtime = mono / "EmbedRuntime" / "mono-2.0-bdwgc.dll"
-    host_dir = Path(__file__).resolve().parent / "bin" / "Release" / "netstandard2.1"
+    here = Path(__file__).resolve().parent
+    host_dir = here / "bin" / "Hotspots"
+    if not (host_dir / "TitanWorlds.ValidationTests.dll").is_file():
+        host_dir = here / "bin" / "Release" / "netstandard2.1"
     host = host_dir / "TitanWorlds.ValidationTests.dll"
     native = host_dir / "tw_relief_probe.dll"
+    if not native.is_file():
+        native = here / "bin" / "Release" / "netstandard2.1" / "tw_relief_probe.dll"
+    probe_dir = native.parent
     plugin = args.plugin.resolve(strict=True)
     require(sha(managed / "Assembly-CSharp.dll") == "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c", "Unexpected DSP")
     require(sha(core / "0Harmony.dll") == "7bd2bd6f87c1758047def40f2f0f024c877456ce7c01d68031358ee0c615d850", "Unexpected HarmonyX")
@@ -45,7 +51,7 @@ def main():
         require(b'"dspgame.exe"' not in processes and b'"estuary.exe"' not in processes,
                 "A game or competing benchmark is running.")
     print(f"PLUGIN {sha(plugin)} HOST {sha(host)} PROBE {sha(native)}", flush=True)
-    with os.add_dll_directory(str(runtime.parent)), os.add_dll_directory(str(host_dir)):
+    with os.add_dll_directory(str(runtime.parent)), os.add_dll_directory(str(host_dir)), os.add_dll_directory(str(probe_dir)):
         lib = c.CDLL(str(runtime))
         ptr, string = c.c_void_p, c.c_char_p
 

@@ -177,6 +177,8 @@ namespace TitanWorlds.GameIntegration
                 foreach (MethodBase method in CombinedConflictMethods(plan))
                     foreach (string owner in ForeignOwners(method)) result.Add(owner);
             }
+            foreach (MethodBase method in NativeTerrainNoisePatches.AllDeclaredConflictMethods())
+                foreach (string owner in ForeignOwners(method)) result.Add(owner);
             try
             {
                 if (Chainloader.PluginInfos.ContainsKey(UxAssistStationTips.PluginGuid))
@@ -416,6 +418,7 @@ namespace TitanWorlds.GameIntegration
             state.Installed = false;
             state.Available = false;
             state.FailureReason = internalReason;
+            if (state.Feature == FeatureId.NativeTerrainNoise) NativeTerrainNoisePatches.MarkUninstalled();
             WorldFeatureState.Refresh();
             Log(CompatibilityReport.FormatFeatureEventLog("TW_FEATURE_UNAVAILABLE", state.Feature, stage, reasonCode, exception));
         }
@@ -579,6 +582,7 @@ namespace TitanWorlds.GameIntegration
             state.Available = false;
             state.Residual = false;
             state.Harmony = null;
+            if (plan.Feature == FeatureId.NativeTerrainNoise) NativeTerrainNoisePatches.MarkUninstalled();
             UnregisterOwner(plan.Owner);
             Log("TW_FEATURE_UNINSTALLED feature=" + plan.Feature + " owner=" + LogOwner(plan));
             return true;
@@ -613,7 +617,10 @@ namespace TitanWorlds.GameIntegration
                 Exception logException = null;
                 try
                 {
-                    foreach (MethodBase method in CombinedConflictMethods(state.Plan))
+                    MethodBase[] checkMethods = state.Feature == FeatureId.NativeTerrainNoise
+                        ? (state.Plan.ConflictMethods ?? Array.Empty<MethodBase>())
+                        : CombinedConflictMethods(state.Plan);
+                    foreach (MethodBase method in checkMethods)
                     {
                         string[] foreign = ForeignOwners(method);
                         if (foreign.Length == 0) continue;
@@ -621,6 +628,61 @@ namespace TitanWorlds.GameIntegration
                         conflict = "third-party patch conflict appeared on " + Describe(method);
                         reasonCode = "plugin-conflict";
                         break;
+                    }
+                    if (conflict == null && state.Feature == FeatureId.NativeTerrainNoise)
+                    {
+                        var remainingTargets = new List<MethodBase>();
+                        var isolatedTargets = new List<MethodBase>();
+                        foreach (MethodBase method in state.Plan.TargetMethods)
+                        {
+                            string[] foreign = ForeignOwners(method);
+                            if (foreign.Length == 0)
+                            {
+                                remainingTargets.Add(method);
+                                continue;
+                            }
+                            foreach (string owner in foreign) ObservedConflictPlugins.Add(owner);
+                            isolatedTargets.Add(method);
+                        }
+                        if (isolatedTargets.Count > 0)
+                        {
+                            if (remainingTargets.Count == 0)
+                            {
+                                conflict = "third-party patch conflict appeared on all NativeTerrainNoise algorithms";
+                                reasonCode = "plugin-conflict";
+                            }
+                            else
+                            {
+                                Harmony h = state.Harmony ?? new Harmony(state.Plan.Owner);
+                                bool cleanedTargets = true;
+                                foreach (MethodBase method in isolatedTargets)
+                                {
+                                    try
+                                    {
+                                        if (HasOwner(method, state.Plan.Owner))
+                                            h.Unpatch(method, HarmonyPatchType.All, state.Plan.Owner);
+                                        if (HasOwner(method, state.Plan.Owner)) cleanedTargets = false;
+                                    }
+                                    catch { cleanedTargets = false; }
+                                }
+                                if (!cleanedTargets)
+                                {
+                                    state.Residual = true;
+                                    state.Available = false;
+                                    state.Installed = false;
+                                    BlockResidue(state.Feature, "revalidate", "patch-cleanup-unverified");
+                                    continue;
+                                }
+                                state.Plan.TargetMethods = remainingTargets.ToArray();
+                                state.Plan.ExpectedPatchedMethods = remainingTargets.Count;
+                                state.PatchedMethods = remainingTargets.Count;
+                                var activeIds = remainingTargets.Select(NativeTerrainNoisePatches.AlgoIdForTarget).Where(id => id >= 0);
+                                var allIds = NativeTerrainNoisePatches.AllTargetMethods().Select(NativeTerrainNoisePatches.AlgoIdForTarget).Where(id => id >= 0).ToArray();
+                                var activeSet = new HashSet<int>(activeIds);
+                                NativeTerrainNoisePatches.UpdateInstalledMask(activeSet, allIds.Where(id => !activeSet.Contains(id)));
+                                Log("TW_FEATURE_ALGO_ISOLATED feature=NativeTerrainNoise active=" + NativeTerrainNoisePatches.ActiveAlgosLabel());
+                            }
+                        }
                     }
                 }
                 catch (Exception e)
@@ -707,6 +769,7 @@ namespace TitanWorlds.GameIntegration
                 InstallOrder.Clear();
                 ObservedConflictPlugins.Clear();
             }
+            NativeTerrainNoisePatches.MarkUninstalled();
         }
 
         internal static void ForgetResidualForTests()
@@ -931,26 +994,30 @@ namespace TitanWorlds.GameIntegration
                 }
                 case FeatureId.NativeTerrainNoise:
                 {
-                    MethodBase a1 = TryDeclaredMethod(typeof(PlanetAlgorithm1), nameof(PlanetAlgorithm.GenerateTerrain), typeof(double), typeof(double));
-                    MethodBase a2 = TryDeclaredMethod(typeof(PlanetAlgorithm2), nameof(PlanetAlgorithm.GenerateTerrain), typeof(double), typeof(double));
-                    MethodBase a4 = TryDeclaredMethod(typeof(PlanetAlgorithm4), nameof(PlanetAlgorithm.GenerateTerrain), typeof(double), typeof(double));
-                    MethodBase a8 = TryDeclaredMethod(typeof(PlanetAlgorithm8), nameof(PlanetAlgorithm.GenerateTerrain), typeof(double), typeof(double));
-                    MethodBase n3 = TryDeclaredMethod(typeof(SimplexNoise), nameof(SimplexNoise.Noise), typeof(double), typeof(double), typeof(double));
-                    MethodBase fbm = TryDeclaredMethod(typeof(SimplexNoise), nameof(SimplexNoise.Noise3DFBM),
-                        typeof(double), typeof(double), typeof(double), typeof(int), typeof(double), typeof(double));
-                    MethodBase ff = TryDeclaredMethod(typeof(SimplexNoise), "fastfloor", typeof(double));
-                    MethodBase init = TryDeclaredMethod(typeof(SimplexNoise), "InitMember", typeof(int));
-                    if (a1 == null || a2 == null || a4 == null || a8 == null ||
-                        n3 == null || fbm == null || ff == null || init == null) return null;
+                    MethodBase[] shared = NativeTerrainNoisePatches.SharedConflictMethods();
+                    MethodBase[] allTargets = NativeTerrainNoisePatches.AllTargetMethods();
+                    if (shared.Any(m => m == null) || allTargets.Any(m => m == null)) return null;
+                    var cleanTargets = new List<MethodBase>();
+                    foreach (MethodBase target in allTargets)
+                    {
+                        string[] foreign = ForeignOwners(target);
+                        if (foreign.Length > 0)
+                        {
+                            foreach (string owner in foreign) ObservedConflictPlugins.Add(owner);
+                            continue;
+                        }
+                        cleanTargets.Add(target);
+                    }
+                    MethodBase[] selectedTargets = cleanTargets.Count > 0 ? cleanTargets.ToArray() : allTargets;
                     return new PatchGroupPlan
                     {
                         Feature = feature,
-                        Apply = NativeTerrainNoisePatches.Install,
-                        TargetMethods = new[] { a1, a2, a4, a8 },
-                        ConflictMethods = new[] { a1, a2, a4, a8, n3, fbm, ff, init },
-                        ExpectedPatchedMethods = 4,
-                        ExpectedMatches = 4,
-                        ExpectedRewrites = 4,
+                        Apply = (harmony, audit) => NativeTerrainNoisePatches.Install(harmony, audit, selectedTargets),
+                        TargetMethods = selectedTargets,
+                        ConflictMethods = shared,
+                        ExpectedPatchedMethods = selectedTargets.Length,
+                        ExpectedMatches = selectedTargets.Length,
+                        ExpectedRewrites = selectedTargets.Length,
                         ExtraValidation = NativeTerrainNoisePatches.ValidateRuntimePrerequisites
                     };
                 }

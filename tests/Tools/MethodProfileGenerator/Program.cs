@@ -289,6 +289,7 @@ namespace MethodProfileGenerator
                     M("SimplexNoise::fastfloor(System.Double)"),
                     M("SimplexNoise::dot(SimplexNoise+Grad,System.Double,System.Double,System.Double)"),
                     M("SimplexNoise::InitMember(System.Int32)"),
+                    M("SimplexNoise::.cctor()"),
                     M("Maths::Levelize2(System.Double,System.Double,System.Double)"),
                     M("Maths::Levelize3(System.Double,System.Double,System.Double)"),
                 },

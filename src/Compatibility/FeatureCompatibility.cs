@@ -86,9 +86,14 @@ namespace TitanWorlds.Compatibility
                 Type type = _assembly.GetType(typeName, throwOnError: false);
                 if (type == null) return null;
                 foreach (MethodBase candidate in type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic |
-                    BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
+                    BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly).Cast<MethodBase>()
+                    .Concat(type.GetConstructors(BindingFlags.Public | BindingFlags.NonPublic |
+                        BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly)))
                 {
-                    if (candidate.Name != methodName) continue;
+                    string candidateName = candidate.IsConstructor
+                        ? (candidate.IsStatic ? ".cctor" : ".ctor")
+                        : candidate.Name;
+                    if (candidateName != methodName) continue;
                     if (!string.Equals(MethodFingerprint.MethodKey(candidate), key, StringComparison.Ordinal)) continue;
                     _methods[key] = candidate;
                     return candidate;
@@ -270,6 +275,14 @@ namespace TitanWorlds.Compatibility
                             decision.Reason = "automatic detection matched verified build " + match.Baseline +
                                 ", but the read-in-place goal evaluation remains disabled on non-tested builds " +
                                 "until isolation to expanded worlds is proven.";
+                        }
+                        else if (feature == FeatureId.NativeTerrainNoise)
+                        {
+                            decision.State = FeatureState.Restricted;
+                            decision.Allowed = false;
+                            decision.Reason = "automatic detection matched verified build " + match.Baseline +
+                                ", but native terrain replacement remains restricted to fully verified builds " +
+                                "until static table values and runtime precision are independently proven.";
                         }
                         else
                         {

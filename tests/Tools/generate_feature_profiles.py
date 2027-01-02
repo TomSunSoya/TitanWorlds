@@ -17,7 +17,11 @@ ORDER = [
     "ProliferatorGoalRead",
     "CentralMultiStarPhysics",
     "GalaxySaveLock",
+    "NativeTerrainNoise",
 ]
+
+# Authoritative feature set expected from MethodProfileGenerator.
+SKIP_ON_29151 = {"GalaxySaveLock", "NativeTerrainNoise"}
 
 
 def cs(value: str) -> str:
@@ -79,6 +83,12 @@ def main() -> int:
     lines.append("        public static readonly string[] VerifiedBuilds = { Build29151, Build29659 };")
     lines.append("        public static readonly FeatureBaselineProfile[] Baselines =")
     lines.append("        {")
+    for build_name, document in builds:
+        doc_features = {entry["feature"] for entry in document["features"]}
+        unknown = sorted(f for f in doc_features if f not in ORDER and f != "UnsprayedCompletion")
+        if unknown:
+            print(f"ERROR: {build_name} contains features missing from ORDER: {', '.join(unknown)}", file=sys.stderr)
+            return 2
     emitted = 0
     skipped = []
     for feature in ORDER:
@@ -86,7 +96,7 @@ def main() -> int:
             candidates = [entry for entry in document["features"] if entry["feature"] == feature]
             # Do not promote new features on an old, untested assembly. Its
             # historical groups remain available through the original profiles.
-            if feature == "GalaxySaveLock" and build == "29151":
+            if feature in SKIP_ON_29151 and build == "29151":
                 continue
             for entry in candidates:
                 variant = entry.get("variant", "")

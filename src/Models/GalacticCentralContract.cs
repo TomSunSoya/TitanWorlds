@@ -347,12 +347,25 @@ namespace TitanWorlds.Models
             return row;
         }
 
-        internal GalacticSystemContract Clone()
+        private GalacticSystemContract(GalacticSystemContract source)
         {
-            var copy = (GalacticSystemContract)MemberwiseClone();
-            copy.Central = Central?.Clone();
-            return copy;
+            _galaxySeed = source._galaxySeed;
+            _coeval = source._coeval;
+            HostId = source.HostId;
+            NativeSeed = source.NativeSeed;
+            Count = source.Count;
+            Drawn = source.Drawn;
+            PrimaryType = source.PrimaryType;
+            PrimarySpectrum = source.PrimarySpectrum;
+            PrimaryMass = source.PrimaryMass;
+            PrimaryDysonLumino = source.PrimaryDysonLumino;
+            Edit = source.Edit?.Clone();
+            PrimarySource = source.PrimarySource;
+            PairingAttempt = source.PairingAttempt;
+            Central = source.Central?.Clone();
         }
+
+        internal GalacticSystemContract Clone() => new GalacticSystemContract(this);
 
         internal bool SameExact(GalacticSystemContract other)
         {

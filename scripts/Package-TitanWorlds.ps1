@@ -37,6 +37,7 @@ try {
 } finally { $icon.Dispose() }
 
 Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = Join-Path $dist 'TitanWorlds.zip'
 $temporary = Join-Path $dist ([Guid]::NewGuid().ToString('N') + '.tmp')
 try {
@@ -62,5 +63,21 @@ try {
     }
 } finally {
     if ([IO.File]::Exists($temporary)) { [IO.File]::Delete($temporary) }
+}
+$expectedNativeSha = (Get-FileHash -LiteralPath $files['BepInEx/plugins/TitanWorlds.Native.dll'] -Algorithm SHA256).Hash.ToLowerInvariant()
+$nativeValidator = Join-Path $root 'native/TitanWorlds.Native/Test-NativeDll.ps1'
+$verifyDir = Join-Path $dist ([Guid]::NewGuid().ToString('N') + '.verify')
+New-Item -ItemType Directory -Force -Path $verifyDir | Out-Null
+try {
+    $zipRead = [IO.Compression.ZipFile]::OpenRead($zip)
+    try {
+        $entry = $zipRead.GetEntry('BepInEx/plugins/TitanWorlds.Native.dll')
+        if (-not $entry) { throw 'Packaged ZIP is missing BepInEx/plugins/TitanWorlds.Native.dll.' }
+        $extracted = Join-Path $verifyDir 'TitanWorlds.Native.dll'
+        [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $extracted, $true)
+        & $nativeValidator -Path $extracted -ExpectedSha256 $expectedNativeSha
+    } finally { $zipRead.Dispose() }
+} finally {
+    if (Test-Path -LiteralPath $verifyDir) { Remove-Item -LiteralPath $verifyDir -Recurse -Force }
 }
 Write-Output ("Thunderstore ZIP $zip sha256=" + (Get-FileHash -LiteralPath $zip).Hash.ToLowerInvariant())

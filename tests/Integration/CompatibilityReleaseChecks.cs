@@ -775,10 +775,21 @@ namespace TitanWorlds.ValidationTests
                     BindingFlags.Static | BindingFlags.NonPublic);
                 Require(build != null, "BuildProductionPlanCore exists");
                 var plan = (PatchGroupPlan)build.Invoke(null, new object[] { FeatureId.NativeTerrainNoise });
-                Require(plan != null && plan.TargetMethods.Length == 4 && plan.ConflictMethods.Length == 8 &&
+                Require(plan != null && plan.TargetMethods.Length == 4 &&
                     plan.ExpectedPatchedMethods == 4 && plan.ExpectedMatches == 4 && plan.ExpectedRewrites == 4 &&
                     plan.ExtraValidation != null,
                     "NativeTerrainNoise production plan shape mismatch");
+
+                // Enforce full-signature set equality between VerifiedFeatureProfiles and declared conflict methods.
+                FeatureBaselineProfile profile = VerifiedFeatureProfiles.Baselines.Single(
+                    p => p.Feature == FeatureId.NativeTerrainNoise && p.Build == VerifiedFeatureProfiles.Build29659);
+                var profileKeys = new HashSet<string>(profile.Methods.Select(m => m.Key), StringComparer.Ordinal);
+                var coveredKeys = new HashSet<string>(
+                    NativeTerrainNoisePatches.AllDeclaredConflictMethods().Select(MethodFingerprint.MethodKey),
+                    StringComparer.Ordinal);
+                Require(profileKeys.SetEquals(coveredKeys),
+                    "NativeTerrainNoise conflict set mismatch: missing=[" + string.Join(",", profileKeys.Except(coveredKeys)) +
+                    "] extra=[" + string.Join(",", coveredKeys.Except(profileKeys)) + "]");
 
                 // Unavailable native library blocks installation cleanly.
                 NativeAccel.ResetForTests("off", libraryPathOverride: nativePath);
@@ -787,24 +798,61 @@ namespace TitanWorlds.ValidationTests
                     !OptionalPatchGroups.IsAvailable(FeatureId.NativeTerrainNoise),
                     "NativeTerrainNoise must not install when native terrain is disabled");
 
-                // Foreign patch on SimplexNoise.Noise rejects installation and stays untouched.
+                // Loaded DLL with zero active terrain algorithms must NOT claim terrain acceleration.
                 NativeAccel.ResetForTests("auto", libraryPathOverride: nativePath);
-                MethodBase noise3 = typeof(SimplexNoise).GetMethod(nameof(SimplexNoise.Noise),
-                    new[] { typeof(double), typeof(double), typeof(double) });
-                foreign.Patch(noise3, prefix: new HarmonyMethod(FindMethod(typeof(TransactionFixture), nameof(TransactionFixture.VoidPrefix))));
-                PatchGroupState conflictState = OptionalPatchGroups.InstallPlan(plan, retry: true);
-                Require(!conflictState.Installed && conflictState.FailureReason != null &&
-                    conflictState.FailureReason.Contains("third-party patch conflict") &&
-                    OptionalPatchGroups.ConflictPlugins().Contains("foreign.terrain.conflict"),
-                    "SimplexNoise conflict must reject NativeTerrainNoise: " + conflictState.FailureReason);
-                Require(HasOwner(noise3, "foreign.terrain.conflict"), "foreign SimplexNoise patch must remain untouched");
-                string ownOwner = OptionalPatchGroups.OwnerFor(FeatureId.NativeTerrainNoise);
-                foreach (MethodBase target in plan.TargetMethods)
-                    Require(!HasOwner(target, ownOwner), "conflict must leave zero NativeTerrainNoise patches on " + target.DeclaringType.Name);
+                NativeTerrainNoisePatches.MarkUninstalled();
+                string inactiveSummary = NativeAccel.SafeBackendSummary();
+                Require(inactiveSummary.Contains("grp=off") && inactiveSummary.Contains("algos=none"),
+                    "SafeBackendSummary must report grp=off, algos=none when uninstalled: " + inactiveSummary);
 
-                // Removing foreign patch allows clean install alongside ScaledTerrainReliefPatches.
-                foreign.UnpatchSelf();
+                // Foreign patch on each shared dependency (Noise, dot, Levelize2, Levelize3) rejects installation
+                // and leaves foreign patch untouched + executing.
+                MethodBase[] sharedTargets =
+                {
+                    typeof(SimplexNoise).GetMethod(nameof(SimplexNoise.Noise),
+                        new[] { typeof(double), typeof(double), typeof(double) }),
+                    typeof(SimplexNoise).GetMethod("dot", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
+                        null, new[] { typeof(SimplexNoise.Grad), typeof(double), typeof(double), typeof(double) }, null),
+                    typeof(Maths).GetMethod(nameof(Maths.Levelize2), new[] { typeof(double), typeof(double), typeof(double) }),
+                    typeof(Maths).GetMethod(nameof(Maths.Levelize3), new[] { typeof(double), typeof(double), typeof(double) })
+                };
+                string ownOwner = OptionalPatchGroups.OwnerFor(FeatureId.NativeTerrainNoise);
+                foreach (MethodBase dep in sharedTargets)
+                {
+                    Require(dep != null, "Expected shared dependency method");
+                    foreign.Patch(dep, prefix: new HarmonyMethod(FindMethod(typeof(TransactionFixture), nameof(TransactionFixture.VoidPrefix))));
+                    var freshPlan = (PatchGroupPlan)build.Invoke(null, new object[] { FeatureId.NativeTerrainNoise });
+                    PatchGroupState conflictState = OptionalPatchGroups.InstallPlan(freshPlan, retry: true);
+                    Require(!conflictState.Installed && conflictState.FailureReason != null &&
+                        conflictState.FailureReason.Contains("third-party patch conflict") &&
+                        OptionalPatchGroups.ConflictPlugins().Contains("foreign.terrain.conflict"),
+                        "Shared conflict on " + dep.Name + " must reject NativeTerrainNoise: " + conflictState.FailureReason);
+                    Require(HasOwner(dep, "foreign.terrain.conflict"), "foreign patch on " + dep.Name + " must remain untouched");
+                    foreach (MethodBase target in freshPlan.TargetMethods)
+                        Require(!HasOwner(target, ownOwner), "conflict must leave zero NativeTerrainNoise patches on " + target.DeclaringType.Name);
+                    foreign.UnpatchSelf();
+                }
+
+                // Private per-algorithm conflict on PlanetAlgorithm1 isolates ONLY Algo1; 2, 4, 8 install and relief stays intact.
+                MethodBase algo1Method = typeof(PlanetAlgorithm1).GetMethod(nameof(PlanetAlgorithm.GenerateTerrain),
+                    new[] { typeof(double), typeof(double) });
                 ScaledTerrainReliefPatches.Install(reliefHarmony);
+                foreign.Patch(algo1Method, prefix: new HarmonyMethod(FindMethod(typeof(TransactionFixture), nameof(TransactionFixture.VoidPrefix))));
+                var partialPlan = (PatchGroupPlan)build.Invoke(null, new object[] { FeatureId.NativeTerrainNoise });
+                PatchGroupState partialState = OptionalPatchGroups.InstallPlan(partialPlan, retry: true);
+                Require(partialState.Installed && partialState.Available &&
+                    partialPlan.TargetMethods.Length == 3 &&
+                    !HasOwner(algo1Method, ownOwner) && HasOwner(algo1Method, "foreign.terrain.conflict") &&
+                    (NativeTerrainNoisePatches.ActiveAlgoMask & (1 << 1)) == 0 &&
+                    (NativeTerrainNoisePatches.ActiveAlgoMask & (1 << 2)) != 0 &&
+                    (NativeTerrainNoisePatches.ActiveAlgoMask & (1 << 4)) != 0 &&
+                    (NativeTerrainNoisePatches.ActiveAlgoMask & (1 << 8)) != 0,
+                    "Private Algo1 conflict must isolate only Algo1: " + partialState.FailureReason + " mask=" + NativeTerrainNoisePatches.ActiveAlgoMask);
+                Require(OptionalPatchGroups.UninstallAll() && !OptionalPatchGroups.ResidualPatchesBlockWorlds, "cleanup after partial install");
+                foreign.UnpatchSelf();
+
+                // Removing foreign patch allows clean full install alongside ScaledTerrainReliefPatches.
+                plan = (PatchGroupPlan)build.Invoke(null, new object[] { FeatureId.NativeTerrainNoise });
                 PatchGroupState installed = OptionalPatchGroups.InstallPlan(plan, retry: true);
                 Require(installed.Installed && installed.Available &&
                     OptionalPatchGroups.IsAvailable(FeatureId.NativeTerrainNoise),
@@ -814,6 +862,34 @@ namespace TitanWorlds.ValidationTests
                     Require(HasOwner(target, ownOwner) && HasOwner(target, TitanWorldsPlugin.Guid),
                         "expected both NativeTerrainNoise and relief patch owners on " + target.DeclaringType.Name);
                 }
+
+                // Late foreign patch on shared dependency (Maths.Levelize3) disables whole group during RevalidateBeforeLoad.
+                MethodBase lev3 = typeof(Maths).GetMethod(nameof(Maths.Levelize3), new[] { typeof(double), typeof(double), typeof(double) });
+                foreign.Patch(lev3, prefix: new HarmonyMethod(FindMethod(typeof(TransactionFixture), nameof(TransactionFixture.VoidPrefix))));
+                OptionalPatchGroups.RevalidateBeforeLoad();
+                Require(!installed.Installed && !OptionalPatchGroups.IsAvailable(FeatureId.NativeTerrainNoise) &&
+                    HasOwner(lev3, "foreign.terrain.conflict") &&
+                    NativeTerrainNoisePatches.ActiveAlgoMask == 0,
+                    "Late Levelize3 conflict must disable NativeTerrainNoise during RevalidateBeforeLoad");
+                foreach (MethodBase target in plan.TargetMethods)
+                {
+                    Require(!HasOwner(target, ownOwner), "RevalidateBeforeLoad left residue on " + target.DeclaringType.Name);
+                    Require(HasOwner(target, TitanWorldsPlugin.Guid), "RevalidateBeforeLoad must keep relief patch on " + target.DeclaringType.Name);
+                }
+                foreign.UnpatchSelf();
+
+                // Reinstall and test late private conflict on Algo1 only isolates Algo1 while 2/4/8 stay active.
+                plan = (PatchGroupPlan)build.Invoke(null, new object[] { FeatureId.NativeTerrainNoise });
+                installed = OptionalPatchGroups.InstallPlan(plan, retry: true);
+                Require(installed.Installed, "Reinstall after late conflict failed: " + installed.FailureReason);
+                foreign.Patch(algo1Method, prefix: new HarmonyMethod(FindMethod(typeof(TransactionFixture), nameof(TransactionFixture.VoidPrefix))));
+                OptionalPatchGroups.RevalidateBeforeLoad();
+                Require(installed.Installed && OptionalPatchGroups.IsAvailable(FeatureId.NativeTerrainNoise) &&
+                    !HasOwner(algo1Method, ownOwner) && HasOwner(algo1Method, "foreign.terrain.conflict") &&
+                    (NativeTerrainNoisePatches.ActiveAlgoMask & (1 << 1)) == 0 &&
+                    (NativeTerrainNoisePatches.ActiveAlgoMask & (1 << 2)) != 0,
+                    "Late private Algo1 conflict must isolate only Algo1");
+                foreign.UnpatchSelf();
 
                 // Uninstall removes only NativeTerrainNoise with zero residue while keeping relief patches intact.
                 Require(OptionalPatchGroups.UninstallAll() && !OptionalPatchGroups.ResidualPatchesBlockWorlds &&
@@ -825,7 +901,7 @@ namespace TitanWorlds.ValidationTests
                     Require(HasOwner(target, TitanWorldsPlugin.Guid), "uninstall must preserve relief patches on " + target.DeclaringType.Name);
                 }
 
-                Console.WriteLine("PASS release DLL NativeTerrainNoise Harmony lifecycle (plan, disabled gate, conflict rollback, relief composition, clean uninstall)");
+                Console.WriteLine("PASS release DLL NativeTerrainNoise Harmony lifecycle (full-sig set, dot/Levelize2/Levelize3 conflicts, Algo1 isolation, late revalidate, relief composition, clean uninstall)");
             }
             finally
             {

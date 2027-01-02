@@ -95,14 +95,38 @@ def main():
             raise SystemExit(f"Bad call #{idx} did not reject: {val!r}")
         checks += 1
 
-    # 2. Exact threshold boundaries in every AVX2 lane (0..7), SSE2 lane (0..3), and scalar tail
+    # 2. Exact threshold boundaries in every AVX2 lane (0..7), SSE2 lane (0..3), and scalar tail.
+    # Step exact binary32 bit patterns (not double math.nextafter, which collapses back to float32).
     modes = [0, 1, 2]
-    target_d = f32(0.01)  # (0.1 - 0.0)^2 = 0.010000001
     x0 = f32(0.1)
     exact_d = f32(x0 * x0)
-    below_lim = math.nextafter(exact_d, 0.0)
-    above_lim = math.nextafter(exact_d, 1.0)
-    for n in (1, 3, 4, 5, 7, 8, 9, 12, 13, 15, 16, 19, 25, 33):
+    exact_bits = bits(exact_d)
+    below_lim = struct.unpack("<f", struct.pack("<I", exact_bits - 1))[0]
+    above_lim = struct.unpack("<f", struct.pack("<I", exact_bits + 1))[0]
+    if not (bits(below_lim) == exact_bits - 1 and bits(above_lim) == exact_bits + 1 and
+            below_lim < exact_d < above_lim and
+            len({bits(below_lim), bits(exact_d), bits(above_lim)}) == 3):
+        raise SystemExit(
+            f"Binary32 stepping invalid: below={bits(below_lim):#010x} exact={bits(exact_d):#010x} above={bits(above_lim):#010x}"
+        )
+    # Explicit contract check for strict (d < limitSq) at exact 0x3c23d70a / 0x3c23d70b / 0x3c23d70c.
+    if (bits(below_lim), bits(exact_d), bits(above_lim)) != (0x3C23D70A, 0x3C23D70B, 0x3C23D70C):
+        raise SystemExit(
+            f"Unexpected IEEE-754 float32 bits for 0.1f*0.1f: {(hex(bits(below_lim)), hex(bits(exact_d)), hex(bits(above_lim)))}"
+        )
+    for mode in modes:
+        sx1 = (c.c_float * 1)(0.0)
+        sy1 = (c.c_float * 1)(0.0)
+        sz1 = (c.c_float * 1)(0.0)
+        g_below = fn(3, sx1, sy1, sz1, (c.c_float * 1)(below_lim), 1, x0, 0.0, 0.0, 0.0, mode)
+        g_exact = fn(3, sx1, sy1, sz1, (c.c_float * 1)(exact_d), 1, x0, 0.0, 0.0, 0.0, mode)
+        g_above = fn(3, sx1, sy1, sz1, (c.c_float * 1)(above_lim), 1, x0, 0.0, 0.0, 0.0, mode)
+        if bits(g_below) != exact_bits or bits(g_exact) != exact_bits or bits(g_above) != 0:
+            raise SystemExit(
+                f"Isolated strict (<) boundary failed mode={mode}: below={g_below!r} exact={g_exact!r} above={g_above!r}"
+            )
+        checks += 3
+    for n in (1, 3, 4, 5, 7, 8, 9, 12, 13, 15, 16, 17, 19, 25, 33):
         for lane in range(n):
             for lim in (below_lim, exact_d, above_lim):
                 sx = [0.8] * n

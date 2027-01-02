@@ -79,10 +79,12 @@ namespace TitanWorlds.Bench
             try
             {
                 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
-                Require(Type.GetType("Mono.Runtime") != null && args.Length == 2, "Run via run_native_b.py");
+                Require(Type.GetType("Mono.Runtime") != null && (args.Length == 2 || args.Length == 4), "Run via run_native_b.py");
                 Require(Path.GetFullPath(typeof(P2Contract).Assembly.Location) == Path.GetFullPath(args[1]), "Plugin mismatch");
+                string expectedNativePath = args.Length == 4 ? Path.GetFullPath(args[2]) : null;
+                string expectedNativeSha = args.Length == 4 ? args[3].ToLowerInvariant() : null;
                 if (args[0] == "verify-zip")
-                    return RunVerifyZip();
+                    return RunVerifyZip(expectedNativePath, expectedNativeSha);
                 bool measure = args[0] == "measure";
                 Require(measure || args[0] == "check", "Expected check, measure, or verify-zip");
                 Require(Marshal.SizeOf<Vector3>() == 12, "Vector3 must be 12 contiguous bytes");
@@ -725,10 +727,10 @@ namespace TitanWorlds.Bench
         private static unsafe void RunP3SimplexAndAlgo1(bool measure)
         {
             Console.WriteLine("=== P3: 0 ULP SIMPLEX3D & ALGO1 BATCH ===");
-            // 1. Negative-integer, zero, tiny, huge, out-of-int32-range edge checks across all 4 ops and 3 modes
+            // 1A. In-domain edge checks across all 4 ops and 3 modes (0-ULP bit-exact match).
             var noise = new SimplexNoise(4645);
             var (p32, m32) = WidenTables(noise);
-            double[] edgeVals = { -2147483005.0, -1000000.0, -3.0, -2.0001, -2.0, -1.5, -1.0, -1e-12, -0.0, 0.0, 1e-12, 1.0, 1.5, 2.0, 3.0, 1000000.0, 2147483005.0 };
+            double[] edgeVals = { -1000000.0, -3.0, -2.0001, -2.0, -1.5, -1.0, -1e-12, -0.0, 0.0, 1e-12, 1.0, 1.5, 2.0, 3.0, 1000000.0 };
             int en = edgeVals.Length;
             var px = new double[en]; var py = new double[en]; var pz = new double[en];
             var outBuf = new double[en];
@@ -758,14 +760,40 @@ namespace TitanWorlds.Bench
                             OpRidged3 => noise.RidgedNoise(px[i], py[i], pz[i], 3, 0.4, 2.1, 0.7),
                             _ => throw new InvalidOperationException()
                         };
-                        long eb = BitConverter.DoubleToInt64Bits(expected);
-                        long gb = BitConverter.DoubleToInt64Bits(outBuf[i]);
-                        if (eb != gb)
-                            throw new InvalidOperationException($"0-ULP edge mismatch op={op} mode={mode} i={i} ({px[i]},{py[i]},{pz[i]}): got={outBuf[i]:R} ({gb:X16}) exp={expected:R} ({eb:X16})");
+                        Require(BitConverter.DoubleToInt64Bits(outBuf[i]) == BitConverter.DoubleToInt64Bits(expected),
+                            $"edge bit mismatch op={op} mode={mode} i={i}: {outBuf[i]:R} != {expected:R}");
                         edgeChecks++;
                     }
                 }
             }
+            // 1B. Out-of-domain UB-prevention safe rejection checks (must return 0, never execute unsafe C++ cast/overflow).
+            var badInputs = new (double X, double Y, double Z, int Op, int Oct)[]
+            {
+                (-2147483005.0, -2147483005.0 * 0.77, -2147483005.0 * 1.13, OpNoise3, 1),
+                (2147483005.0, 2147483005.0 * 0.77, 2147483005.0 * 1.13, OpNoise3, 1),
+                (400000000.0, 400000000.0, 400000000.0, OpNoise3, 1),
+                (1500000000.0, 1500000000.0, -1500000000.0, OpNoise3, 1),
+                (double.NaN, 0.5, 0.5, OpNoise3, 1),
+                (double.PositiveInfinity, 0.5, 0.5, OpNoise3, 1),
+                (double.NegativeInfinity, 0.5, 0.5, OpNoise3, 1),
+                (150000000.0, 150000000.0, 150000000.0, OpFbm3, 3)
+            };
+            int rejectedChecks = 0;
+            foreach (int mode in new[] { ModeScalar, ModeSse2, ModeAvx2 })
+            {
+                foreach (var b in badInputs)
+                {
+                    double bx = b.X, by = b.Y, bz = b.Z, bo = 0.0;
+                    fixed (int* pp = p32)
+                    fixed (int* pm = m32)
+                    {
+                        Require(tw_simplex3_eval_soa(NativeAbi, pp, pm, &bx, &by, &bz, 1u, b.Op, b.Oct, 0.5, 0.5, 2.0, &bo, mode) == 0,
+                            $"out-of-domain input was not safely rejected mode={mode} x={b.X}");
+                        rejectedChecks++;
+                    }
+                }
+            }
+            Console.WriteLine($"CHECK p3-simplex-safe-rejects count={rejectedChecks} (0 UB)");
             // Reject malformed perm table safely
             var badPerm = (int[])p32.Clone();
             badPerm[511] = 256;
@@ -1196,10 +1224,23 @@ namespace TitanWorlds.Bench
             }
         }
 
-        private static int RunVerifyZip()
+        private static int RunVerifyZip(string expectedNativePath, string expectedNativeSha)
         {
-            // 1. Prove LoadLibraryExW + GetProcAddress loads TitanWorlds.Native.dll beside TitanWorlds.dll with NO override.
+            // 1. Prove LoadLibraryExW + GetProcAddress loads TitanWorlds.Native.dll beside TitanWorlds.dll
+            //    AND matches the explicitly requested native DLL path & SHA-256 (R6).
             TitanWorlds.Native.NativeAccel.ResetForTests("auto");
+            string loadedPath = TitanWorlds.Native.NativeAccel.LoadedModulePath;
+            string loadedSha = TitanWorlds.Native.NativeAccel.LoadedModuleSha256;
+            Console.WriteLine($"VERIFY_ZIP_LOADED_MODULE sha256={loadedSha} path={loadedPath}");
+            if (expectedNativePath != null)
+            {
+                Require(!string.IsNullOrEmpty(loadedPath) &&
+                    string.Equals(Path.GetFullPath(loadedPath), expectedNativePath, StringComparison.OrdinalIgnoreCase),
+                    $"Loaded native module path mismatch: loaded={loadedPath} expected={expectedNativePath}");
+                Require(!string.IsNullOrEmpty(loadedSha) &&
+                    string.Equals(loadedSha, expectedNativeSha, StringComparison.OrdinalIgnoreCase),
+                    $"Loaded native module SHA-256 mismatch: loaded={loadedSha} expected={expectedNativeSha}");
+            }
             Require(TitanWorlds.Native.NativeAccel.VeinEnabled &&
                 TitanWorlds.Native.NativeAccel.TerrainEnabled &&
                 TitanWorlds.Native.NativeAccel.FallbackReason == "none",

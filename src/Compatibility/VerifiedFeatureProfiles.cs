@@ -390,6 +390,7 @@ namespace TitanWorlds.Compatibility
                     new MethodDependency("SimplexNoise::fastfloor(System.Double)", "757937a13e97eff60357777f14f0e4cf24792f1895b19f93690e7291c7dbe69e"),
                     new MethodDependency("SimplexNoise::dot(SimplexNoise+Grad,System.Double,System.Double,System.Double)", "d3da0dbd6e23f284e3410687cc06c4309b31edadbb2d2b1c67818e4f651fde64"),
                     new MethodDependency("SimplexNoise::InitMember(System.Int32)", "28ff37390db574cc09dd789a4ecb963c1acc7c13e2e4619bec1728dac3cd1fd2"),
+                    new MethodDependency("SimplexNoise::.cctor()", "be3c16e507b6c24a073ef3c5b00c35976bca3ec68e5070d2073b2d4fa1e2f25b"),
                     new MethodDependency("Maths::Levelize2(System.Double,System.Double,System.Double)", "5d31ca4574e4f3dc80188697ff04058e27eb1486cd318c22266c905a2bc0e380"),
                     new MethodDependency("Maths::Levelize3(System.Double,System.Double,System.Double)", "45fce62b930ce1ec61b677adc1f37323d4a7da6f07190c5327946804d64db34e"),
                 },

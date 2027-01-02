@@ -1,5 +1,7 @@
 using System;
 using System.Buffers;
+using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -15,6 +17,8 @@ namespace TitanWorlds.GameIntegration
     /// PlanetAlgorithm1, 2, 4 and 8 GenerateTerrain. Leaves ScaledTerrainReliefPatches
     /// AfterTerrain Postfix running normally and explicitly preserves ScaleSampling
     /// horizontal frequency scaling. Any mismatch or error falls back to native code.
+    /// Shared dependency conflicts disable the whole group; private algorithm
+    /// conflicts isolate only that algorithm while preserving foreign and relief patches.
     /// </summary>
     internal static class NativeTerrainNoisePatches
     {
@@ -22,10 +26,144 @@ namespace TitanWorlds.GameIntegration
             typeof(SimplexNoise).GetField("perm", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
         private static readonly FieldInfo PermMod12Field =
             typeof(SimplexNoise).GetField("permMod12", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+        private static readonly FieldInfo Grad3Field =
+            typeof(SimplexNoise).GetField("grad3", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+        private static readonly FieldInfo F3Field =
+            typeof(SimplexNoise).GetField("F3", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+        private static readonly FieldInfo G3Field =
+            typeof(SimplexNoise).GetField("G3", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+        private static readonly FieldInfo PField =
+            typeof(SimplexNoise).GetField("p", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
         private static readonly FieldInfo Algo4CirclesField =
             typeof(PlanetAlgorithm4).GetField("circles", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
         private static readonly FieldInfo Algo4HeightsField =
             typeof(PlanetAlgorithm4).GetField("heights", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+
+        private static readonly double[][] ExpectedGrad3 =
+        {
+            new[] { 1.0, 1.0, 0.0 }, new[] { -1.0, 1.0, 0.0 }, new[] { 1.0, -1.0, 0.0 }, new[] { -1.0, -1.0, 0.0 },
+            new[] { 1.0, 0.0, 1.0 }, new[] { -1.0, 0.0, 1.0 }, new[] { 1.0, 0.0, -1.0 }, new[] { -1.0, 0.0, -1.0 },
+            new[] { 0.0, 1.0, 1.0 }, new[] { 0.0, -1.0, 1.0 }, new[] { 0.0, 1.0, -1.0 }, new[] { 0.0, -1.0, -1.0 }
+        };
+
+        private static readonly (int AlgoId, Type AlgoType, string PrefixName)[] AlgoSpecs =
+        {
+            (1, typeof(PlanetAlgorithm1), nameof(PrefixAlgo1)),
+            (2, typeof(PlanetAlgorithm2), nameof(PrefixAlgo2)),
+            (4, typeof(PlanetAlgorithm4), nameof(PrefixAlgo4)),
+            (8, typeof(PlanetAlgorithm8), nameof(PrefixAlgo8))
+        };
+
+        // Published atomically at install/revalidate/uninstall; hot paths read without locks.
+        private static volatile int _activeAlgoMask;
+        private static volatile int _isolatedAlgoMask;
+
+        internal static int ActiveAlgoMask => _activeAlgoMask;
+        internal static int IsolatedAlgoMask => _isolatedAlgoMask;
+
+        internal static string ActiveAlgosLabel()
+        {
+            int mask = _activeAlgoMask;
+            if (mask == 0) return "none";
+            var ids = new List<string>();
+            foreach (var spec in AlgoSpecs)
+                if ((mask & (1 << spec.AlgoId)) != 0) ids.Add(spec.AlgoId.ToString());
+            return ids.Count == 0 ? "none" : string.Join(",", ids);
+        }
+
+        internal static MethodBase[] SharedConflictMethods()
+        {
+            MethodBase[] methods =
+            {
+                TryMethod(typeof(SimplexNoise), nameof(SimplexNoise.Noise), typeof(double), typeof(double), typeof(double)),
+                TryMethod(typeof(SimplexNoise), nameof(SimplexNoise.Noise3DFBM),
+                    typeof(double), typeof(double), typeof(double), typeof(int), typeof(double), typeof(double)),
+                TryMethod(typeof(SimplexNoise), "fastfloor", typeof(double)),
+                TryMethod(typeof(SimplexNoise), "dot", typeof(SimplexNoise.Grad), typeof(double), typeof(double), typeof(double)),
+                TryMethod(typeof(SimplexNoise), "InitMember", typeof(int)),
+                typeof(SimplexNoise).TypeInitializer,
+                TryMethod(typeof(Maths), nameof(Maths.Levelize2), typeof(double), typeof(double), typeof(double)),
+                TryMethod(typeof(Maths), nameof(Maths.Levelize3), typeof(double), typeof(double), typeof(double))
+            };
+            return methods;
+        }
+
+        internal static MethodBase[] AllTargetMethods()
+        {
+            return AlgoSpecs.Select(s =>
+                TryMethod(s.AlgoType, nameof(PlanetAlgorithm.GenerateTerrain), typeof(double), typeof(double))).ToArray();
+        }
+
+        internal static MethodBase[] AllDeclaredConflictMethods()
+        {
+            return AllTargetMethods().Concat(SharedConflictMethods()).Where(m => m != null).Distinct().ToArray();
+        }
+
+        internal static MethodBase TargetMethodForAlgo(int algoId)
+        {
+            foreach (var spec in AlgoSpecs)
+                if (spec.AlgoId == algoId)
+                    return TryMethod(spec.AlgoType, nameof(PlanetAlgorithm.GenerateTerrain), typeof(double), typeof(double));
+            return null;
+        }
+
+        internal static int AlgoIdForTarget(MethodBase method)
+        {
+            if (method == null) return -1;
+            foreach (var spec in AlgoSpecs)
+                if (method.DeclaringType == spec.AlgoType) return spec.AlgoId;
+            return -1;
+        }
+
+        internal static void MarkUninstalled()
+        {
+            _activeAlgoMask = 0;
+            _isolatedAlgoMask = 0;
+            NativeAccel.SetTerrainGroupStatus("off", "none");
+        }
+
+        internal static void UpdateInstalledMask(IEnumerable<int> activeIds, IEnumerable<int> isolatedIds)
+        {
+            int active = 0;
+            int isolated = 0;
+            foreach (int id in activeIds) active |= 1 << id;
+            foreach (int id in isolatedIds) isolated |= 1 << id;
+            _activeAlgoMask = active;
+            _isolatedAlgoMask = isolated;
+            NativeAccel.SetTerrainGroupStatus(active != 0 ? "on" : "off", ActiveAlgosLabel());
+        }
+
+        private static MethodBase TryMethod(Type type, string name, params Type[] parameters)
+        {
+            try { return PatchHelpers.DeclaredMethod(type, name, parameters); }
+            catch { return null; }
+        }
+
+        internal static string ValidateStaticSimplexState()
+        {
+            if (Grad3Field == null || F3Field == null || G3Field == null || PField == null)
+                return "missing SimplexNoise static table or constant fields.";
+            object f3Obj = F3Field.GetValue(null);
+            object g3Obj = G3Field.GetValue(null);
+            if (!(f3Obj is double f3) || BitConverter.DoubleToInt64Bits(f3) != BitConverter.DoubleToInt64Bits(1.0 / 3.0))
+                return "SimplexNoise.F3 constant differs from verified baseline.";
+            if (!(g3Obj is double g3) || BitConverter.DoubleToInt64Bits(g3) != BitConverter.DoubleToInt64Bits(1.0 / 6.0))
+                return "SimplexNoise.G3 constant differs from verified baseline.";
+            if (!(PField.GetValue(null) is short[] pArr) || pArr.Length != 256)
+                return "SimplexNoise.p permutation table layout changed.";
+            if (!(Grad3Field.GetValue(null) is SimplexNoise.Grad[] grads) || grads.Length != ExpectedGrad3.Length)
+                return "SimplexNoise.grad3 table layout changed.";
+            for (int i = 0; i < ExpectedGrad3.Length; i++)
+            {
+                SimplexNoise.Grad g = grads[i];
+                if (g == null ||
+                    BitConverter.DoubleToInt64Bits(g.x) != BitConverter.DoubleToInt64Bits(ExpectedGrad3[i][0]) ||
+                    BitConverter.DoubleToInt64Bits(g.y) != BitConverter.DoubleToInt64Bits(ExpectedGrad3[i][1]) ||
+                    BitConverter.DoubleToInt64Bits(g.z) != BitConverter.DoubleToInt64Bits(ExpectedGrad3[i][2]))
+                    return "SimplexNoise.grad3 table contents differ from verified baseline.";
+            }
+            return null;
+        }
 
         internal static string ValidateRuntimePrerequisites()
         {
@@ -34,26 +172,39 @@ namespace TitanWorlds.GameIntegration
                 return "native terrain library unavailable (" + NativeAccel.FallbackReason + ").";
             if (PermField == null || PermMod12Field == null)
                 return "missing SimplexNoise permutation table fields.";
-            if (Algo4CirclesField == null || Algo4HeightsField == null)
-                return "missing PlanetAlgorithm4 crater fields.";
+            string staticErr = ValidateStaticSimplexState();
+            if (staticErr != null)
+                return staticErr;
             if (Marshal.SizeOf<Vector3>() != 12)
                 return "unexpected Vector3 layout.";
             return null;
         }
 
-        internal static void Install(Harmony harmony, RewriteAudit audit)
+        internal static void Install(Harmony harmony, RewriteAudit audit, MethodBase[] targets)
         {
             Type patch = typeof(NativeTerrainNoisePatches);
-            harmony.Patch(PatchHelpers.DeclaredMethod(typeof(PlanetAlgorithm1), nameof(PlanetAlgorithm.GenerateTerrain),
-                typeof(double), typeof(double)), prefix: PatchHelpers.Hook(patch, nameof(PrefixAlgo1)));
-            harmony.Patch(PatchHelpers.DeclaredMethod(typeof(PlanetAlgorithm2), nameof(PlanetAlgorithm.GenerateTerrain),
-                typeof(double), typeof(double)), prefix: PatchHelpers.Hook(patch, nameof(PrefixAlgo2)));
-            harmony.Patch(PatchHelpers.DeclaredMethod(typeof(PlanetAlgorithm4), nameof(PlanetAlgorithm.GenerateTerrain),
-                typeof(double), typeof(double)), prefix: PatchHelpers.Hook(patch, nameof(PrefixAlgo4)));
-            harmony.Patch(PatchHelpers.DeclaredMethod(typeof(PlanetAlgorithm8), nameof(PlanetAlgorithm.GenerateTerrain),
-                typeof(double), typeof(double)), prefix: PatchHelpers.Hook(patch, nameof(PrefixAlgo8)));
-            RewriteAudit.Match(4);
-            RewriteAudit.Rewrite(4);
+            var activeIds = new List<int>();
+            var isolatedIds = new List<int>();
+            var targetSet = new HashSet<MethodBase>(targets ?? Array.Empty<MethodBase>());
+            foreach (var spec in AlgoSpecs)
+            {
+                MethodBase method = TargetMethodForAlgo(spec.AlgoId);
+                if (method == null || !targetSet.Contains(method))
+                {
+                    isolatedIds.Add(spec.AlgoId);
+                    continue;
+                }
+                if (spec.AlgoId == 4 && (Algo4CirclesField == null || Algo4HeightsField == null))
+                {
+                    isolatedIds.Add(spec.AlgoId);
+                    continue;
+                }
+                harmony.Patch(method, prefix: PatchHelpers.Hook(patch, spec.PrefixName));
+                RewriteAudit.Match(1);
+                RewriteAudit.Rewrite(1);
+                activeIds.Add(spec.AlgoId);
+            }
+            UpdateInstalledMask(activeIds, isolatedIds);
         }
 
         private static readonly ConditionalWeakTable<GalaxyData, object> ExpandedGalaxies =
@@ -70,8 +221,10 @@ namespace TitanWorlds.GameIntegration
             if (galaxy != null) ExpandedGalaxies.Remove(galaxy);
         }
 
-        private static bool Active(PlanetData planet) =>
-            NativeAccel.TerrainEnabled && planet != null && planet.galaxy != null &&
+        private static bool Active(PlanetData planet, int algoId) =>
+            NativeAccel.TerrainEnabled &&
+            (_activeAlgoMask & (1 << algoId)) != 0 &&
+            planet != null && planet.galaxy != null &&
             (P2Runtime.ContractFor(planet.galaxy) != null ||
              ExpandedGalaxies.TryGetValue(planet.galaxy, out _)) &&
             OptionalPatchGroups.IsAvailable(FeatureId.NativeTerrainNoise);
@@ -129,7 +282,7 @@ namespace TitanWorlds.GameIntegration
 
         private static bool PrefixAlgo1(PlanetData ___planet)
         {
-            if (!Active(___planet) || ___planet?.data?.vertices == null || ___planet.data.heightData == null ||
+            if (!Active(___planet, 1) || ___planet?.data?.vertices == null || ___planet.data.heightData == null ||
                 ___planet.data.biomoData == null)
                 return true;
 
@@ -207,7 +360,7 @@ namespace TitanWorlds.GameIntegration
 
         private static bool PrefixAlgo2(PlanetData ___planet, double modX, double modY)
         {
-            if (!Active(___planet) || ___planet?.data?.vertices == null || ___planet.data.heightData == null ||
+            if (!Active(___planet, 2) || ___planet?.data?.vertices == null || ___planet.data.heightData == null ||
                 ___planet.data.biomoData == null)
                 return true;
 
@@ -288,7 +441,7 @@ namespace TitanWorlds.GameIntegration
 
         private static bool PrefixAlgo4(PlanetAlgorithm4 __instance, PlanetData ___planet)
         {
-            if (!Active(___planet) || __instance == null || ___planet?.data?.vertices == null ||
+            if (!Active(___planet, 4) || __instance == null || ___planet?.data?.vertices == null ||
                 ___planet.data.heightData == null || ___planet.data.biomoData == null)
                 return true;
 
@@ -402,7 +555,7 @@ namespace TitanWorlds.GameIntegration
 
         private static bool PrefixAlgo8(PlanetData ___planet, double modX, double modY)
         {
-            if (!Active(___planet) || ___planet?.data?.vertices == null || ___planet.data.heightData == null ||
+            if (!Active(___planet, 8) || ___planet?.data?.vertices == null || ___planet.data.heightData == null ||
                 ___planet.data.biomoData == null)
                 return true;
 

@@ -33,6 +33,81 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(ProfileVersions));
             run("galactic native primary type, mass, light and resource opportunity survive grouped generation",
                 P5DysonUiTests.WithReferences(PrimaryFieldsAndRareMembers));
+            run("galactic system contract clone deep-copies Edit and nested mutable arrays",
+                P5DysonUiTests.WithReferences(CloneIsolatesEditAndArrays));
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void CloneIsolatesEditAndArrays()
+        {
+            // 1. Null Edit clone stays null and matches exact digest.
+            var plain = Generate(WitnessSeed, 20, 3);
+            try
+            {
+                GalacticSystemContract origNull = plain.World.Galactic.Systems[1];
+                Check(origNull.Edit == null, "expected unedited system row");
+                GalacticSystemContract copyNull = origNull.Clone();
+                Check(copyNull.Edit == null && origNull.SameExact(copyNull) && origNull.HasSameDraw(copyNull),
+                    "null Edit clone mismatch");
+            }
+            finally { CentralMultiStarRuntime.Unregister(plain.Galaxy); }
+
+            // 2. Non-null Edit clone isolates HostEdit, Members[], Rolls[], StellarSeed, and DeepClone().
+            var edited = Generate(WitnessSeed, 20, 3);
+            try
+            {
+                var edit = new HostEdit
+                {
+                    HostId = 2,
+                    NativeSeed = edited.Galaxy.stars[1].seed,
+                    Members = new[] { StarChoice.Auto, StarChoice.M, StarChoice.K },
+                    Rolls = new[] { 0, 2, 5 }
+                };
+                edited.World.Edits = new GalaxyEdits(WitnessSeed, 20);
+                edited.World.Edits.Hosts.Add(2, edit);
+                var sampled = GalacticSystemContract.Sample(edited.Galaxy.stars[1], edited.World, count: 3);
+                string beforeJson = sampled.ToJson().ToJson();
+                int beforeSeed1 = sampled.StellarSeed(1);
+                int beforeSeed2 = sampled.StellarSeed(2);
+
+                GalacticSystemContract clone = sampled.Clone();
+                Check(clone.Edit != null && !ReferenceEquals(clone.Edit, sampled.Edit), "Edit reference must not be shared");
+                Check(!ReferenceEquals(clone.Edit.Members, sampled.Edit.Members), "Edit.Members array must not be shared");
+                Check(!ReferenceEquals(clone.Edit.Rolls, sampled.Edit.Rolls), "Edit.Rolls array must not be shared");
+                Check(clone.ToJson().ToJson() == beforeJson &&
+                    clone.StellarSeed(1) == beforeSeed1 && clone.StellarSeed(2) == beforeSeed2,
+                    "Clone digest or StellarSeed changed before mutation");
+
+                // Mutate clone -> original untouched.
+                clone.Edit.Members[1] = StarChoice.O;
+                clone.Edit.Rolls[1] = 99;
+                clone.Edit.Rolls[2] = 77;
+                Check(sampled.Edit.Members[1] == StarChoice.M && sampled.Edit.Rolls[1] == 2 &&
+                    sampled.Edit.Rolls[2] == 5 && sampled.StellarSeed(1) == beforeSeed1 &&
+                    sampled.StellarSeed(2) == beforeSeed2 && sampled.ToJson().ToJson() == beforeJson,
+                    "mutating clone corrupted original GalacticSystemContract.Edit");
+
+                // Mutate original -> second clone untouched.
+                GalacticSystemContract clone2 = sampled.Clone();
+                sampled.Edit.Members[2] = StarChoice.WhiteDwarf;
+                sampled.Edit.Rolls[2] = 123;
+                Check(clone2.Edit.Members[2] == StarChoice.K && clone2.Edit.Rolls[2] == 5 &&
+                    clone2.StellarSeed(2) == beforeSeed2 && clone2.ToJson().ToJson() == beforeJson,
+                    "mutating original corrupted cloned GalacticSystemContract.Edit");
+
+                // Restore and verify top-level P2Contract.DeepClone() also isolates Edit.
+                sampled.Edit.Members[2] = StarChoice.K;
+                sampled.Edit.Rolls[2] = 5;
+                edited.World.Galactic.Systems[1] = sampled;
+                P2Contract worldCopy = edited.World.DeepClone();
+                worldCopy.Galactic.Systems[1].Edit.Members[1] = StarChoice.BlueGiant;
+                worldCopy.Galactic.Systems[1].Edit.Rolls[1] = 55;
+                Check(edited.World.Galactic.Systems[1].Edit.Members[1] == StarChoice.M &&
+                    edited.World.Galactic.Systems[1].Edit.Rolls[1] == 2 &&
+                    edited.World.Galactic.Systems[1].StellarSeed(1) == beforeSeed1,
+                    "P2Contract.DeepClone leaked mutable Edit state");
+            }
+            finally { CentralMultiStarRuntime.Unregister(edited.Galaxy); }
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]

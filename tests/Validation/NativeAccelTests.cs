@@ -21,7 +21,7 @@ namespace TitanWorlds.ValidationTests
                 P5DysonUiTests.WithReferences(FallbackAndPrivacy));
             run("native accel matches managed vein placement across all four backends including NaN fallback",
                 P5DysonUiTests.WithReferences(VeinBackendsAndNanFallback));
-            run("NativeTerrainNoise production plan exposes all four algorithms and eight dependency checks",
+            run("NativeTerrainNoise production plan covers full profile signature set and static table validation",
                 P5DysonUiTests.WithReferences(ProductionPlanShape));
         }
 
@@ -225,11 +225,41 @@ namespace TitanWorlds.ValidationTests
                 BindingFlags.Static | BindingFlags.NonPublic);
             Check(build != null, "BuildProductionPlanCore exists");
             var plan = (PatchGroupPlan)build.Invoke(null, new object[] { FeatureId.NativeTerrainNoise });
-            Check(plan != null && plan.TargetMethods.Length == 4 && plan.ConflictMethods.Length == 8 &&
+            Check(plan != null && plan.TargetMethods.Length == 4 &&
                 plan.ExpectedPatchedMethods == 4 && plan.ExpectedMatches == 4 && plan.ExpectedRewrites == 4 &&
                 plan.ExtraValidation != null,
                 "NativeTerrainNoise production plan shape mismatch");
+
+            // Full-signature set check against VerifiedFeatureProfiles (prevents any future dep omission).
+            FeatureBaselineProfile profile = VerifiedFeatureProfiles.Baselines.Single(
+                p => p.Feature == FeatureId.NativeTerrainNoise && p.Build == VerifiedFeatureProfiles.Build29659);
+            var profileKeys = new System.Collections.Generic.HashSet<string>(
+                profile.Methods.Select(m => m.Key), StringComparer.Ordinal);
+            var coveredKeys = new System.Collections.Generic.HashSet<string>(
+                NativeTerrainNoisePatches.AllDeclaredConflictMethods().Select(MethodFingerprint.MethodKey),
+                StringComparer.Ordinal);
+            var missing = profileKeys.Except(coveredKeys).ToArray();
+            var extra = coveredKeys.Except(profileKeys).ToArray();
+            Check(missing.Length == 0 && extra.Length == 0,
+                "NativeTerrainNoise conflict set mismatch; missing=[" + string.Join(",", missing) +
+                "] extra=[" + string.Join(",", extra) + "]");
+            Check(profileKeys.Contains("SimplexNoise::dot(SimplexNoise+Grad,System.Double,System.Double,System.Double)") &&
+                profileKeys.Contains("Maths::Levelize2(System.Double,System.Double,System.Double)") &&
+                profileKeys.Contains("Maths::Levelize3(System.Double,System.Double,System.Double)") &&
+                profileKeys.Contains("SimplexNoise::.cctor()"),
+                "NativeTerrainNoise profile must include dot, Levelize2, Levelize3, and .cctor");
+
+            // Unknown same-series build must restrict NativeTerrainNoise even when bodies match.
+            var unknownEval = FeatureCompatibility.Evaluate(RealIdentity(), true, forceAutoDetect: true);
+            FeatureDecision unknownDecision = unknownEval.Get(FeatureId.NativeTerrainNoise);
+            Check(unknownDecision.State == FeatureState.Restricted && !unknownDecision.Allowed,
+                "NativeTerrainNoise must stay Restricted on SameSeriesUnknown builds, got " + unknownDecision.State);
+
+            // Runtime static constant/table tampering must fail ExtraValidation even with valid method IL.
             string nativePath = FindNativeLibrary();
+            FieldInfo f3Field = typeof(SimplexNoise).GetField("F3", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+            Check(f3Field != null, "SimplexNoise.F3 field exists");
+            double originalF3 = (double)f3Field.GetValue(null);
             try
             {
                 NativeAccel.ResetForTests("off", libraryPathOverride: nativePath);
@@ -238,9 +268,13 @@ namespace TitanWorlds.ValidationTests
                 NativeAccel.ResetForTests("auto", libraryPathOverride: nativePath);
                 Check(plan.ExtraValidation() == null,
                     "ExtraValidation must pass when native terrain is initialized");
+                f3Field.SetValue(null, originalF3 + 1e-12);
+                Check(plan.ExtraValidation() != null && plan.ExtraValidation().Contains("F3"),
+                    "ExtraValidation must reject mutated SimplexNoise.F3 even when IL is unchanged");
             }
             finally
             {
+                f3Field.SetValue(null, originalF3);
                 NativeAccel.ResetForTests("auto", libraryPathOverride: nativePath);
             }
         }

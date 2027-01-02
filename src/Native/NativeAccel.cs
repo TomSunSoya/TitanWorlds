@@ -3,6 +3,7 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Threading;
 using TitanWorlds.Plugin;
 
@@ -36,6 +37,21 @@ namespace TitanWorlds.Native
         private static bool _initialized;
         private static IntPtr _loadedModule;
         private static string _loadedPath;
+        private static string _loadedSha256;
+        private static string _libState = "not-initialized";
+        private static string _groupState = "pending";
+        private static string _activeAlgosSummary = "none";
+
+        // Internal-only identity of the loaded native module for local verification harnesses.
+        // Never emitted into CompatibilityReport or public sanitized logs.
+        internal static string LoadedModulePath => Volatile.Read(ref _loadedPath);
+        internal static string LoadedModuleSha256 => Volatile.Read(ref _loadedSha256);
+
+        internal static void SetTerrainGroupStatus(string groupState, string activeAlgosSummary)
+        {
+            Volatile.Write(ref _groupState, string.IsNullOrEmpty(groupState) ? "unknown" : groupState);
+            Volatile.Write(ref _activeAlgosSummary, string.IsNullOrEmpty(activeAlgosSummary) ? "none" : activeAlgosSummary);
+        }
 
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
         private delegate uint NativeAbiFn();
@@ -84,6 +100,9 @@ namespace TitanWorlds.Native
 
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         private static extern IntPtr LoadLibraryExW(string lpLibFileName, IntPtr hFile, uint dwFlags);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool FreeLibrary(IntPtr hModule);
 
         [DllImport("kernel32.dll", CharSet = CharSet.Ansi, ExactSpelling = true, SetLastError = true)]
         private static extern IntPtr GetProcAddress(IntPtr hModule, string procName);
@@ -181,6 +200,23 @@ namespace TitanWorlds.Native
             }
         }
 
+        private static string ComputeSha256Hex(string filePath)
+        {
+            using (FileStream stream = File.OpenRead(filePath))
+            using (SHA256 sha = SHA256.Create())
+            {
+                byte[] digest = sha.ComputeHash(stream);
+                var chars = new char[digest.Length * 2];
+                const string hex = "0123456789abcdef";
+                for (int i = 0; i < digest.Length; i++)
+                {
+                    chars[i * 2] = hex[digest[i] >> 4];
+                    chars[i * 2 + 1] = hex[digest[i] & 0xF];
+                }
+                return new string(chars);
+            }
+        }
+
         private static void InitializeCore(string backendSpec, bool disableVein, bool disableTerrain,
             string libraryPathOverride)
         {
@@ -190,22 +226,32 @@ namespace TitanWorlds.Native
             WidenBeforeRadiusMul = -1;
             BackendLabel = "Managed";
             ReportedCaps = 0u;
+            Volatile.Write(ref _loadedSha256, null);
+            Volatile.Write(ref _libState, "not-loaded");
+            _fnAbi = null;
+            _fnCaps = null;
+            _fnVein = null;
+            _fnSimplexSoa = null;
+            _fnSimplexVec3 = null;
 
             string spec = string.IsNullOrWhiteSpace(backendSpec)
                 ? "auto"
                 : backendSpec.Trim().ToLowerInvariant();
             if (spec == "off" || spec == "managed" || spec == "none")
             {
+                Volatile.Write(ref _libState, "disabled");
                 FallbackReason = "disabled-by-env";
                 return;
             }
             if (spec != "auto" && spec != "scalar" && spec != "sse2" && spec != "avx2")
             {
+                Volatile.Write(ref _libState, "disabled");
                 FallbackReason = "invalid-backend-option";
                 return;
             }
             if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || IntPtr.Size != 8)
             {
+                Volatile.Write(ref _libState, "unsupported-platform");
                 FallbackReason = "non-windows-x64";
                 return;
             }
@@ -219,6 +265,7 @@ namespace TitanWorlds.Native
                     string dir = string.IsNullOrEmpty(location) ? null : Path.GetDirectoryName(location);
                     if (string.IsNullOrEmpty(dir))
                     {
+                        Volatile.Write(ref _libState, "missing");
                         FallbackReason = "plugin-dir-unavailable";
                         return;
                     }
@@ -226,6 +273,7 @@ namespace TitanWorlds.Native
                 }
                 catch
                 {
+                    Volatile.Write(ref _libState, "error");
                     FallbackReason = "plugin-dir-unavailable";
                     return;
                 }
@@ -233,6 +281,7 @@ namespace TitanWorlds.Native
 
             if (!File.Exists(path))
             {
+                Volatile.Write(ref _libState, "missing");
                 FallbackReason = "missing-library";
                 return;
             }
@@ -240,12 +289,22 @@ namespace TitanWorlds.Native
             try
             {
                 string fullPath = Path.GetFullPath(path);
+                if (_loadedModule != IntPtr.Zero &&
+                    !string.Equals(_loadedPath, fullPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    // Drop the previous cached module handle when tests explicitly switch paths.
+                    FreeLibrary(_loadedModule);
+                    _loadedModule = IntPtr.Zero;
+                    Volatile.Write(ref _loadedPath, null);
+                }
+                string fileSha = ComputeSha256Hex(fullPath);
                 IntPtr module = (_loadedModule != IntPtr.Zero &&
                     string.Equals(_loadedPath, fullPath, StringComparison.OrdinalIgnoreCase))
                     ? _loadedModule
                     : LoadLibraryExW(fullPath, IntPtr.Zero, LoadWithAlteredSearchPath);
                 if (module == IntPtr.Zero)
                 {
+                    Volatile.Write(ref _libState, "error");
                     FallbackReason = "load-failed";
                     return;
                 }
@@ -257,17 +316,21 @@ namespace TitanWorlds.Native
                 SimplexVec3Fn fnVec3 = Bind<SimplexVec3Fn>(module, "tw_simplex3_eval_vec3_exact");
                 if (fnAbi == null || fnCaps == null || fnVein == null || fnSoa == null || fnVec3 == null)
                 {
+                    if (module != _loadedModule) FreeLibrary(module);
+                    Volatile.Write(ref _libState, "error");
                     FallbackReason = "entrypoint-missing";
                     return;
                 }
 
                 _loadedModule = module;
-                _loadedPath = fullPath;
+                Volatile.Write(ref _loadedPath, fullPath);
+                Volatile.Write(ref _loadedSha256, fileSha);
                 _fnAbi = fnAbi;
                 _fnCaps = fnCaps;
                 _fnVein = fnVein;
                 _fnSimplexSoa = fnSoa;
                 _fnSimplexVec3 = fnVec3;
+                Volatile.Write(ref _libState, "loaded");
 
                 uint abi = fnAbi();
                 if (abi != ExpectedAbi)
@@ -303,18 +366,22 @@ namespace TitanWorlds.Native
             }
             catch (DllNotFoundException)
             {
+                Volatile.Write(ref _libState, "missing");
                 FallbackReason = "missing-library";
             }
             catch (EntryPointNotFoundException)
             {
+                Volatile.Write(ref _libState, "error");
                 FallbackReason = "entrypoint-missing";
             }
             catch (BadImageFormatException)
             {
+                Volatile.Write(ref _libState, "error");
                 FallbackReason = "bad-image-format";
             }
             catch
             {
+                Volatile.Write(ref _libState, "error");
                 FallbackReason = "init-exception";
             }
         }
@@ -458,8 +525,22 @@ namespace TitanWorlds.Native
         {
             EnsureInitialized();
             string reason = FallbackReason ?? "unknown";
-            return BackendLabel + " (vein=" + (VeinEnabled ? "on" : "off") +
+            string lib = Volatile.Read(ref _libState) ?? "unknown";
+            string grp = Volatile.Read(ref _groupState) ?? "unknown";
+            string algos = Volatile.Read(ref _activeAlgosSummary) ?? "none";
+            uint caps = ReportedCaps;
+            string cpu = (caps & CapAvx2) != 0 ? "AVX2" : (caps & CapSse2) != 0 ? "SSE2" : (caps != 0 ? "Other" : "none");
+            long vHits = Interlocked.Read(ref VeinNativeCalls);
+            long tHits = Interlocked.Read(ref TerrainNativeHits);
+            long vFb = Interlocked.Read(ref VeinFallbackCalls);
+            long tFb = Interlocked.Read(ref TerrainFallbackHits);
+            bool anyActive = VeinEnabled || (TerrainEnabled && grp == "on" && algos != "none");
+            string status = anyActive ? BackendLabel : "Managed";
+            return status + " (lib=" + lib + ", cpu=" + cpu + ", grp=" + grp +
+                ", algos=" + algos + ", vein=" + (VeinEnabled ? "on" : "off") +
                 ", terrain=" + (TerrainEnabled ? "on" : "off") +
+                ", hits=v" + vHits + ":t" + tHits +
+                ", fb=v" + vFb + ":t" + tFb +
                 (reason == "none" ? "" : ", reason=" + reason) + ")";
         }
     }

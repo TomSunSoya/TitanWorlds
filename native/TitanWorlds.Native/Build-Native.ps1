@@ -40,35 +40,4 @@ $flags = @(
 & $Gxx @flags
 if ($LASTEXITCODE -ne 0) { throw "g++ failed with exit code $LASTEXITCODE" }
 
-# Verify zero aligned memory-operand vector moves (prevents Windows x64 16-byte stack faults).
-$disasm = & $Objdump -d $Output
-if ($LASTEXITCODE -ne 0) { throw "objdump -d failed with exit code $LASTEXITCODE" }
-$badMoves = @($disasm | Where-Object { $_ -match '\b(v?movap[sd]|v?movdqa)\b.*\(' })
-if ($badMoves.Count -gt 0) {
-    $sample = ($badMoves | Select-Object -First 5) -join "`n"
-    throw "Found $($badMoves.Count) aligned memory-operand vector moves in ${Output}:`n$sample"
-}
-
-# Verify zero non-system dynamic DLL dependencies.
-$dump = & $Objdump -p $Output
-if ($LASTEXITCODE -ne 0) { throw "objdump failed with exit code $LASTEXITCODE" }
-
-$imports = @()
-foreach ($line in $dump) {
-    if ($line -match '^\s*DLL Name:\s*(\S+)') {
-        $imports += $Matches[1]
-    }
-}
-$allowedExact = @('KERNEL32.dll', 'msvcrt.dll', 'ucrtbase.dll')
-$unexpected = @($imports | Where-Object {
-    ($allowedExact -notcontains $_) -and ($_ -notmatch '^api-ms-win-crt-[a-z0-9-]+-l1-1-0\.dll$')
-})
-if ($imports.Count -eq 0) {
-    throw "No import table entries found in $Output"
-}
-if ($unexpected.Count -gt 0) {
-    throw "Unexpected dynamic dependencies in ${Output}: $($unexpected -join ', ')"
-}
-
-$sha = (Get-FileHash -LiteralPath $Output -Algorithm SHA256).Hash.ToLowerInvariant()
-Write-Output ("TitanWorlds.Native.dll sha256=$sha imports=$($imports -join ',') bytes=$((Get-Item -LiteralPath $Output).Length)")
+& (Join-Path $here 'Test-NativeDll.ps1') -Path $Output -Objdump $Objdump
