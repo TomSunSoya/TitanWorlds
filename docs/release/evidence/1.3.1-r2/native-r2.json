@@ -1,0 +1,508 @@
+{
+  "module_sha256": "3fd981f5ac2ac6f8e9fd3062aff6686b46abf670efd2f3bc455d9215f7069ba5",
+  "trial_sha256": "0848dec9eed5492aed2e2e78c286e86a8df2aaaf6df30d4b9f3aa8e8adda86eb",
+  "abi": 1,
+  "entrypoint": "tw_distance_precomputed",
+  "qualification": [
+    {
+      "case": "nq-managed",
+      "arm": "managed",
+      "slot": "active",
+      "start": "2027-01-02T06:27:49.9432716Z",
+      "finish": "2027-01-02T06:28:37.2818160Z",
+      "elapsed_s": 47.339,
+      "exit": 0,
+      "overlap": false,
+      "status": "PASS checks=20",
+      "core": "0848dec9eed5492aed2e2e78c286e86a8df2aaaf6df30d4b9f3aa8e8adda86eb",
+      "zip": "TRIAL-NO-ZIP",
+      "probe": "7215a442acd78be48bd63e1ed125e6259d789fcac1babd3b52f28a9fb9029472",
+      "options_file": "options-template.xml",
+      "width": 3840,
+      "height": 2160,
+      "native_calls": 0
+    },
+    {
+      "case": "nq-sse2",
+      "arm": "sse2",
+      "slot": "active",
+      "start": "2027-01-02T06:28:37.5780490Z",
+      "finish": "2027-01-02T06:29:26.1471847Z",
+      "elapsed_s": 48.569,
+      "exit": 0,
+      "overlap": false,
+      "status": "PASS checks=20",
+      "core": "0848dec9eed5492aed2e2e78c286e86a8df2aaaf6df30d4b9f3aa8e8adda86eb",
+      "zip": "TRIAL-NO-ZIP",
+      "probe": "7215a442acd78be48bd63e1ed125e6259d789fcac1babd3b52f28a9fb9029472",
+      "options_file": "options-template.xml",
+      "width": 3840,
+      "height": 2160,
+      "native_calls": 65394
+    }
+  ],
+  "pairs": [
+    [
+      {
+        "case": "n1-managed",
+        "arm": "managed",
+        "slot": "active",
+        "start": "2027-01-02T06:29:26.4356392Z",
+        "finish": "2027-01-02T06:30:11.0310467Z",
+        "elapsed_s": 44.595,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=20",
+        "core": "0848dec9eed5492aed2e2e78c286e86a8df2aaaf6df30d4b9f3aa8e8adda86eb",
+        "zip": "TRIAL-NO-ZIP",
+        "probe": "7215a442acd78be48bd63e1ed125e6259d789fcac1babd3b52f28a9fb9029472",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "samples_ms": {
+          "per_body": [
+            96.5698,
+            152.953,
+            152.376,
+            108.6931,
+            162.6692,
+            127.2823,
+            156.231,
+            160.2672,
+            160.0748,
+            153.5323,
+            154.4617,
+            157.055,
+            169.1227,
+            148.6364
+          ],
+          "append_per_body": [
+            59.6,
+            57.65,
+            57.33,
+            60.44,
+            60.26,
+            65.97
+          ]
+        },
+        "metrics_ms": {
+          "total": 2059.9245,
+          "five_x": 942.8829000000001,
+          "one_x": 96.5698,
+          "append_five_x": 361.25
+        },
+        "native_calls": 0
+      },
+      {
+        "case": "n1-sse2",
+        "arm": "sse2",
+        "slot": "active",
+        "start": "2027-01-02T06:30:11.3113634Z",
+        "finish": "2027-01-02T06:30:57.5728643Z",
+        "elapsed_s": 46.262,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=20",
+        "core": "0848dec9eed5492aed2e2e78c286e86a8df2aaaf6df30d4b9f3aa8e8adda86eb",
+        "zip": "TRIAL-NO-ZIP",
+        "probe": "7215a442acd78be48bd63e1ed125e6259d789fcac1babd3b52f28a9fb9029472",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "samples_ms": {
+          "per_body": [
+            106.6499,
+            164.9377,
+            171.7495,
+            119.7918,
+            162.2103,
+            122.1206,
+            156.3246,
+            159.0937,
+            150.7421,
+            142.3184,
+            142.7528,
+            147.5708,
+            151.5492,
+            145.5486
+          ],
+          "append_per_body": [
+            50.35,
+            46.34,
+            45.87,
+            52.27,
+            50.9,
+            59.87
+          ]
+        },
+        "metrics_ms": {
+          "total": 2043.3600000000001,
+          "five_x": 880.4819,
+          "one_x": 106.6499,
+          "append_five_x": 305.6
+        },
+        "native_calls": 32697
+      }
+    ],
+    [
+      {
+        "case": "n2-managed",
+        "arm": "managed",
+        "slot": "active",
+        "start": "2027-01-02T06:31:42.5208641Z",
+        "finish": "2027-01-02T06:32:28.7899454Z",
+        "elapsed_s": 46.269,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=20",
+        "core": "0848dec9eed5492aed2e2e78c286e86a8df2aaaf6df30d4b9f3aa8e8adda86eb",
+        "zip": "TRIAL-NO-ZIP",
+        "probe": "7215a442acd78be48bd63e1ed125e6259d789fcac1babd3b52f28a9fb9029472",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "samples_ms": {
+          "per_body": [
+            94.9885,
+            150.986,
+            156.1884,
+            106.6507,
+            160.632,
+            125.9954,
+            153.2529,
+            158.8375,
+            159.0772,
+            159.3247,
+            153.2582,
+            154.9478,
+            166.421,
+            146.8167
+          ],
+          "append_per_body": [
+            58.9,
+            59.85,
+            56.92,
+            59.99,
+            59.41,
+            65.58
+          ]
+        },
+        "metrics_ms": {
+          "total": 2047.377,
+          "five_x": 939.8456,
+          "one_x": 94.9885,
+          "append_five_x": 360.65
+        },
+        "native_calls": 0
+      },
+      {
+        "case": "n2-sse2",
+        "arm": "sse2",
+        "slot": "active",
+        "start": "2027-01-02T06:30:57.8691368Z",
+        "finish": "2027-01-02T06:31:42.2339094Z",
+        "elapsed_s": 44.365,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=20",
+        "core": "0848dec9eed5492aed2e2e78c286e86a8df2aaaf6df30d4b9f3aa8e8adda86eb",
+        "zip": "TRIAL-NO-ZIP",
+        "probe": "7215a442acd78be48bd63e1ed125e6259d789fcac1babd3b52f28a9fb9029472",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "samples_ms": {
+          "per_body": [
+            96.5036,
+            151.6275,
+            150.0864,
+            106.9241,
+            153.8299,
+            123.8573,
+            147.7245,
+            150.9106,
+            151.375,
+            142.0319,
+            142.5077,
+            144.591,
+            159.7262,
+            138.4016
+          ],
+          "append_per_body": [
+            50.63,
+            46.8,
+            46.36,
+            49.11,
+            51.77,
+            56.71
+          ]
+        },
+        "metrics_ms": {
+          "total": 1960.0973,
+          "five_x": 878.6334,
+          "one_x": 96.5036,
+          "append_five_x": 301.38
+        },
+        "native_calls": 32697
+      }
+    ],
+    [
+      {
+        "case": "n3-managed",
+        "arm": "managed",
+        "slot": "active",
+        "start": "2027-01-02T06:32:29.0736088Z",
+        "finish": "2027-01-02T06:33:14.1763589Z",
+        "elapsed_s": 45.103,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=20",
+        "core": "0848dec9eed5492aed2e2e78c286e86a8df2aaaf6df30d4b9f3aa8e8adda86eb",
+        "zip": "TRIAL-NO-ZIP",
+        "probe": "7215a442acd78be48bd63e1ed125e6259d789fcac1babd3b52f28a9fb9029472",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "samples_ms": {
+          "per_body": [
+            94.9636,
+            149.8408,
+            149.8217,
+            107.3364,
+            165.381,
+            128.9811,
+            154.0893,
+            158.7204,
+            158.8517,
+            153.563,
+            153.1221,
+            154.1804,
+            173.7086,
+            146.6184
+          ],
+          "append_per_body": [
+            59.2,
+            57.3,
+            56.82,
+            59.43,
+            62.18,
+            65.21
+          ]
+        },
+        "metrics_ms": {
+          "total": 2049.1785,
+          "five_x": 940.0441999999999,
+          "one_x": 94.9636,
+          "append_five_x": 360.14
+        },
+        "native_calls": 0
+      },
+      {
+        "case": "n3-sse2",
+        "arm": "sse2",
+        "slot": "active",
+        "start": "2027-01-02T06:33:14.4521990Z",
+        "finish": "2027-01-02T06:34:03.9190294Z",
+        "elapsed_s": 49.467,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=20",
+        "core": "0848dec9eed5492aed2e2e78c286e86a8df2aaaf6df30d4b9f3aa8e8adda86eb",
+        "zip": "TRIAL-NO-ZIP",
+        "probe": "7215a442acd78be48bd63e1ed125e6259d789fcac1babd3b52f28a9fb9029472",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "samples_ms": {
+          "per_body": [
+            94.7303,
+            150.8647,
+            149.3862,
+            106.1205,
+            158.8407,
+            123.085,
+            146.1101,
+            149.2801,
+            150.0114,
+            142.9273,
+            142.195,
+            151.3897,
+            158.7216,
+            138.1234
+          ],
+          "append_per_body": [
+            50.27,
+            46.69,
+            46.36,
+            51.8,
+            51.52,
+            57.09
+          ]
+        },
+        "metrics_ms": {
+          "total": 1961.786,
+          "five_x": 883.3684000000001,
+          "one_x": 94.7303,
+          "append_five_x": 303.73
+        },
+        "native_calls": 32697
+      }
+    ]
+  ],
+  "paired_percent": [
+    {
+      "total": -0.8041314135542321,
+      "five_x": -6.618107084135271,
+      "one_x": 10.438149400744322,
+      "append_five_x": -15.404844290657438
+    },
+    {
+      "total": -4.263000903106762,
+      "five_x": -6.513005966086338,
+      "one_x": 1.5950351884701952,
+      "append_five_x": -16.43421599889089
+    },
+    {
+      "total": -4.2647578041639544,
+      "five_x": -6.029056931578314,
+      "one_x": -0.24567307894813872,
+      "append_five_x": -15.66335314044538
+    }
+  ],
+  "median_percent": {
+    "total": -4.263000903106762,
+    "five_x": -6.513005966086338,
+    "one_x": 1.5950351884701952,
+    "append_five_x": -15.66335314044538
+  },
+  "identical_output": [
+    {
+      "planet": 110,
+      "radius": 200,
+      "bytes": 860,
+      "algorithm": 4,
+      "theme": 11,
+      "scanHash": "f3f0de452cba7b81c38d8959cf8b3f86bcb09c7fcd9a2b3bb83051639bdfaddb",
+      "rawHash": "-"
+    },
+    {
+      "planet": 111,
+      "radius": 300,
+      "bytes": 1660,
+      "algorithm": 11,
+      "theme": 23,
+      "scanHash": "1d328b4effbf521aaf04460870c2c29216af76d8967af9b11ce9d78a2e0d8cba",
+      "rawHash": "-"
+    },
+    {
+      "planet": 106,
+      "radius": 400,
+      "bytes": 3516,
+      "algorithm": 3,
+      "theme": 12,
+      "scanHash": "d20a7163d8280bf812a5e680d04bd0ce10278f36653f049922e21b1940e90ece",
+      "rawHash": "-"
+    },
+    {
+      "planet": 108,
+      "radius": 500,
+      "bytes": 5276,
+      "algorithm": 2,
+      "theme": 17,
+      "scanHash": "182259fa11506d0270101e6756bc4b2558d0379a50520b0aada1a3eeec69a567",
+      "rawHash": "-"
+    },
+    {
+      "planet": 115,
+      "radius": 600,
+      "bytes": 13884,
+      "algorithm": 5,
+      "theme": 9,
+      "scanHash": "bc1edb2dc24555d5e54033389a745dbf67b6f39bd77ad65e7602839961de7866",
+      "rawHash": "-"
+    },
+    {
+      "planet": 401,
+      "radius": 700,
+      "bytes": 9852,
+      "algorithm": 8,
+      "theme": 19,
+      "scanHash": "21c9ae81a60ef411f95f2b690c333bf70395d894bbdf5d4c141caab927622093",
+      "rawHash": "-"
+    },
+    {
+      "planet": 101,
+      "radius": 800,
+      "bytes": 15420,
+      "algorithm": 2,
+      "theme": 6,
+      "scanHash": "aa2056b1ddd6a70391122452b398ec1eb062d19bcb53b912b3cf66da32fd0863",
+      "rawHash": "-"
+    },
+    {
+      "planet": 1007,
+      "radius": 900,
+      "bytes": 16444,
+      "algorithm": 2,
+      "theme": 6,
+      "scanHash": "dbaf05540ae798c4c61f4ee02d944e99673f838c76602275831a7fc095fd7382",
+      "rawHash": "-"
+    },
+    {
+      "planet": 103,
+      "radius": 1000,
+      "bytes": 16444,
+      "algorithm": 2,
+      "theme": 6,
+      "scanHash": "66648990f299115b540cc801f724367a8669c52a333124ddd6c12ff47eb5313f",
+      "rawHash": "-"
+    },
+    {
+      "planet": 104,
+      "radius": 1000,
+      "bytes": 16444,
+      "algorithm": 1,
+      "theme": 1,
+      "scanHash": "b8dbea01c0347d5e9f7c8292c40d788ec21ba029dfa82d34aea6f41de35f5164",
+      "rawHash": "-"
+    },
+    {
+      "planet": 105,
+      "radius": 1000,
+      "bytes": 16444,
+      "algorithm": 1,
+      "theme": 1,
+      "scanHash": "cbb248e0afb3f8c8864855001f07e7d161b21f829429f5d27bb4e082fbd009d3",
+      "rawHash": "-"
+    },
+    {
+      "planet": 304,
+      "radius": 1000,
+      "bytes": 16444,
+      "algorithm": 1,
+      "theme": 14,
+      "scanHash": "4eae93cb1fcd4470607f1628721e0e26fbfafa85ad91adaf1b085c14030e567b",
+      "rawHash": "-"
+    },
+    {
+      "planet": 314,
+      "radius": 1000,
+      "bytes": 16444,
+      "algorithm": 4,
+      "theme": 11,
+      "scanHash": "226ddb55381003564c3147444257e9299de356248de0570f3dfa03428003cb34",
+      "rawHash": "-"
+    },
+    {
+      "planet": 1501,
+      "radius": 1000,
+      "bytes": 16444,
+      "algorithm": 8,
+      "theme": 19,
+      "scanHash": "78610c383bc176cc5c89cfe635f720087b5dcec0cc61827590c5710b4dfba731",
+      "rawHash": "-"
+    }
+  ],
+  "decision": "experimental-not-shipped",
+  "rationale": "Option A: Met numeric thresholds (Mono build-5 -28.9% to -31.7% / -1.33 to -1.51 ms; real 5x scan five_x -6.513% / ~57-62 ms across six 5x planets, ~10 ms one-time per planet), but zero gameplay/save/load/migration gain while adding unsigned native DLL packaging, P/Invoke search-path, antivirus/signing, and non-Windows/Proton distribution risks. Shipping package remains pure managed C#."
+}

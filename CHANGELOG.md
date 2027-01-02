@@ -4,9 +4,9 @@
 
 ## 1.3.1
 
-- Reuse the exact centimetre transform within each large terrain array and compare ore cluster distances in contiguous storage.
-- Compare ordered system records directly during migration. File hashing, independent read-back and rollback remain in place.
-- No save schema or multiplayer protocol change. The experimental C++ benchmark is excluded from the package.
+- Reuse the exact centimetre transform within each large terrain array, precompute ore cluster spacing limits with reusable scratch buffers and a scoped base-height query, and inline terrain noise wrappers.
+- Replace repeated JSON text comparisons with zero-alloc canonical/exact-bit checks, add lazy duplicate-key hashing and a per-write storage number cache, deep-clone contracts directly during migration preparation, hoist generic argument lookup in `MethodFingerprint.Decode`, route `CentralMultiStarRuntime.TryGet` through the published lock-free snapshot, and encode sidecar UTF-8 bytes once per commit. Full file hashing, independent read-back and rollback remain in place.
+- Root-caused the prior fixed-frame Dark Fog combat variance to vanilla DSP's unsynchronized parallel worker reads of `enemyPool` (0/7,200 tick diffs across vanilla, 1.3.0 and 1.3.1 in single-thread mode). No save schema or multiplayer protocol change. The experimental C++ SSE2 benchmark (`tw_distance_precomputed`) stays excluded from the package.
 
 ## 1.3.0
 

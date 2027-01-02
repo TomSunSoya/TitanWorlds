@@ -1,0 +1,534 @@
+{
+  "root_cause": {
+    "vanilla_location": "GameLogic._enemy_ground_unit_parallel; EnemyUnitComponent.RunBehavior_SeekTarget_Ground (line 3754, protoId == 8128); RunBehavior_Engage_GRaider (line 1742)",
+    "mechanism": "Unsynchronized concurrent worker reads of factory.enemyPool[other.enemyId].pos while other workers mutate enemyPool[...].pos",
+    "single_thread_control": "ThreadManager.cs:711-714 maps LogicalFrameThreadsCount=1 and ParallelThreadCount=1 to 0 worker threads; GameOption.cs:676 hardcodes parallelFrameworkEnabled=true overriding XML attribute",
+    "titanworlds_contribution": "None observed; pure vanilla DSP diverges at tick 2651 and single-thread vanilla/1.3.0/1.3.1-r1/1.3.1-r2 match 0/7200 diffs"
+  },
+  "cases": [
+    {
+      "case": "van-par-1",
+      "arm": "vanilla",
+      "slot": "fog64",
+      "start": "2027-01-02T05:27:45.6723254Z",
+      "finish": "2027-01-02T05:30:29.7906189Z",
+      "elapsed_s": 164.118,
+      "exit": 0,
+      "overlap": false,
+      "status": "PASS checks=11",
+      "core": "native",
+      "zip": null,
+      "probe": "652b46028209ed9223fac147e2e1f3d35dbcefc1b4af0fa4ff095401c8252f5e",
+      "options_file": "options-template.xml",
+      "width": 3840,
+      "height": 2160,
+      "thread_config": {
+        "parallelEnabled": true,
+        "threadCount": 0,
+        "parallelThreadCount": 0
+      }
+    },
+    {
+      "case": "van-par-2",
+      "arm": "vanilla",
+      "slot": "fog64",
+      "start": "2027-01-02T05:30:47.4218492Z",
+      "finish": "2027-01-02T05:33:27.3539027Z",
+      "elapsed_s": 159.932,
+      "exit": 0,
+      "overlap": false,
+      "status": "PASS checks=11",
+      "core": "native",
+      "zip": null,
+      "probe": "652b46028209ed9223fac147e2e1f3d35dbcefc1b4af0fa4ff095401c8252f5e",
+      "options_file": "options-template.xml",
+      "width": 3840,
+      "height": 2160,
+      "thread_config": {
+        "parallelEnabled": true,
+        "threadCount": 0,
+        "parallelThreadCount": 0
+      }
+    },
+    {
+      "case": "van-seq-1",
+      "arm": "vanilla",
+      "slot": "fog64",
+      "start": "2027-01-02T05:33:27.5222550Z",
+      "finish": "2027-01-02T05:36:07.3399345Z",
+      "elapsed_s": 159.818,
+      "exit": 0,
+      "overlap": false,
+      "status": "PASS checks=11",
+      "core": "native",
+      "zip": null,
+      "probe": "652b46028209ed9223fac147e2e1f3d35dbcefc1b4af0fa4ff095401c8252f5e",
+      "options_file": "options-singlethread.xml",
+      "width": 3840,
+      "height": 2160,
+      "thread_config": {
+        "parallelEnabled": true,
+        "threadCount": 0,
+        "parallelThreadCount": 0
+      }
+    },
+    {
+      "case": "van-seq-2",
+      "arm": "vanilla",
+      "slot": "fog64",
+      "start": "2027-01-02T05:36:07.4328493Z",
+      "finish": "2027-01-02T05:38:47.3546123Z",
+      "elapsed_s": 159.922,
+      "exit": 0,
+      "overlap": false,
+      "status": "PASS checks=11",
+      "core": "native",
+      "zip": null,
+      "probe": "652b46028209ed9223fac147e2e1f3d35dbcefc1b4af0fa4ff095401c8252f5e",
+      "options_file": "options-singlethread.xml",
+      "width": 3840,
+      "height": 2160,
+      "thread_config": {
+        "parallelEnabled": true,
+        "threadCount": 0,
+        "parallelThreadCount": 0
+      }
+    },
+    {
+      "case": "van-1t-1",
+      "arm": "vanilla",
+      "slot": "fog64",
+      "start": "2027-01-02T05:39:16.8611824Z",
+      "finish": "2027-01-02T05:42:00.6781624Z",
+      "elapsed_s": 163.817,
+      "exit": 0,
+      "overlap": false,
+      "status": "PASS checks=11",
+      "core": "native",
+      "zip": null,
+      "probe": "652b46028209ed9223fac147e2e1f3d35dbcefc1b4af0fa4ff095401c8252f5e",
+      "options_file": "options-1thread.xml",
+      "width": 3840,
+      "height": 2160,
+      "thread_config": {
+        "parallelEnabled": true,
+        "threadCount": 1,
+        "parallelThreadCount": 1
+      }
+    },
+    {
+      "case": "van-1t-2",
+      "arm": "vanilla",
+      "slot": "fog64",
+      "start": "2027-01-02T05:42:00.8028811Z",
+      "finish": "2027-01-02T05:44:40.9927448Z",
+      "elapsed_s": 160.19,
+      "exit": 0,
+      "overlap": false,
+      "status": "PASS checks=11",
+      "core": "native",
+      "zip": null,
+      "probe": "652b46028209ed9223fac147e2e1f3d35dbcefc1b4af0fa4ff095401c8252f5e",
+      "options_file": "options-1thread.xml",
+      "width": 3840,
+      "height": 2160,
+      "thread_config": {
+        "parallelEnabled": true,
+        "threadCount": 1,
+        "parallelThreadCount": 1
+      }
+    },
+    {
+      "case": "v06-1t-base",
+      "arm": "base",
+      "slot": "v06",
+      "start": "2027-01-02T05:45:05.7868579Z",
+      "finish": "2027-01-02T05:47:56.5505779Z",
+      "elapsed_s": 170.764,
+      "exit": 0,
+      "overlap": false,
+      "status": "PASS checks=16",
+      "core": "64c91ab4f234a64abc5b266f933b9454dd42ff7d94079de44806ac1b4197b6d7",
+      "zip": "9654eb3dc0017a7652e029a5af750631eb88e89c4006d2985c3b68b67aec6c01",
+      "probe": "73857f582f2f42c4d9d6615854f02ad03532a9074b061bc7ebe83105d52827ed",
+      "options_file": "options-1thread.xml",
+      "width": 3840,
+      "height": 2160,
+      "thread_config": {
+        "optionsFile": "options-1thread.xml"
+      }
+    },
+    {
+      "case": "v06-1t-r1",
+      "arm": "r1",
+      "slot": "v06",
+      "start": "2027-01-02T05:47:56.8525361Z",
+      "finish": "2027-01-02T05:50:48.1024331Z",
+      "elapsed_s": 171.25,
+      "exit": 0,
+      "overlap": false,
+      "status": "PASS checks=16",
+      "core": "38251cd9cbb8ea0df868ce724d409b0fc4950e5a90c04a0b4ef825358f1ec871",
+      "zip": "7a46ca9285442065027b3e5ad4d012ead17663084b7e6f36c8419471b62a2164",
+      "probe": "73857f582f2f42c4d9d6615854f02ad03532a9074b061bc7ebe83105d52827ed",
+      "options_file": "options-1thread.xml",
+      "width": 3840,
+      "height": 2160,
+      "thread_config": {
+        "optionsFile": "options-1thread.xml"
+      }
+    },
+    {
+      "case": "v06-1t-base2",
+      "arm": "base",
+      "slot": "v06",
+      "start": "2027-01-02T05:50:48.3823564Z",
+      "finish": "2027-01-02T05:53:39.4582608Z",
+      "elapsed_s": 171.076,
+      "exit": 0,
+      "overlap": false,
+      "status": "PASS checks=16",
+      "core": "64c91ab4f234a64abc5b266f933b9454dd42ff7d94079de44806ac1b4197b6d7",
+      "zip": "9654eb3dc0017a7652e029a5af750631eb88e89c4006d2985c3b68b67aec6c01",
+      "probe": "73857f582f2f42c4d9d6615854f02ad03532a9074b061bc7ebe83105d52827ed",
+      "options_file": "options-1thread.xml",
+      "width": 3840,
+      "height": 2160,
+      "thread_config": {
+        "optionsFile": "options-1thread.xml"
+      }
+    },
+    {
+      "case": "v06-1t-next",
+      "arm": "next",
+      "slot": "v06",
+      "start": "2027-01-02T06:07:56.0473184Z",
+      "finish": "2027-01-02T06:10:47.0968308Z",
+      "elapsed_s": 171.05,
+      "exit": 0,
+      "overlap": false,
+      "status": "PASS checks=16",
+      "core": "5e2d8be3345e8013589e66cb9a8e1b1619ad1b69ce5c7d363180c6f4566194b6",
+      "zip": "0c8fb18826b8297cf7671f9b3f1e21ebe0b2d07561df204386f8362c0aa3b3d1",
+      "probe": "73857f582f2f42c4d9d6615854f02ad03532a9074b061bc7ebe83105d52827ed",
+      "options_file": "options-1thread.xml",
+      "width": 3840,
+      "height": 2160,
+      "thread_config": {
+        "optionsFile": "options-1thread.xml"
+      }
+    },
+    {
+      "case": "v14-1t-base",
+      "arm": "base",
+      "slot": "v14",
+      "start": "2027-01-02T05:53:39.7492162Z",
+      "finish": "2027-01-02T05:56:30.8827302Z",
+      "elapsed_s": 171.134,
+      "exit": 0,
+      "overlap": false,
+      "status": "PASS checks=16",
+      "core": "64c91ab4f234a64abc5b266f933b9454dd42ff7d94079de44806ac1b4197b6d7",
+      "zip": "9654eb3dc0017a7652e029a5af750631eb88e89c4006d2985c3b68b67aec6c01",
+      "probe": "73857f582f2f42c4d9d6615854f02ad03532a9074b061bc7ebe83105d52827ed",
+      "options_file": "options-1thread.xml",
+      "width": 3840,
+      "height": 2160,
+      "thread_config": {
+        "optionsFile": "options-1thread.xml"
+      }
+    },
+    {
+      "case": "v14-1t-r1",
+      "arm": "r1",
+      "slot": "v14",
+      "start": "2027-01-02T05:56:31.1697648Z",
+      "finish": "2027-01-02T05:59:21.9256932Z",
+      "elapsed_s": 170.756,
+      "exit": 0,
+      "overlap": false,
+      "status": "PASS checks=16",
+      "core": "38251cd9cbb8ea0df868ce724d409b0fc4950e5a90c04a0b4ef825358f1ec871",
+      "zip": "7a46ca9285442065027b3e5ad4d012ead17663084b7e6f36c8419471b62a2164",
+      "probe": "73857f582f2f42c4d9d6615854f02ad03532a9074b061bc7ebe83105d52827ed",
+      "options_file": "options-1thread.xml",
+      "width": 3840,
+      "height": 2160,
+      "thread_config": {
+        "optionsFile": "options-1thread.xml"
+      }
+    },
+    {
+      "case": "v14-1t-next",
+      "arm": "next",
+      "slot": "v14",
+      "start": "2027-01-02T06:10:47.3924782Z",
+      "finish": "2027-01-02T06:13:38.5139485Z",
+      "elapsed_s": 171.121,
+      "exit": 0,
+      "overlap": false,
+      "status": "PASS checks=16",
+      "core": "5e2d8be3345e8013589e66cb9a8e1b1619ad1b69ce5c7d363180c6f4566194b6",
+      "zip": "0c8fb18826b8297cf7671f9b3f1e21ebe0b2d07561df204386f8362c0aa3b3d1",
+      "probe": "73857f582f2f42c4d9d6615854f02ad03532a9074b061bc7ebe83105d52827ed",
+      "options_file": "options-1thread.xml",
+      "width": 3840,
+      "height": 2160,
+      "thread_config": {
+        "optionsFile": "options-1thread.xml"
+      }
+    }
+  ],
+  "multithreaded_vanilla_pairs": [
+    {
+      "a": "van-par-1",
+      "b": "van-par-2",
+      "fixed": {
+        "file": "fixed.tsv",
+        "lines": 7201,
+        "diffs": 1786,
+        "first_diff_line": 3377
+      },
+      "units_diag": {
+        "file": "units-diag.tsv",
+        "lines": 7201,
+        "diffs": 7199,
+        "first_diff_line": 2
+      },
+      "raiders_window": {
+        "file": "raiders-window.tsv",
+        "lines": 865,
+        "diffs": 816,
+        "first_diff_line": 10
+      }
+    },
+    {
+      "a": "van-seq-1",
+      "b": "van-seq-2",
+      "fixed": {
+        "file": "fixed.tsv",
+        "lines": 7201,
+        "diffs": 1675,
+        "first_diff_line": 3335
+      },
+      "units_diag": {
+        "file": "units-diag.tsv",
+        "lines": 7201,
+        "diffs": 7199,
+        "first_diff_line": 2
+      },
+      "raiders_window": {
+        "file": "raiders-window.tsv",
+        "lines": 865,
+        "diffs": 830,
+        "first_diff_line": 10
+      }
+    }
+  ],
+  "single_thread_pairs": [
+    {
+      "a": "van-1t-1",
+      "b": "van-1t-2",
+      "fixed": {
+        "file": "fixed.tsv",
+        "lines": 7201,
+        "diffs": 0,
+        "first_diff_line": null
+      },
+      "units_diag": {
+        "file": "units-diag.tsv",
+        "lines": 7201,
+        "diffs": 0,
+        "first_diff_line": null
+      },
+      "raiders_window": {
+        "file": "raiders-window.tsv",
+        "lines": 865,
+        "diffs": 0,
+        "first_diff_line": null
+      }
+    },
+    {
+      "a": "van-1t-1",
+      "b": "v06-1t-base",
+      "fixed": {
+        "file": "fixed.tsv",
+        "lines": 7201,
+        "diffs": 0,
+        "first_diff_line": null
+      },
+      "units_diag": {
+        "file": "units-diag.tsv",
+        "lines": 7201,
+        "diffs": 0,
+        "first_diff_line": null
+      },
+      "raiders_window": {
+        "file": "raiders-window.tsv",
+        "lines": 865,
+        "diffs": 0,
+        "first_diff_line": null
+      }
+    },
+    {
+      "a": "van-1t-1",
+      "b": "v06-1t-next",
+      "fixed": {
+        "file": "fixed.tsv",
+        "lines": 7201,
+        "diffs": 0,
+        "first_diff_line": null
+      },
+      "units_diag": {
+        "file": "units-diag.tsv",
+        "lines": 7201,
+        "diffs": 0,
+        "first_diff_line": null
+      },
+      "raiders_window": {
+        "file": "raiders-window.tsv",
+        "lines": 865,
+        "diffs": 0,
+        "first_diff_line": null
+      }
+    },
+    {
+      "a": "v06-1t-base",
+      "b": "v06-1t-r1",
+      "fixed": {
+        "file": "fixed.tsv",
+        "lines": 7201,
+        "diffs": 0,
+        "first_diff_line": null
+      },
+      "units_diag": {
+        "file": "units-diag.tsv",
+        "lines": 7201,
+        "diffs": 0,
+        "first_diff_line": null
+      },
+      "raiders_window": {
+        "file": "raiders-window.tsv",
+        "lines": 865,
+        "diffs": 0,
+        "first_diff_line": null
+      }
+    },
+    {
+      "a": "v06-1t-base",
+      "b": "v06-1t-base2",
+      "fixed": {
+        "file": "fixed.tsv",
+        "lines": 7201,
+        "diffs": 0,
+        "first_diff_line": null
+      },
+      "units_diag": {
+        "file": "units-diag.tsv",
+        "lines": 7201,
+        "diffs": 0,
+        "first_diff_line": null
+      },
+      "raiders_window": {
+        "file": "raiders-window.tsv",
+        "lines": 865,
+        "diffs": 0,
+        "first_diff_line": null
+      }
+    },
+    {
+      "a": "v06-1t-base",
+      "b": "v06-1t-next",
+      "fixed": {
+        "file": "fixed.tsv",
+        "lines": 7201,
+        "diffs": 0,
+        "first_diff_line": null
+      },
+      "units_diag": {
+        "file": "units-diag.tsv",
+        "lines": 7201,
+        "diffs": 0,
+        "first_diff_line": null
+      },
+      "raiders_window": {
+        "file": "raiders-window.tsv",
+        "lines": 865,
+        "diffs": 0,
+        "first_diff_line": null
+      }
+    },
+    {
+      "a": "v14-1t-base",
+      "b": "v14-1t-r1",
+      "fixed": {
+        "file": "fixed.tsv",
+        "lines": 7201,
+        "diffs": 0,
+        "first_diff_line": null
+      },
+      "units_diag": {
+        "file": "units-diag.tsv",
+        "lines": 7201,
+        "diffs": 0,
+        "first_diff_line": null
+      },
+      "raiders_window": {
+        "file": "raiders-window.tsv",
+        "lines": 865,
+        "diffs": 0,
+        "first_diff_line": null
+      }
+    },
+    {
+      "a": "v14-1t-base",
+      "b": "v14-1t-next",
+      "fixed": {
+        "file": "fixed.tsv",
+        "lines": 7201,
+        "diffs": 0,
+        "first_diff_line": null
+      },
+      "units_diag": {
+        "file": "units-diag.tsv",
+        "lines": 7201,
+        "diffs": 0,
+        "first_diff_line": null
+      },
+      "raiders_window": {
+        "file": "raiders-window.tsv",
+        "lines": 865,
+        "diffs": 0,
+        "first_diff_line": null
+      }
+    },
+    {
+      "a": "v06-1t-base",
+      "b": "v14-1t-base",
+      "fixed": {
+        "file": "fixed.tsv",
+        "lines": 7201,
+        "diffs": 0,
+        "first_diff_line": null
+      },
+      "units_diag": {
+        "file": "units-diag.tsv",
+        "lines": 7201,
+        "diffs": 0,
+        "first_diff_line": null
+      },
+      "raiders_window": {
+        "file": "raiders-window.tsv",
+        "lines": 865,
+        "diffs": 0,
+        "first_diff_line": null
+      }
+    }
+  ],
+  "tick_2651_sample_diffs": [
+    {
+      "a": "2651\t2\t14\t8128\t2\t4\t1\t0\t0\t-150.99529782497137\t31.426325308662186\t-130.25460723909666\t-0.04725776\t0.8125177\t0.251197517\t0\t0",
+      "b": "2651\t2\t14\t8128\t2\t4\t1\t0\t0\t-150.99521642837175\t31.425187153996557\t-130.25497673425008\t-0.0423739478\t0.7442284\t0.2290279\t0\t0"
+    }
+  ]
+}

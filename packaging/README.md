@@ -2,7 +2,7 @@
 
 **English** · [简体中文](https://github.com/TomSunSoya/TitanWorlds/blob/main/packaging/README.zh-CN.md)
 
-**1.3.1 · Performance update** · Optimizes terrain height conversion, ore cluster placement and migration checks. Save formats and the multiplayer protocol stay the same. No extra native library is required.
+**1.3.1 · Performance update** · Optimizes terrain height conversion, ore cluster placement (precomputed spacing limits and scoped base-height queries), migration previews (−45.6% on 80 systems) and contract checks. Save formats and the multiplayer protocol stay the same. No extra native library is required.
 
 **1.3.0 · Galaxy Reforged** · Press `Ctrl+F` in the starmap and choose **Insights** to find resources and destinations. Try six local presets, batch planning, comparisons and restart verification on supported expanded Simple, Expert or Master single-player saves on DSP 29659. Use disposable saves only. Keep all originals and companions. Older plugins cannot read upgraded v11, v12 or v13 saves.
 

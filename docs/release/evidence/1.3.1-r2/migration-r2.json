@@ -1,0 +1,258 @@
+{
+  "slot": "designerdense",
+  "contract_sha256": "a824769d99b0f0b69864cc4542b4cda6c0e202d85fb6208d9376d0d82181ad44",
+  "pairs": [
+    [
+      {
+        "case": "m1-base",
+        "arm": "base",
+        "slot": "designerdense",
+        "start": "2027-01-02T06:34:50.6268001Z",
+        "finish": "2027-01-02T06:35:36.9155345Z",
+        "elapsed_s": 46.289,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=24",
+        "core": "64c91ab4f234a64abc5b266f933b9454dd42ff7d94079de44806ac1b4197b6d7",
+        "zip": "9654eb3dc0017a7652e029a5af750631eb88e89c4006d2985c3b68b67aec6c01",
+        "probe": "73857f582f2f42c4d9d6615854f02ad03532a9074b061bc7ebe83105d52827ed",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "samples_ms": {
+          "verify": [
+            59.2574,
+            65.4296,
+            47.7962,
+            47.6603,
+            105.1891
+          ],
+          "preview": [
+            456.5933,
+            441.78,
+            489.4065,
+            458.1658,
+            445.275
+          ]
+        },
+        "metrics_ms": {
+          "verify": 56.612899999999996,
+          "preview": 451.7204
+        },
+        "contract_sha256": "a824769d99b0f0b69864cc4542b4cda6c0e202d85fb6208d9376d0d82181ad44"
+      },
+      {
+        "case": "m1-next",
+        "arm": "next",
+        "slot": "designerdense",
+        "start": "2027-01-02T06:35:37.2375303Z",
+        "finish": "2027-01-02T06:36:23.6723660Z",
+        "elapsed_s": 46.435,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=24",
+        "core": "5e2d8be3345e8013589e66cb9a8e1b1619ad1b69ce5c7d363180c6f4566194b6",
+        "zip": "0c8fb18826b8297cf7671f9b3f1e21ebe0b2d07561df204386f8362c0aa3b3d1",
+        "probe": "73857f582f2f42c4d9d6615854f02ad03532a9074b061bc7ebe83105d52827ed",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "samples_ms": {
+          "verify": [
+            5.2545,
+            5.2573,
+            5.3097,
+            5.3275,
+            5.3361
+          ],
+          "preview": [
+            249.9016,
+            249.576,
+            232.7642,
+            297.5261,
+            239.4601
+          ]
+        },
+        "metrics_ms": {
+          "verify": 5.3186,
+          "preview": 244.51805000000002
+        },
+        "contract_sha256": "a824769d99b0f0b69864cc4542b4cda6c0e202d85fb6208d9376d0d82181ad44"
+      }
+    ],
+    [
+      {
+        "case": "m2-base",
+        "arm": "base",
+        "slot": "designerdense",
+        "start": "2027-01-02T06:37:08.7312289Z",
+        "finish": "2027-01-02T06:37:54.3942157Z",
+        "elapsed_s": 45.663,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=24",
+        "core": "64c91ab4f234a64abc5b266f933b9454dd42ff7d94079de44806ac1b4197b6d7",
+        "zip": "9654eb3dc0017a7652e029a5af750631eb88e89c4006d2985c3b68b67aec6c01",
+        "probe": "73857f582f2f42c4d9d6615854f02ad03532a9074b061bc7ebe83105d52827ed",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "samples_ms": {
+          "verify": [
+            48.4931,
+            102.0065,
+            62.687,
+            65.6289,
+            47.0818
+          ],
+          "preview": [
+            467.8225,
+            433.743,
+            449.7917,
+            438.0574,
+            501.9693
+          ]
+        },
+        "metrics_ms": {
+          "verify": 64.15795,
+          "preview": 443.92454999999995
+        },
+        "contract_sha256": "a824769d99b0f0b69864cc4542b4cda6c0e202d85fb6208d9376d0d82181ad44"
+      },
+      {
+        "case": "m2-next",
+        "arm": "next",
+        "slot": "designerdense",
+        "start": "2027-01-02T06:36:23.9605192Z",
+        "finish": "2027-01-02T06:37:08.4585069Z",
+        "elapsed_s": 44.498,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=24",
+        "core": "5e2d8be3345e8013589e66cb9a8e1b1619ad1b69ce5c7d363180c6f4566194b6",
+        "zip": "0c8fb18826b8297cf7671f9b3f1e21ebe0b2d07561df204386f8362c0aa3b3d1",
+        "probe": "73857f582f2f42c4d9d6615854f02ad03532a9074b061bc7ebe83105d52827ed",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "samples_ms": {
+          "verify": [
+            5.2285,
+            5.28,
+            5.2822,
+            5.485,
+            5.2925
+          ],
+          "preview": [
+            241.4429,
+            246.9817,
+            231.3822,
+            310.7668,
+            237.7853
+          ]
+        },
+        "metrics_ms": {
+          "verify": 5.28735,
+          "preview": 242.3835
+        },
+        "contract_sha256": "a824769d99b0f0b69864cc4542b4cda6c0e202d85fb6208d9376d0d82181ad44"
+      }
+    ],
+    [
+      {
+        "case": "m3-base",
+        "arm": "base",
+        "slot": "designerdense",
+        "start": "2027-01-02T06:37:54.6892410Z",
+        "finish": "2027-01-02T06:38:40.6087690Z",
+        "elapsed_s": 45.92,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=24",
+        "core": "64c91ab4f234a64abc5b266f933b9454dd42ff7d94079de44806ac1b4197b6d7",
+        "zip": "9654eb3dc0017a7652e029a5af750631eb88e89c4006d2985c3b68b67aec6c01",
+        "probe": "73857f582f2f42c4d9d6615854f02ad03532a9074b061bc7ebe83105d52827ed",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "samples_ms": {
+          "verify": [
+            47.9248,
+            92.5872,
+            60.1794,
+            47.2059,
+            47.399
+          ],
+          "preview": [
+            456.3761,
+            436.1544,
+            463.4029,
+            427.5337,
+            512.9229
+          ]
+        },
+        "metrics_ms": {
+          "verify": 53.7892,
+          "preview": 449.77864999999997
+        },
+        "contract_sha256": "a824769d99b0f0b69864cc4542b4cda6c0e202d85fb6208d9376d0d82181ad44"
+      },
+      {
+        "case": "m3-next",
+        "arm": "next",
+        "slot": "designerdense",
+        "start": "2027-01-02T06:38:40.8958758Z",
+        "finish": "2027-01-02T06:39:25.6783006Z",
+        "elapsed_s": 44.782,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=24",
+        "core": "5e2d8be3345e8013589e66cb9a8e1b1619ad1b69ce5c7d363180c6f4566194b6",
+        "zip": "0c8fb18826b8297cf7671f9b3f1e21ebe0b2d07561df204386f8362c0aa3b3d1",
+        "probe": "73857f582f2f42c4d9d6615854f02ad03532a9074b061bc7ebe83105d52827ed",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "samples_ms": {
+          "verify": [
+            5.1777,
+            5.4392,
+            5.2797,
+            5.3491,
+            5.3796
+          ],
+          "preview": [
+            242.6256,
+            249.5793,
+            233.3027,
+            296.1166,
+            239.9579
+          ]
+        },
+        "metrics_ms": {
+          "verify": 5.36435,
+          "preview": 244.7686
+        },
+        "contract_sha256": "a824769d99b0f0b69864cc4542b4cda6c0e202d85fb6208d9376d0d82181ad44"
+      }
+    ]
+  ],
+  "paired_percent": [
+    {
+      "verify": -90.60532140201262,
+      "preview": -45.86960208128744
+    },
+    {
+      "verify": -91.75885451452235,
+      "preview": -45.39984328417971
+    },
+    {
+      "verify": -90.02708722197022,
+      "preview": -45.58020928739058
+    }
+  ],
+  "median_percent": {
+    "verify": -90.60532140201262,
+    "preview": -45.58020928739058
+  }
+}

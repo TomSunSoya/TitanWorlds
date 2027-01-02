@@ -1,0 +1,363 @@
+{
+  "slot": "large96",
+  "writer_build": 29659,
+  "size_bytes": 160862300,
+  "qualification": [
+    {
+      "case": "qualify0-base",
+      "arm": "base",
+      "slot": "large96",
+      "start": "2027-01-02T06:39:26.4800529Z",
+      "finish": "2027-01-02T06:40:15.7626149Z",
+      "elapsed_s": 49.283,
+      "exit": 0,
+      "overlap": false,
+      "status": "PASS checks=11",
+      "core": "64c91ab4f234a64abc5b266f933b9454dd42ff7d94079de44806ac1b4197b6d7",
+      "zip": "9654eb3dc0017a7652e029a5af750631eb88e89c4006d2985c3b68b67aec6c01",
+      "probe": "3984162da08fd5e9c04fdb3383b70017f7e58ee6973116c9c10e2e2ddf9b892f",
+      "options_file": "options-template.xml",
+      "width": 3840,
+      "height": 2160,
+      "workload": "0c18b2125a510388fbc15bcb0c40a1da6772742d26d2a34072fb4aa1a3ec7887",
+      "tick": 62018,
+      "factories": 90,
+      "entities": 215,
+      "menu_stars": 64,
+      "phases": {
+        "native_write_ms": null,
+        "paired_ms": null,
+        "playable_ms": 5547.886
+      },
+      "metrics_ms": {
+        "playable_ms": 5547.886
+      }
+    },
+    {
+      "case": "qualify0-next",
+      "arm": "next",
+      "slot": "large96",
+      "start": "2027-01-02T06:40:16.5092252Z",
+      "finish": "2027-01-02T06:41:06.1952018Z",
+      "elapsed_s": 49.686,
+      "exit": 0,
+      "overlap": false,
+      "status": "PASS checks=11",
+      "core": "5e2d8be3345e8013589e66cb9a8e1b1619ad1b69ce5c7d363180c6f4566194b6",
+      "zip": "0c8fb18826b8297cf7671f9b3f1e21ebe0b2d07561df204386f8362c0aa3b3d1",
+      "probe": "3984162da08fd5e9c04fdb3383b70017f7e58ee6973116c9c10e2e2ddf9b892f",
+      "options_file": "options-template.xml",
+      "width": 3840,
+      "height": 2160,
+      "workload": "0c18b2125a510388fbc15bcb0c40a1da6772742d26d2a34072fb4aa1a3ec7887",
+      "tick": 62018,
+      "factories": 90,
+      "entities": 215,
+      "menu_stars": 32,
+      "phases": {
+        "native_write_ms": null,
+        "paired_ms": null,
+        "playable_ms": 5477.92
+      },
+      "metrics_ms": {
+        "playable_ms": 5477.92
+      }
+    }
+  ],
+  "pairs": [
+    [
+      {
+        "case": "bench1-base",
+        "arm": "base",
+        "slot": "large96",
+        "start": "2027-01-02T06:41:07.0897409Z",
+        "finish": "2027-01-02T06:41:57.5327907Z",
+        "elapsed_s": 50.443,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=14",
+        "core": "64c91ab4f234a64abc5b266f933b9454dd42ff7d94079de44806ac1b4197b6d7",
+        "zip": "9654eb3dc0017a7652e029a5af750631eb88e89c4006d2985c3b68b67aec6c01",
+        "probe": "3984162da08fd5e9c04fdb3383b70017f7e58ee6973116c9c10e2e2ddf9b892f",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "workload": "0c18b2125a510388fbc15bcb0c40a1da6772742d26d2a34072fb4aa1a3ec7887",
+        "tick": 62018,
+        "factories": 90,
+        "entities": 215,
+        "menu_stars": 64,
+        "phases": {
+          "native_write_ms": 1006.423,
+          "paired_ms": 1104.082,
+          "playable_ms": 5428.322
+        },
+        "metrics_ms": {
+          "native_write_ms": 1006.423,
+          "paired_ms": 1104.082,
+          "playable_ms": 5428.322
+        }
+      },
+      {
+        "case": "bench1-next",
+        "arm": "next",
+        "slot": "large96",
+        "start": "2027-01-02T06:41:58.2688270Z",
+        "finish": "2027-01-02T06:42:49.3579393Z",
+        "elapsed_s": 51.089,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=14",
+        "core": "5e2d8be3345e8013589e66cb9a8e1b1619ad1b69ce5c7d363180c6f4566194b6",
+        "zip": "0c8fb18826b8297cf7671f9b3f1e21ebe0b2d07561df204386f8362c0aa3b3d1",
+        "probe": "3984162da08fd5e9c04fdb3383b70017f7e58ee6973116c9c10e2e2ddf9b892f",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "workload": "0c18b2125a510388fbc15bcb0c40a1da6772742d26d2a34072fb4aa1a3ec7887",
+        "tick": 62018,
+        "factories": 90,
+        "entities": 215,
+        "menu_stars": 32,
+        "phases": {
+          "native_write_ms": 1010.881,
+          "paired_ms": 1108.602,
+          "playable_ms": 5515.067
+        },
+        "metrics_ms": {
+          "native_write_ms": 1010.881,
+          "paired_ms": 1108.602,
+          "playable_ms": 5515.067
+        }
+      }
+    ],
+    [
+      {
+        "case": "bench2-base",
+        "arm": "base",
+        "slot": "large96",
+        "start": "2027-01-02T06:43:41.2436337Z",
+        "finish": "2027-01-02T06:44:31.4924568Z",
+        "elapsed_s": 50.249,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=14",
+        "core": "64c91ab4f234a64abc5b266f933b9454dd42ff7d94079de44806ac1b4197b6d7",
+        "zip": "9654eb3dc0017a7652e029a5af750631eb88e89c4006d2985c3b68b67aec6c01",
+        "probe": "3984162da08fd5e9c04fdb3383b70017f7e58ee6973116c9c10e2e2ddf9b892f",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "workload": "0c18b2125a510388fbc15bcb0c40a1da6772742d26d2a34072fb4aa1a3ec7887",
+        "tick": 62018,
+        "factories": 90,
+        "entities": 215,
+        "menu_stars": 64,
+        "phases": {
+          "native_write_ms": 991.167,
+          "paired_ms": 1089.769,
+          "playable_ms": 5399.656
+        },
+        "metrics_ms": {
+          "native_write_ms": 991.167,
+          "paired_ms": 1089.769,
+          "playable_ms": 5399.656
+        }
+      },
+      {
+        "case": "bench2-next",
+        "arm": "next",
+        "slot": "large96",
+        "start": "2027-01-02T06:42:50.0982574Z",
+        "finish": "2027-01-02T06:43:40.5082514Z",
+        "elapsed_s": 50.41,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=14",
+        "core": "5e2d8be3345e8013589e66cb9a8e1b1619ad1b69ce5c7d363180c6f4566194b6",
+        "zip": "0c8fb18826b8297cf7671f9b3f1e21ebe0b2d07561df204386f8362c0aa3b3d1",
+        "probe": "3984162da08fd5e9c04fdb3383b70017f7e58ee6973116c9c10e2e2ddf9b892f",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "workload": "0c18b2125a510388fbc15bcb0c40a1da6772742d26d2a34072fb4aa1a3ec7887",
+        "tick": 62018,
+        "factories": 90,
+        "entities": 215,
+        "menu_stars": 64,
+        "phases": {
+          "native_write_ms": 991.088,
+          "paired_ms": 1087.847,
+          "playable_ms": 5475.035
+        },
+        "metrics_ms": {
+          "native_write_ms": 991.088,
+          "paired_ms": 1087.847,
+          "playable_ms": 5475.035
+        }
+      }
+    ],
+    [
+      {
+        "case": "bench3-base",
+        "arm": "base",
+        "slot": "large96",
+        "start": "2027-01-02T06:44:32.2148770Z",
+        "finish": "2027-01-02T06:45:22.6501807Z",
+        "elapsed_s": 50.435,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=14",
+        "core": "64c91ab4f234a64abc5b266f933b9454dd42ff7d94079de44806ac1b4197b6d7",
+        "zip": "9654eb3dc0017a7652e029a5af750631eb88e89c4006d2985c3b68b67aec6c01",
+        "probe": "3984162da08fd5e9c04fdb3383b70017f7e58ee6973116c9c10e2e2ddf9b892f",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "workload": "0c18b2125a510388fbc15bcb0c40a1da6772742d26d2a34072fb4aa1a3ec7887",
+        "tick": 62018,
+        "factories": 90,
+        "entities": 215,
+        "menu_stars": 64,
+        "phases": {
+          "native_write_ms": 1010.478,
+          "paired_ms": 1106.596,
+          "playable_ms": 5485.204
+        },
+        "metrics_ms": {
+          "native_write_ms": 1010.478,
+          "paired_ms": 1106.596,
+          "playable_ms": 5485.204
+        }
+      },
+      {
+        "case": "bench3-next",
+        "arm": "next",
+        "slot": "large96",
+        "start": "2027-01-02T06:45:23.3870984Z",
+        "finish": "2027-01-02T06:46:14.5264498Z",
+        "elapsed_s": 51.139,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=14",
+        "core": "5e2d8be3345e8013589e66cb9a8e1b1619ad1b69ce5c7d363180c6f4566194b6",
+        "zip": "0c8fb18826b8297cf7671f9b3f1e21ebe0b2d07561df204386f8362c0aa3b3d1",
+        "probe": "3984162da08fd5e9c04fdb3383b70017f7e58ee6973116c9c10e2e2ddf9b892f",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "workload": "0c18b2125a510388fbc15bcb0c40a1da6772742d26d2a34072fb4aa1a3ec7887",
+        "tick": 62018,
+        "factories": 90,
+        "entities": 215,
+        "menu_stars": 64,
+        "phases": {
+          "native_write_ms": 1005.252,
+          "paired_ms": 1102.207,
+          "playable_ms": 5422.517
+        },
+        "metrics_ms": {
+          "native_write_ms": 1005.252,
+          "paired_ms": 1102.207,
+          "playable_ms": 5422.517
+        }
+      }
+    ]
+  ],
+  "paired_percent": [
+    {
+      "native_write_ms": 0.44295490067296495,
+      "paired_ms": 0.4093898822732367,
+      "playable_ms": 1.5980076347718475
+    },
+    {
+      "native_write_ms": -0.007970402565871115,
+      "paired_ms": -0.17636765222721618,
+      "playable_ms": 1.3959963375444584
+    },
+    {
+      "native_write_ms": -0.5171809777154923,
+      "paired_ms": -0.39662171198883156,
+      "playable_ms": -1.1428380785837633
+    }
+  ],
+  "median_percent": {
+    "native_write_ms": -0.007970402565871115,
+    "paired_ms": -0.17636765222721618,
+    "playable_ms": 1.3959963375444584
+  },
+  "restart": [
+    {
+      "case": "readbench1-base",
+      "arm": "base",
+      "slot": "measured-1-base",
+      "start": "2027-01-02T06:46:15.4016200Z",
+      "finish": "2027-01-02T06:47:05.3162276Z",
+      "elapsed_s": 49.915,
+      "exit": 0,
+      "overlap": false,
+      "status": "PASS checks=11",
+      "core": "64c91ab4f234a64abc5b266f933b9454dd42ff7d94079de44806ac1b4197b6d7",
+      "zip": "9654eb3dc0017a7652e029a5af750631eb88e89c4006d2985c3b68b67aec6c01",
+      "probe": "3984162da08fd5e9c04fdb3383b70017f7e58ee6973116c9c10e2e2ddf9b892f",
+      "options_file": "options-template.xml",
+      "width": 3840,
+      "height": 2160,
+      "workload": "6f9f437a80a24ee4bbc61cb1c68207a0ee5c0bd81a5f829483a111f4ac88b133",
+      "tick": 62318,
+      "factories": 90,
+      "entities": 215,
+      "menu_stars": 64,
+      "phases": {
+        "native_write_ms": null,
+        "paired_ms": null,
+        "playable_ms": 5491.545
+      },
+      "metrics_ms": {
+        "playable_ms": 5491.545
+      }
+    },
+    {
+      "case": "readbench1-next",
+      "arm": "next",
+      "slot": "measured-1-next",
+      "start": "2027-01-02T06:47:06.0418478Z",
+      "finish": "2027-01-02T06:47:55.2436060Z",
+      "elapsed_s": 49.202,
+      "exit": 0,
+      "overlap": false,
+      "status": "PASS checks=11",
+      "core": "5e2d8be3345e8013589e66cb9a8e1b1619ad1b69ce5c7d363180c6f4566194b6",
+      "zip": "0c8fb18826b8297cf7671f9b3f1e21ebe0b2d07561df204386f8362c0aa3b3d1",
+      "probe": "3984162da08fd5e9c04fdb3383b70017f7e58ee6973116c9c10e2e2ddf9b892f",
+      "options_file": "options-template.xml",
+      "width": 3840,
+      "height": 2160,
+      "workload": "6f9f437a80a24ee4bbc61cb1c68207a0ee5c0bd81a5f829483a111f4ac88b133",
+      "tick": 62318,
+      "factories": 90,
+      "entities": 215,
+      "menu_stars": 64,
+      "phases": {
+        "native_write_ms": null,
+        "paired_ms": null,
+        "playable_ms": 5427.197
+      },
+      "metrics_ms": {
+        "playable_ms": 5427.197
+      }
+    }
+  ],
+  "payload_check": {
+    "payload_bytes": 160753938,
+    "payload_sha256": "2ef19dac8c6b7ac2e82b62023e6a61333d948a8740af6da603c6f5a08397667f",
+    "preview_bytes": {
+      "measured-1-base.dsv": 113347,
+      "measured-1-next.dsv": 114258,
+      "measured-2-base.dsv": 112649,
+      "measured-2-next.dsv": 112496,
+      "measured-3-base.dsv": 113388,
+      "measured-3-next.dsv": 113141
+    }
+  }
+}

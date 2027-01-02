@@ -1,0 +1,724 @@
+{
+  "qualification": [
+    {
+      "case": "sq-base",
+      "arm": "base",
+      "slot": "active",
+      "start": "2027-01-02T06:16:59.8837049Z",
+      "finish": "2027-01-02T06:17:47.1679234Z",
+      "elapsed_s": 47.284,
+      "exit": 0,
+      "overlap": false,
+      "status": "PASS checks=20",
+      "core": "64c91ab4f234a64abc5b266f933b9454dd42ff7d94079de44806ac1b4197b6d7",
+      "zip": "9654eb3dc0017a7652e029a5af750631eb88e89c4006d2985c3b68b67aec6c01",
+      "probe": "73857f582f2f42c4d9d6615854f02ad03532a9074b061bc7ebe83105d52827ed",
+      "options_file": "options-template.xml",
+      "width": 3840,
+      "height": 2160
+    },
+    {
+      "case": "sq-next",
+      "arm": "next",
+      "slot": "active",
+      "start": "2027-01-02T06:17:47.4608374Z",
+      "finish": "2027-01-02T06:18:36.5888146Z",
+      "elapsed_s": 49.128,
+      "exit": 0,
+      "overlap": false,
+      "status": "PASS checks=20",
+      "core": "5e2d8be3345e8013589e66cb9a8e1b1619ad1b69ce5c7d363180c6f4566194b6",
+      "zip": "0c8fb18826b8297cf7671f9b3f1e21ebe0b2d07561df204386f8362c0aa3b3d1",
+      "probe": "73857f582f2f42c4d9d6615854f02ad03532a9074b061bc7ebe83105d52827ed",
+      "options_file": "options-template.xml",
+      "width": 3840,
+      "height": 2160
+    }
+  ],
+  "pairs": [
+    [
+      {
+        "case": "s1-base",
+        "arm": "base",
+        "slot": "active",
+        "start": "2027-01-02T06:18:36.8916942Z",
+        "finish": "2027-01-02T06:19:22.3117991Z",
+        "elapsed_s": 45.42,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=20",
+        "core": "64c91ab4f234a64abc5b266f933b9454dd42ff7d94079de44806ac1b4197b6d7",
+        "zip": "9654eb3dc0017a7652e029a5af750631eb88e89c4006d2985c3b68b67aec6c01",
+        "probe": "73857f582f2f42c4d9d6615854f02ad03532a9074b061bc7ebe83105d52827ed",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "samples_ms": {
+          "per_body": [
+            100.1237,
+            154.2069,
+            163.1162,
+            113.1035,
+            189.0213,
+            131.0295,
+            172.7485,
+            186.9356,
+            180.3807,
+            178.8645,
+            179.066,
+            188.2188,
+            180.6028,
+            173.1051
+          ],
+          "append_per_body": [
+            75.84,
+            77.88,
+            78.49,
+            79.98,
+            75.83,
+            85.22
+          ]
+        },
+        "metrics_ms": {
+          "total": 2290.5231,
+          "five_x": 1080.2379,
+          "one_x": 100.1237,
+          "append_five_x": 473.24
+        }
+      },
+      {
+        "case": "s1-next",
+        "arm": "next",
+        "slot": "active",
+        "start": "2027-01-02T06:19:22.5868882Z",
+        "finish": "2027-01-02T06:20:09.4048263Z",
+        "elapsed_s": 46.818,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=20",
+        "core": "5e2d8be3345e8013589e66cb9a8e1b1619ad1b69ce5c7d363180c6f4566194b6",
+        "zip": "0c8fb18826b8297cf7671f9b3f1e21ebe0b2d07561df204386f8362c0aa3b3d1",
+        "probe": "73857f582f2f42c4d9d6615854f02ad03532a9074b061bc7ebe83105d52827ed",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "samples_ms": {
+          "per_body": [
+            99.1502,
+            149.0117,
+            149.1609,
+            110.8425,
+            160.4057,
+            124.9546,
+            152.4283,
+            157.6989,
+            157.2592,
+            152.0561,
+            152.3773,
+            167.7403,
+            159.1462,
+            145.729
+          ],
+          "append_per_body": [
+            58.42,
+            57.4,
+            57.1,
+            63.13,
+            59.42,
+            64.86
+          ]
+        },
+        "metrics_ms": {
+          "total": 2037.9609,
+          "five_x": 934.3081,
+          "one_x": 99.1502,
+          "append_five_x": 360.33
+        }
+      }
+    ],
+    [
+      {
+        "case": "s2-base",
+        "arm": "base",
+        "slot": "active",
+        "start": "2027-01-02T06:20:55.2600316Z",
+        "finish": "2027-01-02T06:21:40.5719873Z",
+        "elapsed_s": 45.312,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=20",
+        "core": "64c91ab4f234a64abc5b266f933b9454dd42ff7d94079de44806ac1b4197b6d7",
+        "zip": "9654eb3dc0017a7652e029a5af750631eb88e89c4006d2985c3b68b67aec6c01",
+        "probe": "73857f582f2f42c4d9d6615854f02ad03532a9074b061bc7ebe83105d52827ed",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "samples_ms": {
+          "per_body": [
+            100.353,
+            155.2929,
+            156.8147,
+            112.8539,
+            189.5411,
+            131.5946,
+            173.3898,
+            180.2223,
+            188.0746,
+            179.5702,
+            179.6012,
+            183.2885,
+            186.288,
+            165.4074
+          ],
+          "append_per_body": [
+            79.15,
+            77.94,
+            78.97,
+            83.49,
+            76.73,
+            81.06
+          ]
+        },
+        "metrics_ms": {
+          "total": 2282.2922,
+          "five_x": 1082.2299,
+          "one_x": 100.353,
+          "append_five_x": 477.34000000000003
+        }
+      },
+      {
+        "case": "s2-next",
+        "arm": "next",
+        "slot": "active",
+        "start": "2027-01-02T06:20:09.6806867Z",
+        "finish": "2027-01-02T06:20:54.9782816Z",
+        "elapsed_s": 45.298,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=20",
+        "core": "5e2d8be3345e8013589e66cb9a8e1b1619ad1b69ce5c7d363180c6f4566194b6",
+        "zip": "0c8fb18826b8297cf7671f9b3f1e21ebe0b2d07561df204386f8362c0aa3b3d1",
+        "probe": "73857f582f2f42c4d9d6615854f02ad03532a9074b061bc7ebe83105d52827ed",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "samples_ms": {
+          "per_body": [
+            95.7556,
+            150.4754,
+            149.0976,
+            106.0528,
+            163.3533,
+            125.8761,
+            153.7244,
+            168.0004,
+            158.2154,
+            152.7575,
+            152.0925,
+            153.2635,
+            166.8827,
+            146.052
+          ],
+          "append_per_body": [
+            59.04,
+            57.15,
+            56.85,
+            59.24,
+            60.34,
+            65.06
+          ]
+        },
+        "metrics_ms": {
+          "total": 2041.5991999999999,
+          "five_x": 929.2636,
+          "one_x": 95.7556,
+          "append_five_x": 357.68
+        }
+      }
+    ],
+    [
+      {
+        "case": "s3-base",
+        "arm": "base",
+        "slot": "active",
+        "start": "2027-01-02T06:21:40.8609051Z",
+        "finish": "2027-01-02T06:22:27.9797024Z",
+        "elapsed_s": 47.119,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=20",
+        "core": "64c91ab4f234a64abc5b266f933b9454dd42ff7d94079de44806ac1b4197b6d7",
+        "zip": "9654eb3dc0017a7652e029a5af750631eb88e89c4006d2985c3b68b67aec6c01",
+        "probe": "73857f582f2f42c4d9d6615854f02ad03532a9074b061bc7ebe83105d52827ed",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "samples_ms": {
+          "per_body": [
+            95.5875,
+            153.2074,
+            155.0311,
+            111.6111,
+            193.1927,
+            130.5108,
+            171.9491,
+            178.684,
+            178.8309,
+            178.8603,
+            186.8807,
+            184.3129,
+            180.3873,
+            164.4712
+          ],
+          "append_per_body": [
+            75.45,
+            79.27,
+            82.27,
+            81.62,
+            77.36,
+            81.02
+          ]
+        },
+        "metrics_ms": {
+          "total": 2263.517,
+          "five_x": 1073.7433,
+          "one_x": 95.5875,
+          "append_five_x": 476.99
+        }
+      },
+      {
+        "case": "s3-next",
+        "arm": "next",
+        "slot": "active",
+        "start": "2027-01-02T06:22:28.2624256Z",
+        "finish": "2027-01-02T06:23:12.7714771Z",
+        "elapsed_s": 44.509,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=20",
+        "core": "5e2d8be3345e8013589e66cb9a8e1b1619ad1b69ce5c7d363180c6f4566194b6",
+        "zip": "0c8fb18826b8297cf7671f9b3f1e21ebe0b2d07561df204386f8362c0aa3b3d1",
+        "probe": "73857f582f2f42c4d9d6615854f02ad03532a9074b061bc7ebe83105d52827ed",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "samples_ms": {
+          "per_body": [
+            97.0175,
+            158.8482,
+            152.6994,
+            108.827,
+            162.7614,
+            132.9415,
+            153.8151,
+            166.7216,
+            159.1251,
+            152.0869,
+            153.1007,
+            154.8595,
+            167.178,
+            146.6187
+          ],
+          "append_per_body": [
+            59.02,
+            57.06,
+            57.03,
+            59.74,
+            59.08,
+            65.23
+          ]
+        },
+        "metrics_ms": {
+          "total": 2066.6005999999998,
+          "five_x": 932.9689,
+          "one_x": 97.0175,
+          "append_five_x": 357.16
+        }
+      }
+    ]
+  ],
+  "paired_percent": [
+    {
+      "total": -11.026398293036198,
+      "five_x": -13.509042776595791,
+      "one_x": -0.9722972682791431,
+      "append_five_x": -23.85892992984533
+    },
+    {
+      "total": -10.546107987399688,
+      "five_x": -14.134362763401754,
+      "one_x": -4.581228264227266,
+      "append_five_x": -25.068085641261995
+    },
+    {
+      "total": -8.699576809010058,
+      "five_x": -13.110619642516053,
+      "one_x": 1.4960115077808256,
+      "append_five_x": -25.122119960586176
+    }
+  ],
+  "median_percent": {
+    "total": -10.546107987399688,
+    "five_x": -13.509042776595791,
+    "one_x": -0.9722972682791431,
+    "append_five_x": -25.068085641261995
+  },
+  "identical_output": [
+    {
+      "planet": 110,
+      "radius": 200,
+      "bytes": 860,
+      "algorithm": 4,
+      "theme": 11,
+      "scanHash": "f3f0de452cba7b81c38d8959cf8b3f86bcb09c7fcd9a2b3bb83051639bdfaddb",
+      "rawHash": "-"
+    },
+    {
+      "planet": 111,
+      "radius": 300,
+      "bytes": 1660,
+      "algorithm": 11,
+      "theme": 23,
+      "scanHash": "1d328b4effbf521aaf04460870c2c29216af76d8967af9b11ce9d78a2e0d8cba",
+      "rawHash": "-"
+    },
+    {
+      "planet": 106,
+      "radius": 400,
+      "bytes": 3516,
+      "algorithm": 3,
+      "theme": 12,
+      "scanHash": "d20a7163d8280bf812a5e680d04bd0ce10278f36653f049922e21b1940e90ece",
+      "rawHash": "-"
+    },
+    {
+      "planet": 108,
+      "radius": 500,
+      "bytes": 5276,
+      "algorithm": 2,
+      "theme": 17,
+      "scanHash": "182259fa11506d0270101e6756bc4b2558d0379a50520b0aada1a3eeec69a567",
+      "rawHash": "-"
+    },
+    {
+      "planet": 115,
+      "radius": 600,
+      "bytes": 13884,
+      "algorithm": 5,
+      "theme": 9,
+      "scanHash": "bc1edb2dc24555d5e54033389a745dbf67b6f39bd77ad65e7602839961de7866",
+      "rawHash": "-"
+    },
+    {
+      "planet": 401,
+      "radius": 700,
+      "bytes": 9852,
+      "algorithm": 8,
+      "theme": 19,
+      "scanHash": "21c9ae81a60ef411f95f2b690c333bf70395d894bbdf5d4c141caab927622093",
+      "rawHash": "-"
+    },
+    {
+      "planet": 101,
+      "radius": 800,
+      "bytes": 15420,
+      "algorithm": 2,
+      "theme": 6,
+      "scanHash": "aa2056b1ddd6a70391122452b398ec1eb062d19bcb53b912b3cf66da32fd0863",
+      "rawHash": "-"
+    },
+    {
+      "planet": 1007,
+      "radius": 900,
+      "bytes": 16444,
+      "algorithm": 2,
+      "theme": 6,
+      "scanHash": "dbaf05540ae798c4c61f4ee02d944e99673f838c76602275831a7fc095fd7382",
+      "rawHash": "-"
+    },
+    {
+      "planet": 103,
+      "radius": 1000,
+      "bytes": 16444,
+      "algorithm": 2,
+      "theme": 6,
+      "scanHash": "66648990f299115b540cc801f724367a8669c52a333124ddd6c12ff47eb5313f",
+      "rawHash": "-"
+    },
+    {
+      "planet": 104,
+      "radius": 1000,
+      "bytes": 16444,
+      "algorithm": 1,
+      "theme": 1,
+      "scanHash": "b8dbea01c0347d5e9f7c8292c40d788ec21ba029dfa82d34aea6f41de35f5164",
+      "rawHash": "-"
+    },
+    {
+      "planet": 105,
+      "radius": 1000,
+      "bytes": 16444,
+      "algorithm": 1,
+      "theme": 1,
+      "scanHash": "cbb248e0afb3f8c8864855001f07e7d161b21f829429f5d27bb4e082fbd009d3",
+      "rawHash": "-"
+    },
+    {
+      "planet": 304,
+      "radius": 1000,
+      "bytes": 16444,
+      "algorithm": 1,
+      "theme": 14,
+      "scanHash": "4eae93cb1fcd4470607f1628721e0e26fbfafa85ad91adaf1b085c14030e567b",
+      "rawHash": "-"
+    },
+    {
+      "planet": 314,
+      "radius": 1000,
+      "bytes": 16444,
+      "algorithm": 4,
+      "theme": 11,
+      "scanHash": "226ddb55381003564c3147444257e9299de356248de0570f3dfa03428003cb34",
+      "rawHash": "-"
+    },
+    {
+      "planet": 1501,
+      "radius": 1000,
+      "bytes": 16444,
+      "algorithm": 8,
+      "theme": 19,
+      "scanHash": "78610c383bc176cc5c89cfe635f720087b5dcec0cc61827590c5710b4dfba731",
+      "rawHash": "-"
+    }
+  ],
+  "secondary": {
+    "designerdense": {
+      "base": {
+        "case": "sec-dd-base",
+        "arm": "base",
+        "slot": "designerdense",
+        "start": "2027-01-02T06:23:13.0786347Z",
+        "finish": "2027-01-02T06:23:56.8816783Z",
+        "elapsed_s": 43.803,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=20",
+        "core": "64c91ab4f234a64abc5b266f933b9454dd42ff7d94079de44806ac1b4197b6d7",
+        "zip": "9654eb3dc0017a7652e029a5af750631eb88e89c4006d2985c3b68b67aec6c01",
+        "probe": "73857f582f2f42c4d9d6615854f02ad03532a9074b061bc7ebe83105d52827ed",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "samples_ms": {
+          "per_body": [
+            114.0029,
+            112.542
+          ],
+          "append_per_body": []
+        },
+        "metrics_ms": {
+          "total": 226.54489999999998,
+          "five_x": 0,
+          "one_x": 114.0029,
+          "append_five_x": 0
+        }
+      },
+      "next": {
+        "case": "sec-dd-next",
+        "arm": "next",
+        "slot": "designerdense",
+        "start": "2027-01-02T06:23:57.1581976Z",
+        "finish": "2027-01-02T06:24:41.1533784Z",
+        "elapsed_s": 43.995,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=20",
+        "core": "5e2d8be3345e8013589e66cb9a8e1b1619ad1b69ce5c7d363180c6f4566194b6",
+        "zip": "0c8fb18826b8297cf7671f9b3f1e21ebe0b2d07561df204386f8362c0aa3b3d1",
+        "probe": "73857f582f2f42c4d9d6615854f02ad03532a9074b061bc7ebe83105d52827ed",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "samples_ms": {
+          "per_body": [
+            112.8043,
+            114.1963
+          ],
+          "append_per_body": []
+        },
+        "metrics_ms": {
+          "total": 227.0006,
+          "five_x": 0,
+          "one_x": 112.8043,
+          "append_five_x": 0
+        }
+      },
+      "bodies": 2,
+      "hashes_identical": true
+    },
+    "expertrare": {
+      "base": {
+        "case": "sec-er-base",
+        "arm": "base",
+        "slot": "expertrare",
+        "start": "2027-01-02T06:24:41.4282169Z",
+        "finish": "2027-01-02T06:25:26.1884603Z",
+        "elapsed_s": 44.76,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=20",
+        "core": "64c91ab4f234a64abc5b266f933b9454dd42ff7d94079de44806ac1b4197b6d7",
+        "zip": "9654eb3dc0017a7652e029a5af750631eb88e89c4006d2985c3b68b67aec6c01",
+        "probe": "73857f582f2f42c4d9d6615854f02ad03532a9074b061bc7ebe83105d52827ed",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "samples_ms": {
+          "per_body": [
+            146.6819,
+            127.9443,
+            130.072,
+            110.5577,
+            187.9028,
+            290.011,
+            192.2085,
+            197.2789,
+            223.4752
+          ],
+          "append_per_body": [
+            77.06
+          ]
+        },
+        "metrics_ms": {
+          "total": 1606.1323,
+          "five_x": 223.4752,
+          "one_x": 146.6819,
+          "append_five_x": 77.06
+        }
+      },
+      "next": {
+        "case": "sec-er-next",
+        "arm": "next",
+        "slot": "expertrare",
+        "start": "2027-01-02T06:25:26.4540096Z",
+        "finish": "2027-01-02T06:26:11.2632133Z",
+        "elapsed_s": 44.809,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=20",
+        "core": "5e2d8be3345e8013589e66cb9a8e1b1619ad1b69ce5c7d363180c6f4566194b6",
+        "zip": "0c8fb18826b8297cf7671f9b3f1e21ebe0b2d07561df204386f8362c0aa3b3d1",
+        "probe": "73857f582f2f42c4d9d6615854f02ad03532a9074b061bc7ebe83105d52827ed",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "samples_ms": {
+          "per_body": [
+            136.6889,
+            119.5999,
+            120.6867,
+            110.045,
+            174.3994,
+            272.2373,
+            165.2391,
+            184.1988,
+            201.5612
+          ],
+          "append_per_body": [
+            60.41
+          ]
+        },
+        "metrics_ms": {
+          "total": 1484.6563,
+          "five_x": 201.5612,
+          "one_x": 136.6889,
+          "append_five_x": 60.41
+        }
+      },
+      "bodies": 9,
+      "hashes_identical": true
+    },
+    "seed4645": {
+      "base": {
+        "case": "sec-4645-base",
+        "arm": "base",
+        "slot": "seed4645",
+        "start": "2027-01-02T06:26:11.5363336Z",
+        "finish": "2027-01-02T06:27:00.5455502Z",
+        "elapsed_s": 49.009,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=20",
+        "core": "64c91ab4f234a64abc5b266f933b9454dd42ff7d94079de44806ac1b4197b6d7",
+        "zip": "9654eb3dc0017a7652e029a5af750631eb88e89c4006d2985c3b68b67aec6c01",
+        "probe": "73857f582f2f42c4d9d6615854f02ad03532a9074b061bc7ebe83105d52827ed",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "samples_ms": {
+          "per_body": [
+            115.9005,
+            125.1875,
+            103.2992,
+            120.3488,
+            190.7279,
+            193.8093,
+            146.2536,
+            224.7641,
+            167.155
+          ],
+          "append_per_body": [
+            66.0
+          ]
+        },
+        "metrics_ms": {
+          "total": 1387.4459,
+          "five_x": 167.155,
+          "one_x": 115.9005,
+          "append_five_x": 66.0
+        }
+      },
+      "next": {
+        "case": "sec-4645-next",
+        "arm": "next",
+        "slot": "seed4645",
+        "start": "2027-01-02T06:27:00.8135789Z",
+        "finish": "2027-01-02T06:27:49.5559294Z",
+        "elapsed_s": 48.742,
+        "exit": 0,
+        "overlap": false,
+        "status": "PASS checks=20",
+        "core": "5e2d8be3345e8013589e66cb9a8e1b1619ad1b69ce5c7d363180c6f4566194b6",
+        "zip": "0c8fb18826b8297cf7671f9b3f1e21ebe0b2d07561df204386f8362c0aa3b3d1",
+        "probe": "73857f582f2f42c4d9d6615854f02ad03532a9074b061bc7ebe83105d52827ed",
+        "options_file": "options-template.xml",
+        "width": 3840,
+        "height": 2160,
+        "samples_ms": {
+          "per_body": [
+            113.5255,
+            119.8124,
+            105.4608,
+            116.224,
+            181.8178,
+            168.9686,
+            129.1434,
+            203.4345,
+            149.7487
+          ],
+          "append_per_body": [
+            51.3
+          ]
+        },
+        "metrics_ms": {
+          "total": 1288.1357,
+          "five_x": 149.7487,
+          "one_x": 113.5255,
+          "append_five_x": 51.3
+        }
+      },
+      "bodies": 9,
+      "hashes_identical": true
+    }
+  }
+}

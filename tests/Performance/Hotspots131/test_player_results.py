@@ -10,6 +10,7 @@ from unittest.mock import patch
 import player_results as results
 import verify_save_payload as payload
 import compare_assault as assault
+import verify_round2 as round2
 
 
 class EvidenceTests(unittest.TestCase):
@@ -142,6 +143,16 @@ class EvidenceTests(unittest.TestCase):
                 results.summarize(self.folder, "upgrade-profile", list(reversed(pairs)))
             with self.assertRaisesRegex(ValueError, "Three pairs"):
                 results.summarize(self.folder, "upgrade-profile", pairs[:2])
+
+    def test_round2_verifier_checks_ab_ba_ab_and_native_calls(self):
+        rep = round2.read("native-r2")
+        bad = {**rep, "pairs": [list(rep["pairs"][0]), list(rep["pairs"][1]), list(rep["pairs"][2])]}
+        bad["pairs"][0] = [{**bad["pairs"][0][0]}, {**bad["pairs"][0][1], "native_calls": 0}]
+        with self.assertRaisesRegex(ValueError, "native call count"):
+            round2.check_pairs(bad, "native")
+        rev = {**rep, "pairs": [rep["pairs"][1], rep["pairs"][0], rep["pairs"][2]]}
+        with self.assertRaisesRegex(ValueError, "AB/BA/AB"):
+            round2.check_pairs(rev, "native")
 
 
 if __name__ == "__main__":
