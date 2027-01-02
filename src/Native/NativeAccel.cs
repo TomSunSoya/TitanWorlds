@@ -531,6 +531,30 @@ namespace TitanWorlds.Native
             return -1f;
         }
 
+        internal static unsafe bool EvalSimplexSoa(
+            int[] perm32, int[] permMod12_32, double[] px, double[] py, double[] pz, int count,
+            int op, int octaves, double initialAmp, double deltaAmp, double deltaWlen,
+            double[] outValues)
+        {
+            int mode = ActiveMode;
+            SimplexSoaFn fn = _fnSimplexSoa;
+            if (mode < 0 || !TerrainEnabled || fn == null ||
+                count < 0 || px == null || py == null || pz == null || outValues == null ||
+                px.Length < count || py.Length < count || pz.Length < count || outValues.Length < count ||
+                perm32 == null || perm32.Length < 512 || permMod12_32 == null || permMod12_32.Length < 512)
+                return false;
+            fixed (int* pp = perm32)
+            fixed (int* pm = permMod12_32)
+            fixed (double* ax = px)
+            fixed (double* ay = py)
+            fixed (double* az = pz)
+            fixed (double* po = outValues)
+            {
+                return fn(ExpectedAbi, pp, pm, ax, ay, az, (uint)count,
+                    op, octaves, initialAmp, deltaAmp, deltaWlen, po, mode) == 1;
+            }
+        }
+
         internal static unsafe bool EvalSimplexVec3Exact(
             int[] perm32, int[] permMod12_32, UnityEngine.Vector3[] vertices, int count, float planetRadius,
             double mul1X, double mul1Y, double mul1Z, int hasMul2, double mul2X, double mul2Y, double mul2Z,

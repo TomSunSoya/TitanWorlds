@@ -241,8 +241,9 @@ namespace TitanWorlds.ValidationTests
                 BindingFlags.Static | BindingFlags.NonPublic);
             Check(build != null, "BuildProductionPlanCore exists");
             var plan = (PatchGroupPlan)build.Invoke(null, new object[] { FeatureId.NativeTerrainNoise });
-            Check(plan != null && plan.TargetMethods.Length == 4 &&
-                plan.ExpectedPatchedMethods == 4 && plan.ExpectedMatches == 4 && plan.ExpectedRewrites == 4 &&
+            int expectedTargets = NativeTerrainNoisePatches.AllTargetMethods().Length;
+            Check(plan != null && expectedTargets >= 4 && plan.TargetMethods.Length == expectedTargets &&
+                plan.ExpectedPatchedMethods == expectedTargets && plan.ExpectedMatches == expectedTargets && plan.ExpectedRewrites == expectedTargets &&
                 plan.ExtraValidation != null,
                 "NativeTerrainNoise production plan shape mismatch");
 

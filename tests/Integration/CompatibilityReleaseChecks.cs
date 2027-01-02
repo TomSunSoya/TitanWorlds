@@ -775,8 +775,9 @@ namespace TitanWorlds.ValidationTests
                     BindingFlags.Static | BindingFlags.NonPublic);
                 Require(build != null, "BuildProductionPlanCore exists");
                 var plan = (PatchGroupPlan)build.Invoke(null, new object[] { FeatureId.NativeTerrainNoise });
-                Require(plan != null && plan.TargetMethods.Length == 4 &&
-                    plan.ExpectedPatchedMethods == 4 && plan.ExpectedMatches == 4 && plan.ExpectedRewrites == 4 &&
+                int expectedTargets = NativeTerrainNoisePatches.AllTargetMethods().Length;
+                Require(plan != null && expectedTargets >= 4 && plan.TargetMethods.Length == expectedTargets &&
+                    plan.ExpectedPatchedMethods == expectedTargets && plan.ExpectedMatches == expectedTargets && plan.ExpectedRewrites == expectedTargets &&
                     plan.ExtraValidation != null,
                     "NativeTerrainNoise production plan shape mismatch");
 
@@ -841,7 +842,7 @@ namespace TitanWorlds.ValidationTests
                 var partialPlan = (PatchGroupPlan)build.Invoke(null, new object[] { FeatureId.NativeTerrainNoise });
                 PatchGroupState partialState = OptionalPatchGroups.InstallPlan(partialPlan, retry: true);
                 Require(partialState.Installed && partialState.Available &&
-                    partialPlan.TargetMethods.Length == 3 &&
+                    partialPlan.TargetMethods.Length == expectedTargets - 1 &&
                     !HasOwner(algo1Method, ownOwner) && HasOwner(algo1Method, "foreign.terrain.conflict") &&
                     (NativeTerrainNoisePatches.ActiveAlgoMask & (1 << 1)) == 0 &&
                     (NativeTerrainNoisePatches.ActiveAlgoMask & (1 << 2)) != 0 &&
