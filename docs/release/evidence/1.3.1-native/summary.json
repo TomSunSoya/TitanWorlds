@@ -1,0 +1,1187 @@
+{
+  "schema": "titanworlds.1.3.1-native.summary.v1",
+  "environment": {
+    "os": "Windows x64",
+    "dsp_version": "0.10.35.29659",
+    "steam_build": 27202173,
+    "unity_version": "2022.3.62f3c1",
+    "bepinex_version": "5.4.17.0",
+    "assembly_csharp_sha256": "35475698c4f8212fb67e2345f1c4427c3e6953be0ab3d049cd5af61fca6df67c",
+    "assembly_csharp_mvid": "a3d02def-bb21-4a0a-8d49-f164919b9105",
+    "scan_resolution": "3840x2160",
+    "nebula_resolution": "1920x1080",
+    "body_ids_qualification_15": [
+      110,
+      110,
+      111,
+      106,
+      108,
+      115,
+      401,
+      101,
+      1007,
+      103,
+      104,
+      105,
+      304,
+      314,
+      1501
+    ],
+    "body_ids_measurement_14": [
+      110,
+      111,
+      106,
+      108,
+      115,
+      401,
+      101,
+      1007,
+      103,
+      104,
+      105,
+      304,
+      314,
+      1501
+    ],
+    "five_x_body_ids_6": [
+      103,
+      104,
+      105,
+      304,
+      314,
+      1501
+    ]
+  },
+  "products": {
+    "base_130": {
+      "zip_sha256": "9654eb3dc0017a7652e029a5af750631eb88e89c4006d2985c3b68b67aec6c01",
+      "core_dll_sha256": "64c91ab4f234a64abc5b266f933b9454dd42ff7d94079de44806ac1b4197b6d7",
+      "version": "1.3.0"
+    },
+    "candidate_4k_tested_zip": {
+      "sha256": "8cd1a86ab006e07ca6d47f75a6d71984cfb9e2f1c7de16e7c65214115fd8343f",
+      "bytes": 817216,
+      "entries": 6
+    },
+    "candidate_final_zip": {
+      "sha256": "1e12e1e1d30705399d45e2314bc5a4e634f09d942334dd58a4fc59b4f4274485",
+      "bytes": 817383,
+      "entries": 6,
+      "note": "README-only packaging update after 4K acceptance; all 3 DLL SHA-256s are byte-for-byte identical to the 4K-tested binaries."
+    },
+    "core_dll": {
+      "sha256": "5a1559add0bf1257c18d141dad769f4aab3c2db8be215124f8e016f19eb7c608",
+      "bytes": 1644544
+    },
+    "nebula_dll": {
+      "sha256": "e0950f395fe2a6e7b1aa8a4f1b7ac2c5d323b545e13162675d89e9ea19696de1",
+      "bytes": 11776
+    },
+    "native_dll": {
+      "sha256": "f7c8163a0623259bd7f1da7b15685d2aea8d4a1eb3811fbeba94eef8adcc82fb",
+      "bytes": 180368,
+      "abi_version": 3,
+      "aligned_vector_moves": 0,
+      "imports": [
+        "KERNEL32.dll",
+        "api-ms-win-crt-heap-l1-1-0.dll",
+        "api-ms-win-crt-private-l1-1-0.dll",
+        "api-ms-win-crt-runtime-l1-1-0.dll",
+        "api-ms-win-crt-stdio-l1-1-0.dll",
+        "api-ms-win-crt-string-l1-1-0.dll"
+      ]
+    }
+  },
+  "qualification_q3": {
+    "runs": [
+      {
+        "case": "q3-cs",
+        "arm": "cs",
+        "start": "2027-01-02T08:07:24.5359230Z",
+        "finish": "2027-01-02T08:08:13.5496628Z",
+        "overlap": false,
+        "backend": "Managed",
+        "widenRadMul": -1,
+        "veinHits": 0,
+        "veinFallbacks": 0,
+        "terrainHits": 0,
+        "terrainFallbacks": 0,
+        "algo1": 0,
+        "algo2": 0,
+        "algo4": 0,
+        "algo8": 0,
+        "total_ms": 2034.345,
+        "five_x_ms": 926.8017,
+        "body_count": 15,
+        "scan_hash_match_15_of_15": true,
+        "raw_hash_incl_biomo_match_15_of_15": true
+      },
+      {
+        "case": "q3-vein",
+        "arm": "vein",
+        "start": "2027-01-02T08:08:13.8596684Z",
+        "finish": "2027-01-02T08:09:01.0678761Z",
+        "overlap": false,
+        "backend": "AVX2",
+        "widenRadMul": 1,
+        "veinHits": 65394,
+        "veinFallbacks": 0,
+        "terrainHits": 0,
+        "terrainFallbacks": 0,
+        "algo1": 0,
+        "algo2": 0,
+        "algo4": 0,
+        "algo8": 0,
+        "total_ms": 1926.2951,
+        "five_x_ms": 860.7759,
+        "body_count": 15,
+        "scan_hash_match_15_of_15": true,
+        "raw_hash_incl_biomo_match_15_of_15": true
+      },
+      {
+        "case": "q3-terrain",
+        "arm": "terrain",
+        "start": "2027-01-02T08:09:01.3651267Z",
+        "finish": "2027-01-02T08:09:47.2971070Z",
+        "overlap": false,
+        "backend": "AVX2",
+        "widenRadMul": 1,
+        "veinHits": 0,
+        "veinFallbacks": 0,
+        "terrainHits": 22,
+        "terrainFallbacks": 0,
+        "algo1": 6,
+        "algo2": 8,
+        "algo4": 4,
+        "algo8": 4,
+        "total_ms": 1438.6931,
+        "five_x_ms": 586.4757,
+        "body_count": 15,
+        "scan_hash_match_15_of_15": true,
+        "raw_hash_incl_biomo_match_15_of_15": true
+      },
+      {
+        "case": "q3-both",
+        "arm": "both",
+        "start": "2027-01-02T08:09:47.5713822Z",
+        "finish": "2027-01-02T08:10:37.7945236Z",
+        "overlap": false,
+        "backend": "AVX2",
+        "widenRadMul": 1,
+        "veinHits": 65394,
+        "veinFallbacks": 0,
+        "terrainHits": 22,
+        "terrainFallbacks": 0,
+        "algo1": 6,
+        "algo2": 8,
+        "algo4": 4,
+        "algo8": 4,
+        "total_ms": 1349.0899,
+        "five_x_ms": 531.8173,
+        "body_count": 15,
+        "scan_hash_match_15_of_15": true,
+        "raw_hash_incl_biomo_match_15_of_15": true
+      }
+    ],
+    "matches_r2_sq_next_15_of_15": true
+  },
+  "ablation_4arm": {
+    "rounds": [
+      [
+        {
+          "case": "r1-cs",
+          "arm": "cs",
+          "start": "2027-01-02T08:10:49.3007170Z",
+          "finish": "2027-01-02T08:11:35.8930216Z",
+          "overlap": false,
+          "backend": "Managed",
+          "widenRadMul": -1,
+          "veinHits": 0,
+          "veinFallbacks": 0,
+          "terrainHits": 0,
+          "terrainFallbacks": 0,
+          "algo1": 0,
+          "algo2": 0,
+          "algo4": 0,
+          "algo8": 0,
+          "samples_ms": {
+            "per_body": [
+              94.9807,
+              151.3164,
+              150.3016,
+              106.3635,
+              160.9029,
+              125.0297,
+              159.5337,
+              158.9152,
+              157.9076,
+              152.468,
+              152.8715,
+              157.5985,
+              159.7787,
+              146.2865
+            ],
+            "append_per_body": [
+              58.75,
+              57.57,
+              57.06,
+              62.52,
+              60.08,
+              65.15
+            ]
+          },
+          "scan_hash_all_match": true
+        },
+        {
+          "case": "r1-vein",
+          "arm": "vein",
+          "start": "2027-01-02T08:11:36.1930708Z",
+          "finish": "2027-01-02T08:12:20.6506644Z",
+          "overlap": false,
+          "backend": "AVX2",
+          "widenRadMul": 1,
+          "veinHits": 32697,
+          "veinFallbacks": 0,
+          "terrainHits": 0,
+          "terrainFallbacks": 0,
+          "algo1": 0,
+          "algo2": 0,
+          "algo4": 0,
+          "algo8": 0,
+          "samples_ms": {
+            "per_body": [
+              98.662,
+              151.1146,
+              149.9974,
+              105.7772,
+              153.056,
+              121.4723,
+              146.2514,
+              150.6656,
+              158.0089,
+              142.8542,
+              142.793,
+              144.1306,
+              157.5577,
+              137.9927
+            ],
+            "append_per_body": [
+              53.9,
+              47.46,
+              46.67,
+              48.87,
+              50.92,
+              56.54
+            ]
+          },
+          "scan_hash_all_match": true
+        },
+        {
+          "case": "r1-terrain",
+          "arm": "terrain",
+          "start": "2027-01-02T08:12:20.9307658Z",
+          "finish": "2027-01-02T08:13:07.2263972Z",
+          "overlap": false,
+          "backend": "AVX2",
+          "widenRadMul": 1,
+          "veinHits": 0,
+          "veinFallbacks": 0,
+          "terrainHits": 11,
+          "terrainFallbacks": 0,
+          "algo1": 3,
+          "algo2": 4,
+          "algo4": 2,
+          "algo8": 2,
+          "samples_ms": {
+            "per_body": [
+              50.217,
+              150.3265,
+              150.624,
+              48.5383,
+              172.4792,
+              78.0013,
+              93.9811,
+              98.1404,
+              98.7822,
+              84.0946,
+              82.5364,
+              92.213,
+              111.0744,
+              108.3811
+            ],
+            "append_per_body": [
+              59.03,
+              57.65,
+              56.62,
+              63.44,
+              59.02,
+              65.54
+            ]
+          },
+          "scan_hash_all_match": true
+        },
+        {
+          "case": "r1-both",
+          "arm": "both",
+          "start": "2027-01-02T08:13:07.5014034Z",
+          "finish": "2027-01-02T08:13:51.8723712Z",
+          "overlap": false,
+          "backend": "AVX2",
+          "widenRadMul": 1,
+          "veinHits": 32697,
+          "veinFallbacks": 0,
+          "terrainHits": 11,
+          "terrainFallbacks": 0,
+          "algo1": 3,
+          "algo2": 4,
+          "algo4": 2,
+          "algo8": 2,
+          "samples_ms": {
+            "per_body": [
+              50.4183,
+              150.9273,
+              148.8182,
+              47.6457,
+              166.6145,
+              75.0183,
+              86.1778,
+              88.8781,
+              88.8709,
+              72.5276,
+              71.4131,
+              80.9273,
+              101.1033,
+              98.8823
+            ],
+            "append_per_body": [
+              49.68,
+              46.25,
+              45.8,
+              56.45,
+              50.6,
+              56.17
+            ]
+          },
+          "scan_hash_all_match": true
+        }
+      ],
+      [
+        {
+          "case": "r2-cs",
+          "arm": "cs",
+          "start": "2027-01-02T08:16:09.2130245Z",
+          "finish": "2027-01-02T08:16:58.6829129Z",
+          "overlap": false,
+          "backend": "Managed",
+          "widenRadMul": -1,
+          "veinHits": 0,
+          "veinFallbacks": 0,
+          "terrainHits": 0,
+          "terrainFallbacks": 0,
+          "algo1": 0,
+          "algo2": 0,
+          "algo4": 0,
+          "algo8": 0,
+          "samples_ms": {
+            "per_body": [
+              101.1218,
+              152.5364,
+              150.6731,
+              107.5974,
+              161.5638,
+              125.5084,
+              154.6224,
+              159.1758,
+              159.1104,
+              160.7854,
+              153.1355,
+              158.0196,
+              159.3232,
+              146.5839
+            ],
+            "append_per_body": [
+              58.72,
+              60.67,
+              56.81,
+              59.56,
+              59.32,
+              65.13
+            ]
+          },
+          "scan_hash_all_match": true
+        },
+        {
+          "case": "r2-vein",
+          "arm": "vein",
+          "start": "2027-01-02T08:15:24.5108035Z",
+          "finish": "2027-01-02T08:16:08.9334769Z",
+          "overlap": false,
+          "backend": "AVX2",
+          "widenRadMul": 1,
+          "veinHits": 32697,
+          "veinFallbacks": 0,
+          "terrainHits": 0,
+          "terrainFallbacks": 0,
+          "algo1": 0,
+          "algo2": 0,
+          "algo4": 0,
+          "algo8": 0,
+          "samples_ms": {
+            "per_body": [
+              110.9628,
+              159.0588,
+              150.7206,
+              106.0677,
+              153.547,
+              123.2946,
+              146.2546,
+              149.5198,
+              155.2222,
+              141.3789,
+              143.1338,
+              145.4035,
+              158.908,
+              138.055
+            ],
+            "append_per_body": [
+              51.97,
+              46.24,
+              47.16,
+              50.12,
+              51.62,
+              56.68
+            ]
+          },
+          "scan_hash_all_match": true
+        },
+        {
+          "case": "r2-terrain",
+          "arm": "terrain",
+          "start": "2027-01-02T08:14:37.9862457Z",
+          "finish": "2027-01-02T08:15:24.2400445Z",
+          "overlap": false,
+          "backend": "AVX2",
+          "widenRadMul": 1,
+          "veinHits": 0,
+          "veinFallbacks": 0,
+          "terrainHits": 11,
+          "terrainFallbacks": 0,
+          "algo1": 3,
+          "algo2": 4,
+          "algo4": 2,
+          "algo8": 2,
+          "samples_ms": {
+            "per_body": [
+              50.3118,
+              150.6872,
+              150.6009,
+              48.0366,
+              174.7367,
+              77.9057,
+              94.1039,
+              99.2479,
+              99.5274,
+              83.172,
+              82.2649,
+              91.2809,
+              109.8488,
+              106.598
+            ],
+            "append_per_body": [
+              59.05,
+              56.69,
+              56.52,
+              62.9,
+              59.23,
+              64.48
+            ]
+          },
+          "scan_hash_all_match": true
+        },
+        {
+          "case": "r2-both",
+          "arm": "both",
+          "start": "2027-01-02T08:13:52.1509716Z",
+          "finish": "2027-01-02T08:14:37.7184808Z",
+          "overlap": false,
+          "backend": "AVX2",
+          "widenRadMul": 1,
+          "veinHits": 32697,
+          "veinFallbacks": 0,
+          "terrainHits": 11,
+          "terrainFallbacks": 0,
+          "algo1": 3,
+          "algo2": 4,
+          "algo4": 2,
+          "algo8": 2,
+          "samples_ms": {
+            "per_body": [
+              50.2503,
+              150.0581,
+              149.3308,
+              49.7708,
+              162.5996,
+              75.1312,
+              87.3671,
+              90.081,
+              89.7309,
+              70.7377,
+              71.4455,
+              82.0292,
+              101.4266,
+              98.7938
+            ],
+            "append_per_body": [
+              49.94,
+              45.89,
+              45.63,
+              49.43,
+              50.65,
+              56.54
+            ]
+          },
+          "scan_hash_all_match": true
+        }
+      ],
+      [
+        {
+          "case": "r3-cs",
+          "arm": "cs",
+          "start": "2027-01-02T08:16:58.9614812Z",
+          "finish": "2027-01-02T08:17:45.1707817Z",
+          "overlap": false,
+          "backend": "Managed",
+          "widenRadMul": -1,
+          "veinHits": 0,
+          "veinFallbacks": 0,
+          "terrainHits": 0,
+          "terrainFallbacks": 0,
+          "algo1": 0,
+          "algo2": 0,
+          "algo4": 0,
+          "algo8": 0,
+          "samples_ms": {
+            "per_body": [
+              95.641,
+              150.7738,
+              150.83,
+              113.9356,
+              162.5388,
+              126.7756,
+              153.9579,
+              158.3059,
+              158.3546,
+              152.515,
+              161.4264,
+              154.8898,
+              167.1519,
+              146.0099
+            ],
+            "append_per_body": [
+              58.43,
+              56.99,
+              60.23,
+              59.75,
+              59.68,
+              64.67
+            ]
+          },
+          "scan_hash_all_match": true
+        },
+        {
+          "case": "r3-vein",
+          "arm": "vein",
+          "start": "2027-01-02T08:17:45.4468846Z",
+          "finish": "2027-01-02T08:18:34.8171345Z",
+          "overlap": false,
+          "backend": "AVX2",
+          "widenRadMul": 1,
+          "veinHits": 32697,
+          "veinFallbacks": 0,
+          "terrainHits": 0,
+          "terrainFallbacks": 0,
+          "algo1": 0,
+          "algo2": 0,
+          "algo4": 0,
+          "algo8": 0,
+          "samples_ms": {
+            "per_body": [
+              95.1892,
+              150.8158,
+              149.5502,
+              110.7467,
+              153.1005,
+              124.6104,
+              145.7997,
+              148.6792,
+              149.6546,
+              140.3207,
+              146.3883,
+              143.6574,
+              158.1161,
+              137.309
+            ],
+            "append_per_body": [
+              49.88,
+              46.05,
+              47.62,
+              49.13,
+              50.72,
+              55.8
+            ]
+          },
+          "scan_hash_all_match": true
+        },
+        {
+          "case": "r3-terrain",
+          "arm": "terrain",
+          "start": "2027-01-02T08:18:35.0959773Z",
+          "finish": "2027-01-02T08:19:18.9187630Z",
+          "overlap": false,
+          "backend": "AVX2",
+          "widenRadMul": 1,
+          "veinHits": 0,
+          "veinFallbacks": 0,
+          "terrainHits": 11,
+          "terrainFallbacks": 0,
+          "algo1": 3,
+          "algo2": 4,
+          "algo4": 2,
+          "algo8": 2,
+          "samples_ms": {
+            "per_body": [
+              50.5734,
+              151.4475,
+              152.1091,
+              47.5894,
+              178.6064,
+              78.476,
+              93.8578,
+              102.4197,
+              108.059,
+              90.3725,
+              89.7085,
+              101.2475,
+              120.4932,
+              121.2827
+            ],
+            "append_per_body": [
+              64.61,
+              62.84,
+              62.23,
+              75.09,
+              65.92,
+              75.14
+            ]
+          },
+          "scan_hash_all_match": true
+        },
+        {
+          "case": "r3-both",
+          "arm": "both",
+          "start": "2027-01-02T08:19:19.1976348Z",
+          "finish": "2027-01-02T08:20:04.7607899Z",
+          "overlap": false,
+          "backend": "AVX2",
+          "widenRadMul": 1,
+          "veinHits": 32697,
+          "veinFallbacks": 0,
+          "terrainHits": 11,
+          "terrainFallbacks": 0,
+          "algo1": 3,
+          "algo2": 4,
+          "algo4": 2,
+          "algo8": 2,
+          "samples_ms": {
+            "per_body": [
+              50.107,
+              158.4388,
+              149.7208,
+              47.0317,
+              164.0512,
+              76.8361,
+              87.2972,
+              89.2516,
+              89.373,
+              70.9976,
+              71.1674,
+              84.7721,
+              101.2816,
+              98.9963
+            ],
+            "append_per_body": [
+              49.79,
+              46.21,
+              45.41,
+              58.57,
+              50.55,
+              56.94
+            ]
+          },
+          "scan_hash_all_match": true
+        }
+      ]
+    ],
+    "median_ms_by_arm": {
+      "cs": {
+        "total": 2049.7571,
+        "five_x": 936.958,
+        "one_x": 95.641,
+        "append_five_x": 360.21
+      },
+      "vein": {
+        "total": 1960.3336,
+        "five_x": 882.1014,
+        "one_x": 98.662,
+        "append_five_x": 303.79
+      },
+      "terrain": {
+        "total": 1419.3895,
+        "five_x": 577.0817,
+        "one_x": 50.3118,
+        "append_five_x": 361.3
+      },
+      "both": {
+        "total": 1328.7526,
+        "five_x": 514.1637,
+        "one_x": 50.2503,
+        "append_five_x": 304.95
+      }
+    },
+    "paired_percent_vs_cs": {
+      "vein": [
+        {
+          "total": -3.6338078642569105,
+          "five_x": -4.700959358764623,
+          "one_x": 3.875840039081635,
+          "append_five_x": -15.720100794727653
+        },
+        {
+          "total": -3.3286773344997744,
+          "five_x": -5.854755495977415,
+          "one_x": 9.731828349574489,
+          "append_five_x": -15.663085422392498
+        },
+        {
+          "total": -4.830164167835072,
+          "five_x": -6.901862672909487,
+          "one_x": -0.4723915475580598,
+          "append_five_x": -16.831132731063235
+        }
+      ],
+      "terrain": [
+        {
+          "total": -30.22556912126777,
+          "five_x": -37.741398632964476,
+          "one_x": -47.12925889154324,
+          "append_five_x": 0.047074460720519795
+        },
+        {
+          "total": -30.80532810448613,
+          "five_x": -38.877516388141196,
+          "one_x": -50.24633659606535,
+          "append_five_x": -0.3720052191776957
+        },
+        {
+          "total": -27.610042773237943,
+          "five_x": -32.87977764818031,
+          "one_x": -47.12163193609435,
+          "append_five_x": 12.808895066018056
+        }
+      ],
+      "both": [
+        {
+          "total": -34.707151932071426,
+          "five_x": -44.57670576284147,
+          "one_x": -46.91732109786514,
+          "append_five_x": -15.556724725168225
+        },
+        {
+          "total": -35.17511904215381,
+          "five_x": -45.12414643986177,
+          "one_x": -50.30715434258488,
+          "append_five_x": -17.248271841425833
+        },
+        {
+          "total": -34.76604376334747,
+          "five_x": -45.064144365338954,
+          "one_x": -47.60928890329461,
+          "append_five_x": -14.532314107018774
+        }
+      ]
+    },
+    "median_percent_vs_cs": {
+      "vein": {
+        "total": -3.6338078642569105,
+        "five_x": -5.854755495977415,
+        "one_x": 3.875840039081635,
+        "append_five_x": -15.720100794727653
+      },
+      "terrain": {
+        "total": -30.22556912126777,
+        "five_x": -37.741398632964476,
+        "one_x": -47.12925889154324,
+        "append_five_x": 0.047074460720519795
+      },
+      "both": {
+        "total": -34.76604376334747,
+        "five_x": -45.064144365338954,
+        "one_x": -47.60928890329461,
+        "append_five_x": -15.556724725168225
+      }
+    }
+  },
+  "direct_vs_130": {
+    "pairs": [
+      [
+        {
+          "case": "b1-base",
+          "arm": "base",
+          "start": "2027-01-02T08:20:17.5943356Z",
+          "finish": "2027-01-02T08:21:02.2321739Z",
+          "overlap": false,
+          "samples_ms": {
+            "per_body": [
+              95.9248,
+              154.7185,
+              161.0259,
+              113.3799,
+              189.5596,
+              137.1028,
+              175.5293,
+              180.4338,
+              180.5335,
+              185.2965,
+              180.6478,
+              181.327,
+              191.2115,
+              166.526
+            ],
+            "append_per_body": [
+              76.81,
+              82.18,
+              80.21,
+              81.48,
+              78.1,
+              82.43
+            ]
+          },
+          "scan_hash_all_match": true
+        },
+        {
+          "case": "b1-both",
+          "arm": "both",
+          "start": "2027-01-02T08:21:02.5380609Z",
+          "finish": "2027-01-02T08:21:51.3225571Z",
+          "overlap": false,
+          "samples_ms": {
+            "per_body": [
+              50.3101,
+              155.718,
+              149.2037,
+              48.0008,
+              162.2792,
+              75.3892,
+              87.2354,
+              89.8717,
+              90.8948,
+              71.2064,
+              71.9698,
+              83.6426,
+              101.0686,
+              98.2746
+            ],
+            "append_per_body": [
+              49.89,
+              45.88,
+              45.93,
+              48.72,
+              50.46,
+              56.03
+            ]
+          },
+          "scan_hash_all_match": true
+        }
+      ],
+      [
+        {
+          "case": "b2-base",
+          "arm": "base",
+          "start": "2027-01-02T08:22:36.0806706Z",
+          "finish": "2027-01-02T08:23:21.6202291Z",
+          "overlap": false,
+          "samples_ms": {
+            "per_body": [
+              96.7311,
+              158.8839,
+              157.8353,
+              113.6432,
+              189.4981,
+              134.4069,
+              174.3657,
+              179.347,
+              185.6353,
+              182.7647,
+              179.9255,
+              184.0902,
+              202.3482,
+              181.9216
+            ],
+            "append_per_body": [
+              78.83,
+              80.85,
+              79.03,
+              83.7,
+              84.6,
+              90.21
+            ]
+          },
+          "scan_hash_all_match": true
+        },
+        {
+          "case": "b2-both",
+          "arm": "both",
+          "start": "2027-01-02T08:21:51.6012955Z",
+          "finish": "2027-01-02T08:22:35.8085935Z",
+          "overlap": false,
+          "samples_ms": {
+            "per_body": [
+              50.1992,
+              150.8774,
+              155.0059,
+              47.8391,
+              166.7288,
+              75.0818,
+              86.7731,
+              89.9817,
+              89.544,
+              73.0935,
+              71.8546,
+              81.1915,
+              100.999,
+              102.7256
+            ],
+            "append_per_body": [
+              49.7,
+              46.27,
+              45.62,
+              56.24,
+              50.48,
+              57.79
+            ]
+          },
+          "scan_hash_all_match": true
+        }
+      ],
+      [
+        {
+          "case": "b3-base",
+          "arm": "base",
+          "start": "2027-01-02T08:23:21.8860075Z",
+          "finish": "2027-01-02T08:24:07.0881654Z",
+          "overlap": false,
+          "samples_ms": {
+            "per_body": [
+              96.4485,
+              155.1176,
+              157.5976,
+              115.3037,
+              187.6556,
+              132.2813,
+              172.3622,
+              178.0835,
+              178.3086,
+              177.4688,
+              185.027,
+              181.7949,
+              179.5926,
+              165.5412
+            ],
+            "append_per_body": [
+              75.68,
+              77.85,
+              80.93,
+              79.63,
+              76.14,
+              82.25
+            ]
+          },
+          "scan_hash_all_match": true
+        },
+        {
+          "case": "b3-both",
+          "arm": "both",
+          "start": "2027-01-02T08:24:07.3671415Z",
+          "finish": "2027-01-02T08:24:51.7425733Z",
+          "overlap": false,
+          "samples_ms": {
+            "per_body": [
+              50.6657,
+              150.6135,
+              150.798,
+              47.1704,
+              167.7375,
+              77.0202,
+              86.9201,
+              90.5032,
+              89.9066,
+              73.2511,
+              71.9015,
+              82.2654,
+              101.8284,
+              99.3953
+            ],
+            "append_per_body": [
+              49.91,
+              46.23,
+              45.62,
+              57.22,
+              50.97,
+              56.18
+            ]
+          },
+          "scan_hash_all_match": true
+        }
+      ]
+    ],
+    "median_ms_by_arm": {
+      "base": {
+        "total": 2293.2169,
+        "five_x": 1085.5423,
+        "one_x": 96.4485,
+        "append_five_x": 481.21
+      },
+      "both": {
+        "total": 1339.9769,
+        "five_x": 518.5483,
+        "one_x": 50.3101,
+        "append_five_x": 306.1
+      }
+    },
+    "paired_percent": [
+      {
+        "total": -41.78200500789959,
+        "five_x": -52.36880221065545,
+        "one_x": -47.55256200690542,
+        "append_five_x": -38.29928721348268
+      },
+      {
+        "total": -42.1944900671221,
+        "five_x": -53.48661731526021,
+        "one_x": -48.10438421562455,
+        "append_five_x": -38.43771368810586
+      },
+      {
+        "total": -40.776676887580386,
+        "five_x": -51.43465159973031,
+        "one_x": -47.46864907178442,
+        "append_five_x": -35.20783948526922
+      }
+    ],
+    "median_percent": {
+      "total": -41.78200500789959,
+      "five_x": -52.36880221065545,
+      "one_x": -47.55256200690542,
+      "append_five_x": -38.29928721348268
+    }
+  },
+  "nebula_heterogeneous": [
+    {
+      "session": "loop-avx2-host",
+      "host_backend": "AVX2",
+      "guest_backend": "Managed",
+      "host_checks": 23,
+      "guest_checks": 15,
+      "patch_count": 272,
+      "guest_patch_count": 272,
+      "players": 2,
+      "errors": 0,
+      "world_digest": "35849a4aade60214923c353a8550e0d21832124a9ee1b2ca40746d1ea8e3fb11",
+      "lobby_size": 22177,
+      "listener_released": true,
+      "guarded": true
+    },
+    {
+      "session": "loop-managed-host",
+      "host_backend": "Managed",
+      "guest_backend": "AVX2",
+      "host_checks": 23,
+      "guest_checks": 15,
+      "patch_count": 272,
+      "guest_patch_count": 272,
+      "players": 2,
+      "errors": 0,
+      "world_digest": "35849a4aade60214923c353a8550e0d21832124a9ee1b2ca40746d1ea8e3fb11",
+      "lobby_size": 22177,
+      "listener_released": true,
+      "guarded": true
+    }
+  ],
+  "dark_fog_single_thread": [
+    {
+      "fixed_diffs": 0,
+      "units_diag_diffs": 0,
+      "raiders_window_diffs": 0,
+      "ticks": 7200,
+      "hp_diff": 0,
+      "eq_before": true,
+      "eq_after": true,
+      "case": "v06-1t-both",
+      "reference": "r2/v06-1t-next",
+      "backend": "AVX2",
+      "widenRadMul": 1
+    },
+    {
+      "fixed_diffs": 0,
+      "units_diag_diffs": 0,
+      "raiders_window_diffs": 0,
+      "ticks": 7200,
+      "hp_diff": 0,
+      "eq_before": true,
+      "eq_after": true,
+      "case": "v14-1t-both",
+      "reference": "r2/v14-1t-next",
+      "backend": "AVX2",
+      "widenRadMul": 1
+    }
+  ],
+  "diagnostic_catches": [
+    {
+      "id": "desktop-clr-getprocaddress",
+      "stage": "offline-compat",
+      "symptom": "Bare [DllImport] raised DllNotFoundException on Desktop CLR 4.8 even after LoadLibraryExW.",
+      "fix": "Bound all native exports via GetProcAddress and Marshal.GetDelegateForFunctionPointer with explicit Cdecl delegates."
+    },
+    {
+      "id": "detached-replay-galaxy-scope",
+      "stage": "phase-3a-q",
+      "symptom": "q-both observed veinHits=65394 terrainHits=0 because MigrationGeneration.Generate created detached galaxies without P2Runtime registration.",
+      "fix": "Tracked detached expanded replay galaxies via ConditionalWeakTable<GalaxyData, object> and cleaned up in BeforeGalaxyFree."
+    },
+    {
+      "id": "unity-mono-mul-conv-r8-widening",
+      "stage": "phase-3a-q2-and-diag-diff",
+      "symptom": "q2-both matched scanHash (mismatches=0/15) but diverged on rawHash incl. biomoData (12/15 rows, 11 unique Algo1/2/4/8 bodies). diag-diff confirmed Unity Player Mono widens float32 radius multiply to double before conv.r8, unlike CoreCLR/standalone Mono.",
+      "fix": "ABI v3 added widen_before_radius_mul template specialization plus startup IL+probe DetectWidenBeforeRadiusMul() and dual frozen sentinels (widen=0 and widen=1); q3 achieved 15/15 exact scanHash + rawHash parity.",
+      "diag_diff_excerpt": "BODY id=110 algo=4 seed=1192962976 radius=200 scale=1 mod=(0,1) water=0 waterId=0 hasSurf=False freq=1 land=1 bed=1 len=161604 | mode=0 hits=1 fb=0 heightDiffs=2 [10949:v=(0.7823684,0.5525409,0.2873985) ref=20027 got=20028] [128092:v=(0.455028474,-0.5055251,-0"
+    }
+  ],
+  "isolation": {
+    "elapsed_before_release_s": 136.789,
+    "remaining_players": 0,
+    "options_guard_restored": true,
+    "options_sha256": "76c8a4a45bed6b070522f8c6bd2ed2f697b4ccb4527c3f1cb0f084aac41e0d8f",
+    "steam": {
+      "before": 606,
+      "after": 606,
+      "diffRecords": 0,
+      "match": true
+    },
+    "docs": {
+      "before": 676,
+      "after": 676,
+      "diffRecords": 0,
+      "match": true
+    }
+  }
+}

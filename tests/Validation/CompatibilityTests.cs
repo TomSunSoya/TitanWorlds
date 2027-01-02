@@ -71,6 +71,7 @@ namespace TitanWorlds.ValidationTests
             run("compatibility first notice is suppressed for exact builds and explains automatic fallbacks",
                 P5DysonUiTests.WithReferences(CompatibilityNoticeText));
             CompatibilityReview3Tests.Register(run);
+            NativeAccelTests.Register(run);
         }
 
         // ---- Identity classification ------------------------------------------

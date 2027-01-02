@@ -202,6 +202,7 @@ namespace TitanWorlds.GameIntegration
         private static void BeforeGalaxyFree(GalaxyData __instance)
         {
             P2Runtime.UnregisterWorld(__instance);
+            NativeTerrainNoisePatches.UnregisterExpandedGalaxy(__instance);
             MasterGalaxyAdapter.BeforeFree(__instance);
             VirtualAnchorRuntime.Detach(__instance);
         }

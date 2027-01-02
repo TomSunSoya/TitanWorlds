@@ -274,6 +274,31 @@ namespace MethodProfileGenerator
                     S("ArmorWreckage", "uVel", "nearStar"),
                     S("StarData", "galaxy", "id", "type", "radius", "mass", "uPosition")
                 }
+            },
+            new FeatureSpec
+            {
+                Feature = "NativeTerrainNoise",
+                Methods = new[]
+                {
+                    M("PlanetAlgorithm1::GenerateTerrain(System.Double,System.Double)"),
+                    M("PlanetAlgorithm2::GenerateTerrain(System.Double,System.Double)"),
+                    M("PlanetAlgorithm4::GenerateTerrain(System.Double,System.Double)"),
+                    M("PlanetAlgorithm8::GenerateTerrain(System.Double,System.Double)"),
+                    M("SimplexNoise::Noise(System.Double,System.Double,System.Double)"),
+                    M("SimplexNoise::Noise3DFBM(System.Double,System.Double,System.Double,System.Int32,System.Double,System.Double)"),
+                    M("SimplexNoise::fastfloor(System.Double)"),
+                    M("SimplexNoise::dot(SimplexNoise+Grad,System.Double,System.Double,System.Double)"),
+                    M("SimplexNoise::InitMember(System.Int32)"),
+                    M("Maths::Levelize2(System.Double,System.Double,System.Double)"),
+                    M("Maths::Levelize3(System.Double,System.Double,System.Double)"),
+                },
+                Shapes = new[]
+                {
+                    S("SimplexNoise", "perm", "permMod12", "grad3", "F3", "G3", "p"),
+                    S("PlanetRawData", "vertices", "heightData", "biomoData", "precision"),
+                    S("PlanetData", "seed", "radius", "scale", "algoId", "data"),
+                    S("PlanetAlgorithm4", "circles", "heights"),
+                }
             }
         };
 

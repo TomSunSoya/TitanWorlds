@@ -96,7 +96,8 @@ namespace TitanWorlds.GameIntegration
             FeatureId.FlattenLocalization,
             FeatureId.SingleInputSmelt,
             FeatureId.ProliferatorGoalRead,
-            FeatureId.GalaxySaveLock
+            FeatureId.GalaxySaveLock,
+            FeatureId.NativeTerrainNoise
         };
 
         internal static bool ResidualPatchesBlockWorlds => _residualBlock;
@@ -926,6 +927,31 @@ namespace TitanWorlds.GameIntegration
                         ExpectedPatchedMethods = 1,
                         ExpectedMatches = 1,
                         ExpectedRewrites = 1
+                    };
+                }
+                case FeatureId.NativeTerrainNoise:
+                {
+                    MethodBase a1 = TryDeclaredMethod(typeof(PlanetAlgorithm1), nameof(PlanetAlgorithm.GenerateTerrain), typeof(double), typeof(double));
+                    MethodBase a2 = TryDeclaredMethod(typeof(PlanetAlgorithm2), nameof(PlanetAlgorithm.GenerateTerrain), typeof(double), typeof(double));
+                    MethodBase a4 = TryDeclaredMethod(typeof(PlanetAlgorithm4), nameof(PlanetAlgorithm.GenerateTerrain), typeof(double), typeof(double));
+                    MethodBase a8 = TryDeclaredMethod(typeof(PlanetAlgorithm8), nameof(PlanetAlgorithm.GenerateTerrain), typeof(double), typeof(double));
+                    MethodBase n3 = TryDeclaredMethod(typeof(SimplexNoise), nameof(SimplexNoise.Noise), typeof(double), typeof(double), typeof(double));
+                    MethodBase fbm = TryDeclaredMethod(typeof(SimplexNoise), nameof(SimplexNoise.Noise3DFBM),
+                        typeof(double), typeof(double), typeof(double), typeof(int), typeof(double), typeof(double));
+                    MethodBase ff = TryDeclaredMethod(typeof(SimplexNoise), "fastfloor", typeof(double));
+                    MethodBase init = TryDeclaredMethod(typeof(SimplexNoise), "InitMember", typeof(int));
+                    if (a1 == null || a2 == null || a4 == null || a8 == null ||
+                        n3 == null || fbm == null || ff == null || init == null) return null;
+                    return new PatchGroupPlan
+                    {
+                        Feature = feature,
+                        Apply = NativeTerrainNoisePatches.Install,
+                        TargetMethods = new[] { a1, a2, a4, a8 },
+                        ConflictMethods = new[] { a1, a2, a4, a8, n3, fbm, ff, init },
+                        ExpectedPatchedMethods = 4,
+                        ExpectedMatches = 4,
+                        ExpectedRewrites = 4,
+                        ExtraValidation = NativeTerrainNoisePatches.ValidateRuntimePrerequisites
                     };
                 }
                 default:

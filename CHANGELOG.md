@@ -6,7 +6,11 @@
 
 - Reuse the exact centimetre transform within each large terrain array, precompute ore cluster spacing limits with reusable scratch buffers and a scoped base-height query, and inline terrain noise wrappers.
 - Replace repeated JSON text comparisons with zero-alloc canonical/exact-bit checks, add lazy duplicate-key hashing and a per-write storage number cache, deep-clone contracts directly during migration preparation, hoist generic argument lookup in `MethodFingerprint.Decode`, route `CentralMultiStarRuntime.TryGet` through the published lock-free snapshot, and encode sidecar UTF-8 bytes once per commit. Full file hashing, independent read-back and rollback remain in place.
-- Root-caused the prior fixed-frame Dark Fog combat variance to vanilla DSP's unsynchronized parallel worker reads of `enemyPool` (0/7,200 tick diffs across vanilla, 1.3.0 and 1.3.1 in single-thread mode). No save schema or multiplayer protocol change. The experimental C++ SSE2 benchmark (`tw_distance_precomputed`) stays excluded from the package.
+- Bundled optional Windows x64 `BepInEx/plugins/TitanWorlds.Native.dll` (ABI v3, zero third-party runtime dependencies, AVX2/SSE2/Scalar with automatic managed C# fallback):
+  - SoA ore cluster spacing (`tw_vein_min_dist_sq_pre`) with uniform/per-site squared limits and exact managed NaN fallback.
+  - 0-ULP batch `SimplexNoise` for `PlanetAlgorithm1/2/4/8.GenerateTerrain` (`tw_simplex3_eval_soa` / `tw_simplex3_eval_vec3_exact`), gated by `FeatureId.NativeTerrainNoise` method/layout fingerprints (11 methods + 4 shapes) and `OptionalPatchGroups` conflict rollback, preserving `ScaledTerrainReliefPatches` sampling/relief composition, and probing runtime `mul; conv.r8` widening (`DetectWidenBeforeRadiusMul`) for exact Unity Player Mono parity.
+- Added a sanitized `Native acceleration` status line to the Compatibility panel and copyable diagnostic summary.
+- Root-caused the prior fixed-frame Dark Fog combat variance to vanilla DSP's unsynchronized parallel worker reads of `enemyPool` (0/7,200 tick diffs across vanilla, 1.3.0 and 1.3.1 in single-thread mode, including AVX2), and verified bidirectional heterogeneous Nebula 0.9.27 loopback (`AVX2 ↔ Managed`). Save formats and sync protocol `1.3.1+sync5` stay unchanged.
 
 ## 1.3.0
 

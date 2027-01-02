@@ -3,6 +3,7 @@ param(
     [string]$OutputDirectory = "",
     [string]$BepInExCore = "",
     [string]$NebulaApi = "",
+    [string]$NativeDll = "",
     [switch]$StrictReferenceHash
 )
 $ErrorActionPreference = 'Stop'
@@ -49,7 +50,18 @@ foreach ($extra in @('TitanWorlds.deps.json', 'TitanWorlds.pdb', 'TitanWorlds.xm
 }
 $nebulaHook = Join-Path $output 'TitanWorlds.Nebula.dll'
 if (-not (Test-Path $nebulaHook)) { throw "Output assembly was not produced: $nebulaHook" }
-$copiedReferences = @(Get-ChildItem $output -Filter '*.dll' | Where-Object { $_.Name -notin @('TitanWorlds.dll', 'TitanWorlds.Nebula.dll') })
+$nativeTarget = Join-Path $output 'TitanWorlds.Native.dll'
+if ($NativeDll -ne "") {
+    $nativeSource = [IO.Path]::GetFullPath($NativeDll)
+    if (-not (Test-Path -LiteralPath $nativeSource)) { throw "Missing native library: $nativeSource" }
+    Copy-Item -LiteralPath $nativeSource -Destination $nativeTarget -Force
+} else {
+    $nativeBuilder = Join-Path $root 'native\TitanWorlds.Native\Build-Native.ps1'
+    if (-not (Test-Path -LiteralPath $nativeBuilder)) { throw "Native builder not found: $nativeBuilder" }
+    & $nativeBuilder -Output $nativeTarget
+}
+if (-not (Test-Path -LiteralPath $nativeTarget)) { throw "Output native library was not produced: $nativeTarget" }
+$copiedReferences = @(Get-ChildItem $output -Filter '*.dll' | Where-Object { $_.Name -notin @('TitanWorlds.dll', 'TitanWorlds.Nebula.dll', 'TitanWorlds.Native.dll') })
 if ($copiedReferences.Count -ne 0) {
     throw "Release directory contains game/reference assemblies: $($copiedReferences.Name -join ', ')"
 }
@@ -59,4 +71,5 @@ Copy-Item -LiteralPath (Join-Path $root 'packaging/README.md') -Destination (Joi
 $pluginSha = (Get-FileHash $target -Algorithm SHA256).Hash.ToLowerInvariant()
 Write-Output ("TitanWorlds.dll sha256=" + $pluginSha)
 Write-Output ("TitanWorlds.Nebula.dll sha256=" + (Get-FileHash $nebulaHook -Algorithm SHA256).Hash.ToLowerInvariant())
+Write-Output ("TitanWorlds.Native.dll sha256=" + (Get-FileHash $nativeTarget -Algorithm SHA256).Hash.ToLowerInvariant())
 Write-Output ("Output directory: " + $output)

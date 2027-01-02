@@ -4,9 +4,11 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using TitanWorlds.Diagnostics;
 using TitanWorlds.Migration;
 using TitanWorlds.Models;
+using TitanWorlds.Native;
 using TitanWorlds.Persistence;
 
 namespace TitanWorlds.Bench
@@ -38,6 +40,8 @@ namespace TitanWorlds.Bench
                 using var writer = new BinaryWriter(stream);
                 writer.Write(data.heightData.Length);
                 foreach (ushort h in data.heightData) writer.Write(h);
+                writer.Write(data.biomoData.Length);
+                writer.Write(data.biomoData);
                 writer.Write(data.veinCursor);
                 for (int i = 1; i < data.veinCursor; i++) data.veinPool[i].Export(writer);
                 writer.Write(data.vegeCursor);
@@ -57,6 +61,8 @@ namespace TitanWorlds.Bench
             using var patches = UpgradeScanPatches.Install();
             using var results = new StreamWriter(Path.Combine(output, "scans.tsv"));
             results.WriteLine("phase\tseed\tplanet\talgorithm\ttheme\tradius\tbytes\tms\tallocated\tscanHash\trawHash");
+            NativeAccel.EnsureInitialized();
+            NativeAccel.ResetCounters();
             bool warmed = false;
             foreach (int id in ids.Prepend(ids.First()))
             {
@@ -77,7 +83,25 @@ namespace TitanWorlds.Bench
                     (int)p.realRadius, data.Length, (elapsed * 1000d / Stopwatch.Frequency).ToString("F6", CultureInfo.InvariantCulture),
                     allocated, Digest(data), raw));
                 results.Flush();
+                if (warm) NativeAccel.ResetCounters();
                 yield return null;
+            }
+            using (var nativeOut = new StreamWriter(Path.Combine(output, "native.tsv")))
+            {
+                nativeOut.WriteLine("backend\treason\tveinEnabled\tterrainEnabled\tveinHits\tveinFallbacks\tterrainHits\tterrainFallbacks\talgo1\talgo2\talgo4\talgo8");
+                nativeOut.WriteLine(string.Join("\t",
+                    NativeAccel.BackendLabel,
+                    NativeAccel.FallbackReason ?? "unknown",
+                    NativeAccel.VeinEnabled ? "1" : "0",
+                    NativeAccel.TerrainEnabled ? "1" : "0",
+                    Interlocked.Read(ref NativeAccel.VeinNativeCalls),
+                    Interlocked.Read(ref NativeAccel.VeinFallbackCalls),
+                    Interlocked.Read(ref NativeAccel.TerrainNativeHits),
+                    Interlocked.Read(ref NativeAccel.TerrainFallbackHits),
+                    Interlocked.Read(ref NativeAccel.TerrainAlgoHits[1]),
+                    Interlocked.Read(ref NativeAccel.TerrainAlgoHits[2]),
+                    Interlocked.Read(ref NativeAccel.TerrainAlgoHits[4]),
+                    Interlocked.Read(ref NativeAccel.TerrainAlgoHits[8])));
             }
             patches.Verify();
         }

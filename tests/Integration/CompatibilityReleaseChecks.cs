@@ -12,6 +12,7 @@ using TitanWorlds.Compatibility;
 using TitanWorlds.Diagnostics;
 using TitanWorlds.GameIntegration;
 using TitanWorlds.Models;
+using TitanWorlds.Native;
 using TitanWorlds.Persistence;
 using TitanWorlds.Plugin;
 
@@ -25,6 +26,7 @@ namespace TitanWorlds.ValidationTests
             WorldGuardAndReport();
             RunReview3();
             UiHooksInstall();
+            NativeTerrainNoiseHarmonyChecks();
             Console.WriteLine("PASS release DLL compatibility transaction, world guard, report and UI hook checks");
         }
 
@@ -753,6 +755,134 @@ namespace TitanWorlds.ValidationTests
         private static void Require(bool condition, string message)
         {
             if (!condition) throw new InvalidOperationException(message);
+        }
+
+        private static void NativeTerrainNoiseHarmonyChecks()
+        {
+            string nativePath = FindNativeLibraryForCompat();
+            var previousIdentity = TitanWorldsPlugin.Identity;
+            var previousEval = FeatureCompatibility.Current;
+            OptionalPatchGroups.ResetForTests();
+            var foreign = new Harmony("foreign.terrain.conflict");
+            var reliefHarmony = new Harmony(TitanWorldsPlugin.Guid);
+            try
+            {
+                BuildIdentity id = RealBuildIdentity();
+                TitanWorldsPlugin.Identity = id;
+                FeatureCompatibility.Publish(FeatureCompatibility.Evaluate(id, true));
+
+                MethodInfo build = typeof(OptionalPatchGroups).GetMethod("BuildProductionPlanCore",
+                    BindingFlags.Static | BindingFlags.NonPublic);
+                Require(build != null, "BuildProductionPlanCore exists");
+                var plan = (PatchGroupPlan)build.Invoke(null, new object[] { FeatureId.NativeTerrainNoise });
+                Require(plan != null && plan.TargetMethods.Length == 4 && plan.ConflictMethods.Length == 8 &&
+                    plan.ExpectedPatchedMethods == 4 && plan.ExpectedMatches == 4 && plan.ExpectedRewrites == 4 &&
+                    plan.ExtraValidation != null,
+                    "NativeTerrainNoise production plan shape mismatch");
+
+                // Unavailable native library blocks installation cleanly.
+                NativeAccel.ResetForTests("off", libraryPathOverride: nativePath);
+                PatchGroupState disabledState = OptionalPatchGroups.InstallPlan(plan, retry: true);
+                Require(!disabledState.Installed && !disabledState.Available &&
+                    !OptionalPatchGroups.IsAvailable(FeatureId.NativeTerrainNoise),
+                    "NativeTerrainNoise must not install when native terrain is disabled");
+
+                // Foreign patch on SimplexNoise.Noise rejects installation and stays untouched.
+                NativeAccel.ResetForTests("auto", libraryPathOverride: nativePath);
+                MethodBase noise3 = typeof(SimplexNoise).GetMethod(nameof(SimplexNoise.Noise),
+                    new[] { typeof(double), typeof(double), typeof(double) });
+                foreign.Patch(noise3, prefix: new HarmonyMethod(FindMethod(typeof(TransactionFixture), nameof(TransactionFixture.VoidPrefix))));
+                PatchGroupState conflictState = OptionalPatchGroups.InstallPlan(plan, retry: true);
+                Require(!conflictState.Installed && conflictState.FailureReason != null &&
+                    conflictState.FailureReason.Contains("third-party patch conflict") &&
+                    OptionalPatchGroups.ConflictPlugins().Contains("foreign.terrain.conflict"),
+                    "SimplexNoise conflict must reject NativeTerrainNoise: " + conflictState.FailureReason);
+                Require(HasOwner(noise3, "foreign.terrain.conflict"), "foreign SimplexNoise patch must remain untouched");
+                string ownOwner = OptionalPatchGroups.OwnerFor(FeatureId.NativeTerrainNoise);
+                foreach (MethodBase target in plan.TargetMethods)
+                    Require(!HasOwner(target, ownOwner), "conflict must leave zero NativeTerrainNoise patches on " + target.DeclaringType.Name);
+
+                // Removing foreign patch allows clean install alongside ScaledTerrainReliefPatches.
+                foreign.UnpatchSelf();
+                ScaledTerrainReliefPatches.Install(reliefHarmony);
+                PatchGroupState installed = OptionalPatchGroups.InstallPlan(plan, retry: true);
+                Require(installed.Installed && installed.Available &&
+                    OptionalPatchGroups.IsAvailable(FeatureId.NativeTerrainNoise),
+                    "NativeTerrainNoise install alongside relief patches failed: " + installed.FailureReason);
+                foreach (MethodBase target in plan.TargetMethods)
+                {
+                    Require(HasOwner(target, ownOwner) && HasOwner(target, TitanWorldsPlugin.Guid),
+                        "expected both NativeTerrainNoise and relief patch owners on " + target.DeclaringType.Name);
+                }
+
+                // Uninstall removes only NativeTerrainNoise with zero residue while keeping relief patches intact.
+                Require(OptionalPatchGroups.UninstallAll() && !OptionalPatchGroups.ResidualPatchesBlockWorlds &&
+                    !OptionalPatchGroups.IsAvailable(FeatureId.NativeTerrainNoise),
+                    "NativeTerrainNoise uninstall must leave zero residual patches");
+                foreach (MethodBase target in plan.TargetMethods)
+                {
+                    Require(!HasOwner(target, ownOwner), "uninstall left residue on " + target.DeclaringType.Name);
+                    Require(HasOwner(target, TitanWorldsPlugin.Guid), "uninstall must preserve relief patches on " + target.DeclaringType.Name);
+                }
+
+                Console.WriteLine("PASS release DLL NativeTerrainNoise Harmony lifecycle (plan, disabled gate, conflict rollback, relief composition, clean uninstall)");
+            }
+            finally
+            {
+                foreign.UnpatchSelf();
+                OptionalPatchGroups.UninstallAll();
+                OptionalPatchGroups.ResetForTests();
+                reliefHarmony.UnpatchSelf();
+                TitanWorldsPlugin.Identity = previousIdentity;
+                FeatureCompatibility.Publish(previousEval);
+                NativeAccel.ResetForTests("auto", libraryPathOverride: nativePath);
+            }
+        }
+
+        private static string FindNativeLibraryForCompat()
+        {
+            string besidePlugin = Path.Combine(
+                Path.GetDirectoryName(typeof(TitanWorldsPlugin).Assembly.Location) ?? "",
+                "TitanWorlds.Native.dll");
+            if (File.Exists(besidePlugin)) return besidePlugin;
+            DirectoryInfo dir = new DirectoryInfo(Path.GetDirectoryName(typeof(CompatibilityReleaseChecks).Assembly.Location) ?? ".");
+            for (int i = 0; i < 8 && dir != null; i++, dir = dir.Parent)
+            {
+                string dist = Path.Combine(dir.FullName, "dist", "TitanWorlds", "TitanWorlds.Native.dll");
+                if (File.Exists(dist)) return dist;
+                string built = Path.Combine(dir.FullName, "native", "TitanWorlds.Native", "out", "TitanWorlds.Native.dll");
+                if (File.Exists(built)) return built;
+            }
+            throw new FileNotFoundException("TitanWorlds.Native.dll was not found for ReleaseCompat.");
+        }
+
+        private static BuildIdentity RealBuildIdentity()
+        {
+            var game = typeof(GameData).Assembly;
+            string sha;
+            using (var stream = File.OpenRead(game.Location))
+            using (var hash = System.Security.Cryptography.SHA256.Create())
+                sha = BitConverter.ToString(hash.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
+            bool baseline = sha == GameBuildIdentity.PreviousAssemblySha256;
+            Require(baseline || sha == GameBuildIdentity.ExpectedAssemblySha256,
+                "ReleaseCompat NativeTerrainNoise checks require an audited DSP copy");
+            int build = baseline ? 29151 : 29659;
+            return new BuildIdentity
+            {
+                StaticVerified = true,
+                AssemblySha256 = sha,
+                AssemblyMvid = game.ManifestModule.ModuleVersionId.ToString(),
+                UnityVersion = GameBuildIdentity.ExpectedUnityVersion,
+                GameVersion = "0.10.35." + build,
+                GameBuild = build,
+                ExactAssemblyMatched = true,
+                ExactGameVersionMatched = true,
+                AssemblyBuild = build,
+                GameVersionVerified = true,
+                KnownSha = true,
+                KnownMvid = true,
+                Classification = IdentityClassification.ExactTested
+            };
         }
 
         internal static class TransactionFixture

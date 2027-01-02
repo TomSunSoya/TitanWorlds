@@ -59,6 +59,7 @@ class ReleaseTests(unittest.TestCase):
                 archive.write(root / name, Path(name).name)
             archive.writestr(release.DLL, b"dll")
             archive.writestr(release.NEBULA_DLL, b"hook")
+            archive.writestr(release.NATIVE_DLL, b"native")
         self.data = self.path.read_bytes()
         self.sha = hashlib.sha256(self.data).hexdigest()
         self.events = []

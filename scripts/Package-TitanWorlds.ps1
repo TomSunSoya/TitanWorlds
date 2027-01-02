@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory = $true)][string]$GameCopy,
     [Parameter(Mandatory = $true)][string]$BepInExCore,
-    [string]$NebulaApi = ""
+    [string]$NebulaApi = "",
+    [string]$NativeDll = ""
 )
 
 $ErrorActionPreference = 'Stop'
@@ -12,7 +13,7 @@ $loader = (Resolve-Path -LiteralPath (Join-Path $BepInExCore 'BepInEx.dll')).Pat
 if ([Reflection.AssemblyName]::GetAssemblyName($loader).Version -ne [Version]'5.4.17.0') {
     throw 'Use the BepInEx/core directory from the xiaoye97-BepInEx-5.4.17 package.'
 }
-& (Join-Path $PSScriptRoot 'Build-TitanWorlds.ps1') -GameCopy $GameCopy -BepInExCore $BepInExCore -NebulaApi $NebulaApi
+& (Join-Path $PSScriptRoot 'Build-TitanWorlds.ps1') -GameCopy $GameCopy -BepInExCore $BepInExCore -NebulaApi $NebulaApi -NativeDll $NativeDll
 
 $files = [ordered]@{
     'manifest.json' = Join-Path $root 'manifest.json'
@@ -20,6 +21,7 @@ $files = [ordered]@{
     'icon.png' = Join-Path $root 'icon.png'
     'BepInEx/plugins/TitanWorlds.dll' = $product
     'BepInEx/plugins/TitanWorlds.Nebula.dll' = Join-Path $dist 'TitanWorlds/TitanWorlds.Nebula.dll'
+    'BepInEx/plugins/TitanWorlds.Native.dll' = Join-Path $dist 'TitanWorlds/TitanWorlds.Native.dll'
 }
 $manifest = Get-Content -LiteralPath $files['manifest.json'] -Raw -Encoding UTF8 | ConvertFrom-Json
 $version = [Diagnostics.FileVersionInfo]::GetVersionInfo($product).FileVersion

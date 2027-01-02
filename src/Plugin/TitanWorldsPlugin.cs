@@ -161,6 +161,12 @@ namespace TitanWorlds.Plugin
                 }
                 InstalledPatchCount = patches;
                 IsActive = true;
+                TitanWorlds.Native.NativeAccel.EnsureInitialized();
+                SafeLogInfo("TW_NATIVE_ACCEL backend=" + TitanWorlds.Native.NativeAccel.BackendLabel +
+                    " vein=" + (TitanWorlds.Native.NativeAccel.VeinEnabled ? "on" : "off") +
+                    " terrain=" + (TitanWorlds.Native.NativeAccel.TerrainEnabled ? "on" : "off") +
+                    " reason=" + TitanWorlds.Native.NativeAccel.FallbackReason +
+                    " widenRadMul=" + TitanWorlds.Native.NativeAccel.WidenBeforeRadiusMul);
                 EvaluateCompatibility(Identity.GameVersionVerified);
                 SafeLogInfo("TW_PLUGIN_ENABLED patches=" + patches);
             }

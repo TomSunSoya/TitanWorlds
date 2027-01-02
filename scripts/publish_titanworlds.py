@@ -28,6 +28,7 @@ LISTING = f"{TS}/c/dyson-sphere-program/p/{REPO}/"
 ZIP = "TitanWorlds.zip"
 DLL = "BepInEx/plugins/TitanWorlds.dll"
 NEBULA_DLL = "BepInEx/plugins/TitanWorlds.Nebula.dll"
+NATIVE_DLL = "BepInEx/plugins/TitanWorlds.Native.dll"
 TOKEN = "TCLI_AUTH_TOKEN"
 CATEGORIES = ["Environment", "Quality of Life", "Resources"]
 
@@ -83,7 +84,7 @@ def inspect_package(expected):
     inputs = {"manifest.json": "manifest.json", "README.md": "packaging/README.md",
               "icon.png": "icon.png"}
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
-        require(sorted(archive.namelist()) == sorted([*inputs, DLL, NEBULA_DLL]), "Unexpected ZIP contents")
+        require(sorted(archive.namelist()) == sorted([*inputs, DLL, NEBULA_DLL, NATIVE_DLL]), "Unexpected ZIP contents")
         for entry, path in inputs.items():
             payload = archive.read(entry)
             require(payload and payload == (ROOT / path).read_bytes(), f"Stale or empty {entry}")
@@ -93,6 +94,9 @@ def inspect_package(expected):
         hook = archive.read(NEBULA_DLL)
         built = ROOT / "dist/TitanWorlds/TitanWorlds.Nebula.dll"
         require(hook and (not built.exists() or hook == built.read_bytes()), "Stale or empty Nebula DLL")
+        native = archive.read(NATIVE_DLL)
+        built = ROOT / "dist/TitanWorlds/TitanWorlds.Native.dll"
+        require(native and (not built.exists() or native == built.read_bytes()), "Stale or empty Native DLL")
         manifest = json.loads(archive.read("manifest.json"))
         readme = archive.read("README.md").decode("utf-8")
 

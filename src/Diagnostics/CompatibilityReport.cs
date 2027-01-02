@@ -60,6 +60,7 @@ namespace TitanWorlds.Diagnostics
             (FeatureId.SingleInputSmelt, "Single-input smelting", "单原料冶炼"),
             (FeatureId.ProliferatorGoalRead, "Proliferator goal read", "增产目标判断"),
             (FeatureId.GalaxySaveLock, "Planet scan data save", "行星扫描数据保存"),
+            (FeatureId.NativeTerrainNoise, "Native terrain noise", "原生地形噪声加速"),
             (FeatureId.CentralMultiStarPhysics, "Central multi-star physics", "中心多星环境行为")
         };
 
@@ -411,6 +412,7 @@ namespace TitanWorlds.Diagnostics
                 case "native localization skipped for inert flattened surface":
                 case "single-input smelting took the native-equivalent fast path":
                 case "unchanged minimap payload reused previous GPU upload":
+                case "native SIMD terrain noise accelerated generation":
                     return detail;
                 default:
                     return "the optimization path ran in this world.";
@@ -769,6 +771,7 @@ namespace TitanWorlds.Diagnostics
             if (reason == "native localization skipped for inert flattened surface") return "已铺平且无裸露矿脉/植被的地表已跳过原生重复定位。";
             if (reason == "single-input smelting took the native-equivalent fast path") return "单原料冶炼已走与原版逐帧等价的计算路径。";
             if (reason == "unchanged minimap payload reused previous GPU upload") return "小地图内容未变化，已复用既有 GPU 上传。";
+            if (reason == "native SIMD terrain noise accelerated generation") return "原生 SIMD 地形噪声已加速生成。";
             if (reason.Contains("Central member physics active"))
                 return "中心成员物理已启用。";
             if (reason.Contains("Central member physics verified"))
@@ -814,6 +817,8 @@ namespace TitanWorlds.Diagnostics
                 .Append("    ").Append(zh ? snapshot.IdentityZh : snapshot.IdentityEn).Append('\n');
             text.Append(zh ? "当前世界" : "Current world").Append("    ")
                 .Append(zh ? snapshot.WorldZh : snapshot.WorldEn).Append('\n');
+            text.Append(zh ? "原生加速" : "Native acceleration").Append("    ")
+                .Append(SanitizeDisplayText(TitanWorlds.Native.NativeAccel.SafeBackendSummary())).Append('\n');
             if (snapshot.CentralCapabilityUnavailable)
                 text.Append(zh ? "全局能力" : "Global capability").Append("    ")
                     .Append(zh ? snapshot.CentralCapabilityZh : snapshot.CentralCapabilityEn).Append('\n');
@@ -849,6 +854,8 @@ namespace TitanWorlds.Diagnostics
                 snapshot.IdentityKey + " | " + (zh ? snapshot.IdentityZh : snapshot.IdentityEn));
             text.AppendLine((zh ? "世界类型: " : "World kind: ") +
                 snapshot.WorldKey + " | " + (zh ? snapshot.WorldZh : snapshot.WorldEn));
+            text.AppendLine((zh ? "原生加速: " : "Native acceleration: ") +
+                SanitizeDisplayText(TitanWorlds.Native.NativeAccel.SafeBackendSummary()));
             foreach (CompatibilityRow row in snapshot.Rows)
             {
                 text.AppendLine("- " + row.Feature + " | state=" + row.StateKey +

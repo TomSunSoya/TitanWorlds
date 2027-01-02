@@ -1,0 +1,165 @@
+"""Verify boundary, NaN fallback, and sentinel safety of tw_vein_min_dist_sq_pre."""
+import argparse
+import ctypes as c
+import math
+from pathlib import Path
+import struct
+
+
+def f32(value):
+    return struct.unpack("<f", struct.pack("<f", value))[0]
+
+
+def bits(value):
+    return struct.unpack("<I", struct.pack("<f", value))[0]
+
+
+def managed_reference(sx, sy, sz, limit_sq, x, y, z, uniform_limit_sq):
+    min_spacing = math.inf
+    for i in range(len(sx)):
+        dx = f32(f32(x) - f32(sx[i]))
+        dy = f32(f32(y) - f32(sy[i]))
+        dz = f32(f32(z) - f32(sz[i]))
+        d = f32(f32(f32(dx * dx) + f32(dy * dy)) + f32(dz * dz))
+        lim = f32(uniform_limit_sq) if limit_sq is None else f32(limit_sq[i])
+        if d < lim:
+            return f32(0.0)
+        if d < min_spacing or math.isnan(d):
+            min_spacing = d
+    return f32(min_spacing)
+
+
+def check_one(fn, sx, sy, sz, limit_sq, x, y, z, uniform_limit_sq, mode, expect_fallback=False):
+    n = len(sx)
+    # Pad one sentinel element beyond count to prove no out-of-bounds read.
+    pad_sx = (c.c_float * (n + 1))(*sx, 0.0)
+    pad_sy = (c.c_float * (n + 1))(*sy, 0.0)
+    pad_sz = (c.c_float * (n + 1))(*sz, 0.0)
+    if limit_sq is None:
+        lim_ptr = None
+    else:
+        pad_lim = (c.c_float * (n + 1))(*limit_sq, 1e30)
+        lim_ptr = pad_lim
+    got = fn(3, pad_sx, pad_sy, pad_sz, lim_ptr, n, x, y, z, uniform_limit_sq, mode)
+    if expect_fallback:
+        if not (got < 0.0):
+            raise SystemExit(f"Expected fallback (<0) for mode={mode}, n={n}, got {got!r}")
+        return
+    exp = managed_reference(sx, sy, sz, limit_sq, x, y, z, uniform_limit_sq)
+    if bits(got) != bits(exp):
+        raise SystemExit(
+            f"Mismatch mode={mode} n={n} uniform={limit_sq is None}: got={got!r} ({bits(got):#x}) exp={exp!r} ({bits(exp):#x})"
+        )
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("dll", type=Path)
+    args = ap.parse_args()
+    lib = c.CDLL(str(args.dll.resolve(strict=True)))
+    lib.tw_native_abi.restype = c.c_uint32
+    lib.tw_native_caps.restype = c.c_uint32
+    abi = lib.tw_native_abi()
+    caps = lib.tw_native_caps()
+    if abi != 3:
+        raise SystemExit(f"Unexpected ABI {abi}")
+    fn = lib.tw_vein_min_dist_sq_pre
+    fn.restype = c.c_float
+    fn.argtypes = [
+        c.c_uint32,
+        c.POINTER(c.c_float),
+        c.POINTER(c.c_float),
+        c.POINTER(c.c_float),
+        c.POINTER(c.c_float),
+        c.c_uint32,
+        c.c_float,
+        c.c_float,
+        c.c_float,
+        c.c_float,
+        c.c_int32,
+    ]
+
+    checks = 0
+    # 1. Invalid inputs return < 0
+    dummy = (c.c_float * 4)(1.0, 2.0, 3.0, 4.0)
+    bad_calls = [
+        fn(2, dummy, dummy, dummy, None, 4, 0, 0, 0, 0.1, 2),
+        fn(3, None, dummy, dummy, None, 4, 0, 0, 0, 0.1, 2),
+        fn(3, dummy, dummy, dummy, None, 4, 0, 0, 0, -0.1, 2),
+        fn(3, dummy, dummy, dummy, None, 4, 0, 0, 0, float("nan"), 2),
+        fn(3, dummy, dummy, dummy, None, 4, float("nan"), 0, 0, 0.1, 2),
+        fn(3, dummy, dummy, dummy, None, 4, 0, 0, 0, 0.1, 9),
+    ]
+    for idx, val in enumerate(bad_calls):
+        if not (val < 0.0):
+            raise SystemExit(f"Bad call #{idx} did not reject: {val!r}")
+        checks += 1
+
+    # 2. Exact threshold boundaries in every AVX2 lane (0..7), SSE2 lane (0..3), and scalar tail
+    modes = [0, 1, 2]
+    target_d = f32(0.01)  # (0.1 - 0.0)^2 = 0.010000001
+    x0 = f32(0.1)
+    exact_d = f32(x0 * x0)
+    below_lim = math.nextafter(exact_d, 0.0)
+    above_lim = math.nextafter(exact_d, 1.0)
+    for n in (1, 3, 4, 5, 7, 8, 9, 12, 13, 15, 16, 19, 25, 33):
+        for lane in range(n):
+            for lim in (below_lim, exact_d, above_lim):
+                sx = [0.8] * n
+                sy = [0.8] * n
+                sz = [0.8] * n
+                lim_arr = [0.001] * n
+                sx[lane] = 0.0
+                sy[lane] = 0.0
+                sz[lane] = 0.0
+                lim_arr[lane] = lim
+                for mode in modes:
+                    check_one(fn, sx, sy, sz, lim_arr, x0, 0.0, 0.0, 0.0, mode)
+                    checks += 1
+        # Uniform path checks across every lane
+        for lim in (below_lim, exact_d, above_lim):
+            for lane in (0, n // 2, n - 1):
+                sx = [0.8] * n
+                sy = [0.8] * n
+                sz = [0.8] * n
+                sx[lane] = 0.0
+                sy[lane] = 0.0
+                sz[lane] = 0.0
+                for mode in modes:
+                    check_one(fn, sx, sy, sz, None, x0, 0.0, 0.0, lim, mode)
+                    checks += 1
+
+    # 3. CRITICAL NaN-then-reject-0 tests: NaN in ANY lane MUST return < 0 fallback
+    for n in (1, 4, 8, 12, 19):
+        for nan_lane in (0, n // 2, n - 1):
+            sx = [0.8] * n
+            sy = [0.8] * n
+            sz = [0.8] * n
+            lim_arr = [0.01] * n
+            sx[nan_lane] = float("nan")
+            if n > 1 and nan_lane != n - 1:
+                # Later site triggers rejection; managed MUST return 0.0f, native MUST signal fallback (<0)
+                sx[n - 1] = 0.0
+                sy[n - 1] = 0.0
+                sz[n - 1] = 0.0
+                lim_arr[n - 1] = 1.0
+                exp = managed_reference(sx, sy, sz, lim_arr, 0.0, 0.0, 0.0, 0.0)
+                if exp != 0.0:
+                    raise SystemExit("Sanity check failed: NaN-then-reject-0 reference did not return 0")
+            for mode in modes:
+                check_one(fn, sx, sy, sz, lim_arr, 0.0, 0.0, 0.0, 0.0, mode, expect_fallback=True)
+                check_one(fn, sx, sy, sz, None, 0.0, 0.0, 0.0, 0.01, mode, expect_fallback=True)
+                checks += 2
+
+    # 4. Empty count returns +inf
+    for mode in modes:
+        val = fn(3, None, None, None, None, 0, 0.0, 0.0, 0.0, 0.0, mode)
+        if not math.isinf(val) or val <= 0:
+            raise SystemExit(f"Expected +inf for count=0 mode={mode}, got {val!r}")
+        checks += 1
+
+    print(f"PASS native vein edges abi={abi} caps={caps} checks={checks}")
+
+
+if __name__ == "__main__":
+    main()

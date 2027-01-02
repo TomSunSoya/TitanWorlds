@@ -15,6 +15,7 @@ namespace TitanWorlds.Compatibility
         ProliferatorGoalRead = 6,
         CentralMultiStarPhysics = 7,
         GalaxySaveLock = 8,
+        NativeTerrainNoise = 9,
     }
 
     public sealed class MethodDependency
@@ -376,6 +377,28 @@ namespace TitanWorlds.Compatibility
                     new ShapeDependency("StarData", new[] { "planets", "planetCount" }, "9f2725488a298a50bae3684abb7745322727bf15e08f5bd7a56f2366c333af30"),
                     new ShapeDependency("PlanetData", new[] { "scanned", "birthPoint", "veinGroups", "veinGroupsLock", "vegeCollectionActive" }, "95986468315874580e455434109cf197d2aa4d928063a78cd66dea53c6109a6d"),
                     new ShapeDependency("VeinGroup", new[] { "type", "pos", "count", "amount" }, "2fb7803e6a675b4445e4539dc57f2a59afb8e56025242337fe5b62250d9e9c83"),
+                }),
+            new FeatureBaselineProfile("29659", FeatureId.NativeTerrainNoise, "",
+                new[]
+                {
+                    new MethodDependency("PlanetAlgorithm1::GenerateTerrain(System.Double,System.Double)", "29338193bb2e0c5ff0d9806c8085634ad87cac76ef4dda7e6c243e61f1443fd3"),
+                    new MethodDependency("PlanetAlgorithm2::GenerateTerrain(System.Double,System.Double)", "82d7a6a0ffbc46d7d93aa368564e51300137f604f596737be248c72da79cd422"),
+                    new MethodDependency("PlanetAlgorithm4::GenerateTerrain(System.Double,System.Double)", "f9816aaf899e19fa74fe0ca3f85570a7a65e32fef2324fe39222968be7b7a1b6"),
+                    new MethodDependency("PlanetAlgorithm8::GenerateTerrain(System.Double,System.Double)", "dff9a5eebabda352406cd131298a7d3887d44c65a203a0dc619ff4307916f72b"),
+                    new MethodDependency("SimplexNoise::Noise(System.Double,System.Double,System.Double)", "fae1491072b9da6911287ef2e8ce50d0a58bb0cdc562e7d6cd5efafdac74952b"),
+                    new MethodDependency("SimplexNoise::Noise3DFBM(System.Double,System.Double,System.Double,System.Int32,System.Double,System.Double)", "83195884c898bbc1b9aca8b698313f788309c157c58de1b74e1b96d5ab4cceda"),
+                    new MethodDependency("SimplexNoise::fastfloor(System.Double)", "757937a13e97eff60357777f14f0e4cf24792f1895b19f93690e7291c7dbe69e"),
+                    new MethodDependency("SimplexNoise::dot(SimplexNoise+Grad,System.Double,System.Double,System.Double)", "d3da0dbd6e23f284e3410687cc06c4309b31edadbb2d2b1c67818e4f651fde64"),
+                    new MethodDependency("SimplexNoise::InitMember(System.Int32)", "28ff37390db574cc09dd789a4ecb963c1acc7c13e2e4619bec1728dac3cd1fd2"),
+                    new MethodDependency("Maths::Levelize2(System.Double,System.Double,System.Double)", "5d31ca4574e4f3dc80188697ff04058e27eb1486cd318c22266c905a2bc0e380"),
+                    new MethodDependency("Maths::Levelize3(System.Double,System.Double,System.Double)", "45fce62b930ce1ec61b677adc1f37323d4a7da6f07190c5327946804d64db34e"),
+                },
+                new[]
+                {
+                    new ShapeDependency("SimplexNoise", new[] { "perm", "permMod12", "grad3", "F3", "G3", "p" }, "b04ee22de6af972bc389a080c5cea3b39c65f792f4ff3d39baceef0b6888e0a2"),
+                    new ShapeDependency("PlanetRawData", new[] { "vertices", "heightData", "biomoData", "precision" }, "8e363c86ea73aa280d8c3d3689e16bc69484839710181c84c892872a95c50a7b"),
+                    new ShapeDependency("PlanetData", new[] { "seed", "radius", "scale", "algoId", "data" }, "fe9d4ba84ba847a60f6eb12b0a8c1cb2ecf4da3d5d7fe2550f15617c0adebdb8"),
+                    new ShapeDependency("PlanetAlgorithm4", new[] { "circles", "heights" }, "8d93523a71ccb0b25397fe113236da27bf18217dd2dfaaccc0a1add03d2a866e"),
                 }),
         };
     }

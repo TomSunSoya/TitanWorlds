@@ -61,6 +61,7 @@ namespace TitanWorlds.Migration
                     galaxy?.Free();
                     throw new InvalidOperationException("The expected game hooks are unavailable.");
                 }
+                NativeTerrainNoisePatches.RegisterExpandedGalaxy(galaxy);
                 return galaxy;
             }
             finally
